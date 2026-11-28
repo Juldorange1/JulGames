@@ -1298,6 +1298,13 @@
     "Partie trop longue, égalité parfaite : tu gagnes.": "Game too long, perfect tie: you win.",
     "7 gardes tués.": "7 guards killed.",
   });
+  Object.assign(D.ui, {
+    "Après une victoire, un boss est proposé une fois sur 4 au lieu d’une fois sur 6": "After a win, a boss is offered 1 time in 4 instead of 1 in 6",
+    "Proposé seulement pour ce combat.": "Offered for this battle only.",
+    "Après une victoire, un boss peut t’être proposé (une fois sur 6), à la place d’un affrontement normal. Il t’attend avec son armée. Personne ne recrute : tu choisis ton équipe avant le combat. Chaque coup lui retire un point de vie ; tue-le pour gagner.": "After a win, a boss may be offered to you (1 time in 6) instead of a normal battle. It awaits with its army. Nobody recruits: you pick your team before the battle. Each hit removes one life point; kill it to win.",
+    "après une victoire, une fois sur 6 (une fois sur 4 à partir du Cercle 9). Tu choisis ton équipe, et il faut le tuer. Récompense : un perso à découvrir.": "after a win, 1 time in 6 (1 in 4 from Circle 9). You pick your team, and you must kill it. Reward: a character to discover.",
+    "Avant chaque affrontement, choisis <b>normal</b> ou <b>facile</b>. Après chaque victoire, tu choisis ce qui avance : un nouveau garde ou un nouveau dieu, puis une carte plus sauvage ou plus d’événements. Et parfois, un boss t’est proposé !": "Before each battle, choose <b>normal</b> or <b>easy</b>. After each win, you choose what advances: a new guard or a new god, then a wilder map or more events. And sometimes, a boss is offered to you!",
+  });
 })();
 // équilibrage du 2026-10-24
 I18N.DICT.en.T.g3[1] = "Shoots diagonally: kills the first enemy on the diagonal without moving. Or takes 1 step in any direction.";

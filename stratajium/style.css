@@ -125,6 +125,7 @@ h1 { font-family: Cinzel, Georgia, serif; font-weight: 900; font-size: clamp(40p
 .exp > span { line-height: 1.15; }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 0; }
 .choices.three { grid-template-columns: 1fr 1fr 1fr; }
+.choices.four { grid-template-columns: 1fr 1fr; }
 .choice.asc { border-color: rgba(127, 211, 255, .6); background: linear-gradient(180deg, rgba(127, 211, 255, .18), rgba(255, 255, 255, .02)); }
 .fards { margin: 0; padding-left: 18px; font-size: 16px; color: #ffc0c0; }
 .newc { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 8px; }
