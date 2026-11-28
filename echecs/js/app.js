@@ -1251,13 +1251,15 @@
       resultat: '*', raison: 'partie en cours', aide: jeu.aide, pendule: jeu.pendule, reflexion: jeu.reflexion, analyse: null
     };
   }
-  function parties() { return lire(CLE_PARTIES, []).filter((r) => window.Config.estClassique(r.variante)); }
+  // « Dernières parties » : seulement les 4 dernières (les autres se gardent en les rangeant dans un dossier)
+  const MAX_DERNIERES = 4;
+  function parties() { return lire(CLE_PARTIES, []).filter((r) => window.Config.estClassique(r.variante)).slice(0, MAX_DERNIERES); }
   function sauverPartie(rec) {
     // partie rangée dans « Mes parties » : c'est là qu'on garde son analyse
     if (rec.rep) { window.Repertoire.maj(rec); return; }
     let l = parties().filter((x) => x.id !== rec.id);
     l.unshift(rec);
-    if (l.length > 50) l = l.slice(0, 50);
+    if (l.length > MAX_DERNIERES) l = l.slice(0, MAX_DERNIERES);
     ecrire(CLE_PARTIES, l);
   }
 
@@ -1323,6 +1325,7 @@
     let pl = null, zone = null, barre = null;
     if (nom === 'partie') { pl = plateau; zone = $('#zone-partie'); barre = $('#barre-partie'); }
     else if (nom === 'bilan') { pl = window.Bilan.plateau; zone = $('#zone-bilan'); barre = $('#barre-bilan'); }
+    else if (nom === 'problemes') { pl = window.Problemes.plateau; zone = $('#zone-probleme'); }
     else if (nom === 'jouer') { redimensionnerApercu(); return; }
     if (!pl || !zone) return;
     const r = zone.getBoundingClientRect();
@@ -1354,6 +1357,8 @@
     }
     $('#chargement').remove();
     window.Bilan.init();
+    window.Problemes.init();
+    $('#btn-problemes').addEventListener('click', () => window.Problemes.ouvrir());
     window.EditeurBots.init();
 
     $$('[data-aller]').forEach((b) => b.addEventListener('click', () => ecran(b.dataset.aller)));
@@ -1425,6 +1430,7 @@
         if (e.key === 'End' || e.key === 'ArrowDown') { allerVue(N); e.preventDefault(); }
       }
       if (App.ecranActuel === 'bilan') window.Bilan.touche(e);
+      if (App.ecranActuel === 'problemes' && $('#modale').classList.contains('cachee')) window.Problemes.touche(e);
     });
     window.addEventListener('resize', redimensionner);
     ecran('accueil');

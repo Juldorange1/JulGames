@@ -183,3 +183,16 @@
   #bilan-commentaire .com-titre { margin: 0; }
   #bilan-commentaire .com-titre .pastille { height: 24px; min-width: 24px; }
 }
+@media (max-width: 900px), (orientation: portrait) and (max-width: 1100px) {
+  #ecran-problemes.visible { flex-direction: column; }
+  .menu-cartes.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .menu-cartes.trois .carte-menu span { display: none; }
+  .panneau-probleme { overflow: hidden !important; }
+  .pb-niveaux button { font-size: 16px; padding: 3px 2px; flex-direction: row; justify-content: center; gap: 4px; flex-wrap: wrap; }
+  .pb-titre { font-size: 17px; }
+  .pb-consigne { font-size: 16px; padding: 5px 8px; }
+  .pb-etape { width: 16px; height: 16px; }
+  .pb-message { font-size: 16px; min-height: 0; }
+  .pb-coups { display: none; }
+  .pb-boutons .bouton { padding: 6px 4px; font-size: 16px; }
+}

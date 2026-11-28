@@ -716,6 +716,7 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 .rep-entete { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .rep-entete h2 { margin: 0; flex: 1; font-size: 22px; }
 .rep-actions { display: flex; gap: 6px; }
+.rep-note { color: var(--gris); font-size: 16px; }
 .rep-liste { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
 .rep-partie { display: flex; align-items: center; gap: 10px; background: var(--panneau); border: 2px solid var(--bord); border-radius: 12px; padding: 8px 12px; min-height: 70px; flex: none; }
 .rep-infos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -740,3 +741,23 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 /* bilan : les 3 meilleurs coups remplacent l’onglet tant qu’ils sont affichés */
 #btn-bilan-conseils { flex: 2.4; font-size: 17px; white-space: nowrap; }
 .panneau-bilan.avec-conseils .bilan-onglet { display: none !important; }
+/* ---------- problèmes ---------- */
+.menu-cartes.trois { grid-template-columns: repeat(3, minmax(0, 260px)); }
+#ecran-problemes { flex-direction: row; }
+.panneau-probleme { width: 440px; }
+.pb-niveaux { display: flex; gap: 6px; }
+.pb-niveaux button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; font-size: 17px; font-weight: 650; color: var(--texte, #e8e6e3); background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; }
+.pb-niveaux button.actif { border-color: var(--accent); color: var(--accent); }
+.pb-compte { font-size: 16px; font-weight: 400; color: var(--gris); }
+.pb-titre { font-size: 20px; font-weight: 700; }
+.pb-consigne { font-size: 19px; line-height: 1.4; background: var(--panneau); border-radius: 10px; padding: 10px 12px; }
+.pb-etapes { display: flex; gap: 8px; justify-content: center; }
+.pb-etape { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--bord); background: #1b1e23; }
+.pb-etape.fait { background: #78c850; border-color: #78c850; }
+.pb-etape.maintenant { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240,197,65,.25); }
+.pb-message { font-size: 18px; min-height: 52px; line-height: 1.4; }
+.pb-message.ok { color: #8fd46b; }
+.pb-message.non { color: #ff8a7a; }
+.pb-coups { font-size: 17px; color: var(--gris); flex: 1; min-height: 0; overflow: hidden; }
+.pb-boutons { display: flex; gap: 6px; }
+.pb-boutons .bouton { flex: 1; }

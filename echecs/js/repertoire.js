@@ -127,6 +127,10 @@
             { texte: 'Annuler' }]);
         };
         act.append(ren, sup);
+      } else {
+        const n = document.createElement('span'); n.className = 'rep-note';
+        n.textContent = 'Seules tes 4 dernières parties restent ici. Pour en garder une pour toujours : 💾 Ranger (dans un dossier).';
+        act.appendChild(n);
       }
       // parties (par pages : rien ne défile)
       const liste = $('#rep-liste');

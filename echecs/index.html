@@ -9,7 +9,7 @@
 <script>window.coi = { quiet: true };</script>
 <script>/* mise à jour automatique : si le site a une version plus récente que cette page (gardée en cache), on recharge */
 (function () {
-  var ICI = 65;
+  var ICI = 66;
   if (location.protocol === 'file:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     var enLigne = parseInt(t, 10);
@@ -21,8 +21,8 @@
   }).catch(function () {});
 })();</script>
 <script src="coi-serviceworker.js"></script>
-<link rel="stylesheet" href="css/jeu.css?v=65">
-<link rel="stylesheet" href="css/mobile.css?v=65">
+<link rel="stylesheet" href="css/jeu.css?v=66">
+<link rel="stylesheet" href="css/mobile.css?v=66">
 </head>
 <body>
 <div id="chargement" class="chargement">
@@ -36,13 +36,14 @@
     <h1>Custom <span class="et">Chess</span></h1>
   </header>
   <div class="menu-principal">
-    <div class="menu-cartes deux">
+    <div class="menu-cartes trois">
       <button class="carte-menu" data-aller="repertoire"><span class="carte-icone">📁</span><b>Mes parties</b><span>Tes parties rangées dans des dossiers, pour les revoir.</span></button>
       <button class="carte-menu principale" data-aller="jouer"><span class="carte-icone">▶</span><b>Jouer</b><span>Une partie d’échecs contre tes bots ou à deux.</span></button>
+      <button class="carte-menu" id="btn-problemes"><span class="carte-icone">🧩</span><b>Problèmes</b><span>Trouve toute la suite gagnante : 3 à 7 coups, très difficiles.</span></button>
     </div>
     <div class="ligne-boutons centre"><button class="bouton" id="btn-reprendre">Reprendre la partie en cours</button><button class="bouton" id="btn-quitter" title="Fermer Custom Chess">⏻ Quitter</button></div>
     <div class="note-moteur centre" id="note-moteur"></div>
-    <div class="note-moteur centre">Version 65</div>
+    <div class="note-moteur centre">Version 66</div>
   </div>
 </section>
 
@@ -65,6 +66,36 @@
       <div class="rep-pages" id="rep-pages"></div>
     </div>
   </div>
+</section>
+
+<!-- ============ PROBLÈMES ============ -->
+<section id="ecran-problemes" class="ecran">
+  <div class="zone-jeu" id="zone-probleme">
+    <div id="plateau-probleme"></div>
+  </div>
+  <aside class="panneau panneau-probleme">
+    <div class="pb-niveaux" id="pb-niveaux">
+      <button data-niveau="difficile">Difficile<span class="pb-compte"></span></button>
+      <button data-niveau="tres">Très difficile<span class="pb-compte"></span></button>
+      <button data-niveau="extreme">Extrême<span class="pb-compte"></span></button>
+    </div>
+    <div class="pb-titre" id="pb-titre"></div>
+    <div class="pb-consigne" id="pb-consigne"></div>
+    <div class="pb-etapes" id="pb-etapes"></div>
+    <div class="pb-message" id="pb-message"></div>
+    <div class="pb-coups" id="pb-coups"></div>
+    <div class="pb-boutons">
+      <button class="bouton" id="pb-indice" title="1er indice : la pièce à jouer ; 2e : le coup">💡 Indice</button>
+      <button class="bouton" id="pb-solution" title="Montre toute la solution">👁 Solution</button>
+      <button class="bouton" id="pb-recommencer" title="Reprendre ce problème du début">↺ Recommencer</button>
+      <button class="bouton" id="pb-retourner" title="Retourner le plateau">⟲</button>
+    </div>
+    <div class="pb-boutons">
+      <button class="bouton" id="pb-precedent" title="Problème précédent (touche ←)">◀ Précédent</button>
+      <button class="bouton principal" id="pb-suivant" title="Problème suivant (touche →)">Suivant ▶</button>
+    </div>
+    <div class="pb-boutons"><button class="bouton" data-aller="accueil">☰ Menu</button></div>
+  </aside>
 </section>
 
 <!-- ============ BOTS ============ -->
@@ -243,18 +274,20 @@
 <div id="modale" class="modale cachee"><div class="modale-boite" id="modale-boite"></div></div>
 <div id="bulle" class="bulle cachee"></div>
 
-<script src="js/bots.js?v=65"></script>
-<script src="js/pieces-svg.js?v=65"></script>
-<script src="js/pieces.js?v=65"></script>
-<script src="js/config.js?v=65"></script>
-<script src="js/savoir.js?v=65"></script>
-<script src="js/regles.js?v=65"></script>
-<script src="js/moteur.js?v=65"></script>
-<script src="js/son.js?v=65"></script>
-<script src="js/plateau.js?v=65"></script>
-<script src="js/coach.js?v=65"></script>
-<script src="js/repertoire.js?v=65"></script>
-<script src="js/bilan.js?v=65"></script>
-<script src="js/app.js?v=65"></script>
+<script src="js/bots.js?v=66"></script>
+<script src="js/pieces-svg.js?v=66"></script>
+<script src="js/pieces.js?v=66"></script>
+<script src="js/config.js?v=66"></script>
+<script src="js/savoir.js?v=66"></script>
+<script src="js/regles.js?v=66"></script>
+<script src="js/moteur.js?v=66"></script>
+<script src="js/son.js?v=66"></script>
+<script src="js/plateau.js?v=66"></script>
+<script src="js/coach.js?v=66"></script>
+<script src="js/repertoire.js?v=66"></script>
+<script src="js/bilan.js?v=66"></script>
+<script src="js/problemes-data.js?v=66"></script>
+<script src="js/problemes.js?v=66"></script>
+<script src="js/app.js?v=66"></script>
 </body>
 </html>

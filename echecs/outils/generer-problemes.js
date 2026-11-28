@@ -1,0 +1,174 @@
+/* Fabrique des problèmes d'échecs difficiles (3 à 7 coups à trouver) avec le vrai Stockfish.
+   node generer-problemes.js <stockfish.exe> <sortie.jsonl> <graine> [minutes]
+   1) Stockfish joue contre lui-même avec un peu de hasard : il finit par commettre des erreurs.
+   2) Juste après une erreur, on cherche la punition : chaque coup du joueur doit être le SEUL qui gagne.
+   3) On garde le problème s'il demande 3 à 7 coups et finit gagné (mat ou gros gain). */
+'use strict';
+const { spawn } = require('child_process');
+const fs = require('fs');
+
+const [, , EXE, SORTIE, GRAINE = '1', MINUTES = '60'] = process.argv;
+let graine = Number(GRAINE) * 7919 + 13;
+const hasard = () => { graine = (graine * 1103515245 + 12345) % 2147483648; return graine / 2147483648; };
+const FIN = Date.now() + Number(MINUTES) * 60000;
+
+class SF {
+  constructor(threads) {
+    this.p = spawn(EXE, [], { stdio: ['pipe', 'pipe', 'ignore'] });
+    this.buf = ''; this.ecoute = null;
+    this.p.stdout.on('data', (d) => {
+      this.buf += d;
+      let i;
+      while ((i = this.buf.indexOf('\n')) >= 0) { const l = this.buf.slice(0, i).trim(); this.buf = this.buf.slice(i + 1); if (this.ecoute) this.ecoute(l); }
+    });
+    this.threads = threads;
+  }
+  envoyer(c) { this.p.stdin.write(c + '\n'); }
+  jusqua(f) { return new Promise((r) => { const acc = []; this.ecoute = (l) => { acc.push(l); if (f(l)) { this.ecoute = null; r(acc); } }; }); }
+  async init() {
+    this.envoyer('uci'); await this.jusqua((l) => l === 'uciok');
+    this.envoyer('setoption name Threads value ' + this.threads);
+    this.envoyer('setoption name Hash value 128');
+    this.envoyer('isready'); await this.jusqua((l) => l === 'readyok');
+  }
+  pos(fen, coups) { this.envoyer('position fen ' + fen + (coups.length ? ' moves ' + coups.join(' ') : '')); }
+  // lignes triées : [{ coup, mat (n>0 : on mate), cp, pv }] du point de vue du camp au trait
+  async analyse(fen, coups, multipv, limite) {
+    this.envoyer('setoption name MultiPV value ' + multipv);
+    this.pos(fen, coups);
+    this.envoyer('go ' + limite);
+    const l = await this.jusqua((x) => x.startsWith('bestmove'));
+    const res = [];
+    for (const x of l) {
+      if (!x.startsWith('info') || x.indexOf(' pv ') < 0) continue;
+      const m = x.match(/ multipv (\d+)/); const k = m ? Number(m[1]) : 1;
+      const s = x.match(/ score (cp|mate) (-?\d+)/);
+      if (!s) continue;
+      const pv = x.split(' pv ')[1].split(' ');
+      res[k - 1] = { coup: pv[0], mat: s[1] === 'mate' ? Number(s[2]) : null, cp: s[1] === 'cp' ? Number(s[2]) : null, pv };
+    }
+    return res.filter(Boolean);
+  }
+  async legaux(fen, coups) {
+    this.pos(fen, coups); this.envoyer('go perft 1');
+    const l = await this.jusqua((x) => x.startsWith('Nodes searched'));
+    return l.filter((x) => /^[a-h][1-8][a-h][1-8][qrbn]?:/.test(x)).map((x) => x.split(':')[0]);
+  }
+  async fen(fen, coups) {
+    this.pos(fen, coups); this.envoyer('d');
+    const l = await this.jusqua((x) => x.startsWith('Checkers'));
+    return l.find((x) => x.startsWith('Fen: ')).slice(5);
+  }
+}
+
+// valeur d'une ligne en centipions (mat = énorme)
+const val = (x) => (!x ? -99999 : x.mat !== null ? (x.mat > 0 ? 100000 - x.mat : -100000 - x.mat) : x.cp);
+const STD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+let PROF = 'nodes 1000000';
+
+async function verifier(sfv, fen0, erreur, sol) {
+  for (let k = 0; k < sol.length; k += 2) {
+    const a = await sfv.analyse(fen0, [erreur].concat(sol.slice(0, k)), 2, 'nodes 4000000');
+    if (!a.length || a[0].coup !== sol[k]) { if (!(k === sol.length - 1 && a[0] && a[0].mat === 1)) return false; }
+    const b = a[0], s = a[1], vb = val(b), vs = s ? val(s) : -99999;
+    if (b.mat !== null && b.mat > 0) { if (b.mat > 1 && ((s && s.mat !== null && s.mat > 0) || vs > 300)) return false; }
+    else if (!(vb >= 250 && vs <= Math.min(200, vb - 250))) return false;
+  }
+  return true;
+}
+
+async function construire(sfv, fen0, erreur) {
+  // fen0 + erreur = position du problème ; le joueur doit trouver la suite
+  const coups = [erreur];
+  const sol = [];
+  let mat = false, finale = 0;
+  for (let k = 0; k < 7; k++) {
+    const a = await sfv.analyse(fen0, coups, 2, PROF);
+    if (!a.length) break;
+    const b = a[0], s = a[1];
+    const vb = val(b), vs = s ? val(s) : -99999;
+    let seul;
+    if (b.mat !== null && b.mat > 0) {
+      if (b.mat === 1) seul = true; // le dernier coup : tout mat est accepté
+      else seul = !(s && s.mat !== null && s.mat > 0) && vs <= 300;
+    } else {
+      seul = vb >= 250 && vs <= Math.min(200, vb - 250);
+    }
+    if (process.env.DEBUG && !seul) console.log("stop", k, b.mat, b.cp, s && s.mat, s && s.cp);
+    if (!seul) break;
+    coups.push(b.coup); sol.push(b.coup);
+    if (b.mat === 1) { mat = true; finale = 100000; break; }
+    // réponse de l'adversaire
+    const r = await sfv.analyse(fen0, coups, 1, 'nodes 800000');
+    if (!r.length) { mat = true; break; }
+    finale = -val(r[0]);
+    coups.push(r[0].coup); sol.push(r[0].coup);
+  }
+  // le problème finit toujours par un coup du joueur
+  if (sol.length % 2 === 0) sol.pop();
+  const n = (sol.length + 1) / 2;
+  if (process.env.DEBUG) console.log("cand", n, mat, sol.join(" "));
+  if (n < 3) return null;
+  if (!mat) {
+    const e = await sfv.analyse(fen0, [erreur].concat(sol), 1, 'nodes 1500000');
+    finale = e.length ? -val(e[0]) : 100000;
+    if (finale < 300) return null;
+  }
+  // vérification : on refait toute la ligne beaucoup plus profond
+  if (!(await verifier(sfv, fen0, erreur, sol))) return null;
+  // difficulté : profondeur où Stockfish trouve enfin le 1er coup
+  let trouve = 99;
+  for (const d of [2, 4, 6, 8, 10, 12, 14, 16]) {
+    const a = await sfv.analyse(fen0, [erreur], 1, 'depth ' + d);
+    if (a.length && a[0].coup === sol[0]) { trouve = d; break; }
+  }
+  return { sol, n, mat, trouve };
+}
+
+(async () => {
+  const sfj = new SF(1); await sfj.init();
+  const sfv = new SF(2); await sfv.init();
+  const vus = new Set();
+  let parties = 0, trouves = 0;
+  while (Date.now() < FIN) {
+    parties++;
+    const coups = [];
+    let prec = 0; // éval du point de vue du camp qui vient de jouer, avant son coup
+    for (let ply = 0; ply < 160 && Date.now() < FIN; ply++) {
+      const a = await sfj.analyse(STD, coups, 3, 'nodes ' + (ply < 10 ? 4000 : 15000));
+      if (!a.length) break;
+      // éval du camp au trait ; si l'adversaire vient de se tromper, on cherche la punition
+      const ici = val(a[0]);
+      if (ply > 12 && prec <= 80 && ici >= 250 && coups.length) {
+        const fenAvant = await sfj.fen(STD, coups.slice(0, -1));
+        const erreur = coups[coups.length - 1];
+        const cle = fenAvant + erreur;
+        if (!vus.has(cle)) {
+          vus.add(cle);
+          const r = await construire(sfv, fenAvant, erreur);
+          if (r) {
+            trouves++;
+            fs.appendFileSync(SORTIE, JSON.stringify({ fen: fenAvant, erreur, sol: r.sol, n: r.n, mat: r.mat, trouve: r.trouve }) + '\n');
+            console.log('#' + trouves + ' (' + parties + ' parties) ' + r.n + ' coups' + (r.mat ? ' mat' : '') + ' prof ' + r.trouve);
+          }
+        }
+      }
+      // partie jouée d'avance : on en commence une autre (les erreurs utiles arrivent quand c'est équilibré)
+      if (Math.abs(ici) > 700) break;
+      // avant le coup : éval du point de vue de l'AUTRE camp (si ce coup est une erreur, c'est lui qui en profite)
+      prec = -ici;
+      let i = 0;
+      const h = hasard();
+      if (ply < 8) i = Math.floor(hasard() * Math.min(a.length, 4));
+      else if (h < 0.20 && a.length > 1) i = 1;
+      else if (h < 0.33 && a.length > 2) i = 2 + Math.floor(hasard() * (a.length - 2));
+      else if (h < 0.40) {
+        const l = await sfj.legaux(STD, coups);
+        if (l.length) { coups.push(l[Math.floor(hasard() * l.length)]); continue; }
+      }
+      coups.push(a[i].coup);
+    }
+  }
+  console.log('fini : ' + trouves + ' problèmes en ' + parties + ' parties');
+  process.exit(0);
+})();
