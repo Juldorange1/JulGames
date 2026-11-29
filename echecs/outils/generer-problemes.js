@@ -127,7 +127,7 @@ async function construire(sfv, fen0, erreur) {
 
 (async () => {
   const sfj = new SF(1); await sfj.init();
-  const sfv = new SF(2); await sfv.init();
+  const sfv = new SF(Number(process.env.THREADS || 1)); await sfv.init();
   const vus = new Set();
   let parties = 0, trouves = 0;
   while (Date.now() < FIN) {
@@ -139,7 +139,18 @@ async function construire(sfv, fen0, erreur) {
       if (!a.length) break;
       // éval du camp au trait ; si l'adversaire vient de se tromper, on cherche la punition
       const ici = val(a[0]);
-      if (ply > 12 && prec <= 80 && ici >= 250 && coups.length) {
+      // 1) erreur visible tout de suite ; 2) erreur CACHÉE : la recherche rapide ne voit rien, une recherche
+      //    plus longue trouve un gain (ce sont les problèmes les plus durs à voir)
+      let piste = ply > 12 && prec <= 80 && ici >= 250 && coups.length > 0;
+      let cache = false;
+      if (!piste && ply > 12 && prec <= 80 && ici < 200 && ici > -300 && coups.length) {
+        const q = await sfv.analyse(STD, coups, 2, 'nodes 150000');
+        if (q.length && val(q[0]) >= 250 && (!q[1] || val(q[1]) <= Math.min(200, val(q[0]) - 250))) { piste = true; cache = true; }
+      } else if (piste) {
+        const q = await sfv.analyse(STD, coups, 2, 'nodes 120000');
+        if (!(q.length && (q[0].mat !== null ? q[0].mat > 0 && !(q[1] && q[1].mat !== null && q[1].mat > 0) : val(q[0]) >= 250 && (!q[1] || val(q[1]) <= Math.min(250, val(q[0]) - 200))))) piste = false;
+      }
+      if (piste) {
         const fenAvant = await sfj.fen(STD, coups.slice(0, -1));
         const erreur = coups[coups.length - 1];
         const cle = fenAvant + erreur;
@@ -148,8 +159,8 @@ async function construire(sfv, fen0, erreur) {
           const r = await construire(sfv, fenAvant, erreur);
           if (r) {
             trouves++;
-            fs.appendFileSync(SORTIE, JSON.stringify({ fen: fenAvant, erreur, sol: r.sol, n: r.n, mat: r.mat, trouve: r.trouve }) + '\n');
-            console.log('#' + trouves + ' (' + parties + ' parties) ' + r.n + ' coups' + (r.mat ? ' mat' : '') + ' prof ' + r.trouve);
+            fs.appendFileSync(SORTIE, JSON.stringify({ fen: fenAvant, erreur, sol: r.sol, n: r.n, mat: r.mat, trouve: r.trouve, cache }) + '\n');
+            console.log('#' + trouves + ' (' + parties + ' parties) ' + r.n + ' coups' + (r.mat ? ' mat' : '') + ' prof ' + r.trouve + (cache ? ' caché' : ''));
           }
         }
       }

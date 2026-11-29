@@ -7,22 +7,37 @@
 <title>Custom Chess — JulGame</title>
 <!-- Rend la page « isolée » (nécessaire aux moteurs qui calculent sur plusieurs cœurs) -->
 <script>window.coi = { quiet: true };</script>
-<script>/* mise à jour automatique : si le site a une version plus récente que cette page (gardée en cache), on recharge */
+<script>/* mise à jour automatique : si le site a une version plus récente que cette page, on recharge.
+   Vérifié au chargement, quand on revient sur la fenêtre (raccourci du Bureau) et toutes les 10 minutes ;
+   pendant une partie ou un problème, on attend le retour au menu pour ne rien couper. */
 (function () {
-  var ICI = 66;
+  var ICI = 67;
   if (location.protocol === 'file:') return;
-  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
-    var enLigne = parseInt(t, 10);
-    if (!(enLigne > ICI)) return;
+  function recharger(v) {
     var p = new URLSearchParams(location.search);
-    if (p.get('maj') === String(enLigne)) return; // déjà essayé : on ne boucle pas
-    p.set('maj', String(enLigne));
+    p.set('maj', String(v));
     location.replace(location.pathname + '?' + p.toString());
-  }).catch(function () {});
+  }
+  window.majEnAttente = 0;
+  window.appliquerMaj = function () { if (window.majEnAttente) { recharger(window.majEnAttente); return true; } return false; };
+  function verifier(auChargement) {
+    fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var enLigne = parseInt(t, 10);
+      if (!(enLigne > ICI)) return;
+      if (auChargement && new URLSearchParams(location.search).get('maj') === String(enLigne)) return; // déjà essayé : on ne boucle pas
+      var ecran = window.App && window.App.ecranActuel;
+      if (auChargement || !ecran || ecran === 'accueil' || ecran === 'repertoire' || ecran === 'jouer') recharger(enLigne);
+      else window.majEnAttente = enLigne;
+    }).catch(function () {});
+  }
+  verifier(true);
+  window.addEventListener('focus', function () { verifier(false); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) verifier(false); });
+  setInterval(function () { verifier(false); }, 600000);
 })();</script>
 <script src="coi-serviceworker.js"></script>
-<link rel="stylesheet" href="css/jeu.css?v=66">
-<link rel="stylesheet" href="css/mobile.css?v=66">
+<link rel="stylesheet" href="css/jeu.css?v=67">
+<link rel="stylesheet" href="css/mobile.css?v=67">
 </head>
 <body>
 <div id="chargement" class="chargement">
@@ -39,11 +54,11 @@
     <div class="menu-cartes trois">
       <button class="carte-menu" data-aller="repertoire"><span class="carte-icone">📁</span><b>Mes parties</b><span>Tes parties rangées dans des dossiers, pour les revoir.</span></button>
       <button class="carte-menu principale" data-aller="jouer"><span class="carte-icone">▶</span><b>Jouer</b><span>Une partie d’échecs contre tes bots ou à deux.</span></button>
-      <button class="carte-menu" id="btn-problemes"><span class="carte-icone">🧩</span><b>Problèmes</b><span>Trouve toute la suite gagnante : 3 à 7 coups, très difficiles.</span></button>
+      <button class="carte-menu" id="btn-problemes"><span class="carte-icone">🧩</span><b>Problèmes</b><span>Avec les blancs, trouve toute la suite gagnante : 3 à 7 coups.</span></button>
     </div>
     <div class="ligne-boutons centre"><button class="bouton" id="btn-reprendre">Reprendre la partie en cours</button><button class="bouton" id="btn-quitter" title="Fermer Custom Chess">⏻ Quitter</button></div>
     <div class="note-moteur centre" id="note-moteur"></div>
-    <div class="note-moteur centre">Version 66</div>
+    <div class="note-moteur centre">Version 67</div>
   </div>
 </section>
 
@@ -75,9 +90,9 @@
   </div>
   <aside class="panneau panneau-probleme">
     <div class="pb-niveaux" id="pb-niveaux">
-      <button data-niveau="difficile">Difficile<span class="pb-compte"></span></button>
-      <button data-niveau="tres">Très difficile<span class="pb-compte"></span></button>
-      <button data-niveau="extreme">Extrême<span class="pb-compte"></span></button>
+      <button data-niveau="difficile" title="Niveau 1 : difficile">Niveau 1<span class="pb-compte"></span></button>
+      <button data-niveau="tres" title="Niveau 2 : très difficile">Niveau 2<span class="pb-compte"></span></button>
+      <button data-niveau="extreme" title="Niveau 3 : extrême">Niveau 3<span class="pb-compte"></span></button>
     </div>
     <div class="pb-titre" id="pb-titre"></div>
     <div class="pb-consigne" id="pb-consigne"></div>
@@ -87,7 +102,8 @@
     <div class="pb-boutons">
       <button class="bouton" id="pb-indice" title="1er indice : la pièce à jouer ; 2e : le coup">💡 Indice</button>
       <button class="bouton" id="pb-solution" title="Montre toute la solution">👁 Solution</button>
-      <button class="bouton" id="pb-recommencer" title="Reprendre ce problème du début">↺ Recommencer</button>
+      <button class="bouton" id="pb-coach" title="Le coach explique la position (pendant le problème, il dévoile le bon coup)">🎓 Coach</button>
+      <button class="bouton" id="pb-recommencer" title="Reprendre ce problème du début">↺ Refaire</button>
       <button class="bouton" id="pb-retourner" title="Retourner le plateau">⟲</button>
     </div>
     <div class="pb-boutons">
@@ -274,20 +290,20 @@
 <div id="modale" class="modale cachee"><div class="modale-boite" id="modale-boite"></div></div>
 <div id="bulle" class="bulle cachee"></div>
 
-<script src="js/bots.js?v=66"></script>
-<script src="js/pieces-svg.js?v=66"></script>
-<script src="js/pieces.js?v=66"></script>
-<script src="js/config.js?v=66"></script>
-<script src="js/savoir.js?v=66"></script>
-<script src="js/regles.js?v=66"></script>
-<script src="js/moteur.js?v=66"></script>
-<script src="js/son.js?v=66"></script>
-<script src="js/plateau.js?v=66"></script>
-<script src="js/coach.js?v=66"></script>
-<script src="js/repertoire.js?v=66"></script>
-<script src="js/bilan.js?v=66"></script>
-<script src="js/problemes-data.js?v=66"></script>
-<script src="js/problemes.js?v=66"></script>
-<script src="js/app.js?v=66"></script>
+<script src="js/bots.js?v=67"></script>
+<script src="js/pieces-svg.js?v=67"></script>
+<script src="js/pieces.js?v=67"></script>
+<script src="js/config.js?v=67"></script>
+<script src="js/savoir.js?v=67"></script>
+<script src="js/regles.js?v=67"></script>
+<script src="js/moteur.js?v=67"></script>
+<script src="js/son.js?v=67"></script>
+<script src="js/plateau.js?v=67"></script>
+<script src="js/coach.js?v=67"></script>
+<script src="js/repertoire.js?v=67"></script>
+<script src="js/bilan.js?v=67"></script>
+<script src="js/problemes-data.js?v=67"></script>
+<script src="js/problemes.js?v=67"></script>
+<script src="js/app.js?v=67"></script>
 </body>
 </html>

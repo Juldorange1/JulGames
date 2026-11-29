@@ -48,7 +48,7 @@ for (const f of FICHIERS) {
     vus.add(cle);
     const t = x.trouve >= 99 ? 20 : x.trouve;
     const me = mesurer(x);
-    const score = x.n * 3 + t / 2 + (me.premierCalme ? 4 : 0) + Math.min(6, me.sacrifice * 1.5);
+    const score = x.n * 3 + t / 2 + (me.premierCalme ? 4 : 0) + Math.min(6, me.sacrifice * 1.5) + (x.cache ? 4 : 0);
     const niveau = score >= 19 ? 'extreme' : score >= 14 ? 'tres' : 'difficile';
     tous.push({ id: hache(cle), niveau, f: x.fen, e: x.erreur, s: x.sol.join(' '), n: x.n, m: x.mat ? 1 : 0, score });
   }

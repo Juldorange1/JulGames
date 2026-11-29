@@ -122,6 +122,8 @@
     $$('.ecran').forEach((e) => e.classList.toggle('visible', e.id === 'ecran-' + nom));
     if (App.ecranActuel && App.ecranActuel !== nom) window.Son.ecran();
     App.ecranActuel = nom;
+    // nouvelle version en attente : appliquée en revenant au menu
+    if (nom === 'accueil' && window.appliquerMaj && window.appliquerMaj()) return;
     if (nom === 'accueil') construireMenu();
     if (nom === 'jouer') construireJouer();
     if (nom === 'bots') window.EditeurBots.ouvrir();
@@ -482,6 +484,13 @@
     if (p.finie()) { terminer(p.resultat(), p.raison()); return; }
     const monJeton = ++jeton;
     if (jeu.choixPremier && p.trait() === jeu.humain && p.coups.length) jeu.choixPremier = false;
+    // à deux sur le même ordinateur : le plateau se tourne vers celui qui doit jouer (après l'animation du coup)
+    if (jeu.adversaire === 'ami' && jeu.vue == null) {
+      const sens = p.trait() === 'b', n = p.coups.length;
+      if (plateau.retourne !== sens) setTimeout(() => {
+        if (jeu && jeu.partie === p && p.coups.length === n && jeu.vue == null && plateau.retourne !== sens) { plateau.retourner(sens); afficherPartie(false); }
+      }, n ? 450 : 0);
+    }
     if (!jeu.premove && plateau.premove) plateau.marquerPremove(null);
     // bot créé : on tire tout de suite le rang qu'il va jouer (1er, 2e, 3e… meilleur coup)
     if (estAuBot()) { const b = botDe(jeu.adversaire); jeu.kTire = b.rangs ? window.Bots.tirer(b.rangs, b.rangs.length) : 0; }

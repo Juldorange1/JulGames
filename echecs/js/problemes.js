@@ -1,17 +1,16 @@
 /* Problèmes : des positions tirées de vraies erreurs, où il faut trouver toute la suite gagnante (3 à 7 coups).
    Chaque coup à trouver est le SEUL qui gagne (vérifié par Stockfish, voir outils/generer-problemes.js).
-   Données : window.PROBLEMES = [{ f: fen avant l'erreur, e: erreur, s: 'coups de la solution', n, m: mat, d: difficulté }] */
+   Le jeu connaît la solution : chaque coup est jugé tout de suite. On joue toujours les blancs (les problèmes
+   « aux noirs » sont retournés en miroir, couleurs échangées : c'est exactement la même idée).
+   Données : window.PROBLEMES = [{ id, niveau, f: fen avant l'erreur, e: erreur, s: 'solution', n, m: mat }] */
 (function () {
   'use strict';
 
   const $ = (s) => document.querySelector(s);
   const CLE = 'echecs.problemes';
-  const NIVEAUX = [
-    { id: 'difficile', nom: 'Difficile' },
-    { id: 'tres', nom: 'Très difficile' },
-    { id: 'extreme', nom: 'Extrême' }
-  ];
-  const CAMP = { w: 'blancs', b: 'noirs' };
+  const NIVEAUX = [{ id: 'difficile', nom: '1' }, { id: 'tres', nom: '2' }, { id: 'extreme', nom: '3' }];
+  const T_REPONSE = 220;   // l'adversaire répond presque tout de suite
+  const T_ERREUR = 650;    // un mauvais coup reste affiché ce temps-là, puis il est repris
 
   function lire() {
     try { const d = JSON.parse(localStorage.getItem(CLE) || 'null'); if (d && d.res) return d; } catch (e) { /* rien */ }
@@ -19,21 +18,44 @@
   }
   function ecrire(d) { try { localStorage.setItem(CLE, JSON.stringify(d)); } catch (e) { /* plein */ } }
 
+  // ---------- miroir : le camp noir devient le camp blanc ----------
+  const miroirCase = (c) => c[0] + (9 - Number(c[1]));
+  const miroirCoup = (u) => miroirCase(u.slice(0, 2)) + miroirCase(u.slice(2, 4)) + u.slice(4);
+  const casse = (t) => t.replace(/[a-zA-Z]/g, (c) => (c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()));
+  function miroirFen(fen) {
+    const c = fen.split(' ');
+    const plac = c[0].split('/').reverse().map(casse).join('/');
+    let roque = c[2] === '-' ? '-' : casse(c[2]).split('').sort((a, b) => 'KQkq'.indexOf(a) - 'KQkq'.indexOf(b)).join('');
+    const ep = c[3] === '-' ? '-' : miroirCase(c[3]);
+    return [plac, c[1] === 'w' ? 'b' : 'w', roque, ep, c[4] || '0', c[5] || '1'].join(' ');
+  }
+  function normaliser(x) {
+    // fen avant l'erreur : si ce sont les blancs qui se trompent, c'est aux noirs de résoudre → miroir
+    if (x.f.split(' ')[1] !== 'w') return x;
+    return Object.assign({}, x, { f: miroirFen(x.f), e: miroirCoup(x.e), s: x.s.split(' ').map(miroirCoup).join(' ') });
+  }
+
   const P = {
     plateau: null,
     pb: null,        // problème affiché
     partie: null,
     k: 0,            // coups de la solution déjà joués
-    etat: 'joue',    // joue | attente | fini
-    aide: 0,         // indices demandés
-    rate: false,     // un mauvais coup a été tenté
+    etat: 'joue',    // joue | reponse (l'adversaire va répondre) | erreur | solution | fini
+    aide: 0,
+    rate: false,
+    premove: null,
     minuteur: null,
 
     init() {
-      this.plateau = new window.Plateau($('#plateau-probleme'), { surCoup: (uci) => this.surCoup(uci), reperes: true });
+      window.PROBLEMES = (window.PROBLEMES || []).map(normaliser);
+      this.plateau = new window.Plateau($('#plateau-probleme'), {
+        surCoup: (uci) => this.surCoup(uci), reperes: true,
+        surClicVide: () => { if (this.premove) { this.premove = null; this.plateau.marquerPremove(null); } }
+      });
       this.plateau.bloquer();
       $('#pb-indice').addEventListener('click', () => this.indice());
       $('#pb-solution').addEventListener('click', () => this.solution());
+      $('#pb-coach').addEventListener('click', () => this.coach());
       $('#pb-recommencer').addEventListener('click', () => this.charger(this.pb));
       $('#pb-suivant').addEventListener('click', () => this.aller(1));
       $('#pb-precedent').addEventListener('click', () => this.aller(-1));
@@ -51,7 +73,6 @@
       const l = this.liste(d.niveau);
       window.App.ecran('problemes');
       if (!l.length) { $('#pb-consigne').textContent = 'Aucun problème dans ce niveau.'; return; }
-      // on reprend où on en était, sinon au premier problème pas encore réussi
       let pb = l.find((x) => x.id === d.actuel[d.niveau]);
       if (!pb) pb = l.find((x) => d.res[x.id] !== 'ok') || l[0];
       this.charger(pb);
@@ -68,31 +89,43 @@
 
     charger(pb) {
       if (!pb) return;
+      if (window.Coach && window.Coach.ouvert()) window.Coach.fermer(true);
       clearTimeout(this.minuteur);
       if (this.partie) this.partie.detruire();
       this.pb = pb;
       this.sol = pb.s.split(' ');
-      this.k = 0; this.aide = 0; this.rate = false; this.etat = 'attente';
+      this.k = 0; this.aide = 0; this.rate = false;
+      this.premove = null; this.plateau.marquerPremove(null);
       const d = lire(); d.actuel[pb.niveau] = pb.id; ecrire(d);
       this.partie = new window.Regles.Partie(window.Config.variante(), pb.f, []);
-      this.camp = this.partie.trait() === 'w' ? 'b' : 'w'; // celui qui résout : l'autre camp que celui qui se trompe
-      this.plateau.retourner(this.camp === 'b');
+      this.plateau.retourner(false);
       this.plateau.effacerFleches();
+      this.plateau.effacerReperes();
       this.dessiner(false);
-      this.majTextes();
       this.message('');
-      // l'erreur de l'adversaire est jouée sous tes yeux
-      this.minuteur = setTimeout(() => {
-        this.jouer(pb.e);
-        this.etat = 'joue';
-        this.autoriser();
-        this.majTextes();
-      }, 700);
+      // l'erreur des noirs est jouée sous tes yeux (on peut déjà préparer son coup : pré-move)
+      this.etat = 'reponse';
+      this.autoriser();
+      this.majTextes();
+      this.minuteur = setTimeout(() => this.repondre(pb.e, true), 450);
+    },
+
+    // coup de l'adversaire (son erreur au début, puis ses réponses forcées)
+    repondre(uci, debut) {
+      this.jouer(uci);
+      if (!debut) this.k++;
+      this.etat = 'joue';
+      this.majTextes();
+      // pré-move prêt : il est joué tout de suite
+      const u = this.premove;
+      this.premove = null; this.plateau.marquerPremove(null);
+      if (u && this.partie.legaux().includes(u)) { this.surCoup(u); return; }
+      this.autoriser();
     },
 
     jouer(uci) {
       const p = this.partie;
-      const prise = this.plateau.position && this.estPrise(uci);
+      const prise = this.estPrise(uci);
       if (!p.jouer(uci)) return false;
       if (p.echec()) window.Son.echec();
       else if (prise) window.Son.prise();
@@ -101,7 +134,7 @@
       this.dessiner(true);
       return true;
     },
-    estPrise(uci) { const p = this.partie; try { return p.board.isCapture(uci); } catch (e) { return false; } },
+    estPrise(uci) { try { return this.partie.board.isCapture(uci); } catch (e) { return false; } },
 
     dessiner(animer) {
       const p = this.partie;
@@ -111,11 +144,15 @@
     },
 
     autoriser() {
-      if (this.etat !== 'joue') { this.plateau.bloquer(); return; }
-      this.plateau.autoriser(this.partie.legaux(), this.camp);
+      if (window.Coach && window.Coach.ouvert()) return;
+      if (this.etat === 'joue') this.plateau.autoriser(this.partie.legaux(), 'w');
+      // pendant que les noirs vont jouer : pré-move
+      else if (this.etat === 'reponse') this.plateau.autoriser(window.Regles.premoves(this.partie.v, this.partie.fen), 'w');
+      else this.plateau.bloquer();
     },
 
     surCoup(uci) {
+      if (this.etat === 'reponse') { this.premove = uci; this.plateau.marquerPremove(uci); return; }
       if (this.etat !== 'joue') return;
       const attendu = this.sol[this.k];
       const dernier = this.k === this.sol.length - 1;
@@ -124,31 +161,27 @@
         this.jouer(uci);
         this.k++;
         if (this.k >= this.sol.length) { this.reussi(); return; }
-        this.message('✔ Bien joué ! Continue…', 'ok');
-        this.etat = 'attente'; this.plateau.bloquer();
-        this.minuteur = setTimeout(() => {
-          this.jouer(this.sol[this.k]);
-          this.k++;
-          this.etat = 'joue';
-          this.autoriser();
-          this.majTextes();
-        }, 550);
+        this.message('✔ Juste ! Continue…', 'ok');
+        this.etat = 'reponse';
+        this.autoriser();
         this.majTextes();
+        this.minuteur = setTimeout(() => this.repondre(this.sol[this.k]), T_REPONSE);
         return;
       }
-      // mauvais coup : on le montre, puis il est repris
+      // mauvais coup : dit tout de suite, montré un instant, puis repris
       this.rate = true;
       this.noter('rate');
-      this.etat = 'attente'; this.plateau.bloquer();
       const san = this.sanDe(uci);
-      if (!this.jouer(uci)) { this.etat = 'joue'; this.autoriser(); return; }
-      this.message('✘ ' + san + ' n’est pas le bon coup. Cherche encore : un seul coup gagne ici.', 'non');
+      if (!this.jouer(uci)) { this.autoriser(); return; }
+      this.etat = 'erreur';
+      this.plateau.bloquer();
+      this.message('✘ ' + san + ' : faux. Un seul coup gagne ici, cherche encore.', 'non');
       this.minuteur = setTimeout(() => {
         this.partie.annuler();
         this.dessiner(true);
         this.etat = 'joue';
         this.autoriser();
-      }, 1100);
+      }, T_ERREUR);
     },
 
     // au dernier coup, tout coup qui fait mat est accepté
@@ -178,7 +211,6 @@
       this.majTextes();
     },
 
-    // Résultat gardé : 'ok' (résolu sans faute) n'est jamais effacé par un essai raté plus tard.
     noter(r, force) {
       const d = lire();
       const avant = d.res[this.pb.id];
@@ -193,7 +225,6 @@
       const dec = window.Regles.decouper(this.sol[this.k]);
       if (!dec) return;
       if (this.aide === 1) {
-        // 1er indice : la pièce à jouer
         const pos = window.Regles.lireFen(this.partie.fen);
         const c = dec.de.charCodeAt(0) - 97, r = Number(dec.de.slice(1));
         const piece = pos.cases[pos.lignes - r] && pos.cases[pos.lignes - r][c];
@@ -207,47 +238,66 @@
       this.majTextes();
     },
 
-    // Montre toute la fin de la solution, coup par coup.
+    // Le coach explique la position : pendant le problème il dévoile le bon coup (compte comme une aide) ;
+    // une fois fini, il explique le premier coup de la solution.
+    coach() {
+      if (!this.pb || !window.Coach) return;
+      if (this.etat === 'reponse' || this.etat === 'erreur' || this.etat === 'solution') return;
+      const fini = this.etat === 'fini';
+      if (!fini) { this.aide = Math.max(this.aide, 2); if (!this.rate) this.noter('aide'); }
+      const coups = fini ? [this.pb.e] : this.partie.coups.slice();
+      const joue = fini ? this.sol[0] : null;
+      const v = window.Config.variante();
+      const f = this.pb.f;
+      window.Coach.ouvrir({
+        variante: v, fen0: f, coups, joue, source: 'probleme',
+        lignes: async () => {
+          const r = await window.App.troisMeilleurs(v, f, coups);
+          return r ? r.lignes : [];
+        },
+        conteneur: $('#ecran-problemes .panneau-probleme'), plateau: this.plateau,
+        restaurer: () => { this.dessiner(false); this.autoriser(); this.majTextes(); }
+      });
+    },
+
     solution() {
-      if (this.etat === 'fini' || !this.pb) return;
+      if (this.etat === 'fini' || this.etat === 'solution' || !this.pb) return;
       clearTimeout(this.minuteur);
-      if (this.etat === 'attente' && this.partie.coups.length && this.partie.coups[this.partie.coups.length - 1] !== (this.k ? this.sol[this.k - 1] : this.pb.e)) {
-        this.partie.annuler(); // mauvais coup encore affiché
+      if (this.etat === 'erreur') { this.partie.annuler(); this.dessiner(false); }
+      if (this.etat === 'reponse') {
+        // la réponse des noirs n'a pas encore été jouée
+        if (!this.partie.coups.length) this.jouer(this.pb.e);
+        else { this.jouer(this.sol[this.k]); this.k++; }
       }
-      if (!this.partie.coups.length) this.jouer(this.pb.e);
+      this.premove = null; this.plateau.marquerPremove(null);
       this.aide = Math.max(this.aide, 3);
       if (!this.rate) this.noter('aide');
-      this.etat = 'attente';
+      this.etat = 'solution';
       this.plateau.bloquer();
       this.plateau.effacerFleches();
       this.message('👁 Voici la solution…', '');
       const pas = () => {
         if (this.k >= this.sol.length) {
           this.etat = 'fini';
-          this.message('👁 Solution complète : ' + this.texteSolution() + '. Ce problème reste à réussir sans aide.', '');
+          this.message('👁 Solution : ' + this.texteSolution() + '. Ce problème reste à réussir sans aide.', '');
           this.majTextes();
           return;
         }
         this.jouer(this.sol[this.k]);
         this.k++;
         this.majTextes();
-        this.minuteur = setTimeout(pas, 900);
+        this.minuteur = setTimeout(pas, 700);
       };
-      this.minuteur = setTimeout(pas, 400);
+      this.minuteur = setTimeout(pas, 300);
     },
 
     texteSolution() {
       const p = new window.Regles.Partie(window.Config.variante(), this.pb.f, [this.pb.e]);
       const san = p.suiteSan(1, this.sol, this.sol.length);
       p.detruire();
-      const blanc = this.camp === 'w';
-      let n = Number(this.pb.f.split(' ')[5] || 1) + (blanc ? 1 : 0);
+      let n = Number(this.pb.f.split(' ')[5] || 1) + 1;
       const out = [];
-      san.forEach((s, i) => {
-        const auBlanc = (i % 2 === 0) === blanc;
-        if (auBlanc) out.push(n + '. ' + s);
-        else { out.push((i === 0 ? n + '… ' : '') + s); n++; }
-      });
+      san.forEach((s, i) => { if (i % 2 === 0) out.push(n + '. ' + s); else { out.push(s); n++; } });
       return out.join(' ');
     },
 
@@ -260,7 +310,6 @@
     majTextes() {
       const d = lire();
       const pb = this.pb;
-      // niveaux
       document.querySelectorAll('#pb-niveaux button').forEach((b) => {
         const l = this.liste(b.dataset.niveau);
         const ok = l.filter((x) => d.res[x.id] === 'ok').length;
@@ -271,28 +320,26 @@
       const l = this.liste(pb.niveau);
       const nom = NIVEAUX.find((x) => x.id === pb.niveau).nom;
       const r = d.res[pb.id];
-      $('#pb-titre').textContent = '🧩 Problème ' + (l.indexOf(pb) + 1) + ' / ' + l.length + ' · ' + nom + (r === 'ok' ? ' · ✔ déjà réussi' : '');
-      const autre = this.camp === 'w' ? 'b' : 'w';
+      $('#pb-titre').textContent = '🧩 Niveau ' + nom + ' · problème ' + (l.indexOf(pb) + 1) + ' / ' + l.length + (r === 'ok' ? ' · ✔ réussi' : '');
       const erreur = this.partie.coups.length ? this.partie.sans[0] : null;
-      $('#pb-consigne').innerHTML = (erreur ? 'Les ' + CAMP[autre] + ' viennent de jouer <b>' + erreur + '</b>. ' : 'Regarde le coup des ' + CAMP[autre] + '… ')
-        + 'Aux <b>' + CAMP[this.camp] + '</b> : ' + (pb.m ? '<b>mat en ' + pb.n + '</b>.' : 'trouve la suite gagnante en <b>' + pb.n + ' coups</b>.');
-      // étapes : un rond par coup à trouver
+      $('#pb-consigne').innerHTML = (erreur ? 'Les noirs viennent de jouer <b>' + erreur + '</b>. ' : 'Les noirs jouent… ')
+        + 'Tu as les <b>blancs</b> : ' + (pb.m ? '<b>mat en ' + pb.n + '</b>.' : 'trouve la suite gagnante en <b>' + pb.n + ' coups</b>.');
       const et = $('#pb-etapes');
       et.innerHTML = '';
       const faits = Math.ceil(this.k / 2);
       for (let i = 0; i < pb.n; i++) {
         const s = document.createElement('span');
-        s.className = 'pb-etape' + (i < faits ? ' fait' : i === faits && this.etat === 'joue' ? ' maintenant' : '');
+        s.className = 'pb-etape' + (i < faits ? ' fait' : i === faits && this.etat !== 'fini' ? ' maintenant' : '');
         et.appendChild(s);
       }
-      // coups déjà joués (en français)
       const p = this.partie;
       $('#pb-coups').textContent = p.coups.length > 1 ? 'Coups joués : ' + p.sans.slice(1).join(', ') : '';
       $('#pb-indice').disabled = this.etat !== 'joue';
-      $('#pb-solution').disabled = this.etat === 'fini';
+      $('#pb-solution').disabled = this.etat === 'fini' || this.etat === 'solution';
     },
 
     touche(e) {
+      if (window.Coach && window.Coach.ouvert()) return;
       if (e.key === 'ArrowRight') this.aller(1);
       else if (e.key === 'ArrowLeft') this.aller(-1);
     }
