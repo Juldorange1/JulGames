@@ -33,6 +33,7 @@ https://juldorange1.github.io/JulGames/games/
 |---|---|---|
 | [`revision-anglais/`](revision-anglais/) | **Révision Anglais** | Import de leçon (analyse auto), 8 types d'exercices, révision espacée intelligente, 100 % local |
 | [`pokedex/`](pokedex/) | **Pokédex — Apprentissage** | Appli perso d'apprentissage du Pokédex (quiz, révision espacée, 100 % hors-ligne) |
+| [`grands-nombres/`](grands-nombres/) | **Plus grand que TREE(3)** | Site explicatif sur les nombres géants (puissances, flèches, ordinaux, hydre, TREE(3), SCG, Loader, castor affairé, Rayo), avec dessins à manipuler et preuves |
 
 > **Avidité** a été déplacé dans son propre dépôt indépendant
 > (`C:\Users\juldorange\avidite`, hors de ce monorepo) le 2026-08-29, pour
@@ -72,5 +73,6 @@ ruine/                  (dépôt = "JulGame")
 ├── echos/             Jeu "Échos" (rythme sur ses propres musiques, import Spotify)
 ├── forge-pvp/         Entraînement PvP Minecraft (3D)
 ├── forge-serveur/    Forge PvP en serveur Minecraft Java (mod Fabric côté serveur)
-└── pokedex/             Outil "Pokédex"
+├── pokedex/             Outil "Pokédex"
+└── grands-nombres/      Site "Plus grand que TREE(3)" (explications sur les nombres géants)
 ```
