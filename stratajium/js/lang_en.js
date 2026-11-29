@@ -1197,7 +1197,7 @@
     "L’adversaire a déjà perdu un garde": "The opponent has already lost a guard",
     "Jusqu’à 3 sortes de tes gardes sont maîtres : leur mort ne compte pas pour la défaite": "Up to 3 kinds of your guards are masters: their deaths don’t count toward defeat",
     "Tu as déjà recruté 2 gardes et un dieu, et posé un soldat": "You have already recruited 2 guards and a god, and placed a soldier",
-    "Tu as déjà posé 2 gardes et 2 soldats, et recruté un garde": "You have already placed 2 guards and 2 soldiers, and recruited a guard",
+    "Tu as déjà posé 2 gardes et 2 soldats": "You have already placed 2 guards and 2 soldiers",
     "Affrontement facile": "Easy battle",
     "Un bonus pour toi. Une victoire = 1 point, mais une défaite ne rapporte rien.": "A bonus for you. A win = 1 point, but a loss gives nothing.",
     "Avant chaque affrontement, tu choisis : <b>normal</b> ou <b>facile</b> (un bonus pour toi, tiré au hasard).": "Before each battle, you choose: <b>normal</b> or <b>easy</b> (a random bonus for you).",

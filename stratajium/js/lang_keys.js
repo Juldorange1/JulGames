@@ -1142,7 +1142,7 @@ I18N.KEYS = [
   "L’adversaire a déjà perdu un garde",
   "Jusqu’à 3 sortes de tes gardes sont maîtres : leur mort ne compte pas pour la défaite",
   "Tu as déjà recruté 2 gardes et un dieu, et posé un soldat",
-  "Tu as déjà posé 2 gardes et 2 soldats, et recruté un garde",
+  "Tu as déjà posé 2 gardes et 2 soldats",
   "Affrontement facile",
   "Un bonus pour toi. Une victoire = 1 point, mais une défaite ne rapporte rien.",
   "Avant chaque affrontement, tu choisis : <b>normal</b> ou <b>facile</b> (un bonus pour toi, tiré au hasard).",
