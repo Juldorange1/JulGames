@@ -11,6 +11,7 @@
   const NIVEAUX = [{ id: 'difficile', nom: '1' }, { id: 'tres', nom: '2' }, { id: 'extreme', nom: '3' }];
   const T_REPONSE = 220;   // l'adversaire répond presque tout de suite
   const T_ERREUR = 650;    // un mauvais coup reste affiché ce temps-là, puis il est repris
+  const T_SOLUTION = 1900; // « Solution » : temps entre deux coups, pour avoir le temps de voir et comprendre
 
   function lire() {
     try { const d = JSON.parse(localStorage.getItem(CLE) || 'null'); if (d && d.res) return d; } catch (e) { /* rien */ }
@@ -45,6 +46,9 @@
     rate: false,
     premove: null,
     minuteur: null,
+    vue: null,       // ← / → : nombre de coups affichés quand on regarde un coup d'avant (null = le présent)
+    indiceK: -1,     // coup de la solution auquel se rapportent les indices déjà donnés
+    indiceN: 0,      // 1er clic : la pièce ; 2e clic : où elle va
 
     init() {
       window.PROBLEMES = (window.PROBLEMES || []).map(normaliser);
@@ -95,6 +99,7 @@
       this.pb = pb;
       this.sol = pb.s.split(' ');
       this.k = 0; this.aide = 0; this.rate = false;
+      this.indiceK = -1; this.indiceN = 0; this.vue = null;
       this.premove = null; this.plateau.marquerPremove(null);
       const d = lire(); d.actuel[pb.niveau] = pb.id; ecrire(d);
       this.partie = new window.Regles.Partie(window.Config.variante(), pb.f, []);
@@ -136,15 +141,45 @@
     },
     estPrise(uci) { try { return this.partie.board.isCapture(uci); } catch (e) { return false; } },
 
+    // dessine le présent (et quitte la vue d'un coup d'avant)
     dessiner(animer) {
+      this.vue = null;
       const p = this.partie;
       const pos = window.Regles.lireFen(p.fen);
       const echec = window.App.caseRoiEnEchec(pos, p);
       this.plateau.afficher(pos, { variante: p.v, dernier: window.App.dernierCoupCases(p.coups[p.coups.length - 1]), echec, animer: !!animer });
+      this.majVue();
+    },
+
+    // ← / → : revoir les coups d'avant sans rien changer au problème
+    voir(n) {
+      const p = this.partie;
+      const total = p.coups.length;
+      n = Math.max(0, Math.min(total, n));
+      if (n === total) { this.dessiner(true); this.autoriser(); return; }
+      this.vue = n;
+      let t;
+      try { t = new window.Regles.Partie(p.v, this.pb.f, p.coups.slice(0, n)); } catch (e) { return; }
+      const pos = window.Regles.lireFen(t.fen);
+      const echec = window.App.caseRoiEnEchec(pos, t);
+      t.detruire();
+      this.plateau.effacerFleches();
+      this.plateau.bloquer();
+      this.plateau.afficher(pos, { variante: p.v, dernier: window.App.dernierCoupCases(p.coups[n - 1]), echec, animer: true });
+      this.majVue();
+    },
+
+    majVue() {
+      const b = $('#pb-vue');
+      if (!b) return;
+      if (this.vue == null) { b.classList.add('cachee'); return; }
+      b.classList.remove('cachee');
+      b.textContent = '⏪ Coup ' + this.vue + ' / ' + this.partie.coups.length + ' · → pour revenir au présent';
     },
 
     autoriser() {
       if (window.Coach && window.Coach.ouvert()) return;
+      if (this.vue != null) { this.plateau.bloquer(); return; }
       if (this.etat === 'joue') this.plateau.autoriser(this.partie.legaux(), 'w');
       // pendant que les noirs vont jouer : pré-move
       else if (this.etat === 'reponse') this.plateau.autoriser(window.Regles.premoves(this.partie.v, this.partie.fen), 'w');
@@ -220,11 +255,15 @@
 
     indice() {
       if (this.etat !== 'joue') return;
+      if (this.vue != null) { this.dessiner(false); this.autoriser(); }
       this.aide++;
       if (!this.rate) this.noter('aide');
       const dec = window.Regles.decouper(this.sol[this.k]);
       if (!dec) return;
-      if (this.aide === 1) {
+      // pour chaque coup à trouver : 1er clic = la pièce seulement, 2e clic = où elle va
+      if (this.indiceK !== this.k) { this.indiceK = this.k; this.indiceN = 0; }
+      this.indiceN++;
+      if (this.indiceN === 1) {
         const pos = window.Regles.lireFen(this.partie.fen);
         const c = dec.de.charCodeAt(0) - 97, r = Number(dec.de.slice(1));
         const piece = pos.cases[pos.lignes - r] && pos.cases[pos.lignes - r][c];
@@ -243,6 +282,7 @@
     coach() {
       if (!this.pb || !window.Coach) return;
       if (this.etat === 'reponse' || this.etat === 'erreur' || this.etat === 'solution') return;
+      if (this.vue != null) this.dessiner(false);
       const fini = this.etat === 'fini';
       if (!fini) { this.aide = Math.max(this.aide, 2); if (!this.rate) this.noter('aide'); }
       const coups = fini ? [this.pb.e] : this.partie.coups.slice();
@@ -286,9 +326,9 @@
         this.jouer(this.sol[this.k]);
         this.k++;
         this.majTextes();
-        this.minuteur = setTimeout(pas, 700);
+        this.minuteur = setTimeout(pas, T_SOLUTION);
       };
-      this.minuteur = setTimeout(pas, 300);
+      this.minuteur = setTimeout(pas, 700);
     },
 
     texteSolution() {
@@ -340,8 +380,10 @@
 
     touche(e) {
       if (window.Coach && window.Coach.ouvert()) return;
-      if (e.key === 'ArrowRight') this.aller(1);
-      else if (e.key === 'ArrowLeft') this.aller(-1);
+      if (!this.pb || !this.partie) return;
+      const ici = this.vue == null ? this.partie.coups.length : this.vue;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); if (ici > 0) this.voir(ici - 1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); if (this.vue != null) this.voir(ici + 1); }
     }
   };
 

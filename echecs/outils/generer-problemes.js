@@ -25,6 +25,7 @@ class SF {
   }
   envoyer(c) { this.p.stdin.write(c + '\n'); }
   jusqua(f) { return new Promise((r) => { const acc = []; this.ecoute = (l) => { acc.push(l); if (f(l)) { this.ecoute = null; r(acc); } }; }); }
+  quitter() { try { this.p.stdin.end('quit\n'); } catch (e) { /* rien */ } }
   async init() {
     this.envoyer('uci'); await this.jusqua((l) => l === 'uciok');
     this.envoyer('setoption name Threads value ' + this.threads);
@@ -66,7 +67,21 @@ const val = (x) => (!x ? -99999 : x.mat !== null ? (x.mat > 0 ? 100000 - x.mat :
 const STD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 let PROF = 'nodes 1000000';
 
+// la réponse de l'adversaire doit être son MEILLEUR coup (ou un coup qui vaut exactement autant) :
+// la solution ne doit jamais passer par une faute de l'adversaire
+async function adversaireJuste(sfv, fen0, avant, coup) {
+  const a = await sfv.analyse(fen0, avant, 1, 'nodes 4000000');
+  if (!a.length || a[0].coup === coup) return true;
+  const c = await sfv.analyse(fen0, avant, 1, 'nodes 4000000 searchmoves ' + coup);
+  if (!c.length) return false;
+  if (a[0].mat !== null || c[0].mat !== null) return a[0].mat === c[0].mat;
+  return a[0].cp - c[0].cp <= 30;
+}
+
 async function verifier(sfv, fen0, erreur, sol) {
+  for (let k = 1; k < sol.length; k += 2) {
+    if (!(await adversaireJuste(sfv, fen0, [erreur].concat(sol.slice(0, k)), sol[k]))) return false;
+  }
   for (let k = 0; k < sol.length; k += 2) {
     const a = await sfv.analyse(fen0, [erreur].concat(sol.slice(0, k)), 2, 'nodes 4000000');
     if (!a.length || a[0].coup !== sol[k]) { if (!(k === sol.length - 1 && a[0] && a[0].mat === 1)) return false; }
@@ -125,7 +140,8 @@ async function construire(sfv, fen0, erreur) {
   return { sol, n, mat, trouve };
 }
 
-(async () => {
+module.exports = { SF, adversaireJuste };
+if (require.main === module) (async () => {
   const sfj = new SF(1); await sfj.init();
   const sfv = new SF(Number(process.env.THREADS || 1)); await sfv.init();
   const vus = new Set();

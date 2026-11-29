@@ -759,5 +759,7 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 .pb-message.ok { color: #8fd46b; }
 .pb-message.non { color: #ff8a7a; }
 .pb-coups { font-size: 17px; color: var(--gris); flex: 1; min-height: 0; overflow: hidden; }
+.pb-vue { font-size: 17px; color: var(--accent); }
+.pb-vue.cachee { display: none; }
 .pb-boutons { display: flex; gap: 6px; }
 .pb-boutons .bouton { flex: 1; }
