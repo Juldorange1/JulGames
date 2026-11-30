@@ -114,6 +114,7 @@ async function creer() {
   win.on('unmaximize', () => { affichage.max = false; sauver(); });
   win.on('resize', () => { if (!win.isFullScreen() && !win.isMaximized()) { const [l, h] = win.getSize(); affichage.l = l; affichage.h = h; sauver(); } });
   win.on('closed', () => { win = null; });
+  win.on('focus', () => surveiller());
   // écran d'attente pendant que le moteur démarre
   win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="margin:0;background:#14161a;color:#cfd6e4;font:22px Segoe UI,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;user-select:none">♞&nbsp; Custom Chess se prépare…</body>'));
   const ok = await moteurPret();
@@ -122,7 +123,26 @@ async function creer() {
   if (ok) reprendreSauvegardes(win);
 }
 
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+// Surveillance : tant que le jeu est ouvert, le moteur Windows (4 fois plus rapide) doit tourner.
+// S'il s'est arrêté, on le relance ; la page le reprend (tout de suite au menu, sinon au retour au menu).
+// Si la fenêtre était sur le site de secours (moteur lent), elle repasse sur le jeu du moteur Windows.
+let surveille = false;
+async function surveiller() {
+  if (surveille || !win) return;
+  surveille = true;
+  try {
+    const avant = await portOuvert();
+    if (!avant) await moteurPret();
+    if (win && !win.isDestroyed() && await portOuvert()) {
+      const u = win.webContents.getURL();
+      if (!u.startsWith(URL_JEU)) await win.loadURL(URL_JEU + (MUET ? '?muet' : ''));
+      else if (!avant) await win.webContents.executeJavaScript('window.moteurRevenu && window.moteurRevenu()').catch(() => {});
+    }
+  } catch (e) { } finally { surveille = false; }
+}
+setInterval(surveiller, 15000);
+
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); surveiller(); } });
 // la copie temporaire de la mémoire du navigateur (verrouillée pendant la reprise) est effacée au lancement suivant
 function nettoyer() { for (const i of [0, 1]) { try { fs.rmSync(path.join(app.getPath('userData'), 'Partitions', 'reprise' + i), { recursive: true, force: true }); } catch (e) { } } }
 app.whenReady().then(() => { if (fs.existsSync(MARQUE())) nettoyer(); creer(); });

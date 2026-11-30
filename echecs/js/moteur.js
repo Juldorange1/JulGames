@@ -46,9 +46,20 @@
         };
         ws.onerror = () => { clearTimeout(t); ok(false); };
       });
+      // pas de moteur Windows pour l'instant : on réessaiera au prochain démarrage d'un moteur
+      natif.then((oui) => { if (!oui) setTimeout(() => { if (!estNatif) natif = null; }, 5000); });
     }
     return natif;
   }
+  // Le programme Windows vient de relancer son moteur : on le reprend (rechargement tout de suite au menu,
+  // sinon au retour au menu, pour ne couper aucune partie ni aucun problème).
+  window.moteurRevenu = function () {
+    natif = null;
+    if (estNatif) return;
+    const e = window.App && window.App.ecranActuel;
+    if (!e || e === 'accueil' || e === 'repertoire' || e === 'jouer') location.reload();
+    else window.majEnAttente = window.majEnAttente || 1;
+  };
   function threadsNatif(role) {
     const n = coeursNatif || 4;
     return role === 'aide' ? Math.max(1, Math.floor(n / 2)) : Math.max(1, n - 2);
