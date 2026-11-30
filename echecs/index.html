@@ -11,7 +11,7 @@
    Vérifié au chargement, quand on revient sur la fenêtre (raccourci du Bureau) et toutes les 10 minutes ;
    pendant une partie ou un problème, on attend le retour au menu pour ne rien couper. */
 (function () {
-  var ICI = 74;
+  var ICI = 75;
   if (location.protocol === 'file:') return;
   function recharger(v) {
     var p = new URLSearchParams(location.search);
@@ -36,8 +36,8 @@
   setInterval(function () { verifier(false); }, 600000);
 })();</script>
 <script src="coi-serviceworker.js"></script>
-<link rel="stylesheet" href="css/jeu.css?v=74">
-<link rel="stylesheet" href="css/mobile.css?v=74">
+<link rel="stylesheet" href="css/jeu.css?v=75">
+<link rel="stylesheet" href="css/mobile.css?v=75">
 </head>
 <body>
 <div id="chargement" class="chargement">
@@ -90,9 +90,9 @@
   </div>
   <aside class="panneau panneau-probleme">
     <div class="pb-niveaux" id="pb-niveaux">
-      <button data-niveau="difficile" title="Niveau 1 : difficile">Niveau 1<span class="pb-compte"></span></button>
-      <button data-niveau="tres" title="Niveau 2 : très difficile">Niveau 2<span class="pb-compte"></span></button>
-      <button data-niveau="extreme" title="Niveau 3 : extrême">Niveau 3<span class="pb-compte"></span></button>
+      <button data-phase="debut" title="Problèmes de début de partie">Début<span class="pb-compte"></span></button>
+      <button data-phase="milieu" title="Problèmes de milieu de partie">Milieu<span class="pb-compte"></span></button>
+      <button data-phase="fin" title="Problèmes de fin de partie">Fin<span class="pb-compte"></span></button>
     </div>
     <div class="pb-titre" id="pb-titre"></div>
     <div class="pb-consigne" id="pb-consigne"></div>
@@ -110,7 +110,7 @@
       <button class="bouton" id="pb-precedent" title="Problème précédent (touche ←)">◀ Précédent</button>
       <button class="bouton principal" id="pb-suivant" title="Problème suivant (touche →)">Suivant ▶</button>
     </div>
-    <div class="pb-boutons"><button class="bouton" data-aller="accueil">☰ Menu</button></div>
+    <div class="pb-boutons"><button class="bouton" data-aller="accueil">☰ Menu</button><button class="bouton" id="pb-effacer-reperes" title="Efface toutes les flèches et cases marquées au clic droit (touche Échap)">🧹 Effacer mes traits</button></div>
   </aside>
 </section>
 
@@ -290,20 +290,20 @@
 <div id="modale" class="modale cachee"><div class="modale-boite" id="modale-boite"></div></div>
 <div id="bulle" class="bulle cachee"></div>
 
-<script src="js/bots.js?v=74"></script>
-<script src="js/pieces-svg.js?v=74"></script>
-<script src="js/pieces.js?v=74"></script>
-<script src="js/config.js?v=74"></script>
-<script src="js/savoir.js?v=74"></script>
-<script src="js/regles.js?v=74"></script>
-<script src="js/moteur.js?v=74"></script>
-<script src="js/son.js?v=74"></script>
-<script src="js/plateau.js?v=74"></script>
-<script src="js/coach.js?v=74"></script>
-<script src="js/repertoire.js?v=74"></script>
-<script src="js/bilan.js?v=74"></script>
-<script src="js/problemes-data.js?v=74"></script>
-<script src="js/problemes.js?v=74"></script>
-<script src="js/app.js?v=74"></script>
+<script src="js/bots.js?v=75"></script>
+<script src="js/pieces-svg.js?v=75"></script>
+<script src="js/pieces.js?v=75"></script>
+<script src="js/config.js?v=75"></script>
+<script src="js/savoir.js?v=75"></script>
+<script src="js/regles.js?v=75"></script>
+<script src="js/moteur.js?v=75"></script>
+<script src="js/son.js?v=75"></script>
+<script src="js/plateau.js?v=75"></script>
+<script src="js/coach.js?v=75"></script>
+<script src="js/repertoire.js?v=75"></script>
+<script src="js/bilan.js?v=75"></script>
+<script src="js/problemes-data.js?v=75"></script>
+<script src="js/problemes.js?v=75"></script>
+<script src="js/app.js?v=75"></script>
 </body>
 </html>

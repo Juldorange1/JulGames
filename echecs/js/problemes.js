@@ -9,13 +9,23 @@
   const $ = (s) => document.querySelector(s);
   const CLE = 'echecs.problemes';
   const NIVEAUX = [{ id: 'difficile', nom: '1' }, { id: 'tres', nom: '2' }, { id: 'extreme', nom: '3' }];
+  // rangement : ce que le problème entraîne (début, milieu ou fin de partie), du plus facile au plus dur
+  const PHASES = [{ id: 'debut', nom: 'Début de partie' }, { id: 'milieu', nom: 'Milieu de partie' }, { id: 'fin', nom: 'Fin de partie' }];
+  const RANG = { difficile: 0, tres: 1, extreme: 2 };
+  function phase(fen) {
+    const c = fen.split(' ');
+    let pieces = 0, materiel = 0;
+    for (const ch of c[0]) { const v = { q: 9, r: 5, b: 3, n: 3 }[ch.toLowerCase()]; if (v) { pieces++; materiel += v; } }
+    if (materiel <= 26 || pieces <= 6) return 'fin';
+    return (Number(c[5]) || 1) <= 12 ? 'debut' : 'milieu';
+  }
   const T_REPONSE = 220;   // l'adversaire répond presque tout de suite
   const T_ERREUR = 650;    // un mauvais coup reste affiché ce temps-là, puis il est repris
   const T_SOLUTION = 1900; // « Solution » : temps entre deux coups, pour avoir le temps de voir et comprendre
 
   function lire() {
     try { const d = JSON.parse(localStorage.getItem(CLE) || 'null'); if (d && d.res) return d; } catch (e) { /* rien */ }
-    return { niveau: 'difficile', res: {}, actuel: {} };
+    return { phase: 'debut', res: {}, actuel: {} };
   }
   function ecrire(d) { try { localStorage.setItem(CLE, JSON.stringify(d)); } catch (e) { /* plein */ } }
 
@@ -51,7 +61,9 @@
     indiceN: 0,      // 1er clic : la pièce ; 2e clic : où elle va
 
     init() {
-      window.PROBLEMES = (window.PROBLEMES || []).map(normaliser);
+      // les problèmes restent les mêmes (et ceux déjà réussis le restent) : ils sont seulement rangés autrement
+      window.PROBLEMES = (window.PROBLEMES || []).map(normaliser).map((x, i) => Object.assign(x, { phase: phase(x.f), ordre: i }))
+        .sort((a, b) => RANG[a.niveau] - RANG[b.niveau] || a.ordre - b.ordre);
       this.plateau = new window.Plateau($('#plateau-probleme'), {
         surCoup: (uci) => this.surCoup(uci), reperes: true,
         surClicVide: () => { if (this.premove) { this.premove = null; this.plateau.marquerPremove(null); } }
@@ -63,27 +75,30 @@
       $('#pb-suivant').addEventListener('click', () => this.aller(1));
       $('#pb-precedent').addEventListener('click', () => this.aller(-1));
       $('#pb-retourner').addEventListener('click', () => { this.plateau.retourner(!this.plateau.retourne); this.dessiner(false); });
+      $('#pb-effacer-reperes').addEventListener('click', () => this.plateau.effacerReperes());
       document.querySelectorAll('#pb-niveaux button').forEach((b) => b.addEventListener('click', () => {
-        const d = lire(); d.niveau = b.dataset.niveau; ecrire(d);
+        const d = lire(); d.phase = b.dataset.phase; ecrire(d);
         this.ouvrir();
       }));
     },
 
-    liste(niveau) { return (window.PROBLEMES || []).filter((x) => x.niveau === niveau); },
+    liste(ph) { return (window.PROBLEMES || []).filter((x) => x.phase === ph); },
+    phaseChoisie(d) { return PHASES.some((x) => x.id === d.phase) ? d.phase : 'debut'; },
 
     ouvrir() {
       const d = lire();
-      const l = this.liste(d.niveau);
+      const ph = this.phaseChoisie(d);
+      const l = this.liste(ph);
       window.App.ecran('problemes');
-      if (!l.length) { $('#pb-consigne').textContent = 'Aucun problème dans ce niveau.'; return; }
-      let pb = l.find((x) => x.id === d.actuel[d.niveau]);
+      if (!l.length) { $('#pb-consigne').textContent = 'Aucun problème ici.'; return; }
+      let pb = l.find((x) => x.id === d.actuel[ph]);
       if (!pb) pb = l.find((x) => d.res[x.id] !== 'ok') || l[0];
       this.charger(pb);
     },
 
     aller(sens) {
       const d = lire();
-      const l = this.liste(d.niveau);
+      const l = this.liste(this.pb ? this.pb.phase : this.phaseChoisie(d));
       let i = l.indexOf(this.pb) + sens;
       if (i < 0) i = l.length - 1;
       if (i >= l.length) i = 0;
@@ -102,7 +117,7 @@
       if (!garder) { this.aide = 0; this.rate = false; }
       this.indiceK = -1; this.indiceN = 0; this.vue = null;
       this.premove = null; this.plateau.marquerPremove(null);
-      const d = lire(); d.actuel[pb.niveau] = pb.id; ecrire(d);
+      const d = lire(); d.actuel[pb.phase] = pb.id; ecrire(d);
       this.partie = new window.Regles.Partie(window.Config.variante(), pb.f, []);
       this.plateau.retourner(false);
       this.plateau.effacerFleches();
@@ -369,16 +384,16 @@
       const d = lire();
       const pb = this.pb;
       document.querySelectorAll('#pb-niveaux button').forEach((b) => {
-        const l = this.liste(b.dataset.niveau);
+        const l = this.liste(b.dataset.phase);
         const ok = l.filter((x) => d.res[x.id] === 'ok').length;
-        b.classList.toggle('actif', b.dataset.niveau === d.niveau);
+        b.classList.toggle('actif', b.dataset.phase === (pb ? pb.phase : this.phaseChoisie(d)));
         b.querySelector('.pb-compte').textContent = ok + ' / ' + l.length;
       });
       if (!pb) return;
-      const l = this.liste(pb.niveau);
+      const l = this.liste(pb.phase);
       const nom = NIVEAUX.find((x) => x.id === pb.niveau).nom;
       const r = d.res[pb.id];
-      $('#pb-titre').textContent = '🧩 Niveau ' + nom + ' · problème ' + (l.indexOf(pb) + 1) + ' / ' + l.length + (r === 'ok' ? ' · ✔ réussi' : '');
+      $('#pb-titre').textContent = '🧩 ' + PHASES.find((x) => x.id === pb.phase).nom + ' · ' + (l.indexOf(pb) + 1) + ' / ' + l.length + ' · niveau ' + nom + (r === 'ok' ? ' · ✔ réussi' : '');
       const erreur = this.partie.coups.length ? this.partie.sans[0] : null;
       $('#pb-consigne').innerHTML = (erreur ? 'Les noirs viennent de jouer <b>' + erreur + '</b>. ' : 'Les noirs jouent… ')
         + 'Tu as les <b>blancs</b> : ' + (pb.m ? '<b>mat en ' + pb.n + '</b>.' : 'trouve la suite gagnante en <b>' + pb.n + ' coups</b>.');
@@ -397,6 +412,7 @@
 
     touche(e) {
       if (window.Coach && window.Coach.ouvert()) return;
+      if (e.key === 'Escape') { this.plateau.effacerReperes(); return; }
       if (!this.pb || !this.partie) return;
       const ici = this.vue == null ? this.partie.coups.length : this.vue;
       if (e.key === 'ArrowLeft') { e.preventDefault(); if (ici > 0) this.voir(ici - 1); }
