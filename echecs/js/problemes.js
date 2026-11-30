@@ -204,18 +204,28 @@
         this.minuteur = setTimeout(() => this.repondre(this.sol[this.k]), T_REPONSE);
         return;
       }
-      // mauvais coup : dit tout de suite, montré un instant, puis repris
-      this.rate = true;
-      this.noter('rate');
       const san = this.sanDe(uci);
       if (!this.jouer(uci)) { this.autoriser(); return; }
       this.etat = 'erreur';
       this.plateau.bloquer();
-      this.message('✘ ' + san + ' : faux. On recommence le problème.', 'non');
-      // un mauvais coup : le problème recommence depuis le début (comme « Refaire »)
+      if (this.k === 0) {
+        // raté dès le 1er coup : le problème recommence comme avec « Refaire », et ce n'est PAS compté comme raté
+        this.message('✘ ' + san + ' : faux. Le problème recommence.', 'non');
+        this.minuteur = setTimeout(() => {
+          this.charger(this.pb, true);
+          this.message('✘ ' + san + ' était faux. Le problème recommence (ça ne compte pas comme raté).', 'non');
+        }, T_ERREUR);
+        return;
+      }
+      // raté à partir du 2e coup : compté comme raté, le coup est repris et on réessaie ce coup-là
+      this.rate = true;
+      this.noter('rate');
+      this.message('✘ ' + san + ' : faux. Un seul coup gagne ici, réessaie.', 'non');
       this.minuteur = setTimeout(() => {
-        this.charger(this.pb, true);
-        this.message('✘ ' + san + ' était faux. Le problème recommence : un seul coup gagne à chaque fois.', 'non');
+        this.partie.annuler();
+        this.dessiner(true);
+        this.etat = 'joue';
+        this.autoriser();
       }, T_ERREUR);
     },
 
