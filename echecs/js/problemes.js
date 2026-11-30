@@ -58,7 +58,6 @@
       });
       this.plateau.bloquer();
       $('#pb-indice').addEventListener('click', () => this.indice());
-      $('#pb-solution').addEventListener('click', () => this.solution());
       $('#pb-coach').addEventListener('click', () => this.coach());
       $('#pb-recommencer').addEventListener('click', () => this.charger(this.pb));
       $('#pb-suivant').addEventListener('click', () => this.aller(1));
@@ -91,14 +90,16 @@
       this.charger(l[i]);
     },
 
-    charger(pb) {
+    // garder : on recommence après une erreur (les erreurs et aides déjà faites comptent toujours)
+    charger(pb, garder) {
       if (!pb) return;
       if (window.Coach && window.Coach.ouvert()) window.Coach.fermer(true);
       clearTimeout(this.minuteur);
       if (this.partie) this.partie.detruire();
       this.pb = pb;
       this.sol = pb.s.split(' ');
-      this.k = 0; this.aide = 0; this.rate = false;
+      this.k = 0;
+      if (!garder) { this.aide = 0; this.rate = false; }
       this.indiceK = -1; this.indiceN = 0; this.vue = null;
       this.premove = null; this.plateau.marquerPremove(null);
       const d = lire(); d.actuel[pb.niveau] = pb.id; ecrire(d);
@@ -210,12 +211,11 @@
       if (!this.jouer(uci)) { this.autoriser(); return; }
       this.etat = 'erreur';
       this.plateau.bloquer();
-      this.message('✘ ' + san + ' : faux. Un seul coup gagne ici, cherche encore.', 'non');
+      this.message('✘ ' + san + ' : faux. On recommence le problème.', 'non');
+      // un mauvais coup : le problème recommence depuis le début (comme « Refaire »)
       this.minuteur = setTimeout(() => {
-        this.partie.annuler();
-        this.dessiner(true);
-        this.etat = 'joue';
-        this.autoriser();
+        this.charger(this.pb, true);
+        this.message('✘ ' + san + ' était faux. Le problème recommence : un seul coup gagne à chaque fois.', 'non');
       }, T_ERREUR);
     },
 
@@ -278,15 +278,23 @@
     },
 
     // Le coach explique la position : pendant le problème il dévoile le bon coup (compte comme une aide) ;
-    // une fois fini, il explique le premier coup de la solution.
+    // une fois réussi, il explique le coup qu'on regarde (← / → pour revoir un coup d'avant), comme dans le bilan.
     coach() {
       if (!this.pb || !window.Coach) return;
       if (this.etat === 'reponse' || this.etat === 'erreur' || this.etat === 'solution') return;
-      if (this.vue != null) this.dessiner(false);
       const fini = this.etat === 'fini';
-      if (!fini) { this.aide = Math.max(this.aide, 2); if (!this.rate) this.noter('aide'); }
-      const coups = fini ? [this.pb.e] : this.partie.coups.slice();
-      const joue = fini ? this.sol[0] : null;
+      const vueAvant = fini ? this.vue : null;
+      let coups, joue = null;
+      if (fini) {
+        const tous = this.partie.coups;
+        const n = Math.max(1, this.vue == null ? tous.length : this.vue);
+        coups = tous.slice(0, n - 1);
+        joue = tous[n - 1];
+      } else {
+        if (this.vue != null) this.dessiner(false);
+        this.aide = Math.max(this.aide, 2); if (!this.rate) this.noter('aide');
+        coups = this.partie.coups.slice();
+      }
       const v = window.Config.variante();
       const f = this.pb.f;
       window.Coach.ouvrir({
@@ -296,7 +304,7 @@
           return r ? r.lignes : [];
         },
         conteneur: $('#ecran-problemes .panneau-probleme'), plateau: this.plateau,
-        restaurer: () => { this.dessiner(false); this.autoriser(); this.majTextes(); }
+        restaurer: () => { if (vueAvant != null) this.voir(vueAvant); else this.dessiner(false); this.autoriser(); this.majTextes(); }
       });
     },
 
@@ -375,7 +383,6 @@
       const p = this.partie;
       $('#pb-coups').textContent = p.coups.length > 1 ? 'Coups joués : ' + p.sans.slice(1).join(', ') : '';
       $('#pb-indice').disabled = this.etat !== 'joue';
-      $('#pb-solution').disabled = this.etat === 'fini' || this.etat === 'solution';
     },
 
     touche(e) {

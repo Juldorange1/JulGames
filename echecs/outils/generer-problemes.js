@@ -6,6 +6,7 @@
 'use strict';
 const { spawn } = require('child_process');
 const fs = require('fs');
+const { score, niveau } = require('./difficulte.js');
 
 const [, , EXE, SORTIE, GRAINE = '1', MINUTES = '60'] = process.argv;
 let graine = Number(GRAINE) * 7919 + 13;
@@ -92,12 +93,12 @@ async function verifier(sfv, fen0, erreur, sol) {
   return true;
 }
 
-async function construire(sfv, fen0, erreur) {
+async function construire(sfv, fen0, erreur, cache) {
   // fen0 + erreur = position du problème ; le joueur doit trouver la suite
   const coups = [erreur];
   const sol = [];
   let mat = false, finale = 0;
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < 6; k++) { // 3 à 6 coups à trouver
     const a = await sfv.analyse(fen0, coups, 2, PROF);
     if (!a.length) break;
     const b = a[0], s = a[1];
@@ -129,14 +130,21 @@ async function construire(sfv, fen0, erreur) {
     finale = e.length ? -val(e[0]) : 100000;
     if (finale < 300) return null;
   }
-  // vérification : on refait toute la ligne beaucoup plus profond
-  if (!(await verifier(sfv, fen0, erreur, sol))) return null;
   // difficulté : profondeur où Stockfish trouve enfin le 1er coup
   let trouve = 99;
   for (const d of [2, 4, 6, 8, 10, 12, 14, 16]) {
     const a = await sfv.analyse(fen0, [erreur], 1, 'depth ' + d);
     if (a.length && a[0].coup === sol[0]) { trouve = d; break; }
   }
+  // assez de problèmes faciles : on ne garde que les niveaux 2 et 3 (avant la longue vérification)
+  if (process.env.SANS_NIVEAU1) {
+    const nv = niveau(score({ fen: fen0, erreur, sol, n, trouve, cache }));
+    if (nv === 'difficile') return null;
+    // on préfère 4 coups et plus : un problème en 3 coups n'est gardé que s'il est de niveau 3
+    if (n === 3 && nv !== 'extreme') return null;
+  }
+  // vérification : on refait toute la ligne beaucoup plus profond
+  if (!(await verifier(sfv, fen0, erreur, sol))) return null;
   return { sol, n, mat, trouve };
 }
 
@@ -172,7 +180,7 @@ if (require.main === module) (async () => {
         const cle = fenAvant + erreur;
         if (!vus.has(cle)) {
           vus.add(cle);
-          const r = await construire(sfv, fenAvant, erreur);
+          const r = await construire(sfv, fenAvant, erreur, cache);
           if (r) {
             trouves++;
             fs.appendFileSync(SORTIE, JSON.stringify({ fen: fenAvant, erreur, sol: r.sol, n: r.n, mat: r.mat, trouve: r.trouve, cache }) + '\n');
