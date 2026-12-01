@@ -128,6 +128,14 @@ table.rules td.used{background:var(--warm);color:var(--panel);font-weight:700}
 #lexdef{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:18px;flex:1;min-height:0}
 #lexdef h3{font:700 22px var(--display);color:var(--accent);margin:0 0 6px}
 #lexdef p{margin:0 0 8px}
+.wword{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:62px;max-width:580px}
+.wl{display:flex;flex-direction:column;align-items:center;gap:0}
+.wl b{width:30px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:7px;font:700 20px var(--display);color:var(--panel)}
+.wl span{font-size:16px;color:var(--muted);line-height:1.2}
+.La{background:var(--cR)}.Lb{background:var(--cB)}.Lc{background:var(--cG)}
+.wblocks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:580px;min-height:34px}
+.wblocks span{font:600 16px var(--body);padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.wblocks span.bad{border:2px solid var(--bad);background:var(--badbg)}
 footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:8px;border-top:1px solid var(--line)}
 footer .pos{color:var(--muted);font-size:16px;text-align:center}
 footer .btn{font-size:17px;padding:9px 18px}
@@ -143,9 +151,8 @@ input[type=number]{font:600 17px var(--body);width:120px;padding:6px 8px;border-
     <a class="home" href="../index.html">← JulGame</a>
     <div class="brand">Plus grand que <span>TREE(3)</span></div>
     <nav id="tabs" aria-label="Chapitres"></nav>
-    <button class="lexb" id="lexopen">Lexique</button>
   </header>
-  <div id="sub"><span class="lab" id="chapname"></span><div id="pills"></div></div>
+  <div id="sub"><span class="lab" id="chapname"></span><div id="pills"></div><button class="lexb" id="lexopen">Lexique</button></div>
   <main id="main">
     <section id="txt"></section>
     <section id="fig"></section>
@@ -186,10 +193,10 @@ function treeG(spec,ox,oy,o={}){
 
 /* ---------- Figures ---------- */
 const F={};
-F.road=()=>{const st=['Grandir vite','Les machines','L’infini qui compte','TREE(3)','Plus gros','Les castors','Rayo','Pour finir'];let g='';
-  st.forEach((s,i)=>{const y=14+i*52,x=i%2?320:80;const tr=i==3;g+=box(x,y,240,40,tr?'var(--warmbg)':'var(--panel)',tr?'var(--warm)':'var(--line)',2,20)+T(x+120,y+27,(i+1)+'. '+s,tr?'sw':'sb');
-  if(i<7){const nx=(i+1)%2?320:80;g+=line(x+120,y+41,nx+120,y+51)}});
-  return svg(640,436,g,'Le chemin du site');};
+F.road=()=>{const st=['Grandir vite','Les machines','L’infini qui compte','TREE(3)','Plus gros','Nouveaux géants','Les castors','Rayo','Fascinant','Pour finir'];let g='';
+  st.forEach((s,i)=>{const y=8+i*43,x=i%2?320:80;const tr=i==3;g+=box(x,y,240,34,tr?'var(--warmbg)':'var(--panel)',tr?'var(--warm)':'var(--line)',2,17)+T(x+120,y+24,(i+1)+'. '+s,tr?'sw':'sb');
+  if(i<9){const nx=(i+1)%2?320:80;g+=line(x+120,y+35,nx+120,y+42)}});
+  return svg(640,440,g,'Le chemin du site');};
 
 F.count=()=>{const R=[['100',2,'1 minute 40'],['1 000',3,'17 minutes'],['1 million',6,'11 jours et demi'],['1 milliard',9,'32 ans'],['1 000 milliards',12,'32 000 ans'],['1 milliard de milliards',18,'32 milliards d’années']];let g='';
   R.forEach((r,i)=>{const y=14+i*66;g+=T(20,y+18,r[0],'sb','start')+T(600,y+18,r[2],i==5?'sw':'sa','end');g+=box(20,y+28,r[1]*31,20,i==5?'var(--warm)':'var(--accent)','none',0,5)});
@@ -330,7 +337,7 @@ F.hydraProof=()=>{let g='';const hyd=(ox,necks,heads,lab,val)=>{let s='';const W
   g+=T(300,60,'Plus de têtes, mais une valeur plus petite :','st')+T(300,90,'ω·4 < ω²','sb');
   return svg(620,430,g,'Valeur de l’hydre');};
 
-F.ladder=()=>{const L=[['ω','machine fω (les flèches)'],['ω + 1','nombre de Graham'],['ε₀','l’hydre'],['petit ordinal de Veblen','TREE'],['bien plus haut','SCG'],['encore bien plus haut','Loader'],['plus aucun ordinal calculable','castor affairé']];let g='';
+F.ladder=()=>{const L=[['ω','machine fω (les flèches)'],['ω + 1','nombre de Graham'],['ε₀','l’hydre, Goodstein'],['petit ordinal de Veblen','TREE'],['bien plus haut','SCG, SSCG, Buchholz'],['encore bien plus haut','Loader'],['plus aucun ordinal calculable','castor affairé']];let g='';
   L.forEach((l,i)=>{const y=420-i*56;const tr=i==3;g+=box(20,y-36,250,44,tr?'var(--warmbg)':'var(--panel)',tr?'var(--warm)':'var(--line)',tr?3:1.5)+T(145,y-8,l[0],tr?'sw':'sa');
   g+=box(300,y-36,280,44,tr?'var(--warmbg)':'var(--panel)',tr?'var(--warm)':'var(--line)',tr?3:1.5)+T(440,y-8,l[1],'st')});
   g+=T(145,22,'Ordinal pour la preuve','sm')+T(440,22,'Jeu ou nombre','sm');
@@ -505,10 +512,121 @@ F.pend=()=>{let g='';g+=`<line x1="80" y1="40" x2="240" y2="40" style="stroke:va
   g+=line(445,234,445,260)+box(290,264,310,90,'var(--warmbg)','var(--warm)',2)+T(445,302,'il repasse forcément','st')+T(445,330,'par un état déjà vu','sw');
   return svg(620,430,g,'Le pendule');};
 
-F.ideas=()=>{const I=[['Répéter','puissances, tours, flèches, Graham',0,9],['Prendre la diagonale','fω bat toutes les fₖ',1,2],['Un jeu dur à prouver','hydre, TREE, SCG',2,4],['Tous les programmes sûrs','le nombre de Loader',4,3],['Sortir du calculable','castor affairé, oracles',5,1],['Nommer avec un langage','le nombre de Rayo',6,2]];
+F.ideas=()=>{const I=[['Répéter','puissances, tours, flèches, Graham',0,9],['Prendre la diagonale','fω bat toutes les fₖ',1,2],['Un jeu dur à prouver','hydre, TREE, SCG, SSCG, Buchholz',2,4],['Tous les programmes sûrs','le nombre de Loader',4,3],['Sortir du calculable','castor affairé, oracles',6,1],['Nommer avec un langage','le nombre de Rayo',7,2]];
   return '<div class="cards">'+I.map(i=>`<button class="card" data-go="${i[2]},${i[3]}"><b>${i[0]}</b>${i[1]}</button>`).join('')+'</div>';};
-F.rank=()=>{const R=[['10⁸⁰','atomes de l’univers',0,2],['3↑↑4','3 638 milliards de chiffres',0,7],['Graham','64 étapes de flèches',0,9],['TREE(3)','jeu des arbres',3,5],['SCG(13)','jeu des réseaux',4,2],['Loader','tous les programmes sûrs',4,3],['Castor affairé','BB avec assez d’états',5,1],['Castors à oracle','BB₂, BB₃…',5,4],['Rayo','un googol de symboles',6,2]];
-  return '<div class="rank">'+R.map((r,i)=>`<button class="${r[0]=='TREE(3)'?'tr':''}" style="width:${46+i*6}%" data-go="${r[2]},${r[3]}">${r[0]} <span>${r[1]}</span></button>`).join('')+'</div>';};
+F.rank=()=>{const R=[['10⁸⁰','atomes de l’univers',0,2],['G(4)','durée de Goodstein pour 4',8,1],['Graham','64 étapes de flèches',0,9],['n(4)','jeu des mots',5,2],['TREE(3)','jeu des arbres',3,5],['SSCG(3)','réseaux simples',5,4],['SCG(13)','jeu des réseaux',4,2],['Loader','tous les programmes sûrs',4,3],['Castor affairé','BB avec assez d’états',6,1],['Castors à oracle','BB₂, BB₃…',6,4],['Rayo','un googol de symboles',7,2]];
+  return '<div class="rank" style="gap:5px">'+R.map((r,i)=>`<button class="${r[0]=='TREE(3)'?'tr':''}" style="width:${50+i*5}%;padding:4px 12px;font-size:16px" data-go="${r[2]},${r[3]}">${r[0]} <span>${r[1]}</span></button>`).join('')+'</div>';};
+
+/* Nouveaux géants */
+F.giants=()=>{const C=[['Jeu des mots',['n(1) = 3','n(2) = 11','n(3) : monstre','n(4) > Graham'],'plus petit que TREE(3)',false],['SSCG',['SSCG(0) = 2','SSCG(1) = 5','SSCG(2) : énorme','SSCG(3) > TREE(3)'],'écrase TREE(3)',true],['Hydre de Buchholz',['têtes 0, 1, 2… ω','ω devient n + 1','repousses géantes','ordinal ≫ TREE'],'bat TREE de loin',true]];let g='';
+  C.forEach((c,i)=>{const x=10+i*208;g+=box(x,20,194,330,c[3]?'var(--accentbg)':'var(--panel)',c[3]?'var(--accent)':'var(--line)',2,12)+T(x+97,56,c[0],'sb');
+    c[1].forEach((l,k)=>g+=T(x+97,110+k*52,l,k==3?'sa':'st'));g+=box(x,372,194,46,c[3]?'var(--warmbg)':'var(--panel)',c[3]?'var(--warm)':'var(--line)',2,10)+T(x+97,401,c[2],c[3]?'sw':'sm')});
+  return svg(634,430,g,'Trois nouveaux géants');};
+
+F.words=()=>`<div class="ctl" id="wk"></div><div class="wword" id="ww"></div><div class="ctl" id="wb"></div><div class="wblocks" id="wbl"></div><div class="out" id="wout"></div>`;
+F.wordsi=()=>{let k=2,w='';const rec={1:'3',2:'11',3:'plus que 2↑↑…↑158 386 (7 197 flèches)'};
+  const isSub=(a,b)=>{let j=0;for(const c of b)if(c===a[j])j++;return j===a.length};
+  const blocks=s=>{const B=[];for(let i=1;2*i<=s.length;i++)B.push(s.slice(i-1,2*i));return B};
+  const bad=s=>{const B=blocks(s);for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++)if(isSub(B[i],B[j]))return [i,j];return null};
+  const draw=()=>{$('#wk').innerHTML=[1,2,3].map(q=>`<button class="btn${q==k?' sel':''}" data-wk="${q}">${q} lettre${q>1?'s':''}</button>`).join('');
+    $('#ww').innerHTML=w?[...w].map((c,i)=>`<div class="wl"><b class="L${c}">${c}</b><span>${i+1}</span></div>`).join(''):'<div class="note" style="align-self:center">Clique sur une lettre pour commencer ton mot.</div>';
+    const v=bad(w);const B=blocks(w);
+    $('#wb').innerHTML='abc'.slice(0,k).split('').map(c=>`<button class="btn" data-wl="${c}" ${v||w.length>=24?'disabled':''} style="font-size:18px;min-width:52px">${c}</button>`).join('')+`<button class="btn" id="wdel">Effacer la dernière</button><button class="btn" id="wnew">Recommencer</button>`+(k==2?`<button class="btn" id="wrec">Voir un record</button>`:'');
+    $('#wbl').innerHTML=B.map((b,i)=>`<span class="${v&&(i==v[0]||i==v[1])?'bad':''}">bloc ${i+1} : ${b}</span>`).join('');
+    $('#wout').innerHTML=v?`<b style="color:var(--bad)">Interdit !</b> Le bloc ${v[0]+1} (« ${B[v[0]]} ») est caché dans le bloc ${v[1]+1} (« ${B[v[1]]} »). Efface la dernière lettre.`:`Longueur : <b>${w.length}</b> lettre${w.length>1?'s':''} · record possible avec ${k} lettre${k>1?'s':''} : <b>${rec[k]}</b>`;
+    document.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{k=+b.dataset.wk;w='';draw()});
+    document.querySelectorAll('[data-wl]').forEach(b=>b.onclick=()=>{w+=b.dataset.wl;draw()});
+    $('#wdel').onclick=()=>{w=w.slice(0,-1);draw()};$('#wnew').onclick=()=>{w='';draw()};if($('#wrec'))$('#wrec').onclick=()=>{w='abbbaaaaaaa';draw()}};draw();};
+
+F.nseq=()=>{let g='';g+=`<line x1="60" y1="360" x2="580" y2="360" style="stroke:var(--line);stroke-width:2"/>`;
+  g+=box(100,348,110,12,'var(--accent)','var(--accent)',0,2)+box(270,320,110,40,'var(--accent)','var(--accent)',0,2)+box(440,40,110,320,'var(--warm)','var(--warm)',0,2);
+  g+=`<path d="M432 110 L460 95 L488 110 L516 95 L544 110 L558 102" style="stroke:var(--bg);stroke-width:10;fill:none"/>`;
+  g+=T(155,336,'3','sb')+T(325,308,'11','sb')+T(495,30,'monstre','sw');
+  g+=T(155,392,'n(1)','st')+T(325,392,'n(2)','st')+T(495,392,'n(3)','st');
+  g+=T(300,190,'au moins 7 197 flèches','sm','end')+T(300,215,'dans l’escalier','sm','end');
+  return svg(620,410,g,'n(1), n(2), n(3)');};
+
+F.sscg=()=>{let g='';const P=(x,y)=>`<circle cx="${x}" cy="${y}" r="12" style="fill:var(--accent);stroke:var(--panel);stroke-width:2"/>`;const E=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" style="stroke:var(--muted);stroke-width:3"/>`;
+  g+=box(10,20,190,300,'var(--okbg)','var(--ok)',2,12)+T(105,50,'Permis','sb');
+  g+=E(60,120,150,120)+E(150,120,105,200)+E(105,200,60,120)+E(105,200,105,270)+P(60,120)+P(150,120)+P(105,200)+P(105,270);
+  g+=box(215,20,190,300,'var(--badbg)','var(--bad)',2,12)+T(310,50,'Interdit','sb');
+  g+=`<circle cx="310" cy="150" r="34" style="fill:none;stroke:var(--bad);stroke-width:4"/>`+P(310,184)+E(310,184,310,260)+P(310,260);
+  g+=box(420,20,190,300,'var(--badbg)','var(--bad)',2,12)+T(515,50,'Interdit','sb');
+  g+=`<path d="M470 170 Q515 110 560 170" style="fill:none;stroke:var(--bad);stroke-width:4"/><path d="M470 170 Q515 230 560 170" style="fill:none;stroke:var(--bad);stroke-width:4"/>`+P(470,170)+P(560,170);
+  g+=T(105,350,'une vraie boucle : OK','st')+T(310,350,'trait sur lui-même','st')+T(515,350,'deux traits doubles','st');
+  g+=T(310,398,'Réseaux simples : chaque point a au plus 3 traits','sm');
+  return svg(620,412,g,'Réseaux simples');};
+
+F.sscgseq=()=>{let g='';g+=`<line x1="40" y1="360" x2="600" y2="360" style="stroke:var(--line);stroke-width:2"/>`;
+  const B=[['SSCG(0)','2',8],['SSCG(1)','5',20],['SSCG(2)','énorme',150]];B.forEach((b,i)=>{const x=60+i*135;g+=box(x,360-b[2],100,b[2],'var(--accent)','var(--accent)',0,3)+T(x+50,350-b[2],b[1],'sb')+T(x+50,392,b[0],'st')});
+  g+=box(470,40,100,320,'var(--warm)','var(--warm)',0,3)+`<path d="M462 110 L490 95 L518 110 L546 95 L574 110" style="stroke:var(--bg);stroke-width:10;fill:none"/>`+T(520,30,'> TREE(3) !','sw')+T(520,392,'SSCG(3)','st');
+  return svg(620,410,g,'SSCG');};
+
+F.bhydra=()=>{let g='';const N=(x,y,l,head)=>`<circle cx="${x}" cy="${y}" r="20" style="fill:${head?'var(--warm)':'var(--accent)'};stroke:var(--panel);stroke-width:2"/><text x="${x}" y="${y+6}" text-anchor="middle" style="font:700 17px var(--display);fill:var(--panel)">${l}</text>`;const E=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" style="stroke:var(--muted);stroke-width:3"/>`;
+  g+=E(150,370,90,290)+E(150,370,210,290)+E(210,290,170,200)+E(210,290,260,200)+E(170,200,130,110)+E(170,200,210,110)+E(90,290,90,200);
+  g+=`<rect x="110" y="358" width="80" height="24" rx="12" style="fill:var(--accent)"/>`+T(150,410,'le corps','sm');
+  g+=N(90,290,'0')+N(210,290,'1')+N(170,200,'2')+N(90,200,'ω',1)+N(260,200,'0',1)+N(130,110,'0',1)+N(210,110,'3',1);
+  const L=[['tête 0','repousse classique'],['tête ω','devient n + 1'],['tête numérotée','grosse repousse']];
+  L.forEach((l,i)=>{const y=60+i*110;g+=box(330,y,280,84,'var(--panel)','var(--line)',1.5)+T(470,y+34,l[0],'sw')+T(470,y+62,l[1],'st')});
+  return svg(620,420,g,'Hydre de Buchholz');};
+
+/* Fascinant */
+F.good=()=>`<div class="ctl" id="gs"></div><div class="out" id="gw" style="font-size:20px;min-height:70px"></div><div class="ctl"><button class="btn pri" id="g1">Étape suivante</button><button class="btn" id="g100">+100 étapes</button><button class="btn" id="g10k">+10 000 étapes</button></div><div class="out" id="gout"></div>`;
+F.goodi=()=>{let n,b,k,s0=4;const bump=(n,b)=>{let r=0n,e=0n;while(n>0n){const d=n%b;if(d)r+=d*(b+1n)**bump(e,b);n/=b;e++}return r};
+  const rep=(n,b)=>{if(n<b)return String(n);const t=[];let e=0n;while(n>0n){const d=n%b;if(d)t.push([d,e]);n/=b;e++}t.reverse();
+    return t.map(([d,e])=>{const m=d>1n?d+'×':'';if(e==0n)return String(d);if(e==1n)return m+b;return m+b+'<span class="up">'+rep(e,b)+'</span>'}).join(' + ')};
+  const start=v=>{s0=v;n=BigInt(v);b=2n;k=0;draw()};
+  const step=c=>{for(let i=0;i<c&&n>0n;i++){n=bump(n,b)-1n;b++;k++}draw()};
+  const draw=()=>{$('#gs').innerHTML=[3,4,5].map(v=>`<button class="btn${v==s0?' sel':''}" data-g="${v}">Commencer avec ${v}</button>`).join('');
+    document.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>start(+x.dataset.g));
+    const s=n.toString();const val=s.length<16?fmt(s):'un nombre de '+fmt(s.length)+' chiffres';const r=s.length<40?rep(n,b):'';
+    $('#gw').innerHTML=n==0n?`<b style="color:var(--ok)">Revenue à 0 !</b>`:`<b>${val}</b>`+(r&&s.length>1?`<br><span class="note" style="font-size:18px">en base ${b} : ${r}</span>`:'');
+    $('#gout').innerHTML=n==0n?`La suite de ${s0} est revenue à 0 en <b>${fmt(k)}</b> étapes.`:`Étape <b>${fmt(k)}</b> · base actuelle : <b>${fmt(b.toString())}</b>`+(s0>3?'<br>Elle reviendra à 0… mais bien après la fin de l’univers.':'');
+    ['g1','g100','g10k'].forEach(id=>$('#'+id).disabled=n==0n)};
+  $('#g1').onclick=()=>step(1);$('#g100').onclick=()=>step(100);$('#g10k').onclick=()=>step(10000);start(4);};
+
+F.goodproof=()=>`<table class="t"><tr><th>Base</th><th>Nombre écrit dans la base</th><th>Ordinal (base → ω)</th></tr>
+<tr><td>2</td><td>4 = 2²</td><td class="v">ω<span class="up">ω</span></td></tr>
+<tr><td>3</td><td>26 = 2×3² + 2×3 + 2</td><td class="v">ω²·2 + ω·2 + 2</td></tr>
+<tr><td>4</td><td>41 = 2×4² + 2×4 + 1</td><td class="v">ω²·2 + ω·2 + 1</td></tr>
+<tr><td>5</td><td>60 = 2×5² + 2×5</td><td class="v">ω²·2 + ω·2</td></tr>
+<tr class="hl"><td>6</td><td>83 = 2×6² + 6 + 5</td><td class="v">ω²·2 + ω + 5</td></tr></table>
+<div class="out">Les nombres montent, mais les <b>ordinaux descendent</b> à chaque étape.</div>`;
+
+F.logstar=()=>`<table class="t"><tr><th>Nombre</th><th>Logs successifs</th><th>log*</th></tr>
+<tr><td>2</td><td>→ 1</td><td class="v">1</td></tr>
+<tr><td>4</td><td>→ 2 → 1</td><td class="v">2</td></tr>
+<tr><td>16</td><td>→ 4 → 2 → 1</td><td class="v">3</td></tr>
+<tr><td>65 536</td><td>→ 16 → 4 → 2 → 1</td><td class="v">4</td></tr>
+<tr class="hl"><td>2<span class="up">65 536</span> (19 729 chiffres)</td><td>→ 65 536 → 16 → 4 → 2 → 1</td><td class="v">5</td></tr>
+<tr><td>tour de six 2</td><td>→ 2<span class="up">65 536</span> → …</td><td class="v">6</td></tr></table>
+<div class="out">Tous les nombres du monde réel ont un log* d’<b>au plus 5</b>.</div>`;
+
+F.inverse=()=>`<table class="t"><tr><th>Fonction rapide</th><th>Son inverse lente</th></tr>
+<tr><td><b>2ᵏ</b></td><td>le logarithme : log(1 024) = 10</td></tr>
+<tr><td><b>tour 2↑↑k</b></td><td>log* : au plus 5 dans le monde réel</td></tr>
+<tr><td><b>Ackermann</b></td><td>α(n) ≤ 4 jusqu’à 2^2^2^65 536</td></tr>
+<tr><td><b>TREE</b></td><td>TREE⁻¹(Graham) = 3</td></tr>
+<tr class="hl"><td><b>castor BB</b></td><td>plus lente que toute fonction calculable qui va à l’infini</td></tr></table>`;
+
+F.harm=()=>{const x0=80,x1=600,y0=340,y1=30;const X=d=>x0+d/45*(x1-x0),Y=s=>y0-s/110*(y0-y1);let g='';
+  for(let s=0;s<=100;s+=25){g+=`<line x1="${x0}" y1="${Y(s)}" x2="${x1}" y2="${Y(s)}" style="stroke:var(--line);stroke-width:1"/>`+T(x0-10,Y(s)+6,s,'sm','end')}
+  for(let d=0;d<=45;d+=10)g+=T(X(d),y0+26,d,'sm');g+=T((x0+x1)/2,y0+54,'nombre de chiffres du nombre de morceaux','sm');
+  g+=`<line x1="${X(0)}" y1="${Y(1)}" x2="${X(44)}" y2="${Y(101.9)}" style="stroke:var(--warm);stroke-width:4"/>`;
+  [[5,10,'12 367'],[9,20,'272 400 600'],[44,100,'1,5 × 10⁴³']].forEach(([d,s,l])=>{g+=`<circle cx="${X(d)}" cy="${Y(s)}" r="7" style="fill:var(--accent)"/>`+T(X(d)+(d>40?-12:12),Y(s)+(d>40?28:-10),'somme '+s+' : '+l,'st',d>40?'end':'start')});
+  return svg(620,410,g,'Série harmonique');};
+
+F.polya=()=>{let g='';g+=box(30,120,480,40,'var(--ok)','var(--ok)',0,6)+box(518,112,56,56,'var(--bad)','var(--bad)',0,8)+T(546,148,'✗','sb');
+  g+=T(270,100,'vrai pour 2, 3, 4, … , 906 150 256','st')+T(546,200,'906 150 257','sw');
+  g+=box(30,250,560,110,'var(--accentbg)','var(--accent)',2)+T(310,295,'Des millions de vérifications','st')+T(310,330,'ne remplacent pas une preuve.','sa');
+  return svg(620,380,g,'Conjecture de Pólya');};
+
+F.nearzero=()=>{let g='';g+=`<line x1="40" y1="240" x2="590" y2="240" style="stroke:var(--fg);stroke-width:3" marker-end="url(#ar)"/>`;
+  g+=`<line x1="40" y1="225" x2="40" y2="255" style="stroke:var(--fg);stroke-width:3"/>`+T(40,285,'0','sb');
+  [[52,'Graham',140],[60,'TREE(3)',100],[70,'Rayo',60]].forEach(([x,l,y])=>{g+=`<line x1="${x}" y1="232" x2="${x}" y2="248" style="stroke:var(--warm);stroke-width:3"/><line x1="${x}" y1="230" x2="${x+60}" y2="${y+6}" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3"/>`+T(x+66,y+12,l,'sw','start')});
+  g+=T(380,215,'une infinité de nombres plus grands…','st')+T(590,285,'∞','sb','end');
+  g+=T(310,350,'Tous les nombres du site sont tout au début.','sm');
+  return svg(620,370,g,'Presque zéro');};
 
 /* Petit test */
 function quizFig(Q){return ()=>'<div class="quiz" id="qz"></div>';}
@@ -545,6 +663,11 @@ const LEX={
  oracle:['Oracle','<p>Un « bouton magique » imaginaire qui répond juste à une question impossible pour un ordinateur, comme « ce programme s’arrêtera-t-il ? ». Il n’existe pas en vrai, mais on peut raisonner dessus.</p>'],
  ensemble:['Ensemble','<p>Une collection d’objets, comme une boîte qui contient des choses. En maths, on peut tout fabriquer avec des boîtes qui contiennent d’autres boîtes.</p>'],
  googol:['Googol','<p>Le nombre 10¹⁰⁰ : un 1 suivi de 100 zéros. C’est plus que le nombre d’atomes de l’univers (environ 10⁸⁰). Le nom de Google vient de ce mot.</p>'],
+ sousmot:['Caché (sous-mot)','<p>Un mot A est caché dans un mot B si on retrouve les lettres de A, <b>dans le même ordre</b>, dans B, en sautant des lettres. « ab » est caché dans « bbaab », mais pas dans « bbaa » (aucun b après un a).</p>'],
+ base:['Base','<p>La base, c’est le nombre qu’on utilise pour écrire les nombres. En base 10 : 345 = 3×10² + 4×10 + 5. En base 2 : 13 = 2³ + 2² + 1. La suite de Goodstein change de base à chaque étape.</p>'],
+ log:['Logarithme','<p>Le logarithme de base 2 répond à : « 2 puissance combien donne ce nombre ? ». log(8) = 3 car 2³ = 8. log(1 024) = 10. C’est l’inverse de la puissance : il grandit très lentement.</p>'],
+ inverse:['Fonction inverse','<p>La fonction qui fait le chemin à l’envers. Si f(k) = 2ᵏ, son inverse répond à : « pour quel k atteint-on n ? ». Plus f est rapide, plus son inverse est lente.</p>'],
+ premier:['Nombre premier','<p>Un nombre plus grand que 1 qui ne se divise que par 1 et par lui-même : 2, 3, 5, 7, 11, 13… Tous les autres nombres sont des produits de nombres premiers (12 = 2 × 2 × 3).</p>'],
  paradoxe:['Paradoxe','<p>Un raisonnement qui semble correct mais mène à une contradiction (une chose à la fois vraie et fausse). Il montre qu’une idée est mal définie.</p>']
 };
 let lexKey='puissance';
@@ -767,7 +890,55 @@ c:[['Un langage où tout s’arrête, c’est possible ?',`<p>Oui, si le langage
  {q:'Dans le jeu SCG, les boucles sont…',a:['interdites','permises'],ok:1,why:'Contrairement aux arbres, les réseaux de SCG peuvent avoir des boucles.'},
  {q:'Le langage de Loader est spécial car…',a:['ses programmes sont courts','tous ses programmes s’arrêtent forcément','il est très lent'],ok:1,why:'C’est ce qui permet de faire tourner tous ses programmes sans risque d’attendre pour toujours.'}]}
 ]},
-{n:'Castors',full:'Chapitre 6 · Le castor affairé',p:[
+{n:'Géants',full:'Chapitre 6 · Trois nouveaux géants',p:[
+{t:'Trois nouveaux géants',f:'giants',h:`<p>Voici trois nombres de la même famille que TREE, SCG et l’hydre : des <b>jeux</b> dont on sait qu’ils finissent toujours, mais après un temps monstrueux.</p>
+<ul><li><b>Le jeu des mots</b> de Friedman : des lettres au lieu d’arbres. Plus petit que TREE(3), mais son explosion est spectaculaire.</li><li><b>SSCG(3)</b> : un jeu de réseaux qui écrase TREE(3).</li><li><b>L’hydre de Buchholz</b> : une hydre à têtes numérotées, bien plus forte que TREE.</li></ul>
+<p class="gold">Aucune triche : chacun repose sur une idée nouvelle et sur une preuve difficile.</p>`,
+c:[['Pourquoi garder un nombre plus petit que TREE(3) ?',`<p>Parce qu’il montre le phénomène le plus fascinant de ces jeux : les premiers résultats sont minuscules (3, puis 11), et le suivant est déjà inimaginable. C’est le même saut que TREE(2) = 3, puis TREE(3).</p><p>Et ses règles sont si simples que tu peux y jouer toi-même, à la page suivante.</p>`],
+['Ces trois nombres viennent d’où ?',`<p>Le jeu des mots et SSCG ont été inventés par <b>Harvey Friedman</b>, le même mathématicien que pour TREE et SCG. Il étudie les théorèmes qui ont l’air simples mais qui demandent des maths très puissantes pour être prouvés.</p><p>L’hydre de Buchholz a été inventée en 1987 par <b>Wilfried Buchholz</b>, un spécialiste des ordinaux.</p>`]]},
+{t:'Le jeu des mots de Friedman',f:'words',h:`<p>On écrit un mot, lettre par lettre, avec k lettres permises (par exemple a et b). Les lettres sont numérotées 1, 2, 3…</p>
+<p>Le <b>bloc numéro i</b> va de la lettre i à la lettre 2i. Dans « abbba » : bloc 1 = « ab », bloc 2 = « bbb ».</p>
+<p><b>Interdit :</b> qu’un bloc soit ${W('sousmot','caché')} dans un bloc plus loin : on y retrouve ses lettres dans l’ordre, en sautant des lettres.</p>
+<p><b>n(k)</b> = la longueur du mot le plus long possible avec k lettres.</p>`,
+c:[['« Caché », comme pour les arbres ?',`<p>Oui, c’est la même idée que pour les arbres, mais en ligne droite.</p><div class="preuve ex">« ab » est-il caché dans « bbaab » ? On cherche un a, puis plus loin un b : b b <b>a</b> a <b>b</b>. Oui !<br>« ab » est-il caché dans « bbaa » ? Il faudrait un b <b>après</b> un a : il n’y en a pas. Non.</div>`],
+['Pourquoi le bloc i finit à la lettre 2i ?',`<p>C’est la règle choisie par Friedman. Les blocs deviennent de plus en plus longs : le bloc 1 a 2 lettres, le bloc 2 en a 3, le bloc 3 en a 4… comme les arbres qui ont droit à un point de plus à chaque tour.</p><p>Un bloc n’existe que si le mot est assez long : le bloc 3 a besoin des lettres 3 à 6.</p>`],
+['Comment jouer avec le dessin ?',`<p>Clique sur les lettres pour écrire ton mot. Les blocs s’affichent en dessous.</p><p>Si deux blocs cassent la règle, ils deviennent rouges : efface la dernière lettre et essaie autre chose.</p><p>Essaie de dépasser 11 avec 2 lettres : c’est impossible ! Le bouton « Voir un record » montre un mot de 11 lettres.</p>`]]},
+{t:'n(1) = 3, n(2) = 11… puis le monstre',f:'nseq',h:`<div class="preuve"><b>1 lettre :</b> « aaa » marche : son seul bloc complet est « aa ». Avec « aaaa », le bloc 1 « aa » est caché dans le bloc 2 « aaa ». Donc n(1) = 3.</div>
+<p><b>2 lettres :</b> n(2) = 11, par exemple avec « abbbaaaaaaa ». Impossible de faire plus long.</p>
+<p><b>3 lettres :</b> Friedman a prouvé que n(3) est plus grand que 2↑↑…↑158 386, avec <b>7 197 flèches</b> ! Et n(4) dépasse de très loin le nombre de Graham… mais reste minuscule à côté de TREE(3).</p>`,
+c:[['Vérifions « abbbaaaaaaa »',`<p>Ses blocs : 1 = ab, 2 = bbb, 3 = bbaa, 4 = baaaa, 5 = aaaaaa.</p><ul><li>« ab » demande un b après un a : aucun bloc plus loin n’en a.</li><li>« bbb » demande 3 b : aucun bloc plus loin n’en a 3.</li><li>« bbaa » demande 2 b : les blocs 4 et 5 en ont au plus 1.</li><li>« baaaa » demande un b : le bloc 5 n’en a pas.</li></ul><p>Aucun bloc n’est caché plus loin : le mot est permis. Un ordinateur peut vérifier qu’aucun mot de 12 lettres ne marche.</p>`],
+['7 197 flèches, c’est grand comment ?',`<p>Le premier pas du nombre de Graham, g1, a seulement 4 flèches, et il est déjà inimaginable.</p><p>n(3) en demande au moins 7 197 : c’est 7 193 marches de plus dans l’escalier des opérations. Et ce n’est qu’une limite <b>par en dessous</b> : n(3) est au moins aussi grand.</p>`],
+['Pourquoi le jeu finit toujours ?',`<p>Friedman a prouvé qu’avec un nombre fini de lettres, un mot infini contient forcément deux blocs interdits. La preuve ressemble à celles du jeu des couples et de Kruskal.</p><p>Il a aussi prouvé que TREE(3) est immensément plus grand que n(4) : les arbres, avec leurs embranchements et leurs couleurs, offrent beaucoup plus de façons d’éviter les répétitions.</p>`]]},
+{t:'SSCG : le petit frère de SCG',f:'sscg',h:`<p>Même jeu que SCG, mais avec des <b>réseaux simples</b> : aucun trait ne revient sur son propre point, et jamais deux traits entre les deux mêmes points. Chaque point a au plus 3 traits.</p>
+<p><b>SSCG(n)</b> : le réseau numéro k a au plus k + n points, et aucun ancien réseau ne doit être ${W('mineur','caché')} (mineur) dans un nouveau. SSCG(n) = le nombre de réseaux de la partie la plus longue.</p>
+<p>Les premiers résultats : <b>SSCG(0) = 2</b> et <b>SSCG(1) = 5</b>.</p>`,
+c:[['Prouvons SSCG(0) = 2',`<div class="preuve">Réseau 1 : au plus 1 point. Le mieux est un point seul.<br>Réseau 2 : il ne doit pas contenir un point seul. Or tout réseau qui a au moins un point le contient (on efface tout le reste). Donc le réseau 2 est le réseau <b>vide</b>, sans aucun point.<br>Réseau 3 : le réseau vide est caché dans tous les réseaux (on efface tout). Bloqué ! Donc SSCG(0) = 2.</div>`],
+['Quelle différence avec SCG ?',`<p>Dans SCG, les traits qui reviennent sur leur point et les traits doubles sont permis. SSCG les interdit.</p><p>Ça a l’air d’un détail, et ça change les petites valeurs. Mais les deux sont gigantesques, et SCG reste plus fort : SCG(n) est au moins SSCG(4n + 3).</p>`],
+['Une « vraie boucle » est permise ?',`<p>Oui : un triangle, un carré… sont permis, comme dans SCG. Ce qui est interdit, c’est seulement un trait qui part d’un point et revient au <b>même</b> point, ou deux traits qui relient les <b>mêmes</b> deux points.</p>`]]},
+{t:'SSCG(3) écrase TREE(3)',f:'sscgseq',h:`<p><b>SSCG(2)</b> = 3 × 2<span class="up">3 × 2<span class="up">95</span></span> − 8. Ce nombre a environ 36 milliards de milliards de milliards de chiffres (calculé par Adam Goucher).</p>
+<p><b>SSCG(3)</b> est plus grand que TREE(3)… et même que TREE(TREE(…TREE(3)…)), avec TREE(3) fois la fonction TREE.</p>
+<p class="gold">2, puis 5, puis un nombre astronomique, puis un nombre qui écrase TREE(3).</p>
+<p>Le jeu finit toujours grâce au théorème des mineurs de Robertson et Seymour, comme SCG.</p>`,
+c:[['SSCG(2) est plus grand que Graham ?',`<p>Non ! SSCG(2) est « seulement » une puissance de puissance : 2 puissance un nombre de 30 chiffres.</p><p>Il est plus grand que la tour 3↑↑4 (qui a 3 638 milliards de chiffres), mais beaucoup plus petit que 3↑↑5, et donc minuscule à côté de Graham. Le vrai saut, c’est SSCG(3).</p>`],
+['Comment on sait que SSCG(3) > TREE(3) ?',`<p>En gros, Friedman a montré qu’on peut faire jouer aux réseaux le rôle des arbres colorés : les couleurs sont imitées par de petites formes de réseau.</p><p>Une partie de TREE peut alors être transformée en partie de SSCG, et la place supplémentaire permet d’aller bien plus loin encore.</p>`]]},
+{t:'L’hydre de Buchholz',f:'bhydra',h:`<p>En 1987, Wilfried Buchholz a inventé une hydre bien plus terrible. Chaque point (sauf le corps) porte une <b>étiquette</b> : 0, 1, 2, 3… ou ω.</p>
+<ul><li><b>Tête 0</b> : comme l’hydre classique (le cou est copié n fois, un étage plus bas).</li><li><b>Tête ω</b> : au coup n, elle ne meurt pas : son étiquette devient <b>n + 1</b>.</li><li><b>Tête numérotée</b> : on descend jusqu’au premier point d’étiquette plus petite, et <b>toute la partie au-dessus</b> de ce point est recopiée à la place de la tête, avec des étiquettes plus petites.</li></ul>
+<p>Et pourtant, <b>tu gagnes toujours</b> !</p>`,
+c:[['La règle des têtes numérotées est simplifiée ?',`<p>Oui. La vraie règle dit exactement quelles étiquettes changent dans la copie, et elle est assez technique.</p><p>L’idée importante : une seule coupe peut faire repousser <b>une énorme partie de l’hydre</b>, pas seulement un cou. Les règles exactes sont sur la page Wikipédia « Buchholz hydra » (en anglais).</p>`],
+['Pourquoi une tête ω devient n + 1 ?',`<p>C’est comme le saut depuis ω dans les ordinaux : ω est plus grand que tous les nombres, et on doit le remplacer par un nombre normal.</p><p>Ici, c’est le numéro du coup qui choisit. Plus la partie avance, plus une tête ω devient une grosse tête numérotée, qui fera repousser encore plus.</p>`],
+['Et la fonction BH(n) ?',`<p>Les spécialistes définissent BH(n) : le nombre de coups pour tuer une hydre de départ précise, dont la taille dépend de n.</p><p>Cette fonction grandit beaucoup plus vite que TREE, d’après la règle d’or (page suivante).</p>`]]},
+{t:'Pourquoi cette hydre est si forte',f:'ladder',h:`<p>Buchholz a prouvé que tu gagnes toujours, grâce à des ordinaux gigantesques (l’ordinal de Takeuti-Feferman-Buchholz).</p>
+<p>Il a aussi prouvé qu’un système de règles très puissant, appelé Π¹₁-CA₀ + BI, <b>ne peut pas</b> prouver que son hydre meurt toujours. Ce système est beaucoup plus fort qu’ATR₀, celui qui ne suffisait déjà pas pour TREE.</p>
+<p class="gold">D’après la règle d’or : l’hydre de Buchholz peut durer beaucoup plus longtemps que le jeu TREE.</p>`,
+c:[['Π¹₁-CA₀ + BI, c’est quoi ?',`<p>Le nom d’une liste de ${W('regles','règles de départ')} pour faire des maths. Elle autorise des raisonnements très puissants sur des ensembles infinis de nombres.</p><p>Pas besoin de retenir ce nom : retiens juste qu’il est bien plus fort que celui de TREE, et qu’il ne suffit pourtant pas pour l’hydre de Buchholz.</p>`],
+['Elle bat SCG ?',`<p>Son ordinal est très grand, du même niveau que ceux de SCG ou plus haut. Mais on ne connaît pas exactement l’ordinal de SCG, alors les spécialistes restent prudents.</p><p>Ce qui est sûr : son ordinal est bien plus grand que celui de TREE.</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'Combien vaut n(1) ?',a:['2','3','11'],ok:1,why:'« aaa » marche, mais dans « aaaa », le bloc « aa » est caché dans le bloc « aaa ».'},
+ {q:'Dans « bbaa », le mot « ab » est-il caché ?',a:['oui','non'],ok:1,why:'Il faudrait un b après un a. Dans « bbaa », tous les b sont avant les a.'},
+ {q:'Lequel est plus grand que TREE(3) ?',a:['n(4)','SSCG(2)','SSCG(3)'],ok:2,why:'SSCG(3) écrase TREE(3). n(4) et SSCG(2) sont beaucoup plus petits.'},
+ {q:'Hydre de Buchholz : au coup 5, une tête ω devient…',a:['une tête 0','une tête numérotée 6','elle meurt'],ok:1,why:'Au coup n, une tête ω prend l’étiquette n + 1, donc 6.'}]}
+]},
+{n:'Castors',full:'Chapitre 7 · Le castor affairé',p:[
 {t:'La machine de Turing',f:'turing',h:`<p>La ${W('turing','machine de Turing')} est la machine la plus simple qui sait tout calculer :</p><ul><li>un <b>ruban</b> de cases qui contiennent 0 ou 1 ;</li><li>une <b>tête</b> (▲) qui lit une case ;</li><li>un <b>état</b> (A, B, C…) : son « humeur » du moment ;</li><li>une <b>table de règles</b> qui dit quoi faire.</li></ul>
 <p>Une des règles dit <b>STOP</b>. Fais tourner les machines à droite, pas à pas.</p>`,
 c:[['Lis la table de règles avec moi',`<p>Ligne A, colonne « lit 0 » : « écrit 1, →, B ».</p><p>Ça veut dire : <b>si</b> la machine est en état A <b>et</b> que sa tête lit un 0, <b>alors</b> elle écrit 1 dans cette case, se déplace d’une case vers la droite (→), et passe en état B.</p><p>« STOP » veut dire que la machine s’arrête définitivement. La case orange montre la règle qui vient d’être utilisée.</p>`],
@@ -799,7 +970,7 @@ c:[['Le bouton magique existe ?',`<p>Non, c’est imaginaire. Mais les mathémat
  {q:'Un programme qui devine toujours si un programme s’arrête…',a:['existe, mais il est lent','ne peut pas exister','existe depuis 2024'],ok:1,why:'Le programme CONTRAIRE le piège toujours : Turing l’a prouvé en 1936.'},
  {q:'Avec assez d’états, BB dépasse TREE(3) car…',a:['TREE est calculable','TREE(3) est petit','BB est infini'],ok:0,why:'Toute fonction calculable finit par être battue par BB, et TREE est calculable.'}]}
 ]},
-{n:'Rayo',full:'Chapitre 7 · Le nombre de Rayo',p:[
+{n:'Rayo',full:'Chapitre 8 · Le nombre de Rayo',p:[
 {t:'Tout est fait de boîtes',f:'sets',h:`<p>Les mathématiciens peuvent tout construire avec des ${W('ensemble','ensembles')} : des boîtes qui contiennent d’autres boîtes.</p>
 <p><b>0</b> = la boîte vide.<br><b>1</b> = une boîte qui contient 0.<br><b>2</b> = une boîte qui contient 0 et 1.<br><b>3</b> = une boîte qui contient 0, 1 et 2.</p>
 <p>Avec des boîtes, on refait les nombres, les machines, les ordinaux… <b>toutes les maths</b>.</p>`,
@@ -829,7 +1000,51 @@ c:[['Pourquoi n + 1 prouve qu’il n’y a pas de plus grand ?',`<div class="pre
  {q:'Combien y a-t-il de phrases d’au plus un googol de symboles ?',a:['une infinité','un nombre fini, mais énorme','exactement un googol'],ok:1,why:'Nombre fini de symboles possibles, nombre fini de places : le total est fini.'},
  {q:'Existe-t-il un plus grand nombre ?',a:['oui, le nombre de Rayo','non, car n + 1 est toujours plus grand','oui, TREE(3)'],ok:1,why:'Pour n’importe quel nombre, on peut ajouter 1.'}]}
 ]},
-{n:'Fin',full:'Chapitre 8 · Pour finir',p:[
+{n:'Fascinant',full:'Chapitre 9 · Choses fascinantes',p:[
+{t:'La suite de Goodstein',f:'good',h:`<p>Écris un nombre en ${W('base','base 2')} « jusqu’au bout » : même les exposants sont écrits avec des 2. Exemple : 4 = 2².</p>
+<p>Puis, à chaque étape :</p><ol><li>remplace tous les 2 par des 3 (la fois suivante, les 3 par des 4, etc.) ;</li><li>enlève 1 ;</li><li>réécris le résultat dans la nouvelle base.</li></ol>
+<p>Avec 4 : 2² → 3³ − 1 = 26, puis 41, 60, 83… Ça a l’air de grandir pour toujours. Et pourtant, la suite revient <b>toujours à 0</b> !</p>`,
+c:[['C’est quoi la base 2 « jusqu’au bout » ?',`<p>En base 2, on écrit un nombre comme une somme de puissances de 2 : 13 = 8 + 4 + 1 = 2³ + 2² + 1.</p><p>« Jusqu’au bout » : on écrit aussi les exposants en base 2. Comme 3 = 2 + 1, on obtient 13 = 2<span class="up">2+1</span> + 2² + 1. Il ne reste que des 2 et des 1.</p>`],
+['Refais 4 → 26 → 41 avec moi',`<div class="preuve calc">Base 2 : 4 = 2².<br>Remplace les 2 par des 3 : 3³ = 27. Enlève 1 : <b>26</b>.<br>En base 3 : 26 = 2×3² + 2×3 + 2.<br>Remplace les 3 par des 4 : 2×4² + 2×4 + 2 = 32 + 8 + 2 = 42. Enlève 1 : <b>41</b>.</div>`],
+['Et avec 3 ?',`<p>3 = 2 + 1. Remplace 2 par 3 : 3 + 1 = 4, enlève 1 : 3. Puis 3 = 3 en base 3 : remplace par 4, enlève 1 : 3. Puis 2, puis 1, puis 0.</p><p>La suite de 3 est : 3, 3, 3, 2, 1, 0. Elle revient à 0 en 5 étapes. Essaie-la avec le bouton « Commencer avec 3 ».</p>`]]},
+{t:'Goodstein revient toujours à 0',f:'goodproof',h:`<p>L’astuce : remplacer la base par <b>ω</b>. 4 = 2² devient ω<span class="up">ω</span>. 26 = 2×3² + 2×3 + 2 devient ω²·2 + ω·2 + 2.</p>
+<div class="preuve">Changer de base ne change pas l’ordinal : les 2 et les 3 deviennent tous ω. Enlever 1 le fait <b>descendre</b>. Une descente d’ordinaux finit toujours : la suite revient à 0.</div>
+<p>Comme pour l’hydre, c’est <b>impossible à prouver</b> avec les règles habituelles des nombres entiers (Kirby et Paris, 1982). Avec 4, la suite revient à 0 quand la base atteint 3 × 2<span class="up">402 653 211</span> − 1 : un nombre d’environ 121 millions de chiffres.</p>`,
+c:[['Pourquoi enlever 1 fait descendre ?',`<p>Si le nombre finit par une unité, comme ω²·2 + ω·2 + 2, enlever 1 donne ω²·2 + ω·2 + 1 : plus petit.</p><p>S’il n’y a pas d’unité, comme 60 = 2×5² + 2×5, enlever 1 donne 59 = 2×5² + 5 + 4 : l’ordinal passe de ω²·2 + ω·2 à ω²·2 + ω + 4. On a perdu un ω et gagné seulement un nombre normal : c’est plus petit, comme le saut depuis ω.</p>`],
+['C’est la même chose que l’hydre ?',`<p>Presque ! Les deux reposent sur la même idée : une valeur en ordinaux qui descend à chaque étape, jusqu’à ε₀.</p><p>Et les deux ont été prouvés impossibles à démontrer avec les règles habituelles des nombres entiers, par Kirby et Paris en 1982.</p>`]]},
+{t:'Des fonctions désastreusement lentes',f:'logstar',h:`<p>Et dans l’autre sens ? Une fonction peut grandir jusqu’à l’infini… mais si lentement qu’on ne le voit jamais.</p>
+<p>Le ${W('log','logarithme')} de base 2 dit « 2 puissance combien ? » : log(1 024) = 10, car 2¹⁰ = 1 024.</p>
+<p><b>log*</b> (« log étoile ») compte combien de fois il faut prendre le logarithme pour arriver à 1 ou moins.</p>
+<p class="gold">2<span class="up">65 536</span> a 19 729 chiffres, et son log* vaut seulement 5. Pour tout nombre du monde réel, log* vaut au plus 5 !</p>`,
+c:[['Calcule log*(65 536) avec moi',`<div class="preuve calc">log(65 536) = 16, car 2¹⁶ = 65 536.<br>log(16) = 4. log(4) = 2. log(2) = 1.<br>On a pris le logarithme 4 fois : log*(65 536) = 4.</div>`],
+['Mais log* grandit quand même ?',`<p>Oui, jusqu’à l’infini ! Pour une tour de k fois le chiffre 2, log* vaut k.</p><p>Mais pour arriver à 6, il faut une tour de six 2 : un nombre dont le nombre de chiffres a lui-même 19 729 chiffres. Pour 7, c’est encore une tour de plus…</p>`]]},
+{t:'Les fonctions inverses',f:'inverse',h:`<p>Chaque fonction rapide a une jumelle lente : son ${W('inverse','inverse')}. Elle répond à : « quel est le plus petit k pour lequel f(k) atteint n ? »</p>
+<ul><li>L’inverse d’Ackermann vaut au plus 4 pour tout nombre plus petit que 2^2^2^65 536. Elle sert <b>vraiment</b> dans les ordinateurs.</li><li>L’inverse de TREE vaut 3 pour le nombre de Graham, et pour tout nombre jusqu’à TREE(3).</li><li>L’inverse du castor affairé finit par passer sous <b>toute</b> fonction calculable qui va à l’infini.</li></ul>`,
+c:[['L’inverse, avec un exemple simple',`<p>Prends f(k) = 2ᵏ. Son inverse répond à : « pour quel k, 2ᵏ atteint-il n ? ».</p><p>Pour n = 1 000 : 2⁹ = 512 c’est trop peu, 2¹⁰ = 1 024 suffit. L’inverse vaut 10. C’est le logarithme !</p><p>Plus la fonction est rapide, plus son inverse est lente.</p>`],
+['À quoi sert l’inverse d’Ackermann ?',`<p>Dans un programme célèbre (« union-find », Robert Tarjan, 1975) qui regroupe des objets en familles, chaque opération prend un temps qui grandit comme cet inverse.</p><p>En pratique, c’est au plus 4 étapes : presque instantané, même avec des milliards d’objets.</p>`],
+['Pourquoi l’inverse du castor est si lente ?',`<p>Le castor BB finit par dépasser toute fonction calculable. Donc son inverse finit par passer en dessous de l’inverse de n’importe quelle fonction calculable.</p><p>Elle grandit jusqu’à l’infini, mais plus lentement que log*, que l’inverse d’Ackermann, et que tout ce qu’un programme peut calculer.</p>`]]},
+{t:'La somme qui grandit trop lentement',f:'harm',h:`<p>Additionne 1 + 1/2 + 1/3 + 1/4 + 1/5 + … Les morceaux deviennent minuscules, mais la somme grandit <b>sans limite</b>.</p>
+<p>Seulement, très lentement : pour dépasser 10, il faut 12 367 morceaux. Pour dépasser 20, il en faut 272 400 600. Pour dépasser 100, environ 1,5 × 10⁴³ (un nombre de 44 chiffres).</p>
+<div class="preuve">Regroupe : 1/3 + 1/4 dépasse 1/4 + 1/4 = 1/2. Puis 1/5 + … + 1/8 dépasse 4 × 1/8 = 1/2. Puis 1/9 + … + 1/16 dépasse 1/2… Une infinité de paquets qui valent chacun plus que 1/2 : la somme dépasse tout.</div>`,
+c:[['Comment lire ce graphique ?',`<p>De gauche à droite : le <b>nombre de chiffres</b> du nombre de morceaux (l’échelle des zéros, comme au début du site).</p><p>De bas en haut : la somme. La ligne est presque droite : chaque fois qu’on ajoute un zéro au nombre de morceaux (10 fois plus de morceaux), la somme n’augmente que d’environ 2,3.</p>`],
+['Avec un ordinateur, on y arrive ?',`<p>Pour dépasser 100, même en ajoutant un milliard de milliards de morceaux par seconde, il faudrait environ 480 000 milliards d’années.</p><p>C’est environ 35 millions de fois l’âge de l’univers.</p>`]]},
+{t:'Quand l’intuition se trompe',f:'polya',h:`<p>Tout nombre se décompose en ${W('premier','nombres premiers')} : 12 = 2 × 2 × 3 (3 facteurs), 10 = 2 × 5 (2 facteurs).</p>
+<p>En 1919, George Pólya a cru que, jusqu’à n’importe quel nombre, <b>au moins la moitié</b> des nombres ont un nombre impair de facteurs. Vérifié pour des millions de nombres…</p>
+<p>…mais <b>faux</b> à partir de 906 150 257 (trouvé en 1980).</p>
+<p class="gold">Vérifier des millions de cas n’est pas une preuve. C’est pour ça que les mathématiciens tiennent tant aux preuves.</p>`,
+c:[['Un exemple encore plus fou (Skewes)',`<p>Il existe une formule qui estime combien il y a de nombres premiers. Pour tous les nombres vérifiés par ordinateur (plus de 10¹⁹), l’estimation est trop grande.</p><p>Pourtant, Littlewood a prouvé en 1914 que ça s’inverse un jour. Skewes a montré en 1933 que ça arrive avant environ 10^10^10^34, un des premiers nombres géants des maths. Aujourd’hui, on sait que c’est avant 1,4 × 10³¹⁶.</p>`],
+['Compter les facteurs, comment ?',`<p>On décompose le nombre en nombres premiers, et on compte chaque facteur autant de fois qu’il apparaît.</p><p>8 = 2 × 2 × 2 : 3 facteurs (impair). 6 = 2 × 3 : 2 facteurs (pair). 7 = 7 : 1 facteur (impair).</p>`]]},
+{t:'TREE(3) est presque zéro',f:'nearzero',h:`<p>Une idée vertigineuse : il n’y a qu’un nombre <b>fini</b> de nombres plus petits que TREE(3), mais une <b>infinité</b> de nombres plus grands.</p>
+<p>Comparés à l’infinité des nombres, TREE(3) et même Rayo sont donc « tout au début ». Presque tous les nombres sont plus grands que tous ceux de ce site.</p>
+<p>Et la plupart n’ont <b>aucun nom court</b> : avec un nombre fini de symboles, on ne peut décrire qu’un nombre fini de nombres. Presque tous les nombres sont impossibles à décrire en peu de mots.</p>`,
+c:[['Mais TREE(3) est gigantesque !',`<p>Pour nous, oui. Mais choisis n’importe quel nombre N : il y a N nombres plus petits que lui, et une infinité de plus grands.</p><p>Aucun nombre n’est « au milieu » : chaque nombre, même TREE(3), est infiniment plus près de 0 que de la fin… qui n’existe pas.</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'Que devient la suite de Goodstein de 4 ?',a:['elle grandit pour toujours','elle revient à 0','elle reste à 26'],ok:1,why:'Avec les ordinaux, sa valeur descend à chaque étape : elle revient toujours à 0, même si ça prend un temps gigantesque.'},
+ {q:'Combien vaut log*(65 536) ?',a:['4','16','65 536'],ok:0,why:'65 536 → 16 → 4 → 2 → 1 : on prend le logarithme 4 fois.'},
+ {q:'Une règle vraie pour un million de nombres est-elle prouvée ?',a:['oui','non'],ok:1,why:'La règle de Pólya était vraie jusqu’à 906 150 256, puis fausse. Seule une preuve donne une certitude.'},
+ {q:'La somme 1 + 1/2 + 1/3 + 1/4 + …',a:['s’arrête à 2','grandit sans limite, mais très lentement','grandit très vite'],ok:1,why:'Les paquets de morceaux valent chacun plus que 1/2 : la somme dépasse tout, mais il faut 12 367 morceaux rien que pour dépasser 10.'}]}
+]},
+{n:'Fin',full:'Chapitre 10 · Pour finir',p:[
 {t:'Et le pendule ?',f:'pend',h:`<p>Ta question de départ : un pendule double ou triple pourrait-il dépasser TREE(3) ?</p>
 <p>Un vrai pendule, <b>non</b>. La physique a une précision limite, donc un pendule n’a qu’un nombre <b>fini</b> d’états possibles : il finit par repasser par un état déjà vu.</p>
 <p>Même pour l’univers entier, ce temps de retour serait d’environ 10<span class="up">10<span class="up">10<span class="up">10<span class="up">2</span></span></span></span> : une simple tour de puissances, très loin de TREE(3).</p>`,
@@ -840,7 +1055,7 @@ c:[['L’échelle de Planck ?',`<p>C’est la plus petite longueur qui a un sens
 <p class="gold">Le fil rouge : à chaque fois, il faut une idée plus forte, pas juste répéter la précédente.</p>`},
 {t:'Le grand classement',f:'rank',h:`<p>Du plus petit (en bas) au plus grand (en haut). Chaque nombre est tellement plus grand que le précédent que le précédent est « presque zéro » à côté.</p>
 <p>Clique sur un nombre pour revoir sa page.</p>
-<p>Tu as maintenant tout le chemin : les puissances, l’exponentielle, les tours, les flèches, la diagonale, les ordinaux, l’hydre, TREE, SCG, Loader, les castors et Rayo.</p>`}
+<p>Tu as maintenant tout le chemin : puissances, exponentielle, tours, flèches, diagonale, ordinaux, hydres, Goodstein, TREE, le jeu des mots, SSCG, SCG, Loader, castors et Rayo.</p>`}
 ]}];
 
 /* ---------- Navigation ---------- */
@@ -853,7 +1068,7 @@ function renderTxt(){const pg=CH[cur.c].p[cur.p];
   $('#txt').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{clar=+b.dataset.q;renderTxt()});
   $('#txt').querySelectorAll('.w').forEach(a=>a.onclick=()=>openLex(a.dataset.w));}
 function render(){const ch=CH[cur.c],pg=ch.p[cur.p];
-  $('#tabs').innerHTML=CH.map((c,i)=>`<button class="${i==cur.c?'on':''}" data-c="${i}">${i+1}. ${c.n}</button>`).join('');
+  $('#tabs').innerHTML=CH.map((c,i)=>`<button class="${i==cur.c?'on':''}" data-c="${i}" title="Chapitre ${i+1}">${c.n}</button>`).join('');
   $('#chapname').textContent=ch.full;
   $('#pills').innerHTML=ch.p.map((p,i)=>`<button class="${i==cur.p?'on':''} ${seen.has(cur.c+'-'+i)?'vu':''} ${p.quiz?'test':''}" data-p="${i}" title="${p.t}" aria-label="Page ${i+1} : ${p.t}">${p.quiz?'Test':i+1}</button>`).join('');
   renderTxt();
