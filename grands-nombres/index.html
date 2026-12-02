@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<title>Plus grand que TREE(3)</title>
+<title>Maths fascinantes</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -35,11 +35,31 @@ header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .home,.lexb{font:600 16px var(--body);color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--panel);cursor:pointer}
 .home:hover,.lexb:hover{color:var(--accent);border-color:var(--accent)}
 .lexb{margin-left:auto;color:var(--accent);border-color:var(--accent)}
+#themes{display:flex;gap:6px;flex-wrap:wrap}
+#themes button{font:700 16px var(--display);padding:7px 15px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+#themes button.on{background:var(--accent);border-color:var(--accent);color:var(--panel)}
 #tabs{display:flex;gap:5px;flex-wrap:wrap}
-#tabs button{font:600 16px var(--display);padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
-#tabs button.on{background:var(--accent);border-color:var(--accent);color:var(--panel)}
-#sub{display:flex;align-items:center;gap:6px;margin:8px 0 2px;flex-wrap:wrap}
-#sub .lab{color:var(--muted);font-size:16px;margin-right:6px}
+#tabs button{font:600 16px var(--body);padding:5px 11px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+#tabs button.on{border:2px solid var(--accent);color:var(--accent);background:var(--accentbg)}
+#sub{display:flex;align-items:center;gap:8px;margin:8px 0 2px;flex-wrap:wrap}
+footer .mid{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+canvas.cv{width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;display:block}
+.dg td{font:600 20px var(--display);padding:1px 5px;text-align:center}
+.dg td.h{background:var(--warm);color:var(--panel);border-radius:6px}
+.dg td.n{background:var(--accent);color:var(--panel);border-radius:6px}
+.dg td.l{font:500 16px var(--body);color:var(--muted);text-align:right;padding-right:10px}
+.doors{display:flex;gap:16px;justify-content:center}
+.door{width:120px;height:150px;border-radius:12px 12px 4px 4px;border:2px solid var(--accent);background:var(--accentbg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:700 18px var(--display);color:var(--accent);cursor:pointer}
+.door.sel{border:4px solid var(--warm)}
+.door.goat{background:var(--panel);color:var(--muted);border-color:var(--line);cursor:default}
+.door.car{background:var(--warmbg);color:var(--warm);border-color:var(--warm);cursor:default}
+.sieve{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;width:100%;max-width:460px}
+.sieve div{height:32px;display:flex;align-items:center;justify-content:center;border-radius:6px;font:600 16px var(--body);background:var(--panel);border:1px solid var(--line)}
+.sieve div.x{color:var(--muted);text-decoration:line-through;opacity:.45}
+.sieve div.p{background:var(--warmbg);border:2px solid var(--warm);color:var(--warm)}
+.sieve div.cur{background:var(--accent);color:var(--panel)}
+.stream{font:600 20px ui-monospace,Consolas,monospace;letter-spacing:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:560px;word-break:break-all;min-height:34px}
+.stream b{color:var(--warm)}
 #pills button{font:600 16px var(--body);min-width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;margin-right:4px;padding:0 8px}
 #pills button.on{border:2px solid var(--accent);color:var(--accent)}
 #pills button.vu{background:var(--accentbg)}
@@ -149,10 +169,10 @@ input[type=number]{font:600 17px var(--body);width:120px;padding:6px 8px;border-
 <div id="app">
   <header>
     <a class="home" href="../index.html">← JulGame</a>
-    <div class="brand">Plus grand que <span>TREE(3)</span></div>
-    <nav id="tabs" aria-label="Chapitres"></nav>
+    <div class="brand">Maths <span>fascinantes</span></div>
+    <nav id="themes" aria-label="Thèmes"></nav>
   </header>
-  <div id="sub"><span class="lab" id="chapname"></span><div id="pills"></div><button class="lexb" id="lexopen">Lexique</button></div>
+  <div id="sub"><nav id="tabs" aria-label="Chapitres"></nav><button class="lexb" id="lexopen">Lexique</button></div>
   <main id="main">
     <section id="txt"></section>
     <section id="fig"></section>
@@ -164,7 +184,7 @@ input[type=number]{font:600 17px var(--body);width:120px;padding:6px 8px;border-
   </section>
   <footer id="foot">
     <button class="btn" id="prev">← Précédent</button>
-    <div class="pos" id="pos"></div>
+    <div class="mid"><div id="pills"></div><span class="pos" id="pos"></span></div>
     <button class="btn pri" id="next">Suivant →</button>
   </footer>
 </div>
@@ -681,7 +701,7 @@ $('#lexgrid').onclick=e=>{const k=e.target.dataset.l;if(k)openLex(k)};$('#lexope
 const CH=[
 {n:'Grandir vite',full:'Chapitre 1 · Grandir vite',p:[
 {t:'Comment utiliser ce site',f:'road',h:`<p>Ce site t’emmène, marche après marche, jusqu’aux plus grands nombres connus : TREE(3), le castor affairé, le nombre de Rayo.</p>
-<ul><li>À gauche, une explication courte. À droite, un dessin, souvent à manipuler.</li>
+<ul><li>Tout en haut, choisis un <b>thème</b> : grands nombres, infini, hasard, chaos ou nombres premiers.</li><li>À gauche, une explication courte. À droite, un dessin, souvent à manipuler.</li>
 <li>Les boutons orange <b>« Pas compris ? »</b> ouvrent une explication plus détaillée.</li>
 <li>Les mots ${W('preuve','soulignés en bleu')} et le bouton <b>Lexique</b> (en haut) expliquent les mots difficiles.</li>
 <li>Chaque chapitre finit par un <b>petit test</b>.</li></ul>`,
@@ -1058,31 +1078,586 @@ c:[['L’échelle de Planck ?',`<p>C’est la plus petite longueur qui a un sens
 <p>Tu as maintenant tout le chemin : puissances, exponentielle, tours, flèches, diagonale, ordinaux, hydres, Goodstein, TREE, le jeu des mots, SSCG, SCG, Loader, castors et Rayo.</p>`}
 ]}];
 
+/* =========================================================
+   THÈME : L’INFINI
+   ========================================================= */
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+F.hotel=()=>`<div id="hsv" style="width:100%;max-width:600px"></div><div class="ctl"><button class="btn pri" id="ho1">Un nouveau client</button><button class="btn" id="ho2">Un car infini</button><button class="btn" id="ho0">Recommencer</button></div><div class="out" id="hout"></div>`;
+F.hoteli=()=>{let occ,nN,msg;const col=['var(--accent)','var(--warm)','var(--cG)'];
+  const draw=()=>{let g=T(300,22,'Les chambres de l’hôtel (et ainsi de suite, à l’infini)','sm');for(let r=1;r<=12;r++){const o=occ(r),x=6+(r-1)*47;g+=box(x,36,42,70,col[o.k],'none',0,8)+`<text x="${x+21}" y="77" text-anchor="middle" style="font:700 16px var(--display);fill:var(--panel)">${o.l}</text>`+T(x+21,132,r,'sm')}
+    g+=T(585,78,'…','sb');$('#hsv').innerHTML=svg(600,145,g,'Hôtel de Hilbert');$('#hout').innerHTML=msg};
+  const init=()=>{occ=r=>({l:'A'+r,k:0});nN=0;msg='Toutes les chambres sont occupées par les clients A1, A2, A3…';draw()};
+  $('#ho1').onclick=()=>{const p=occ;nN++;const id='N'+nN;occ=r=>r==1?{l:id,k:1}:p(r-1);msg='Chacun passe de la chambre n à la chambre <b>n + 1</b>. La chambre 1 est libre pour le nouveau client !';draw()};
+  $('#ho2').onclick=()=>{const p=occ;occ=r=>r%2==0?p(r/2):{l:'C'+((r+1)/2),k:2};msg='Chacun passe de la chambre n à la chambre <b>2n</b>. Les chambres impaires accueillent les passagers C1, C2, C3…';draw()};
+  $('#ho0').onclick=init;init();};
+
+const zigHtml=()=>`<div id="zsv" style="width:100%;max-width:520px"></div><div class="ctl"><button class="btn pri" id="z1">Numéroter la suivante</button><button class="btn" id="zall">Finir les diagonales</button><button class="btn" id="z0">Recommencer</button></div><div class="out" id="zout"></div>`;
+const zigInit=mode=>()=>{const N=6,cells=[];for(let s=2;s<=N+1;s++)for(let r=1;r<s;r++)cells.push([r,s-r]);const gcd=(a,b)=>b?gcd(b,a%b):a;
+  let k,num,lab,msg;const reset=()=>{k=0;num=0;lab={};msg=mode=='car'?'Chaque case est un passager : ligne = numéro du car, colonne = numéro du siège.':'Chaque case est une fraction : ligne = haut de la fraction, colonne = bas.';draw()};
+  const step=()=>{if(k>=cells.length)return;const [r,c]=cells[k++];if(mode=='frac'&&gcd(r,c)>1){lab[r+','+c]='vu';msg=`${r}/${c} = ${r/gcd(r,c)}/${c/gcd(r,c)} : déjà numérotée, on la saute.`}else{lab[r+','+c]=++num;msg=mode=='car'?`Numéro <b>${num}</b> : car ${r}, siège ${c}.`:`La fraction ${r}/${c} reçoit le numéro <b>${num}</b>.`}};
+  const draw=()=>{const W=70,H=50,ox=80,oy=40;let g='';
+    for(let c=1;c<=N;c++)g+=T(ox+(c-.5)*W,oy-12,mode=='car'?'siège '+c:'bas '+c,'sm');
+    for(let r=1;r<=N;r++)g+=T(ox-8,oy+(r-.5)*H+6,mode=='car'?'car '+r:'haut '+r,'sm','end');
+    const done=cells.slice(0,k).filter(([r,c])=>lab[r+','+c]!=='vu');if(done.length>1)g+=`<polyline points="${done.map(([r,c])=>(ox+(c-.5)*W)+','+(oy+(r-.5)*H)).join(' ')}" style="fill:none;stroke:var(--warm);stroke-width:2.5;opacity:.6"/>`;
+    for(let r=1;r<=N;r++)for(let c=1;c<=N;c++){const L=lab[r+','+c],x=ox+(c-1)*W,y=oy+(r-1)*H;g+=box(x+3,y+3,W-6,H-6,L=='vu'?'var(--bg)':L?'var(--accentbg)':'var(--panel)',L&&L!='vu'?'var(--accent)':'var(--line)',1.5,7);
+      if(mode=='frac')g+=T(x+W/2,y+(L?22:31),r+'/'+c,L=='vu'?'sm':'st');
+      if(L)g+=T(x+W/2,y+(mode=='frac'?42:32),L=='vu'?'déjà vu':L,L=='vu'?'sm':'sa')}
+    $('#zsv').innerHTML=svg(ox+N*W+10,oy+N*H+10,g,'Numérotation en diagonale');$('#zout').innerHTML=msg+(k>=cells.length?'<br>Et on continue ainsi, diagonale après diagonale, pour toujours.':'')};
+  $('#z1').onclick=()=>{step();draw()};$('#zall').onclick=()=>{while(k<cells.length)step();draw()};$('#z0').onclick=reset;reset();};
+F.zigcar=zigHtml;F.zigcari=zigInit('car');F.zigfrac=zigHtml;F.zigfraci=zigInit('frac');
+
+F.infmath=()=>{let g='';[['∞ + 1 = ∞','le nouveau client'],['∞ + ∞ = ∞','le car infini'],['∞ × ∞ = ∞','les cars de cars']].forEach((l,i)=>{const y=20+i*110;g+=box(60,y,500,90,'var(--accentbg)','var(--accent)',2)+`<text x="200" y="${y+56}" text-anchor="middle" style="font:700 30px var(--display);fill:var(--accent)">${l[0]}</text>`+T(420,y+52,l[1],'st')});
+  g+=T(310,370,'(pour compter combien il y a de choses)','sm');return svg(620,385,g,'Règles de l’infini');};
+
+F.galilee=()=>{let g='';for(let i=1;i<=7;i++){const x=30+(i-1)*80;g+=`<line x1="${x+25}" y1="105" x2="${x+25}" y2="265" style="stroke:var(--warm);stroke-width:2.5"/>`+box(x,55,50,50,'var(--accentbg)','var(--accent)',2,25)+T(x+25,87,i,'sa')+box(x,265,50,50,'var(--warmbg)','var(--warm)',2,25)+T(x+25,297,i*i,'sw')}
+  g+=T(600,87,'…','sb')+T(600,297,'…','sb')+T(310,36,'les nombres','sm')+T(310,345,'leurs carrés','sm')+T(310,190,'chaque nombre ↔ son carré','st');
+  return svg(620,360,g,'Nombres et carrés');};
+
+F.diagarg=()=>`<table class="dg" id="dg"></table><div class="ctl"><button class="btn" id="dgn">Nouvelle liste au hasard</button></div><div class="out" id="dgo"></div>`;
+F.diagargi=()=>{const R=6,D=8;const make=()=>{const L=[];for(let i=0;i<R;i++){let s='';for(let j=0;j<D;j++)s+=Math.floor(Math.random()*10);L.push(s)}let h='';
+  L.forEach((s,i)=>{h+=`<tr><td class="l">n° ${i+1}</td><td>0,</td>`+[...s].map((d,j)=>`<td class="${j==i?'h':''}">${d}</td>`).join('')+'<td>…</td></tr>'});
+  const nw=L.map((s,i)=>s[i]=='5'?'4':'5');h+=`<tr><td class="l">nouveau</td><td>0,</td>`+nw.map(d=>`<td class="n">${d}</td>`).join('')+'<td colspan="'+(D-R+1)+'">…</td></tr>';
+  $('#dg').innerHTML=h;$('#dgo').innerHTML=`Le nouveau nombre diffère du n° 1 au 1ᵉʳ chiffre, du n° 2 au 2ᵉ chiffre… Il n’est <b>nulle part</b> dans la liste !`};$('#dgn').onclick=make;make();};
+
+F.cantorladder=()=>{const L=[['ℵ₀','les entiers, les fractions',0],['?','un infini entre les deux ? indécidable !',1],['2^ℵ₀','les nombres à virgule, les points d’une droite',0],['2^(2^ℵ₀)','toutes les parties de la droite',0],['…','et ainsi de suite, sans fin',2]];let g='';
+  L.forEach((l,i)=>{const y=330-i*76;g+=box(20,y,150,56,l[2]==1?'var(--warmbg)':'var(--accentbg)',l[2]==1?'var(--warm)':'var(--accent)',2)+T(95,y+36,l[0],l[2]==1?'sw':'sa')+box(190,y,410,56,'var(--panel)',l[2]==1?'var(--warm)':'var(--line)',1.5)+T(395,y+34,l[1],'st');if(i<4)g+=line(95,y-2,95,y-18)});
+  return svg(620,400,g,'Échelle des infinis');};
+
+F.achille=()=>`<div id="acsv" style="width:100%;max-width:600px"></div><div class="ctl"><button class="btn pri" id="ac1">Étape suivante</button><button class="btn" id="ac0">Recommencer</button></div><div class="out" id="acout"></div>`;
+F.achillei=()=>{let k=0;const f=(v,d)=>v.toFixed(d).replace('.',',');
+  const draw=()=>{const A=k==0?0:111.1111*(1-Math.pow(.1,k)),t=A/10,Tp=100+t;const X=m=>30+m/120*560;let g='';
+    g+=`<line x1="30" y1="120" x2="590" y2="120" style="stroke:var(--line);stroke-width:3"/>`;for(let m=0;m<=120;m+=20)g+=T(X(m),150,m+' m','sm');
+    g+=`<line x1="${X(111.11)}" y1="70" x2="${X(111.11)}" y2="130" style="stroke:var(--muted);stroke-width:2;stroke-dasharray:5 4"/>`+T(X(111.11),60,'rencontre : 111,1… m','sm');
+    g+=`<circle cx="${X(A)}" cy="120" r="14" style="fill:var(--accent)"/>`+`<text x="${X(A)}" y="126" text-anchor="middle" style="font:700 16px var(--display);fill:var(--panel)">A</text>`;
+    g+=`<circle cx="${X(Tp)}" cy="95" r="14" style="fill:var(--warm)"/>`+`<text x="${X(Tp)}" y="101" text-anchor="middle" style="font:700 16px var(--display);fill:var(--panel)">T</text>`;
+    const terms=[];for(let i=0;i<k&&i<6;i++)terms.push(f(10*Math.pow(.1,i),Math.max(0,i-1)));g+=T(310,200,'Temps : '+(k?terms.join(' + ')+(k>6?' + …':''):'0'),'st')+T(310,232,'= '+f(t,Math.min(10,Math.max(0,k-2)))+' s','sa');
+    $('#acsv').innerHTML=svg(620,250,g,'Achille et la tortue');
+    $('#acout').innerHTML=k==0?'Achille (A) part de 0, la tortue (T) part de 100 m.':`Étape ${k} : Achille arrive à ${f(A,Math.min(10,Math.max(0,k-3)))} m, là où était la tortue. Mais elle a encore avancé de ${f(Math.pow(.1,k-1)*10,Math.min(10,Math.max(0,k-2)))} m.`};
+  $('#ac1').onclick=()=>{if(k<12)k++;draw()};$('#ac0').onclick=()=>{k=0;draw()};draw();};
+const svgHalves=(()=>{const P=[[0,0,100,200,'1/2'],[100,0,100,100,'1/4'],[100,100,50,100,'1/8'],[150,100,50,50,'1/16'],[150,150,25,50,''],[175,150,25,25,''],[175,175,12.5,25,'']];
+  return `<svg viewBox="0 0 202 202" style="width:190px;display:block;margin:2px 0 8px">`+P.map((p,i)=>`<rect x="${p[0]+1}" y="${p[1]+1}" width="${p[2]}" height="${p[3]}" style="fill:${i%2?'var(--warmbg)':'var(--accentbg)'};stroke:var(--fg);stroke-width:1.5"/>`+(p[4]?`<text x="${p[0]+1+p[2]/2}" y="${p[1]+7+p[3]/2}" text-anchor="middle" style="font:700 16px var(--display);fill:var(--fg)">${p[4]}</text>`:'')).join('')+'</svg>'})();
+
+F.nines=()=>{let g='';[['0,9','écart 0,1',.9],['0,99','écart 0,01',.99],['0,999','écart 0,001',.999],['0,999… (une infinité de 9)','écart 0 : c’est 1 !',1]].forEach((l,i)=>{const y=30+i*92;g+=T(30,y,l[0],i==3?'sw':'sb','start')+box(30,y+12,500,30,'var(--panel)','var(--line)',1.5,6)+box(30,y+12,500*l[2],30,i==3?'var(--warm)':'var(--accent)','none',0,6)+T(600,y+33,l[1],i==3?'sw':'sm','end')});
+  g+=T(560,24,'1','sb','end');return svg(620,390,g,'0,999… = 1');};
+
+F.segments=()=>`<div id="sgsv" style="width:100%;max-width:520px"></div><input type="range" id="sg" min="0" max="100" step="1" value="30" aria-label="Position"><div class="out">Chaque point du petit trait correspond à <b>un seul</b> point du grand, et inversement.</div>`;
+F.segmentsi=()=>{const O=[310,61.6];const up=()=>{const t=$('#sg').value/100,P=[230+160*t,150],Q=[40+540*t,360];let g='';
+  g+=`<line x1="230" y1="150" x2="390" y2="150" style="stroke:var(--accent);stroke-width:6"/><line x1="40" y1="360" x2="580" y2="360" style="stroke:var(--warm);stroke-width:6"/>`;
+  for(let s=0;s<=1.0001;s+=.25)g+=`<line x1="${O[0]}" y1="${O[1]}" x2="${40+540*s}" y2="360" style="stroke:var(--line);stroke-width:1.5"/>`;
+  g+=`<line x1="${O[0]}" y1="${O[1]}" x2="${Q[0]}" y2="${Q[1]}" style="stroke:var(--fg);stroke-width:2.5"/><circle cx="${O[0]}" cy="${O[1]}" r="7" style="fill:var(--fg)"/><circle cx="${P[0]}" cy="${P[1]}" r="9" style="fill:var(--accent)"/><circle cx="${Q[0]}" cy="${Q[1]}" r="9" style="fill:var(--warm)"/>`;
+  g+=T(410,155,'petit trait (1 cm)','sa','start')+T(310,395,'grand trait (1 km)','sw');$('#sgsv').innerHTML=svg(620,405,g,'Deux traits')};$('#sg').oninput=up;up();};
+
+const CH_INF=[
+{n:'L’hôtel infini',p:[
+{t:'L’hôtel de Hilbert',f:'hotel',h:`<p>Imagine un hôtel avec une <b>infinité</b> de chambres, numérotées 1, 2, 3… Toutes sont occupées. Un nouveau client arrive. Que faire ?</p>
+<p>Le directeur demande à chacun de passer de la chambre n à la chambre <b>n + 1</b>. Le client de la 1 va dans la 2, celui de la 2 dans la 3… Personne n’est à la rue, et la chambre 1 est libre !</p>
+<p class="gold">Dans un hôtel infini, « complet » ne veut pas dire « plus de place ».</p>`,
+c:[['Mais l’hôtel était plein !',`<p>Dans un hôtel normal de 100 chambres, ce serait impossible : le client de la chambre 100 n’aurait nulle part où aller.</p><p>Mais l’hôtel infini n’a <b>pas de dernière chambre</b>. Chaque client a toujours une chambre n + 1 juste après la sienne : personne ne se retrouve dehors.</p>`],
+['Qui a inventé cet hôtel ?',`<p>Le mathématicien allemand <b>David Hilbert</b>, dans les années 1920, pour montrer à quel point l’infini est étrange. Ce n’est pas un vrai hôtel : c’est une expérience de pensée.</p>`]]},
+{t:'Un car infini de clients',f:'hotel',h:`<p>Cette fois, un car arrive avec une <b>infinité</b> de passagers : C1, C2, C3…</p>
+<p>Le directeur demande à chacun de passer de la chambre n à la chambre <b>2n</b> : la 1 va dans la 2, la 2 dans la 4, la 3 dans la 6… Les anciens clients occupent les chambres paires.</p>
+<p>Toutes les chambres <b>impaires</b> (1, 3, 5, 7…) sont libres : il y en a une infinité, une pour chaque passager ! Essaie le bouton « Un car infini ».</p>`,
+c:[['Chaque passager trouve sa chambre ?',`<p>Oui : C1 va dans la chambre 1, C2 dans la 3, C3 dans la 5… Le passager Ck va dans la chambre 2k − 1.</p><p>Chaque passager a sa chambre, et deux passagers n’ont jamais la même.</p>`]]},
+{t:'Une infinité de cars infinis',f:'zigcar',h:`<p>Encore plus fou : une <b>infinité de cars</b> arrivent, chacun avec une <b>infinité</b> de passagers.</p>
+<p>On range les passagers dans un tableau : une ligne par car, une colonne par siège. Puis on les numérote en suivant les <b>diagonales</b> : 1, 2, 3, 4…</p>
+<p>Chaque passager reçoit un numéro, donc une chambre impaire libre (comme pour un seul car). Tout le monde est logé !</p>`,
+c:[['Pourquoi pas ligne par ligne ?',`<p>Si on numérotait d’abord tout le car 1, on n’en finirait jamais : il a une infinité de passagers. Ceux du car 2 n’auraient jamais de numéro.</p><p>Chaque diagonale, elle, est <b>finie</b> : on la termine, puis on passe à la suivante. Tôt ou tard, chaque passager est atteint.</p>`],
+['Car 3, siège 2 : quel numéro ?',`<p>Il est sur la 4ᵉ diagonale (3 + 2 − 1 = 4). Les 3 premières diagonales contiennent 1 + 2 + 3 = 6 cases. Sur la 4ᵉ, il est en 3ᵉ position : son numéro est 6 + 3 = <b>9</b>. Vérifie sur le dessin !</p>`]]},
+{t:'Ce que l’hôtel nous apprend',f:'infmath',h:`<p>L’hôtel montre trois règles étranges de l’infini, quand on compte <b>combien</b> il y a de choses.</p>
+<p>Un ensemble qu’on peut numéroter 1, 2, 3… comme les chambres s’appelle ${W('denombrable','dénombrable')}. On note sa taille ℵ₀ (« aleph zéro »).</p>
+<p class="gold">Mais tous les infinis ne sont pas dénombrables : certains sont plus grands. Chapitre suivant !</p>`,
+c:[['Pourtant ω + 1 ≠ ω ?',`<p>Dans les grands nombres, ω + 1 venait <b>après</b> ω : c’est une question de <b>rang</b>, de place dans une file.</p><p>Ici, on parle de <b>quantité</b>. Une file infinie plus une personne a une place de plus au bout, mais pas « plus » de personnes : l’hôtel le montre. Deux questions différentes, deux réponses différentes.</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'L’hôtel infini est plein et un client arrive. Que fait-on ?',a:['On le refuse','Chacun passe de la chambre n à la chambre n + 1','On construit une chambre'],ok:1,why:'Il n’y a pas de dernière chambre : tout le monde se décale, la chambre 1 se libère.'},
+ {q:'Avec un car infini, les passagers vont dans…',a:['les chambres paires','les chambres impaires','la chambre 1'],ok:1,why:'Les anciens clients passent en 2n (chambres paires) : les impaires sont libres.'},
+ {q:'Pourquoi numéroter les cars en diagonales ?',a:['Parce que chaque diagonale est finie','Parce que c’est plus joli','Parce que les cars sont garés en biais'],ok:0,why:'On termine chaque diagonale avant la suivante : chaque passager finit par recevoir un numéro.'}]}
+]},
+{n:'Plusieurs infinis',p:[
+{t:'Comparer sans compter',f:'galilee',h:`<p>Pour savoir si deux groupes ont la même taille, pas besoin de compter : il suffit de faire des ${W('paires','paires')}. Une chaise par enfant et un enfant par chaise : il y en a autant.</p>
+<p>Galilée (1638) a remarqué un paradoxe : associons chaque nombre à son carré : 1 ↔ 1, 2 ↔ 4, 3 ↔ 9… Chaque nombre a son carré, et chaque carré a son nombre.</p>
+<p class="gold">Il y a donc <b>autant</b> de carrés que de nombres, alors que les carrés deviennent de plus en plus rares !</p>`,
+c:[['Comment est-ce possible ?',`<p>Pour des groupes finis, une partie est toujours plus petite que le tout. Avec l’infini, ce n’est plus vrai : une partie peut avoir <b>autant</b> d’éléments que le tout.</p><p>C’est même devenu la définition d’un ensemble infini (Dedekind, 1888) : il a autant d’éléments qu’une de ses parties.</p>`]]},
+{t:'Même les fractions se rangent',f:'zigfrac',h:`<p>Les fractions (1/2, 3/4, 7/5…) sont <b>partout</b> sur la ligne des nombres : entre deux fractions, il y en a toujours une infinité d’autres.</p>
+<p>Pourtant, Georg Cantor a montré qu’on peut les <b>numéroter</b> comme les chambres de l’hôtel : on les range dans un tableau et on suit les diagonales, en sautant celles déjà vues (2/2 = 1/1).</p>
+<p class="gold">Il y a autant de fractions que de nombres entiers : elles sont dénombrables.</p>`,
+c:[['Pourquoi sauter 2/2, 2/4… ?',`<p>Parce que 2/2 = 1/1 = 1 et 2/4 = 1/2 : c’est la même fraction écrite autrement. On ne veut la compter qu’une seule fois.</p>`],
+['Entre deux fractions, une infinité ?',`<p>Entre 1/3 et 1/2, il y a par exemple leur moyenne : 5/12. Entre 5/12 et 1/2, une autre moyenne… On peut continuer sans fin. Et malgré ça, on peut toutes les ranger dans une liste !</p>`]]},
+{t:'La diagonale de Cantor',f:'diagarg',h:`<p>Et les nombres à virgule avec une infinité de chiffres, comme 0,1415926… ? Peut-on en faire une liste complète ? <b>Non !</b> Cantor l’a prouvé en 1891.</p>
+<div class="preuve">Prends n’importe quelle liste. Fabrique un nombre dont le 1ᵉʳ chiffre diffère de celui du n° 1, le 2ᵉ chiffre diffère de celui du n° 2, etc. Ce nouveau nombre est différent de <b>tous</b> ceux de la liste. Elle n’était donc pas complète.</div>
+<p class="gold">Il y a <b>plus</b> de nombres à virgule que de nombres entiers.</p>`,
+c:[['Comment lire le dessin ?',`<p>Chaque ligne est un nombre de la liste. Les chiffres orange forment la diagonale : le 1ᵉʳ chiffre du 1ᵉʳ nombre, le 2ᵉ du 2ᵉ…</p><p>En bas, le nouveau nombre : à chaque place, on met 4 si le chiffre orange est 5, sinon on met 5.</p>`],
+['Et si on l’ajoute à la liste ?',`<p>On refait la diagonale sur la nouvelle liste, et on fabrique un autre nombre qui manque encore. Quelle que soit la liste, il en manquera toujours un.</p>`],
+['Pourquoi seulement 4 et 5 ?',`<p>Pour éviter un piège : 0,1999… (une infinité de 9) est égal à 0,2. Deux écritures pour le même nombre ! Avec seulement des 4 et des 5, le nouveau nombre n’a ni 0 ni 9 : il est vraiment différent de chaque nombre de la liste.</p>`]]},
+{t:'Une infinité d’infinis',f:'cantorladder',h:`<p>Cantor est allé plus loin : pour n’importe quel ensemble, l’ensemble de <b>toutes ses parties</b> est toujours plus grand. Il n’y a donc jamais de plus grand infini !</p>
+<p>Question célèbre : existe-t-il un infini <b>entre</b> celui des entiers et celui des nombres à virgule ?</p>
+<p>Gödel (1940) et Cohen (1963) ont prouvé qu’avec les règles habituelles des maths, on ne peut prouver <b>ni oui, ni non</b> ! C’est l’« hypothèse du continu ».</p>`,
+c:[['Les « parties » d’un ensemble ?',`<p>Une partie, c’est un choix de certains éléments. Pour {a, b}, les parties sont : rien, {a}, {b} et {a, b}. Il y en a 4, plus que 2 éléments.</p><p>Avec 3 éléments : 8 parties. Avec 10 : 1 024. Cantor a prouvé qu’il y a toujours plus de parties que d’éléments, même pour un ensemble infini.</p>`],
+['Ni oui ni non, comment ?',`<p>Les maths reposent sur des ${W('regles','règles de départ')}. Gödel a montré qu’elles ne permettent pas de prouver « non », et Cohen qu’elles ne permettent pas de prouver « oui ».</p><p>La question est <b>indépendante</b> de ces règles : on peut ajouter la réponse qu’on veut sans créer de contradiction.</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'Y a-t-il autant de carrés (1, 4, 9…) que de nombres entiers ?',a:['oui','non, il y en a moins'],ok:0,why:'On associe chaque nombre n à son carré n², un par un, sans en oublier.'},
+ {q:'Peut-on faire une liste de toutes les fractions ?',a:['oui, en suivant les diagonales','non, il y en a trop'],ok:0,why:'Cantor les numérote en suivant les diagonales d’un tableau.'},
+ {q:'Peut-on faire une liste de tous les nombres à virgule ?',a:['oui','non : la diagonale fabrique toujours un nombre qui manque'],ok:1,why:'C’est l’argument de la diagonale de Cantor (1891).'}]}
+]},
+{n:'Paradoxes',p:[
+{t:'Achille et la tortue',f:'achille',h:`<p>Le philosophe grec Zénon (vers 450 av. J.-C.) racontait : Achille court 10 fois plus vite qu’une tortue qui a 100 m d’avance.</p>
+<p>Quand Achille arrive où était la tortue, elle a avancé de 10 m. Quand il y arrive, elle a avancé de 1 m, puis de 0,1 m… Il ne la rattraperait <b>jamais</b> ?</p>
+<p>Si ! Les durées des étapes (10 s, 1 s, 0,1 s…) forment une somme <b>infinie</b> qui vaut une durée <b>finie</b> : 11,111… secondes.</p>`,
+c:[['Une somme infinie peut être finie ?',`<p>Oui, si les morceaux rapetissent assez vite. 1/2 + 1/4 + 1/8 + … = 1 exactement :</p>${svgHalves}<p>Chaque morceau remplit la moitié de ce qui reste du carré : on ne dépasse jamais 1, mais on s’en approche autant qu’on veut.</p>`],
+['Et 1 + 1/2 + 1/3 + … ?',`<p>Elle, au contraire, grandit sans limite (thème des grands nombres, chapitre « Fascinant ») : ses morceaux ne rapetissent pas assez vite. Tout dépend de la vitesse à laquelle les morceaux diminuent.</p>`]]},
+{t:'0,999… = 1',f:'nines',h:`<p>Le nombre 0,999…, avec une <b>infinité</b> de 9, est exactement égal à 1. Pas « presque » : égal !</p>
+<div class="preuve">1/3 = 0,333… Multiplie par 3 : 3/3 = 0,999… Or 3/3 = 1.</div>
+<div class="preuve">Appelle x = 0,999… Alors 10x = 9,999… Enlève x : 10x − x = 9. Donc 9x = 9, et x = 1.</div>
+<p>Autre idée : deux nombres différents ont toujours un nombre entre eux. Entre 0,999… et 1, il n’y a rien.</p>`,
+c:[['Mais il manque toujours un petit bout !',`<p>Avec un nombre <b>fini</b> de 9, oui : 0,999 = 1 − 0,001.</p><p>Mais avec une infinité de 9, l’écart serait plus petit que 0,1, que 0,01, que 0,001… plus petit que tout nombre positif. Le seul nombre comme ça, c’est 0. L’écart est nul.</p>`]]},
+{t:'Plus de points dans un petit trait ?',f:'segments',h:`<p>Un trait de 1 cm a-t-il moins de points qu’un trait de 1 km ? Non : ils en ont <b>autant</b> !</p>
+<p>Sur le dessin, chaque rayon qui part du point noir relie un point du petit trait à un seul point du grand, et inversement. Bouge le curseur.</p>
+<p>Cantor a même prouvé qu’un carré entier a autant de points qu’un seul trait. Il écrivait à son ami Dedekind : « Je le vois, mais je ne le crois pas ! »</p>`,
+c:[['Un carré autant qu’un trait ?',`<p>Idée de Cantor : un point du carré a deux coordonnées, par exemple 0,123… et 0,456… On mélange leurs chiffres un sur deux : 0,142536… On obtient un seul nombre, donc un point du trait. Et on retrouve les deux coordonnées en séparant les chiffres.</p><p>(Il faut faire attention aux écritures comme 0,0999… = 0,1, mais l’idée est là.)</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'Achille rattrape-t-il la tortue ?',a:['jamais','oui, au bout de 11,1… secondes'],ok:1,why:'La somme 10 + 1 + 0,1 + … vaut 11,111… : c’est une durée finie.'},
+ {q:'0,999… (une infinité de 9) est…',a:['un tout petit peu moins que 1','égal à 1'],ok:1,why:'Par exemple : 3 × 0,333… = 0,999…, et 3 × 1/3 = 1.'},
+ {q:'Un trait de 1 cm et un trait de 1 km ont…',a:['autant de points','des nombres de points différents'],ok:0,why:'Les rayons associent chaque point du petit trait à un seul point du grand.'}]}
+]}];
+
+/* =========================================================
+   THÈME : LE HASARD
+   ========================================================= */
+const pct=v=>(v*100).toFixed(1).replace('.',',')+' %';
+F.coin=()=>`<div id="cosv" style="width:100%;max-width:580px"></div><div class="ctl"><button class="btn pri" data-co="10">Lancer 10 fois</button><button class="btn" data-co="100">100 fois</button><button class="btn" data-co="1000">1 000 fois</button><button class="btn" id="co0">Recommencer</button></div><div class="out" id="coout"></div>`;
+F.coini=()=>{let n=0,h=0,P=[];const draw=()=>{const x0=70,x1=600,y0=300,y1=20,M=Math.max(10,n);const X=i=>x0+i/M*(x1-x0),Y=v=>y0-v*(y0-y1);let g='';
+  [0,.25,.5,.75,1].forEach(v=>{g+=`<line x1="${x0}" y1="${Y(v)}" x2="${x1}" y2="${Y(v)}" style="stroke:${v==.5?'var(--warm)':'var(--line)'};stroke-width:${v==.5?2.5:1};${v==.5?'stroke-dasharray:6 4':''}"/>`+T(x0-8,Y(v)+6,(v*100)+' %','sm','end')});
+  g+=T(x0,y0+26,'0','sm')+T(x1,y0+26,fmt(M),'sm')+T((x0+x1)/2,y0+26,'nombre de lancers','sm');
+  if(n){const step=Math.max(1,Math.floor(n/500));const pts=[];for(let i=0;i<n;i+=step)pts.push(X(i+1)+','+Y(P[i]));pts.push(X(n)+','+Y(P[n-1]));g+=`<polyline points="${pts.join(' ')}" style="fill:none;stroke:var(--accent);stroke-width:3"/>`}
+  $('#cosv').innerHTML=svg(620,320,g,'Proportion de piles');$('#coout').innerHTML=n?`<b>${fmt(n)}</b> lancers : <b>${fmt(h)}</b> piles, soit <b>${pct(h/n)}</b>.`:'Lance la pièce ! La courbe montre la proportion de piles.'};
+  document.querySelectorAll('[data-co]').forEach(b=>b.onclick=()=>{for(let i=0;i<+b.dataset.co&&n<20000;i++){n++;if(Math.random()<.5)h++;P.push(h/n)}draw()});$('#co0').onclick=()=>{n=0;h=0;P=[];draw()};draw();};
+
+F.bday=()=>`<div id="bdsv" style="width:100%;max-width:580px"></div><input type="range" id="bd" min="2" max="80" step="1" value="23" aria-label="Nombre de personnes"><div class="out" id="bdout"></div>`;
+F.bdayi=()=>{const p=n=>{let q=1;for(let k=0;k<n;k++)q*=(365-k)/365;return 1-q};const up=()=>{const n=+$('#bd').value;const x0=70,x1=600,y0=300,y1=20,X=i=>x0+(i-1)/79*(x1-x0),Y=v=>y0-v*(y0-y1);let g='';
+  [0,.5,1].forEach(v=>{g+=`<line x1="${x0}" y1="${Y(v)}" x2="${x1}" y2="${Y(v)}" style="stroke:var(--line);stroke-width:1"/>`+T(x0-8,Y(v)+6,(v*100)+' %','sm','end')});
+  [1,20,40,60,80].forEach(i=>g+=T(X(i),y0+26,i,'sm'));g+=T((x0+x1)/2,y0+50,'nombre de personnes','sm');
+  const pts=[];for(let i=1;i<=80;i++)pts.push(X(i)+','+Y(p(i)));g+=`<polyline points="${pts.join(' ')}" style="fill:none;stroke:var(--accent);stroke-width:3.5"/>`;
+  g+=`<line x1="${X(n)}" y1="${y0}" x2="${X(n)}" y2="${Y(p(n))}" style="stroke:var(--warm);stroke-width:2;stroke-dasharray:5 4"/><circle cx="${X(n)}" cy="${Y(p(n))}" r="8" style="fill:var(--warm)"/>`;
+  $('#bdsv').innerHTML=svg(620,345,g,'Paradoxe des anniversaires');$('#bdout').innerHTML=`Avec <b>${n}</b> personnes : <b>${pct(p(n))}</b> de chances que deux aient le même anniversaire.<br>(Il y a ${fmt(n*(n-1)/2)} paires de personnes.)`};$('#bd').oninput=up;up();};
+
+F.monty=()=>`<div class="doors" id="md"></div><div class="out" id="mout"></div><div class="ctl" id="mctl"></div><div class="out" id="mst"></div>`;
+F.montyi=()=>{let car,pick,open,stage,st={g:[0,0],c:[0,0]};
+  const newGame=()=>{car=Math.floor(Math.random()*3);pick=-1;open=-1;stage=0;draw('Choisis une porte.')};
+  const draw=msg=>{$('#md').innerHTML=[0,1,2].map(i=>{const shown=stage==2||i==open;const cls=shown?(i==car?'car':'goat'):'';return `<div class="door ${cls} ${i==pick?'sel':''}" data-d="${i}">Porte ${i+1}<span style="font-size:17px">${shown?(i==car?'VOITURE':'chèvre'):'?'}</span></div>`}).join('');
+    $('#mout').innerHTML=msg;
+    $('#mctl').innerHTML=stage==1?`<button class="btn" id="mk">Garder la porte ${pick+1}</button><button class="btn pri" id="mw">Changer</button>`:stage==2?`<button class="btn pri" id="mr">Rejouer</button>`:'';
+    $('#mctl').innerHTML+=`<button class="btn" id="msim">Simuler 1 000 parties de chaque</button>`;
+    const r=(a)=>a[1]?`${a[0]} / ${a[1]} (${pct(a[0]/a[1])})`:'aucune partie';$('#mst').innerHTML=`En gardant : <b>${r(st.g)}</b><br>En changeant : <b>${r(st.c)}</b>`;
+    document.querySelectorAll('[data-d]').forEach(d=>d.onclick=()=>{if(stage!=0)return;pick=+d.dataset.d;const goats=[0,1,2].filter(i=>i!=pick&&i!=car);open=goats[Math.floor(Math.random()*goats.length)];stage=1;draw(`Le présentateur ouvre la porte ${open+1} : une chèvre ! Gardes-tu ta porte ou changes-tu ?`)});
+    if($('#mk'))$('#mk').onclick=()=>finish(false);if($('#mw'))$('#mw').onclick=()=>finish(true);if($('#mr'))$('#mr').onclick=newGame;
+    $('#msim').onclick=()=>{for(let k=0;k<1000;k++){const c=Math.floor(Math.random()*3),p=Math.floor(Math.random()*3);st.g[1]++;st.c[1]++;if(p==c)st.g[0]++;else st.c[0]++}draw($('#mout').innerHTML)}};
+  const finish=sw=>{if(sw)pick=[0,1,2].find(i=>i!=pick&&i!=open);const win=pick==car;const a=sw?st.c:st.g;a[1]++;if(win)a[0]++;stage=2;draw(win?'<b style="color:var(--ok)">Gagné : la voiture !</b>':'<b style="color:var(--bad)">Perdu : une chèvre.</b>')};
+  newGame();};
+
+F.monkey=()=>`<div class="ctl" id="mkp"></div><div class="stream" id="mks"></div><div class="out" id="mko"></div><div class="ctl"><button class="btn pri" id="mkgo">Faire taper le singe</button></div>`;
+F.monkeyi=()=>{const W=['OK','AMI','CHAT','LAPIN'];let w='AMI',raf=0,n=0,buf='',found=false;
+  const stop=()=>{cancelAnimationFrame(raf);raf=0;$('#mkgo').textContent='Faire taper le singe'};
+  const show=()=>{$('#mkp').innerHTML=W.map(x=>`<button class="btn${x==w?' sel':''}" data-mk="${x}">${x}</button>`).join('');document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{stop();w=b.dataset.mk;n=0;buf='';found=false;show()});
+    const tail=buf.slice(-36);$('#mks').innerHTML=found?tail.slice(0,-w.length)+'<b>'+w+'</b>':(tail||'…');
+    $('#mko').innerHTML=`Mot cherché : <b>${w}</b> · attente moyenne : 26<span class="up">${w.length}</span> = <b>${fmt(Math.pow(26,w.length))}</b> lettres<br>`+(found?`Trouvé après <b>${fmt(n)}</b> lettres tapées !`:`Lettres tapées : <b>${fmt(n)}</b>`)};
+  const frame=()=>{const L=w.length;for(let i=0;i<60000;i++){buf+=String.fromCharCode(65+Math.floor(Math.random()*26));n++;if(buf.length>200)buf=buf.slice(-60);if(buf.endsWith(w)){found=true;break}}show();if(found)stop();else raf=requestAnimationFrame(frame)};
+  $('#mkgo').onclick=()=>{if(raf){stop();return}if(found){n=0;buf='';found=false}$('#mkgo').textContent='Pause';raf=requestAnimationFrame(frame)};show();window._cleanup=stop;};
+
+F.montepi=()=>`<canvas class="cv" id="mpc" width="380" height="380" style="max-width:340px"></canvas><div class="ctl"><button class="btn pri" data-mp="100">+100 points</button><button class="btn" data-mp="10000">+10 000 points</button><button class="btn" id="mp0">Recommencer</button></div><div class="out" id="mpo"></div>`;
+F.montepii=()=>{const cv=$('#mpc'),x=cv.getContext('2d');let n=0,inn=0;const S=360,O=10;
+  const base=()=>{x.fillStyle=cssv('--panel');x.fillRect(0,0,380,380);x.strokeStyle=cssv('--fg');x.lineWidth=2;x.strokeRect(O,O,S,S);x.beginPath();x.arc(O,O+S,S,-Math.PI/2,0);x.stroke();n=0;inn=0;out()};
+  const out=()=>{$('#mpo').innerHTML=n?`<b>${fmt(n)}</b> points, dont <b>${fmt(inn)}</b> dans le quart de cercle.<br>4 × ${fmt(inn)} ÷ ${fmt(n)} = <b>${(4*inn/n).toFixed(4).replace('.',',')}</b> (π = 3,1416…)`:'Ajoute des points au hasard.'};
+  document.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{const k=+b.dataset.mp,ca=cssv('--accent'),cw=cssv('--warm');for(let i=0;i<k;i++){const a=Math.random(),c=Math.random();const ins=a*a+c*c<=1;n++;if(ins)inn++;x.fillStyle=ins?ca:cw;x.fillRect(O+a*S-1.5,O+S-c*S-1.5,3,3)}out()});
+  $('#mp0').onclick=base;base();};
+
+F.buffon=()=>`<canvas class="cv" id="bfc" width="560" height="340" style="max-width:560px"></canvas><div class="ctl"><button class="btn pri" data-bf="10">+10 aiguilles</button><button class="btn" data-bf="1000">+1 000</button><button class="btn" id="bf0">Recommencer</button></div><div class="out" id="bfo"></div>`;
+F.buffoni=()=>{const cv=$('#bfc'),x=cv.getContext('2d');const d=50,L=50,top=20;let n=0,c=0;
+  const base=()=>{x.fillStyle=cssv('--panel');x.fillRect(0,0,560,340);x.strokeStyle=cssv('--line');x.lineWidth=2;for(let i=0;i<=6;i++){x.beginPath();x.moveTo(0,top+i*d);x.lineTo(560,top+i*d);x.stroke()}n=0;c=0;out()};
+  const out=()=>{$('#bfo').innerHTML=n?`<b>${fmt(n)}</b> aiguilles, <b>${fmt(c)}</b> croisent une ligne (${pct(c/n)}).<br>2 × ${fmt(n)} ÷ ${fmt(c)} = <b>${c?(2*n/c).toFixed(4).replace('.',','):'?'}</b> (π = 3,1416…)`:'Lance des aiguilles !'};
+  document.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{const k=+b.dataset.bf;for(let i=0;i<k;i++){const cx=20+Math.random()*520,cy=top+Math.random()*300,a=Math.random()*Math.PI;const dx=Math.cos(a)*L/2,dy=Math.sin(a)*L/2;const y1=cy-dy,y2=cy+dy;
+    const cross=Math.floor((y1-top)/d)!==Math.floor((y2-top)/d);n++;if(cross)c++;if(n<=3000){x.strokeStyle=cross?cssv('--warm'):cssv('--accent');x.lineWidth=2;x.beginPath();x.moveTo(cx-dx,y1);x.lineTo(cx+dx,y2);x.stroke()}}out()});
+  $('#bf0').onclick=base;base();};
+
+F.walk=()=>`<canvas class="cv" id="wkc" width="520" height="360" style="max-width:520px"></canvas><div class="ctl"><button class="btn pri" data-wk="100">+100 pas</button><button class="btn" data-wk="10000">+10 000 pas</button><button class="btn" id="wk0">Recommencer</button></div><div class="out" id="wko"></div>`;
+F.walki=()=>{const cv=$('#wkc'),x=cv.getContext('2d');const s=4;let px,py,n,ret;
+  const base=()=>{x.fillStyle=cssv('--panel');x.fillRect(0,0,520,360);px=0;py=0;n=0;ret=0;dot();out()};
+  const dot=()=>{x.fillStyle=cssv('--warm');x.beginPath();x.arc(260,180,6,0,7);x.fill()};
+  const out=()=>{$('#wko').innerHTML=`Pas : <b>${fmt(n)}</b> · retours au départ : <b>${fmt(ret)}</b> · distance actuelle : <b>${Math.round(Math.hypot(px,py))}</b> pas`};
+  document.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{const k=+b.dataset.wk;x.strokeStyle=cssv('--accent');x.globalAlpha=.5;x.lineWidth=1.5;x.beginPath();x.moveTo(260+px*s,180+py*s);
+    for(let i=0;i<k;i++){const r=Math.floor(Math.random()*4);if(r==0)px++;else if(r==1)px--;else if(r==2)py++;else py--;n++;if(px==0&&py==0)ret++;x.lineTo(260+px*s,180+py*s)}x.stroke();x.globalAlpha=1;dot();
+    x.fillStyle=cssv('--fg');x.beginPath();x.arc(260+px*s,180+py*s,5,0,7);x.fill();out()});
+  $('#wk0').onclick=base;base();};
+
+const CH_HAS=[
+{n:'Surprises du hasard',p:[
+{t:'Pile ou face',f:'coin',h:`<p>Une pièce tombe sur pile <b>une fois sur deux</b> : sa ${W('proba','probabilité')} est 1/2, soit 50 %.</p>
+<p>Mais en 10 lancers, on peut très bien avoir 7 piles. C’est seulement en lançant <b>beaucoup</b> de fois que la proportion se rapproche de 50 % : c’est la <b>loi des grands nombres</b>.</p>
+<p>Lance la pièce 10, 100 ou 1 000 fois, et regarde la courbe se calmer autour de la ligne orange.</p>`,
+c:[['Après 5 piles, face est plus probable ?',`<p>Non ! La pièce n’a pas de mémoire : à chaque lancer, c’est toujours 1 chance sur 2. Croire le contraire s’appelle « l’erreur du joueur ».</p><p>Si la proportion revient vers 50 %, ce n’est pas que la pièce « corrige » : ce sont les nouveaux lancers, très nombreux, qui noient les anciens.</p>`]]},
+{t:'Le paradoxe des anniversaires',f:'bday',h:`<p>Dans une classe de <b>23</b> élèves, quelle est la chance que deux aient le même anniversaire ? Plus de <b>50 %</b> ! Avec 70 personnes, c’est 99,9 %.</p>
+<div class="preuve">On calcule la chance que <b>tous</b> soient différents : 365/365 × 364/365 × 363/365 × … (un facteur par personne). Avec 23 personnes, on trouve 49,3 %. Donc la chance d’au moins un anniversaire commun est 100 − 49,3 = 50,7 %.</div>`,
+c:[['Pourquoi c’est si surprenant ?',`<p>On pense : « quelqu’un a le même anniversaire que <b>moi</b> », ce qui est rare. Mais la question porte sur <b>n’importe quelle paire</b> d’élèves.</p><p>Avec 23 élèves, il y a 23 × 22 ÷ 2 = <b>253 paires</b>. Chacune a une petite chance de tomber juste : avec autant de paires, ça arrive souvent.</p>`],
+['Pourquoi 364/365, puis 363/365… ?',`<p>Le 2ᵉ élève doit éviter l’anniversaire du 1ᵉʳ : il lui reste 364 jours sur 365. Le 3ᵉ doit éviter les deux premiers : 363 jours sur 365. Et ainsi de suite. On multiplie toutes ces chances.</p>`],
+['Et le 29 février ?',`<p>Pour simplifier, on compte 365 jours, tous aussi probables. En vrai, les naissances ne sont pas tout à fait réparties également, ce qui rend les anniversaires communs encore un peu plus probables.</p>`]]},
+{t:'Les trois portes',f:'monty',h:`<p>Derrière 3 portes : une voiture et deux chèvres. Tu choisis une porte. Le présentateur, qui sait tout, ouvre une <b>autre</b> porte avec une chèvre, puis te propose de <b>changer</b>.</p>
+<p>Faut-il changer ? <b>Oui !</b> En changeant, tu gagnes <b>2 fois sur 3</b>. En gardant, seulement 1 fois sur 3.</p>
+<p>Joue plusieurs fois, ou simule 1 000 parties pour vérifier.</p>`,
+c:[['Pourquoi pas 1 chance sur 2 ?',`<p>Au départ, ta porte a 1 chance sur 3 d’être la bonne. Le présentateur ne change rien à ça : il ouvre <b>toujours</b> une porte avec une chèvre, quoi qu’il arrive.</p><p>Les 2 chances sur 3 qui étaient « dans les autres portes » se retrouvent donc toutes sur la seule autre porte restée fermée.</p>`],
+['Avec 100 portes, c’est plus clair',`<p>Tu choisis 1 porte sur 100. Le présentateur ouvre 98 portes à chèvre et en laisse une seule autre fermée.</p><p>Ta porte a 1 chance sur 100. L’autre a donc 99 chances sur 100 : il faut évidemment changer !</p>`]]},
+{t:'Le singe qui tape au hasard',f:'monkey',h:`<p>Un singe tape des lettres au hasard (26 lettres possibles). Combien de lettres faut-il, en moyenne, pour qu’il écrive un mot ?</p>
+<p>« OK » : 676 lettres (26²). « CHAT » : 456 976 (26⁴). « LAPIN » : 11 881 376 (26⁵). Chaque lettre de plus multiplie l’attente par 26 : c’est <b>exponentiel</b> !</p>
+<p>Pour un livre entier, il faudrait un nombre de lettres qui a des centaines de milliers de chiffres.</p>
+<p class="gold">Pourtant, avec un temps infini, le singe finit <b>sûrement</b> par écrire n’importe quel livre.</p>`,
+c:[['Pourquoi 26 × 26 × … ?',`<p>Pour taper « OK », il faut un O (1 chance sur 26), puis un K (1 chance sur 26). Les deux à la suite : 1 chance sur 26 × 26 = 676.</p><p>Donc, en moyenne, il faut environ 676 lettres. Pour 4 lettres : 26 × 26 × 26 × 26 = 456 976.</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'Après 5 piles de suite, le lancer suivant…',a:['a plus de chances de faire face','a toujours 1 chance sur 2 de faire face'],ok:1,why:'La pièce n’a pas de mémoire.'},
+ {q:'Avec 23 personnes, la chance d’un anniversaire commun est d’environ…',a:['6 %','50 %','99 %'],ok:1,why:'50,7 %, car il y a 253 paires de personnes.'},
+ {q:'Aux trois portes, il vaut mieux…',a:['garder sa porte','changer de porte','c’est pareil'],ok:1,why:'Changer gagne 2 fois sur 3.'}]}
+]},
+{n:'Le hasard qui calcule',p:[
+{t:'Trouver π avec des points',f:'montepi',h:`<p>On lance des points au hasard dans un carré. Certains tombent dans le quart de cercle (en bleu), d’autres dehors (en orange).</p>
+<p>La part des points dans le quart de cercle est proche de <b>π/4</b>. Donc 4 × (points dedans) ÷ (tous les points) ≈ <b>π = 3,14159…</b></p>
+<p>C’est la <b>méthode de Monte-Carlo</b>, du nom du célèbre casino : utiliser le hasard pour calculer.</p>`,
+c:[['Pourquoi π/4 ?',`<p>Le carré a un côté de 1 : son aire est 1. Le quart de cercle a un rayon de 1 : son aire est le quart de π × 1 × 1, soit π/4 ≈ 0,785.</p><p>Si les points tombent vraiment au hasard, environ 78,5 % d’entre eux tombent dans le quart de cercle.</p>`],
+['Ça sert vraiment ?',`<p>Oui ! Les scientifiques utilisent ces méthodes pour des calculs trop compliqués autrement : la météo, la physique nucléaire, la lumière dans les films d’animation, la finance…</p>`]]},
+{t:'L’aiguille de Buffon',f:'buffon',h:`<p>En 1777, le naturaliste Buffon pose cette question : on lance une aiguille sur un parquet dont les lattes ont la même largeur que l’aiguille. Quelle est la chance qu’elle croise une ligne ?</p>
+<p>Réponse : <b>2/π</b>, environ 64 %. Donc, en lançant beaucoup d’aiguilles : 2 × (lancers) ÷ (croisements) ≈ π !</p>
+<p class="gold">On peut trouver π en lançant des allumettes par terre.</p>`,
+c:[['Pourquoi π apparaît ?',`<p>Parce que l’aiguille tombe dans toutes les <b>directions</b>, comme les rayons d’un cercle. Le calcul exact utilise des outils de lycée (les intégrales), mais l’idée est là : le cercle se cache dans les angles.</p>`]]},
+{t:'La marche de l’ivrogne',f:'walk',h:`<p>Un promeneur fait des pas au hasard : nord, sud, est ou ouest, avec la même chance. Revient-il un jour à son point de départ (le point orange) ?</p>
+<p>George Pólya l’a prouvé en 1921 : sur une ligne ou sur un plan, il revient <b>forcément</b>, et même une infinité de fois. Mais dans l’espace (en 3D), il n’a qu’environ <b>34 %</b> de chances de revenir !</p>
+<p class="gold">Un ivrogne finit toujours par rentrer chez lui, mais un oiseau ivre peut se perdre pour toujours.</p>`,
+c:[['Pourquoi c’est différent en 3D ?',`<p>En 3D, il y a beaucoup plus de directions pour s’éloigner. Le promeneur a tellement de place qu’il a de bonnes chances de ne jamais retomber exactement sur son point de départ.</p>`],
+['Il peut mettre longtemps ?',`<p>Oui, très longtemps : même sur un plan, le temps <b>moyen</b> avant de revenir est infini ! Il revient sûrement, mais parfois après un temps énorme. Essaie « +10 000 pas ».</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'Avec des points au hasard dans un carré, on peut estimer…',a:['π','la vitesse de la lumière','rien du tout'],ok:0,why:'La part de points dans le quart de cercle vaut environ π/4.'},
+ {q:'Sur un plan, un promeneur au hasard revient à son départ…',a:['forcément, un jour','jamais','une fois sur trois'],ok:0,why:'Pólya (1921) : en 1D et en 2D, il revient forcément. En 3D, seulement 34 % de chances.'},
+ {q:'Pour taper un mot de 5 lettres au hasard, il faut en moyenne…',a:['130 lettres','11 881 376 lettres','26 lettres'],ok:1,why:'26⁵ = 11 881 376.'}]}
+]}];
+
+/* =========================================================
+   THÈME : LE CHAOS
+   ========================================================= */
+F.dpend=()=>`<canvas class="cv" id="dpc" width="520" height="370" style="max-width:450px"></canvas><div class="ctl"><button class="btn pri" id="dpgo">Lancer</button><button class="btn" id="dp0">Recommencer</button><span>Écart de départ :</span><button class="btn" data-e="0.1">0,1</button><button class="btn sel" data-e="0.001">0,001</button><button class="btn" data-e="0.000001">0,000001</button></div><div class="out" id="dpout"></div>`;
+F.dpendi=()=>{const cv=$('#dpc'),x=cv.getContext('2d');const g=9.81,ox=260,oy=175,L=85;let eps=0.001,S,run=false,raf=0,t=0,tr;
+  const der=s=>{const [a1,a2,w1,w2]=s,d=a1-a2,den=3-Math.cos(2*d);return [w1,w2,(-3*g*Math.sin(a1)-g*Math.sin(a1-2*a2)-2*Math.sin(d)*(w2*w2+w1*w1*Math.cos(d)))/den,(2*Math.sin(d)*(2*w1*w1+2*g*Math.cos(a1)+w2*w2*Math.cos(d)))/den]};
+  const rk=(s,h)=>{const k1=der(s),k2=der(s.map((v,i)=>v+h/2*k1[i])),k3=der(s.map((v,i)=>v+h/2*k2[i])),k4=der(s.map((v,i)=>v+h*k3[i]));return s.map((v,i)=>v+h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]))};
+  const pos=s=>{const x1=ox+L*Math.sin(s[0]),y1=oy+L*Math.cos(s[0]);return [x1,y1,x1+L*Math.sin(s[1]),y1+L*Math.cos(s[1])]};
+  const reset=()=>{S=[[2.2,2.4,0,0],[2.2+eps,2.4,0,0]];t=0;tr=[[],[]];draw()};
+  const draw=()=>{const cols=[cssv('--accent'),cssv('--warm')];x.fillStyle=cssv('--panel');x.fillRect(0,0,520,370);
+    S.forEach((s,i)=>{const [x1,y1,x2,y2]=pos(s);tr[i].push([x2,y2]);if(tr[i].length>250)tr[i].shift();x.strokeStyle=cols[i];x.globalAlpha=.35;x.lineWidth=2;x.beginPath();tr[i].forEach(([a,b],k)=>k?x.lineTo(a,b):x.moveTo(a,b));x.stroke();x.globalAlpha=1;
+      x.strokeStyle=cols[i];x.lineWidth=4;x.beginPath();x.moveTo(ox,oy);x.lineTo(x1,y1);x.lineTo(x2,y2);x.stroke();x.fillStyle=cols[i];[[x1,y1],[x2,y2]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,10,0,7);x.fill()})});
+    x.fillStyle=cssv('--fg');x.beginPath();x.arc(ox,oy,6,0,7);x.fill();
+    const p0=pos(S[0]),p1=pos(S[1]),d=Math.hypot(p0[2]-p1[2],p0[3]-p1[3])/L;
+    $('#dpout').innerHTML=`Temps : <b>${t.toFixed(1).replace('.',',')} s</b> · distance entre les deux boules du bas : <b>${d.toFixed(3).replace('.',',')} m</b> (tiges de 1 m)`};
+  const loop=()=>{if(run){for(let k=0;k<8;k++){S=S.map(s=>rk(s,0.002));t+=0.002}draw()}raf=requestAnimationFrame(loop)};
+  $('#dpgo').onclick=()=>{run=!run;$('#dpgo').textContent=run?'Pause':'Lancer'};$('#dp0').onclick=()=>{run=false;$('#dpgo').textContent='Lancer';reset()};
+  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{eps=+b.dataset.e;document.querySelectorAll('[data-e]').forEach(c=>c.classList.toggle('sel',c===b));run=false;$('#dpgo').textContent='Lancer';reset()});
+  reset();raf=requestAnimationFrame(loop);window._cleanup=()=>cancelAnimationFrame(raf);};
+
+F.lorenz=()=>`<canvas class="cv" id="lzc" width="520" height="380" style="max-width:440px"></canvas><div class="ctl"><button class="btn pri" id="lzgo">Pause</button><button class="btn" id="lz0">Recommencer</button></div><div class="out" id="lzo"></div>`;
+F.lorenzi=()=>{const cv=$('#lzc'),x=cv.getContext('2d');let P,t,run=true,raf=0;const X=v=>260+v*11,Y=v=>372-v*7;
+  const reset=()=>{P=[[1,1,1],[1.00001,1,1]];t=0;x.fillStyle=cssv('--panel');x.fillRect(0,0,520,380)};
+  const f=p=>[10*(p[1]-p[0]),p[0]*(28-p[2])-p[1],p[0]*p[1]-8/3*p[2]];
+  const loop=()=>{if(run){const cols=[cssv('--accent'),cssv('--warm')];for(let k=0;k<6;k++){P=P.map((p,i)=>{const d=f(p),q=p.map((v,j)=>v+0.005*d[j]);x.strokeStyle=cols[i];x.globalAlpha=.8;x.lineWidth=1.6;x.beginPath();x.moveTo(X(p[0]),Y(p[2]));x.lineTo(X(q[0]),Y(q[2]));x.stroke();return q});t+=0.005}x.globalAlpha=1;
+      const d=Math.hypot(P[0][0]-P[1][0],P[0][1]-P[1][1],P[0][2]-P[1][2]);$('#lzo').innerHTML=`Temps : <b>${t.toFixed(1).replace('.',',')}</b> · distance entre les deux points : <b>${d<0.001?d.toExponential(1).replace('.',','):d.toFixed(2).replace('.',',')}</b> (au départ : 0,00001)`;if(t>60)run=false}raf=requestAnimationFrame(loop)};
+  $('#lzgo').onclick=()=>{run=!run;$('#lzgo').textContent=run?'Pause':'Lancer'};$('#lz0').onclick=()=>{reset();run=true;$('#lzgo').textContent='Pause'};reset();raf=requestAnimationFrame(loop);window._cleanup=()=>cancelAnimationFrame(raf);};
+
+F.errgrow=()=>`<table class="t"><tr><th>Doublements</th><th>Erreur</th><th>Prévision</th></tr>
+<tr><td>0</td><td>0,000001</td><td class="v">parfaite</td></tr>
+<tr><td>5</td><td>0,00003</td><td class="v">excellente</td></tr>
+<tr><td>10</td><td>0,001</td><td class="v">bonne</td></tr>
+<tr><td>15</td><td>0,03</td><td class="v">approximative</td></tr>
+<tr class="hl"><td>20</td><td>1</td><td class="v">tout est faux</td></tr></table>
+<div class="out">Chaque doublement multiplie l’erreur par 2 : c’est la feuille pliée !</div>`;
+
+F.collatz=()=>`<div class="ctl"><input type="number" id="cln" min="1" max="100000000" value="27" aria-label="Nombre de départ"><button class="btn pri" id="clgo">Lancer</button>${[7,27,97,871].map(v=>`<button class="btn" data-cl="${v}">${v}</button>`).join('')}</div><div id="clsv" style="width:100%;max-width:580px"></div><div class="out" id="clo"></div>`;
+F.collatzi=()=>{const run=n=>{const V=[n];while(n!=1&&V.length<5000){n=n%2?3*n+1:n/2;V.push(n)}const M=Math.max(...V),x0=80,x1=600,y0=290,y1=20,X=i=>x0+i/Math.max(1,V.length-1)*(x1-x0),Y=v=>y0-v/M*(y0-y1);let g='';
+  [0,.5,1].forEach(f=>{g+=`<line x1="${x0}" y1="${Y(M*f)}" x2="${x1}" y2="${Y(M*f)}" style="stroke:var(--line)"/>`+T(x0-8,Y(M*f)+6,fmt(Math.round(M*f)),'sm','end')});
+  g+=T(x0,y0+26,'0','sm')+T(x1,y0+26,V.length-1,'sm')+T((x0+x1)/2,y0+26,'étapes','sm');
+  g+=`<polyline points="${V.map((v,i)=>X(i)+','+Y(v)).join(' ')}" style="fill:none;stroke:var(--accent);stroke-width:2.5"/>`;const im=V.indexOf(M);g+=`<circle cx="${X(im)}" cy="${Y(M)}" r="7" style="fill:var(--warm)"/>`;
+  $('#clsv').innerHTML=svg(620,310,g,'Suite de Syracuse');$('#clo').innerHTML=`Départ <b>${fmt(V[0])}</b> : arrive à 1 en <b>${V.length-1}</b> étapes, en montant jusqu’à <b>${fmt(M)}</b> (point orange).`};
+  $('#clgo').onclick=()=>{const n=Math.max(1,Math.min(1e8,Math.floor(+$('#cln').value||1)));$('#cln').value=n;run(n)};document.querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{$('#cln').value=b.dataset.cl;run(+b.dataset.cl)});run(27);};
+
+F.life=()=>`<canvas class="cv" id="lfc" width="540" height="360" style="max-width:440px;cursor:pointer"></canvas><div class="ctl"><button class="btn pri" id="lfgo">Lancer</button><button class="btn" id="lf1">Une génération</button><button class="btn" id="lf0">Effacer</button></div><div class="ctl"><span>Exemples :</span><button class="btn" data-lf="glider">Planeur</button><button class="btn" data-lf="blink">Clignotant</button><button class="btn" data-lf="gun">Canon</button><button class="btn" data-lf="r">R-pentomino</button></div><div class="out" id="lfo"></div>`;
+F.lifei=()=>{const C=60,R=40,s=9,cv=$('#lfc'),x=cv.getContext('2d');let G=new Uint8Array(C*R),gen=0,timer=0;
+  const P={glider:[[1,0],[2,1],[0,2],[1,2],[2,2]],blink:[[0,0],[1,0],[2,0]],r:[[1,0],[2,0],[0,1],[1,1],[1,2]],gun:[[24,0],[22,1],[24,1],[12,2],[13,2],[20,2],[21,2],[34,2],[35,2],[11,3],[15,3],[20,3],[21,3],[34,3],[35,3],[0,4],[1,4],[10,4],[16,4],[20,4],[21,4],[0,5],[1,5],[10,5],[14,5],[16,5],[17,5],[22,5],[24,5],[10,6],[16,6],[24,6],[11,7],[15,7],[12,8],[13,8]]};
+  const at={glider:[4,4],blink:[28,19],r:[30,18],gun:[2,3]};
+  const draw=()=>{x.fillStyle=cssv('--panel');x.fillRect(0,0,540,360);x.strokeStyle=cssv('--line');x.lineWidth=.5;for(let i=0;i<=C;i++){x.beginPath();x.moveTo(i*s,0);x.lineTo(i*s,360);x.stroke()}for(let j=0;j<=R;j++){x.beginPath();x.moveTo(0,j*s);x.lineTo(540,j*s);x.stroke()}
+    x.fillStyle=cssv('--accent');let pop=0;for(let j=0;j<R;j++)for(let i=0;i<C;i++)if(G[j*C+i]){pop++;x.fillRect(i*s+1,j*s+1,s-2,s-2)}$('#lfo').innerHTML=`Génération : <b>${gen}</b> · cases vivantes : <b>${pop}</b>`};
+  const step=()=>{const N=new Uint8Array(C*R);for(let j=0;j<R;j++)for(let i=0;i<C;i++){let n=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const a=i+di,b=j+dj;if(a>=0&&a<C&&b>=0&&b<R)n+=G[b*C+a]}const v=G[j*C+i];N[j*C+i]=(n==3||(v&&n==2))?1:0}G=N;gen++;draw()};
+  const stop=()=>{clearInterval(timer);timer=0;$('#lfgo').textContent='Lancer'};
+  $('#lfgo').onclick=()=>{if(timer){stop();return}timer=setInterval(step,90);$('#lfgo').textContent='Pause'};$('#lf1').onclick=()=>{stop();step()};$('#lf0').onclick=()=>{stop();G=new Uint8Array(C*R);gen=0;draw()};
+  document.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{stop();G=new Uint8Array(C*R);gen=0;const [ox,oy]=at[b.dataset.lf];P[b.dataset.lf].forEach(([a,c])=>G[(oy+c)*C+ox+a]=1);draw()});
+  cv.onclick=e=>{const r=cv.getBoundingClientRect(),i=Math.floor((e.clientX-r.left)/r.width*C),j=Math.floor((e.clientY-r.top)/r.height*R);if(i>=0&&i<C&&j>=0&&j<R){G[j*C+i]^=1;draw()}};
+  P.glider.forEach(([a,c])=>G[(4+c)*C+4+a]=1);draw();window._cleanup=stop;};
+
+F.logistic=()=>`<canvas class="cv" id="lgc" width="540" height="230" style="max-width:500px"></canvas><div id="lgsv" style="width:100%;max-width:500px"></div><input type="range" id="lgr" min="2.5" max="4" step="0.01" value="3.2" aria-label="Fertilité r"><div class="out" id="lgo"></div>`;
+F.logistici=()=>{const cv=$('#lgc'),x=cv.getContext('2d'),W=540,H=230;x.fillStyle=cssv('--panel');x.fillRect(0,0,W,H);x.fillStyle=cssv('--fg');x.globalAlpha=.25;
+  for(let c=0;c<W;c++){const r=2.5+1.5*c/(W-1);let v=0.5;for(let i=0;i<300;i++)v=r*v*(1-v);for(let i=0;i<150;i++){v=r*v*(1-v);x.fillRect(c,H-6-v*(H-12),1,1.2)}}x.globalAlpha=1;const base=x.getImageData(0,0,W,H);
+  const per=r=>{let v=0.2;for(let i=0;i<3000;i++)v=r*v*(1-v);const a=v;for(let p=1;p<=32;p++){v=r*v*(1-v);if(Math.abs(v-a)<1e-6)return p}return 0};
+  const up=()=>{const r=+$('#lgr').value;x.putImageData(base,0,0);const cx=(r-2.5)/1.5*(W-1);x.strokeStyle=cssv('--warm');x.lineWidth=2.5;x.beginPath();x.moveTo(cx,0);x.lineTo(cx,H);x.stroke();
+    let v=0.2;const V=[v];for(let i=0;i<40;i++){v=r*v*(1-v);V.push(v)}const X=i=>60+i/40*540,Y=u=>130-u*120;let g=`<line x1="60" y1="130" x2="600" y2="130" style="stroke:var(--line)"/>`+T(52,16,'1','sm','end')+T(52,136,'0','sm','end')+T(330,158,'les 40 premières années','sm');
+    g+=`<polyline points="${V.map((u,i)=>X(i)+','+Y(u)).join(' ')}" style="fill:none;stroke:var(--warm);stroke-width:2.5"/>`;$('#lgsv').innerHTML=svg(620,165,g,'Population');
+    const p=per(r);$('#lgo').innerHTML=`r = <b>${r.toFixed(2).replace('.',',')}</b> : `+(p==1?'la population se <b>stabilise</b>.':p?`elle alterne entre <b>${p}</b> valeurs.`:'<b>chaos</b> : elle ne se répète jamais.')};
+  $('#lgr').oninput=up;up();};
+
+F.koch=()=>`<div id="kcsv" style="width:100%;max-width:500px"></div><div class="ctl">${[0,1,2,3,4,5].map(n=>`<button class="btn" data-kc="${n}">Étape ${n}</button>`).join('')}</div><div class="out" id="kco"></div>`;
+F.kochi=()=>{const kc=n=>{let P=[[110,300],[250,57.5],[390,300]];for(let k=0;k<n;k++){const Q=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],vx=(b[0]-a[0])/3,vy=(b[1]-a[1])/3,p1=[a[0]+vx,a[1]+vy],p2=[a[0]+2*vx,a[1]+2*vy],c=.5,s=-Math.sqrt(3)/2;Q.push(a,p1,[p1[0]+vx*c-vy*s,p1[1]+vx*s+vy*c],p2)}P=Q}return P};
+  const show=n=>{const P=kc(n);$('#kcsv').innerHTML=svg(500,360,`<polygon points="${P.map(p=>p.join(',')).join(' ')}" style="fill:var(--accentbg);stroke:var(--accent);stroke-width:2;stroke-linejoin:round"/>`,'Flocon de Koch');
+    document.querySelectorAll('[data-kc]').forEach(b=>b.classList.toggle('sel',+b.dataset.kc==n));const f=v=>v.toFixed(3).replace('.',',');
+    $('#kco').innerHTML=`Étape <b>${n}</b> : <b>${fmt(3*Math.pow(4,n))}</b> côtés · contour × <b>${f(Math.pow(4/3,n))}</b> · aire × <b>${f(1.6-0.6*Math.pow(4/9,n))}</b> (elle ne dépassera jamais × 1,6)`};
+  document.querySelectorAll('[data-kc]').forEach(b=>b.onclick=()=>show(+b.dataset.kc));show(3);};
+
+F.chaosgame=()=>`<canvas class="cv" id="cgc" width="520" height="460" style="max-width:370px"></canvas><div class="ctl"><button class="btn" id="cg1">Un saut</button><button class="btn" id="cgk">+1 000 points</button><button class="btn pri" id="cggo">Lancer</button><button class="btn" id="cg0">Recommencer</button></div><div class="out" id="cgo"></div>`;
+F.chaosgamei=()=>{const cv=$('#cgc'),x=cv.getContext('2d'),K=[[260,20],[20,440],[500,440]];let p,n,raf=0;
+  const reset=()=>{x.fillStyle=cssv('--panel');x.fillRect(0,0,520,460);x.fillStyle=cssv('--warm');K.forEach(([a,b])=>{x.beginPath();x.arc(a,b,9,0,7);x.fill()});p=[200+Math.random()*120,250+Math.random()*100];n=0;out()};
+  const out=()=>$('#cgo').innerHTML=`Points dessinés : <b>${fmt(n)}</b>`;
+  const jump=big=>{const k=K[Math.floor(Math.random()*3)];const q=[(p[0]+k[0])/2,(p[1]+k[1])/2];if(big){x.strokeStyle=cssv('--muted');x.setLineDash([5,4]);x.lineWidth=1.5;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(k[0],k[1]);x.stroke();x.setLineDash([])}p=q;n++;x.fillStyle=cssv('--accent');if(big){x.beginPath();x.arc(p[0],p[1],4,0,7);x.fill()}else x.fillRect(p[0],p[1],1.4,1.4)};
+  const stop=()=>{cancelAnimationFrame(raf);raf=0;$('#cggo').textContent='Lancer'};
+  const loop=()=>{for(let i=0;i<400;i++)jump(false);out();if(n<60000)raf=requestAnimationFrame(loop);else stop()};
+  $('#cg1').onclick=()=>{jump(true);out()};$('#cgk').onclick=()=>{for(let i=0;i<1000;i++)jump(false);out()};$('#cggo').onclick=()=>{if(raf){stop();return}$('#cggo').textContent='Pause';raf=requestAnimationFrame(loop)};$('#cg0').onclick=()=>{stop();reset()};reset();window._cleanup=stop;};
+
+F.mandel=()=>`<canvas class="cv" id="mdc" width="520" height="390" style="max-width:450px;cursor:zoom-in"></canvas><div class="ctl"><button class="btn" id="mdo">Dézoomer</button><button class="btn" id="md0">Recommencer</button></div><div class="out" id="mdt"></div>`;
+F.mandeli=()=>{const cv=$('#mdc'),x=cv.getContext('2d'),W=520,H=390;let cx,cy,sc,z;
+  const render=()=>{const im=x.createImageData(W,H),D=im.data,it=Math.round(90+45*Math.log2(z));for(let j=0;j<H;j++)for(let i=0;i<W;i++){const c0=cx+(i-W/2)*sc,c1=cy+(j-H/2)*sc;let a=0,b=0,k=0;while(k<it&&a*a+b*b<=4){const t=a*a-b*b+c0;b=2*a*b+c1;a=t;k++}const o=4*(j*W+i);
+    if(k>=it){D[o]=12;D[o+1]=12;D[o+2]=22}else{const h=(k*7)%360/360,s=.75,l=.55;const f=n=>{const q=(n+h*12)%12;return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(q-3,9-q,1))};D[o]=255*f(0);D[o+1]=255*f(8);D[o+2]=255*f(4)}D[o+3]=255}
+    x.putImageData(im,0,0);$('#mdt').innerHTML=`Zoom : <b>× ${fmt(Math.round(z))}</b> · clique sur un endroit de l’image pour zoomer dessus.`};
+  const reset=()=>{cx=-0.6;cy=0;sc=3.2/W;z=1;render()};
+  cv.onclick=e=>{const r=cv.getBoundingClientRect();cx+=((e.clientX-r.left)/r.width*W-W/2)*sc;cy+=((e.clientY-r.top)/r.height*H-H/2)*sc;sc/=3;z*=3;render()};
+  $('#mdo').onclick=()=>{if(z>1){sc*=3;z/=3;render()}};$('#md0').onclick=reset;reset();};
+
+F.dimension=()=>{let g='';const kp=(a,b,n)=>{if(!n)return [a,b];const vx=(b[0]-a[0])/3,vy=(b[1]-a[1])/3,p1=[a[0]+vx,a[1]+vy],p2=[a[0]+2*vx,a[1]+2*vy],c=.5,s=-Math.sqrt(3)/2,pk=[p1[0]+vx*c-vy*s,p1[1]+vx*s+vy*c];return [...kp(a,p1,n-1).slice(0,-1),...kp(p1,pk,n-1).slice(0,-1),...kp(pk,p2,n-1).slice(0,-1),...kp(p2,b,n-1)]};
+  for(let i=0;i<3;i++)g+=`<line x1="${40+i*60}" y1="60" x2="${96+i*60}" y2="60" style="stroke:${i%2?'var(--warm)':'var(--accent)'};stroke-width:6"/>`;g+=T(250,66,'3 copies : 3 = 3¹ → dimension 1','st','start');
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)g+=`<rect x="${40+i*40}" y="${110+j*40}" width="38" height="38" style="fill:${(i+j)%2?'var(--warmbg)':'var(--accentbg)'};stroke:var(--accent)"/>`;g+=T(250,176,'9 copies : 9 = 3² → dimension 2','st','start');
+  const A=[40,330],B=[220,330];const vx=(B[0]-A[0])/3,vy=0,p1=[A[0]+vx,330],p2=[A[0]+2*vx,330],pk=[p1[0]+vx*.5,330-vx*Math.sqrt(3)/2];[[A,p1],[p1,pk],[pk,p2],[p2,B]].forEach(([a,b],i)=>{const P=kp(a,b,2);g+=`<polyline points="${P.map(p=>p.join(',')).join(' ')}" style="fill:none;stroke:${i%2?'var(--warm)':'var(--accent)'};stroke-width:3"/>`});
+  g+=T(250,316,'4 copies : 4 = 3ᵈ → d ≈ 1,26','sw','start');g+=T(310,385,'Chaque forme est agrandie 3 fois','sm');return svg(620,400,g,'Dimensions');};
+
+const CH_CHA=[
+{n:'L’effet papillon',p:[
+{t:'Le pendule double',f:'dpend',h:`<p>Voici <b>deux</b> pendules doubles presque identiques : leurs angles de départ diffèrent d’à peine 0,001 radian (moins d’un dixième de degré).</p>
+<p>Lance-les : au début, ils bougent ensemble. Puis, d’un coup, ils font <b>n’importe quoi</b>, chacun de son côté.</p>
+<p>C’est le ${W('chaos','chaos')} : une toute petite différence au départ devient énorme ensuite.</p>
+<p class="gold">C’est le pendule de ta toute première question !</p>`,
+c:[['C’est du hasard ?',`<p>Non ! Le mouvement suit des règles précises (les lois de Newton). Avec exactement le même départ, on obtient exactement le même mouvement.</p><p>Mais la plus petite différence grandit <b>exponentiellement</b>, comme la feuille pliée. Comme on ne connaît jamais le départ parfaitement, on ne peut pas prévoir longtemps à l’avance.</p>`],
+['Comment l’ordinateur calcule le mouvement ?',`<p>Il découpe le temps en tout petits morceaux (2 millièmes de seconde). À chaque morceau, il calcule comment les angles et les vitesses changent, grâce aux lois de la physique. Puis il recommence, des milliers de fois.</p>`],
+['Un pendule simple aussi ?',`<p>Non : un pendule simple (une seule tige) est très régulier, on peut le prévoir pour toujours. C’est la deuxième tige qui rend tout imprévisible.</p>`],
+['Et avec un départ plus précis ?',`<p>Essaie les trois écarts. Avec 0,1, les pendules se séparent vers 4 secondes. Avec 0,001, vers 5 secondes. Avec 0,000001, c’est-à-dire 1 000 fois plus précis, vers 8 secondes seulement !</p><p>Être 1 000 fois plus précis ne fait gagner que quelques secondes : c’est la marque du chaos.</p>`]]},
+{t:'L’effet papillon',f:'lorenz',h:`<p>En 1961, le météorologue Edward Lorenz relance une simulation de météo en tapant 0,506 au lieu de 0,506127. Résultat : une météo <b>complètement différente</b> quelques semaines (simulées) plus tard !</p>
+<p>D’où sa question célèbre : le battement d’ailes d’un papillon au Brésil peut-il provoquer une tornade au Texas ?</p>
+<p>Le dessin montre deux trajectoires du « système de Lorenz » qui partent presque du même point. Elles dessinent des ailes de papillon… puis se séparent.</p>`,
+c:[['La météo est impossible à prévoir ?',`<p>On la prévoit bien pour quelques jours. Mais au-delà d’environ deux semaines, les petites erreurs de mesure ont trop grandi : aucune prévision précise n’est possible, même avec les meilleurs ordinateurs.</p>`],
+['Le papillon cause vraiment des tornades ?',`<p>C’est une image. Elle veut dire qu’un détail minuscule peut changer le résultat final, pas qu’un papillon précis cause une tornade précise.</p>`]]},
+{t:'Pourquoi on ne peut pas prévoir',f:'errgrow',h:`<p>Dans un système chaotique, l’erreur <b>double</b> régulièrement, comme la feuille pliée.</p>
+<p>Si tu mesures le départ à un millionième près, après 10 doublements l’erreur est d’un millième. Après 20, elle vaut 1 : <b>tout est faux</b>.</p>
+<p>Mesurer 1 000 fois plus précisément ne donne que 10 doublements de plus : un peu plus de temps, pas beaucoup.</p>
+<p class="gold">C’est l’exponentielle qui joue contre nous : elle détruit la précision.</p>`,
+c:[['Pourquoi 1 000 fois plus précis = 10 doublements ?',`<p>Parce que 2¹⁰ = 1 024, environ 1 000. Une erreur 1 000 fois plus petite met seulement 10 doublements de plus pour devenir aussi grande.</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'Deux pendules doubles qui partent presque pareil…',a:['restent toujours ensemble','finissent par faire des mouvements très différents'],ok:1,why:'C’est le chaos : la petite différence grandit exponentiellement.'},
+ {q:'Le chaos, c’est du hasard ?',a:['oui','non : les règles sont précises, mais trop sensibles au départ'],ok:1,why:'Même départ = même mouvement. Mais on ne connaît jamais le départ parfaitement.'},
+ {q:'Une erreur qui double 20 fois devient…',a:['20 fois plus grande','environ un million de fois plus grande'],ok:1,why:'2²⁰ = 1 048 576.'}]}
+]},
+{n:'Règles simples',p:[
+{t:'La suite de Syracuse',f:'collatz',h:`<p>Prends un nombre. S’il est <b>pair</b>, divise-le par 2. S’il est <b>impair</b>, multiplie-le par 3 et ajoute 1. Recommence.</p>
+<p>Avec 6 : 6 → 3 → 10 → 5 → 16 → 8 → 4 → 2 → 1. Avec 27, la suite monte jusqu’à 9 232 et met 111 étapes pour arriver à 1 !</p>
+<p class="gold">Arrive-t-on toujours à 1 ? Personne ne le sait ! C’est vérifié par ordinateur jusqu’à environ 3 × 10²⁰, mais jamais prouvé.</p>`,
+c:[['Pourquoi c’est si dur ?',`<p>Les nombres montent et descendent de façon chaotique, sans motif simple. Le grand mathématicien Paul Erdős pensait que les maths n’étaient peut-être pas encore prêtes pour ce genre de problème.</p><p>En 2019, Terence Tao a prouvé que « presque tous » les nombres finissent par descendre très bas, mais pas qu’ils arrivent tous à 1.</p>`],
+['Pourquoi « Syracuse » ?',`<p>Le problème a été posé par Lothar Collatz en 1937. Il a beaucoup circulé à l’université de Syracuse, aux États-Unis, d’où son nom en France.</p>`],
+['Que se passe-t-il après 1 ?',`<p>1 est impair : 3 × 1 + 1 = 4, puis 2, puis 1… On tourne en rond pour toujours. C’est pour ça qu’on s’arrête quand on arrive à 1.</p>`]]},
+{t:'Le jeu de la vie',f:'life',h:`<p>En 1970, John Conway invente un « jeu » sans joueur. Chaque case est vivante ou morte. À chaque génération :</p>
+<ul><li>une case morte avec exactement <b>3</b> voisines vivantes <b>naît</b> ;</li><li>une case vivante avec <b>2 ou 3</b> voisines vivantes <b>survit</b> ;</li><li>toutes les autres meurent ou restent mortes.</li></ul>
+<p>De ces règles simplissimes naissent des « créatures » : des planeurs qui avancent, un canon qui tire des planeurs… Clique sur la grille pour dessiner.</p>`,
+c:[['Les voisines, c’est lesquelles ?',`<p>Les 8 cases qui touchent la case : les 4 à côté (haut, bas, gauche, droite) et les 4 en diagonale.</p>`],
+['Le jeu de la vie et les castors',`<p>On peut construire dans le jeu de la vie un ordinateur complet ! Il peut donc imiter n’importe quelle machine de Turing.</p><p>Conséquence, comme pour le problème de l’arrêt : aucun programme ne peut prédire, pour tout dessin de départ, s’il finira par mourir. Des règles toutes simples, et pourtant imprévisibles.</p>`],
+['Le R-pentomino ?',`<p>Un dessin de seulement 5 cases qui s’agite pendant environ <b>1 100 générations</b> avant de se calmer, sur une grille infinie. Ici la grille a des bords, donc la fin peut être un peu différente.</p>`]]},
+{t:'Une population chaotique',f:'logistic',h:`<p>Une population de lapins suit la règle : année suivante = r × x × (1 − x), où x est la population (entre 0 et 1) et r la fertilité.</p>
+<p>r = 2,8 : la population se stabilise. r = 3,2 : elle alterne entre 2 valeurs. r = 3,5 : entre 4. r = 3,9 : <b>chaos</b>, elle ne se répète jamais.</p>
+<p>Le grand dessin montre, pour chaque r, où finit la population. Les dédoublements arrivent de plus en plus vite, avec un rapport constant : <b>4,669…</b> (la constante de Feigenbaum).</p>`,
+c:[['Comment lire le grand dessin ?',`<p>De gauche à droite : r, de 2,5 à 4. Pour chaque r, on laisse évoluer la population longtemps, puis on dessine les valeurs où elle tombe.</p><p>Une seule ligne : population stable. Deux branches : elle alterne. Un nuage : chaos. La ligne orange est le r choisi, et le petit graphique ses 40 premières années.</p>`],
+['La constante de Feigenbaum ?',`<p>Les dédoublements (1 → 2 → 4 → 8 branches) arrivent à des r de plus en plus rapprochés : chaque écart est environ 4,669 fois plus petit que le précédent.</p><p>Et ce même nombre apparaît dans plein d’autres systèmes chaotiques, très différents ! Mitchell Feigenbaum l’a découvert en 1975.</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'Syracuse en partant de 6, c’est…',a:['6, 3, 10, 5, 16, 8, 4, 2, 1','6, 12, 24, 48…','6, 2, 1'],ok:0,why:'6 pair → 3 ; 3 impair → 10 ; 10 → 5 ; 5 → 16 ; puis 8, 4, 2, 1.'},
+ {q:'Sait-on si la suite de Syracuse arrive toujours à 1 ?',a:['oui, c’est prouvé','non, c’est un mystère'],ok:1,why:'C’est vérifié jusqu’à environ 3 × 10²⁰, mais pas prouvé.'},
+ {q:'Jeu de la vie : une case morte avec 3 voisines vivantes…',a:['reste morte','naît','explose'],ok:1,why:'Exactement 3 voisines : une nouvelle case naît.'}]}
+]},
+{n:'Fractales',p:[
+{t:'Le flocon de Koch',f:'koch',h:`<p>Pars d’un triangle. Sur chaque côté, remplace le tiers du milieu par une petite pointe. Recommence, encore et encore.</p>
+<p>À chaque étape, le contour est multiplié par 4/3 : il devient <b>infiniment long</b>.</p>
+<p>Mais le flocon reste dans un cercle autour du triangle : son <b>aire est finie</b>, exactement 1,6 fois celle du triangle de départ.</p>
+<p class="gold">Une surface limitée, entourée d’un contour infini !</p>`,
+c:[['Pourquoi × 4/3 ?',`<p>Un côté est coupé en 3 tiers. On garde 2 tiers, et on remplace celui du milieu par 2 traits de même taille (la pointe). On a donc 4 traits d’un tiers au lieu de 3 : la longueur est multipliée par 4/3.</p><p>Après 10 étapes : × 17,8 environ. Après 100 étapes : × 3 000 milliards environ.</p>`],
+['C’est quoi une fractale ?',`<p>Une ${W('fractale','forme')} qui a des détails à toutes les échelles : en zoomant sur un morceau, on retrouve une forme qui ressemble au tout. On en voit dans la nature : côtes rocheuses, chou romanesco, fougères, éclairs…</p>`]]},
+{t:'Le jeu du chaos',f:'chaosgame',h:`<p>Place les 3 coins d’un triangle (orange) et un point n’importe où. Puis répète :</p>
+<ol><li>choisis un coin au hasard ;</li><li>avance le point jusqu’au milieu entre lui et ce coin ;</li><li>dessine-le.</li></ol>
+<p>On s’attend à une tache de points au hasard… et pourtant apparaît une forme parfaite : le <b>triangle de Sierpiński</b>, fait de triangles dans des triangles, à l’infini !</p>`,
+c:[['Pourquoi cette forme apparaît ?',`<p>Le triangle de Sierpiński est fait de 3 copies de lui-même, deux fois plus petites, une dans chaque coin. Sauter à mi-chemin vers un coin, c’est exactement « fabriquer une copie deux fois plus petite dans ce coin ».</p><p>À force de sauter, le point est attiré par cette forme et ne la quitte plus.</p>`]]},
+{t:'L’ensemble de Mandelbrot',f:'mandel',h:`<p>Pour chaque point du plan, on applique une règle simple encore et encore : <b>z → z² + c</b>. Si le résultat reste petit, le point est <b>noir</b> : il fait partie de l’ensemble. Sinon, on le colore selon la vitesse à laquelle il s’échappe.</p>
+<p>Résultat : une forme d’une complexité <b>infinie</b>. Clique pour zoomer : spirales, éclairs… et des petites copies de l’ensemble entier, à l’infini.</p>`,
+c:[['z² + c, c’est quoi ?',`<p>Chaque point du plan est vu comme un nombre spécial (un « nombre complexe ») qu’on peut multiplier par lui-même. On part de z = 0 et on calcule z² + c, puis encore, et encore.</p><p>Pour certains points c, les résultats restent près de 0 : ils sont dans l’ensemble. Pour les autres, ils s’envolent vers l’infini.</p>`],
+['Qui l’a découvert ?',`<p>Benoît Mandelbrot, mathématicien franco-américain, a été le premier à l’étudier en détail avec un ordinateur, en 1980. C’est aussi lui qui a inventé le mot « fractale », en 1975.</p>`]]},
+{t:'Une dimension de 1,26',f:'dimension',h:`<p>Un trait est de dimension 1, un carré de dimension 2, un cube de dimension 3. Et la courbe de Koch ? Environ <b>1,26</b> !</p>
+<div class="preuve idee">Agrandis un trait 3 fois : il contient 3 copies de lui-même (3 = 3¹, dimension 1). Un carré agrandi 3 fois : 9 copies (9 = 3², dimension 2). La courbe de Koch agrandie 3 fois contient 4 copies : 4 = 3<span class="up">d</span>, donc d ≈ 1,26.</div>
+<p>Une fractale est « entre deux dimensions » : plus qu’une ligne, moins qu’une surface.</p>`,
+c:[['Comment trouver d avec 4 = 3ᵈ ?',`<p>3¹ = 3 et 3² = 9 : d est entre 1 et 2. On essaie : 3^1,2 ≈ 3,74 et 3^1,3 ≈ 4,17. Donc d est entre 1,2 et 1,3. En affinant, on trouve d = 1,2618…</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'Le contour du flocon de Koch est…',a:['infiniment long','long de 3','long de 4/3'],ok:0,why:'Il est multiplié par 4/3 à chaque étape, à l’infini.'},
+ {q:'Dans le jeu du chaos, on obtient…',a:['une tache au hasard','le triangle de Sierpiński'],ok:1,why:'Les sauts à mi-chemin vers les coins dessinent la fractale.'},
+ {q:'La dimension de la courbe de Koch est environ…',a:['1','1,26','2'],ok:1,why:'Agrandie 3 fois, elle contient 4 copies : 3ᵈ = 4, d ≈ 1,26.'}]}
+]}];
+
+/* =========================================================
+   THÈME : NOMBRES PREMIERS
+   ========================================================= */
+let SV=null;const sieveTo=n=>{if(SV&&SV.length>n)return SV;SV=new Uint8Array(n+1).fill(1);SV[0]=SV[1]=0;for(let i=2;i*i<=n;i++)if(SV[i])for(let j=i*i;j<=n;j+=i)SV[j]=0;return SV};
+F.factor=()=>`<div class="ctl"><input type="number" id="fcn" min="2" max="1000000000000" value="360" aria-label="Nombre"><button class="btn pri" id="fcgo">Décomposer</button>${[60,97,360,1001,1024].map(v=>`<button class="btn" data-fc="${v}">${fmt(v)}</button>`).join('')}</div><div id="fcsv" style="width:100%;max-width:560px"></div><div class="out" id="fco"></div>`;
+F.factori=()=>{const run=n=>{const steps=[];let m=n;while(m>1){let p=2;while(p*p<=m&&m%p)p++;if(p*p>m)p=m;steps.push([m,p]);m/=p}
+  const fs=steps.map(s=>s[1]);let g='';const show=steps.slice(0,8);show.forEach(([v,p],i)=>{const x=60+i*56,y=26+i*44,isLast=v==p;const tw=Math.max(46,String(fmt(v)).length*10+18);
+    g+=box(x-tw/2+20,y-16,tw,32,isLast?'var(--warmbg)':'var(--accentbg)',isLast?'var(--warm)':'var(--accent)',2,8)+T(x+20,y+6,fmt(v),isLast?'sw':'sa');
+    if(!isLast){g+=`<line x1="${x+12}" y1="${y+16}" x2="${x-8}" y2="${y+30}" style="stroke:var(--muted);stroke-width:2"/><line x1="${x+28}" y1="${y+16}" x2="${x+60}" y2="${y+28}" style="stroke:var(--muted);stroke-width:2"/>`+box(x-34,y+30,40,30,'var(--warmbg)','var(--warm)',2,8)+T(x-14,y+51,p,'sw')}});
+  $('#fcsv').innerHTML=steps.length?svg(620,Math.min(8,steps.length)*44+50,g,'Arbre des facteurs'):'';
+  $('#fco').innerHTML=n<2?'Choisis un nombre plus grand que 1.':steps.length==1?`<b>${fmt(n)}</b> est un nombre <b>premier</b> !`:`<b>${fmt(n)}</b> = ${fs.join(' × ')}`+(steps.length>8?'<br>(l’arbre est coupé : trop de facteurs pour le dessiner)':'')};
+  $('#fcgo').onclick=()=>{const n=Math.max(2,Math.min(1e12,Math.floor(+$('#fcn').value||2)));$('#fcn').value=n;run(n)};document.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{$('#fcn').value=b.dataset.fc;run(+b.dataset.fc)});run(360);};
+
+F.sieve=()=>`<div class="sieve" id="svg"></div><div class="ctl"><button class="btn pri" id="sv1"></button><button class="btn" id="sv0">Recommencer</button></div><div class="out" id="svo"></div>`;
+F.sievei=()=>{let st=0;const steps=['Barrer le 1','Garder 2, barrer ses multiples','Garder 3, barrer ses multiples','Garder 5, barrer ses multiples','Garder 7, barrer ses multiples','Voir le résultat'],P=[0,0,2,3,5,7];
+  const draw=()=>{const x=new Set(),keep=new Set();let cur=0;if(st>=1)x.add(1);for(let k=2;k<=Math.min(st,5);k++){const p=P[k];keep.add(p);for(let m=2*p;m<=100;m+=p)x.add(m);if(k==st)cur=p}
+    $('#svg').innerHTML=Array.from({length:100},(_,i)=>i+1).map(v=>{const isX=x.has(v),done=st>=6;const cls=isX?'x':(keep.has(v)||done&&!isX&&v>1)?'p':'';const curM=cur&&v!=cur&&v%cur==0&&isX;return `<div class="${cls}${curM?' cur':''}">${v}</div>`}).join('');
+    $('#sv1').textContent=st<6?steps[st]:'Terminé';$('#sv1').disabled=st>=6;
+    $('#svo').innerHTML=st==0?'Voici les nombres de 1 à 100.':st>=6?'Il reste les <b>25</b> nombres premiers jusqu’à 100 (en orange).':cur?`Multiples de <b>${cur}</b> barrés (en bleu ceux qu’on vient de barrer).`:'1 n’est pas premier : on le barre.'};
+  $('#sv1').onclick=()=>{if(st<6)st++;draw()};$('#sv0').onclick=()=>{st=0;draw()};draw();};
+
+F.euclid=()=>`<table class="t"><tr><th>Produit des premiers + 1</th><th>Résultat</th><th>Nouveau premier</th></tr>
+<tr><td>2 + 1</td><td>3</td><td class="v">3</td></tr>
+<tr><td>2 × 3 + 1</td><td>7</td><td class="v">7</td></tr>
+<tr><td>2 × 3 × 5 + 1</td><td>31</td><td class="v">31</td></tr>
+<tr><td>2 × 3 × 5 × 7 + 1</td><td>211</td><td class="v">211</td></tr>
+<tr><td>2 × 3 × 5 × 7 × 11 + 1</td><td>2 311</td><td class="v">2 311</td></tr>
+<tr class="hl"><td>2 × 3 × 5 × 7 × 11 × 13 + 1</td><td>30 031 = 59 × 509</td><td class="v">59 et 509</td></tr></table>`;
+
+F.ulam=()=>`<canvas class="cv" id="ulc" width="402" height="402" style="max-width:402px"></canvas><div class="out">Chaque point orange est un nombre premier. Regarde les <b>diagonales</b> !</div>`;
+F.ulami=()=>{const cv=$('#ulc'),x=cv.getContext('2d'),N=200,s=2,S=sieveTo(N*N+10);x.fillStyle=cssv('--panel');x.fillRect(0,0,402,402);x.fillStyle=cssv('--warm');
+  let i=Math.floor(N/2),j=Math.floor(N/2),n=1,len=1,d=0;const D=[[1,0],[0,-1],[-1,0],[0,1]];const put=()=>{if(S[n])x.fillRect(1+i*s,1+j*s,s,s)};put();
+  while(n<N*N){for(let r=0;r<2;r++){for(let k=0;k<len&&n<N*N;k++){i+=D[d][0];j+=D[d][1];n++;if(i>=0&&i<N&&j>=0&&j<N)put()}d=(d+1)%4}len++}
+  x.fillStyle=cssv('--accent');x.fillRect(1+Math.floor(N/2)*s-2,1+Math.floor(N/2)*s-2,6,6);};
+
+F.mersenne=()=>`<table class="t"><tr><th>Année</th><th>Record</th><th>Chiffres</th></tr>
+<tr><td>1772</td><td>2³¹ − 1 (Euler, à la main)</td><td class="v">10</td></tr>
+<tr><td>1876</td><td>2¹²⁷ − 1 (Lucas, à la main)</td><td class="v">39</td></tr>
+<tr><td>1952</td><td>2⁵²¹ − 1 (premier ordinateur)</td><td class="v">157</td></tr>
+<tr><td>2018</td><td>2<span class="up">82 589 933</span> − 1</td><td class="v">24 862 048</td></tr>
+<tr class="hl"><td>2024</td><td>2<span class="up">136 279 841</span> − 1</td><td class="v">41 024 320</td></tr></table>`;
+
+F.goldbach=()=>`<div class="ctl"><input type="number" id="gbn" min="4" max="1000000" step="2" value="100" aria-label="Nombre pair"><button class="btn pri" id="gbgo">Décomposer</button>${[20,100,1000,10000].map(v=>`<button class="btn" data-gb="${v}">${fmt(v)}</button>`).join('')}</div><div class="out" id="gbo" style="min-height:120px"></div>`;
+F.goldbachi=()=>{const run=n=>{const S=sieveTo(1000000);const L=[];for(let p=2;p<=n/2;p++)if(S[p]&&S[n-p])L.push(p+' + '+(n-p));
+  $('#gbo').innerHTML=n%2||n<4?'Choisis un nombre <b>pair</b> d’au moins 4.':`<b>${fmt(n)}</b> s’écrit de <b>${fmt(L.length)}</b> façon${L.length>1?'s':''} comme somme de deux premiers :<br>`+L.slice(0,8).join(' · ')+(L.length>8?' · …':'')};
+  $('#gbgo').onclick=()=>{let n=Math.max(4,Math.min(1e6,Math.floor(+$('#gbn').value||4)));$('#gbn').value=n;run(n)};document.querySelectorAll('[data-gb]').forEach(b=>b.onclick=()=>{$('#gbn').value=b.dataset.gb;run(+b.dataset.gb)});run(100);};
+
+F.twins=()=>{const S=sieveTo(1000);let g='';for(let v=1;v<=150;v++){const i=(v-1)%15,j=Math.floor((v-1)/15),x=10+i*40,y=10+j*38;const tw=S[v]&&(S[v+2]||(v>2&&S[v-2]));
+  g+=box(x,y,36,34,tw?'var(--warmbg)':S[v]?'var(--accentbg)':'var(--panel)',tw?'var(--warm)':S[v]?'var(--accent)':'var(--line)',tw?2:1,6)+T(x+18,y+23,v,tw?'sw':S[v]?'sa':'sm')}
+  g+=T(310,412,'orange : premiers jumeaux · bleu : autres premiers','sm');return svg(620,422,g,'Premiers jumeaux');};
+
+F.fermat=()=>{let g='';const sq=(x,y,n,col)=>{let s='';for(let i=0;i<n;i++)for(let j=0;j<n;j++)s+=`<rect x="${x+i*20}" y="${y+j*20}" width="19" height="19" style="fill:${col}"/>`;return s};
+  g+=sq(20,180,3,'var(--accent)')+T(50,260,'3² = 9','sa')+T(105,215,'+','sb')+sq(130,160,4,'var(--accent)')+T(170,260,'4² = 16','sa')+T(235,215,'=','sb')+sq(260,140,5,'var(--warm)')+T(310,260,'5² = 25','sw');
+  g+=box(370,150,230,110,'var(--badbg)','var(--bad)',2)+T(485,195,'x³ + y³ = z³','sb')+T(485,230,'jamais !','sw');
+  g+=T(310,320,'Fermat (1637) → Wiles (1994)','st')+T(310,350,'358 ans pour une preuve','sm');return svg(620,370,g,'Fermat');};
+
+F.clay=()=>{const L=[['Conjecture de Poincaré','résolue en 2003 (Perelman)',1],['Hypothèse de Riemann','non résolue',0],['P = NP','non résolue',0],['Navier-Stokes','non résolue',0],['Yang-Mills','non résolue',0],['Conjecture de Hodge','non résolue',0],['Birch et Swinnerton-Dyer','non résolue',0]];
+  return '<div class="cards">'+L.map(l=>`<div class="card" style="cursor:default;${l[2]?'border:2px solid var(--ok);background:var(--okbg)':''}"><b style="${l[2]?'color:var(--ok)':''}">${l[0]}</b>${l[1]}</div>`).join('')+'</div>';};
+
+const CH_PRE=[
+{n:'Les nombres premiers',p:[
+{t:'Les briques des nombres',f:'factor',h:`<p>Un ${W('premier','nombre premier')} ne se divise que par 1 et par lui-même : 2, 3, 5, 7, 11, 13…</p>
+<p>Tous les autres nombres sont des <b>produits</b> de nombres premiers, comme des maisons faites de briques : 12 = 2 × 2 × 3, 360 = 2 × 2 × 2 × 3 × 3 × 5.</p>
+<p>Et chaque nombre a <b>une seule</b> recette de briques (sans compter l’ordre). Tape un nombre pour voir son arbre.</p>`,
+c:[['Et 1, il est premier ?',`<p>Non. Par convention, 1 n’est pas premier : sinon, on pourrait écrire 12 = 1 × 2 × 2 × 3 = 1 × 1 × 2 × 2 × 3… et la recette ne serait plus unique.</p>`],
+['Comment l’arbre est fabriqué ?',`<p>On cherche le plus petit nombre premier qui divise le nombre. On le met en bas à gauche (en orange), et on continue avec le résultat de la division. Quand ce résultat est lui-même premier, c’est fini.</p>`]]},
+{t:'Le crible d’Ératosthène',f:'sieve',h:`<p>Il y a environ 2 200 ans, Ératosthène a inventé une méthode pour trouver tous les nombres premiers jusqu’à 100 :</p>
+<ol><li>barrer 1 ;</li><li>garder 2, barrer tous ses multiples ;</li><li>garder 3, barrer ses multiples ; puis 5, puis 7.</li></ol>
+<p>Tout ce qui reste est premier ! Clique sur le bouton pour faire chaque étape.</p>`,
+c:[['Pourquoi s’arrêter à 7 ?',`<p>Un nombre jusqu’à 100 qui n’est pas premier a forcément un diviseur premier de 10 ou moins (car 11 × 11 = 121, plus que 100). Les premiers jusqu’à 10 sont 2, 3, 5 et 7. Après eux, tout ce qui reste est premier.</p>`]]},
+{t:'Une infinité de nombres premiers',f:'euclid',h:`<p>Les nombres premiers deviennent plus rares quand on monte. S’arrêtent-ils un jour ? <b>Non</b>, et Euclide l’a prouvé il y a environ 2 300 ans.</p>
+<div class="preuve">Imagine qu’on ait la liste de <b>tous</b> les nombres premiers. Multiplie-les tous et ajoute 1. Ce nombre, divisé par n’importe quel premier de la liste, laisse un reste de 1. Il a donc un diviseur premier qui n’est <b>pas</b> dans la liste. La liste n’était pas complète !</div>
+<p>Dans le tableau : 2 × 3 × 5 × 7 × 11 × 13 + 1 = 30 031 = 59 × 509, deux premiers absents de la liste.</p>`,
+c:[['Le nouveau nombre est toujours premier ?',`<p>Pas forcément : 30 031 ne l’est pas. Mais ses diviseurs premiers (59 et 509) sont nouveaux. Dans tous les cas, on trouve un premier qui manquait : c’est ça qui compte.</p>`]]},
+{t:'La spirale d’Ulam',f:'ulam',h:`<p>En 1963, pendant une conférence ennuyeuse, Stanisław Ulam écrit les nombres en spirale sur son cahier et colorie les nombres premiers.</p>
+<p>Surprise : beaucoup de premiers s’alignent sur des <b>diagonales</b> ! On ne sait toujours pas tout expliquer.</p>
+<p>Le dessin montre les 40 000 premiers nombres. Le 1 est au centre (en bleu), puis les nombres tournent en spirale autour.</p>`,
+c:[['Pourquoi des diagonales ?',`<p>Chaque diagonale correspond à une formule comme 4n² + 2n + 1. Certaines formules donnent beaucoup de nombres premiers, d’autres presque aucun. Mais prouver qu’une telle formule donne une infinité de premiers reste un problème ouvert.</p>`]]},
+{t:'Le plus grand premier connu',f:'mersenne',h:`<p>Les records sont des <b>nombres de Mersenne</b> : 2ⁿ − 1, comme 2⁵ − 1 = 31. On a un moyen rapide de tester s’ils sont premiers.</p>
+<p>Le record actuel, trouvé en octobre 2024, est 2<span class="up">136 279 841</span> − 1. Il a 41 024 320 chiffres : imprimé, il remplirait des milliers de pages.</p>
+<p>Il n’y a pas de « plus grand nombre premier » (merci Euclide), seulement un plus grand <b>connu</b>.</p>`,
+c:[['À quoi servent les grands premiers ?',`<p>À protéger les secrets sur Internet ! Le code RSA multiplie deux grands premiers de plusieurs centaines de chiffres. Multiplier est facile ; retrouver les deux premiers à partir du produit est extrêmement difficile. C’est ce qui protège les paiements en ligne.</p>`],
+['Qui trouve ces records ?',`<p>Des milliers de bénévoles prêtent leurs ordinateurs au projet GIMPS. Le record de 2024 a été trouvé par Luke Durant, avec des cartes graphiques louées en ligne.</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'Lequel est premier ?',a:['21','29','27'],ok:1,why:'29 ne se divise que par 1 et 29. 21 = 3 × 7 et 27 = 3 × 9.'},
+ {q:'Y a-t-il une infinité de nombres premiers ?',a:['oui, Euclide l’a prouvé','non, le dernier est 2^136 279 841 − 1'],ok:0,why:'Multiplier les premiers d’une liste et ajouter 1 fait toujours apparaître un premier qui manque.'},
+ {q:'360, en briques premières, c’est…',a:['2 × 2 × 2 × 3 × 3 × 5','6 × 60','2 × 180'],ok:0,why:'C’est la seule écriture avec uniquement des nombres premiers.'}]}
+]},
+{n:'Grands mystères',p:[
+{t:'La conjecture de Goldbach',f:'goldbach',h:`<p>En 1742, Christian Goldbach écrit à Euler : tout nombre pair plus grand que 2 semble être la <b>somme de deux nombres premiers</b>. 4 = 2 + 2, 10 = 3 + 7 = 5 + 5, 100 = 3 + 97…</p>
+<p>C’est vérifié par ordinateur jusqu’à 4 × 10¹⁸… mais <b>jamais prouvé</b>, après presque 300 ans !</p>
+<p>Tape un nombre pair pour voir toutes ses façons de s’écrire.</p>`,
+c:[['Une conjecture ?',`<p>Une ${W('conjecture','conjecture')} est une affirmation qu’on pense vraie, sans l’avoir prouvée. Quand quelqu’un la prouve, elle devient un théorème (comme le dernier théorème de Fermat).</p>`],
+['Pourquoi c’est sûrement vrai ?',`<p>Plus un nombre pair est grand, plus il a de façons de s’écrire comme somme de deux premiers : 100 en a 6, 10 000 en a 127. Il serait très étrange qu’un nombre géant n’en ait aucune. Mais « très étrange » n’est pas une preuve !</p>`]]},
+{t:'Les nombres premiers jumeaux',f:'twins',h:`<p>Des <b>jumeaux</b> sont deux nombres premiers séparés de 2 : (3, 5), (5, 7), (11, 13), (17, 19), (29, 31)…</p>
+<p>Y en a-t-il une infinité ? Personne ne le sait !</p>
+<p>En 2013, Yitang Zhang, alors presque inconnu, prouve qu’il existe une infinité de paires de premiers séparés de moins de 70 millions. Des mathématiciens du monde entier ont ensuite fait descendre ce nombre jusqu’à <b>246</b>. Il reste à atteindre 2…</p>`,
+c:[['Pourquoi 2 et pas 1 ?',`<p>À part 2, tous les nombres premiers sont impairs, et deux nombres impairs qui se suivent sont séparés de 2. Le seul couple de premiers séparés de 1 est (2, 3).</p>`]]},
+{t:'Le dernier théorème de Fermat',f:'fermat',h:`<p>3² + 4² = 5² : il existe des nombres entiers avec x² + y² = z². Mais avec des cubes, x³ + y³ = z³ ? Ou des puissances plus grandes ?</p>
+<p>En 1637, Pierre de Fermat écrit dans la marge d’un livre que c’est <b>impossible</b>, et qu’il a une démonstration merveilleuse… que la marge est trop petite pour contenir.</p>
+<p>Andrew Wiles l’a enfin prouvé en 1994 (publié en 1995) : <b>358 ans</b> plus tard, avec une preuve de plus de 100 pages et des maths que Fermat ne pouvait pas connaître.</p>`,
+c:[['Fermat avait-il vraiment une preuve ?',`<p>Presque sûrement pas : la preuve de Wiles utilise des idées du XXᵉ siècle. Fermat s’était sans doute trompé en croyant avoir trouvé une preuve simple.</p>`],
+['Wiles a réussi du premier coup ?',`<p>Non ! En 1993, il annonce sa preuve, mais on y trouve une erreur. Il passe plus d’un an à la réparer, avec son ancien élève Richard Taylor, et y arrive en 1994.</p>`]]},
+{t:'Les problèmes à un million',f:'clay',h:`<p>En 2000, l’institut Clay a promis <b>un million de dollars</b> pour chacun de 7 grands problèmes de maths.</p>
+<p>Un seul a été résolu : la conjecture de Poincaré, par Grigori Perelman en 2003. Il a <b>refusé</b> le million… et la médaille Fields !</p>
+<p>Parmi les autres : l’<b>hypothèse de Riemann</b>, sur la répartition des nombres premiers, et <b>P = NP</b> : un problème facile à vérifier est-il toujours facile à résoudre ?</p>`,
+c:[['P = NP, avec un exemple',`<p>Prends un sudoku géant : <b>vérifier</b> une grille remplie est rapide, mais <b>trouver</b> la solution semble très long.</p><p>P = NP demande : tout problème rapide à vérifier est-il aussi rapide à résoudre ? Presque tout le monde pense que non, mais personne ne l’a prouvé. Si c’était oui, on pourrait casser les codes secrets d’Internet.</p>`],
+['L’hypothèse de Riemann ?',`<p>En 1859, Bernhard Riemann trouve une formule liée aux nombres premiers, avec des « zéros » mystérieux. Il suppose qu’ils sont tous alignés sur une même ligne. Si c’est vrai, on saura très précisément comment les nombres premiers se répartissent. Des milliards de zéros vérifiés… mais toujours aucune preuve.</p>`]]},
+{t:'Petit test',quiz:[
+ {q:'Goldbach : 20 = ?',a:['3 + 17 ou 7 + 13','10 + 10','19 + 1'],ok:0,why:'3 et 17 sont premiers, 7 et 13 aussi. 10 et 1 ne sont pas premiers.'},
+ {q:'Sait-on s’il y a une infinité de premiers jumeaux ?',a:['oui','non, c’est un mystère'],ok:1,why:'On sait seulement qu’il y a une infinité de paires séparées d’au plus 246.'},
+ {q:'Combien de temps pour prouver le théorème de Fermat ?',a:['3 ans','58 ans','358 ans'],ok:2,why:'De 1637 à la preuve de Wiles, publiée en 1995.'}]}
+]}];
+
+Object.assign(LEX,{
+ denombrable:['Dénombrable','<p>Un ensemble infini qu’on peut numéroter 1, 2, 3… comme les chambres de l’hôtel infini. Les entiers et les fractions sont dénombrables ; les nombres à virgule ne le sont pas.</p>'],
+ paires:['Faire des paires','<p>Associer chaque élément d’un groupe à un seul élément de l’autre, sans en oublier ni en utiliser deux fois. Si c’est possible, les deux groupes ont la même taille, même s’ils sont infinis.</p>'],
+ proba:['Probabilité','<p>La chance qu’une chose arrive, entre 0 (impossible) et 1 (certain), souvent écrite en pourcentage. Pile avec une pièce : 1/2 = 50 %. Un 6 avec un dé : 1/6, environ 17 %.</p>'],
+ chaos:['Chaos','<p>Un système est chaotique quand il suit des règles précises, mais qu’une toute petite différence au départ devient énorme ensuite. Le pendule double et la météo sont chaotiques.</p>'],
+ fractale:['Fractale','<p>Une forme qui a des détails à toutes les échelles : en zoomant sur un morceau, on retrouve une forme qui ressemble au tout. Exemples : le flocon de Koch, le triangle de Sierpiński, l’ensemble de Mandelbrot.</p>'],
+ conjecture:['Conjecture','<p>Une affirmation qu’on pense vraie, mais que personne n’a encore prouvée. Exemples : Goldbach, les premiers jumeaux, Syracuse. Une fois prouvée, elle devient un théorème.</p>']});
+
 /* ---------- Navigation ---------- */
-let cur={c:0,p:0},clar=-1;const seen=new Set();
-try{const s=JSON.parse(localStorage.getItem('gn2-pos')||'null');if(s&&CH[s.c]&&CH[s.c].p[s.p])cur=s;JSON.parse(localStorage.getItem('gn2-seen')||'[]').forEach(k=>seen.add(k))}catch(e){}
-function go(c,p){if(window._cleanup){window._cleanup();window._cleanup=null}cur={c,p};clar=-1;seen.add(c+'-'+p);try{localStorage.setItem('gn2-pos',JSON.stringify(cur));localStorage.setItem('gn2-seen',JSON.stringify([...seen]))}catch(e){}closeLex();render()}
-function renderTxt(){const pg=CH[cur.c].p[cur.p];
+const TH=[{n:'Grands nombres',ch:CH},{n:'L’infini',ch:CH_INF},{n:'Le hasard',ch:CH_HAS},{n:'Le chaos',ch:CH_CHA},{n:'Nombres premiers',ch:CH_PRE}];
+const CHS=()=>TH[cur.t].ch;
+let cur={t:0,c:0,p:0},clar=-1;const seen=new Set();
+try{const s=JSON.parse(localStorage.getItem('gn3-pos')||'null');if(s&&TH[s.t]&&TH[s.t].ch[s.c]&&TH[s.t].ch[s.c].p[s.p])cur=s;JSON.parse(localStorage.getItem('gn3-seen')||'[]').forEach(k=>seen.add(k))}catch(e){}
+function go(c,p,t=cur.t){if(window._cleanup){window._cleanup();window._cleanup=null}cur={t,c,p};clar=-1;seen.add(t+'-'+c+'-'+p);try{localStorage.setItem('gn3-pos',JSON.stringify(cur));localStorage.setItem('gn3-seen',JSON.stringify([...seen]))}catch(e){}closeLex();render()}
+function renderTxt(){const pg=CHS()[cur.c].p[cur.p];
   if(clar>=0){const q=pg.c[clar];$('#txt').innerHTML=`<button class="back" id="cback">← Revenir à la page</button><h3>${q[0]}</h3>${q[1]}`+(pg.c.length>1?`<div class="clar"><span class="lab">Autres questions :</span>${pg.c.map((x,i)=>i==clar?'':`<button data-q="${i}">${x[0]}</button>`).join('')}</div>`:'');$('#cback').onclick=()=>{clar=-1;renderTxt()}}
   else{$('#txt').innerHTML='<h2>'+pg.t+'</h2>'+(pg.quiz?`<p>Réponds aux questions à droite. Si tu te trompes, lis l’explication, puis relis la page concernée.</p><p class="note">Ce test sert juste à vérifier que tout est clair : il n’y a pas de note.</p>`:pg.h)+(pg.c&&pg.c.length?`<div class="clar"><span class="lab">Pas compris ?</span>${pg.c.map((x,i)=>`<button data-q="${i}">${x[0]}</button>`).join('')}</div>`:'')}
   $('#txt').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{clar=+b.dataset.q;renderTxt()});
   $('#txt').querySelectorAll('.w').forEach(a=>a.onclick=()=>openLex(a.dataset.w));}
-function render(){const ch=CH[cur.c],pg=ch.p[cur.p];
-  $('#tabs').innerHTML=CH.map((c,i)=>`<button class="${i==cur.c?'on':''}" data-c="${i}" title="Chapitre ${i+1}">${c.n}</button>`).join('');
-  $('#chapname').textContent=ch.full;
-  $('#pills').innerHTML=ch.p.map((p,i)=>`<button class="${i==cur.p?'on':''} ${seen.has(cur.c+'-'+i)?'vu':''} ${p.quiz?'test':''}" data-p="${i}" title="${p.t}" aria-label="Page ${i+1} : ${p.t}">${p.quiz?'Test':i+1}</button>`).join('');
+function render(){const CHx=CHS(),ch=CHx[cur.c],pg=ch.p[cur.p];
+  $('#themes').innerHTML=TH.map((th,i)=>`<button class="${i==cur.t?'on':''}" data-t="${i}">${th.n}</button>`).join('');
+  $('#tabs').innerHTML=CHx.map((c,i)=>`<button class="${i==cur.c?'on':''}" data-c="${i}" title="Chapitre ${i+1}">${c.n}</button>`).join('');
+  $('#pills').innerHTML=ch.p.map((p,i)=>`<button class="${i==cur.p?'on':''} ${seen.has(cur.t+'-'+cur.c+'-'+i)?'vu':''} ${p.quiz?'test':''}" data-p="${i}" title="${p.t}" aria-label="Page ${i+1} : ${p.t}">${p.quiz?'Test':i+1}</button>`).join('');
   renderTxt();
   if(pg.quiz){$('#fig').innerHTML=quizFig(pg.quiz)();quizInit(pg.quiz)()}else{$('#fig').innerHTML=F[pg.f]();if(F[pg.f+'i'])F[pg.f+'i']()}
   document.querySelectorAll('#fig [data-go]').forEach(b=>b.onclick=()=>{const [c,p]=b.dataset.go.split(',').map(Number);go(c,p)});
-  const first=cur.c==0&&cur.p==0,last=cur.c==CH.length-1&&cur.p==ch.p.length-1;
+  const first=cur.t==0&&cur.c==0&&cur.p==0,last=cur.t==TH.length-1&&cur.c==CHx.length-1&&cur.p==ch.p.length-1;
   $('#prev').style.visibility=first?'hidden':'visible';$('#next').style.visibility=last?'hidden':'visible';
-  $('#pos').textContent=`Page ${cur.p+1} sur ${ch.p.length}`;}
-function nav(d){let {c,p}=cur;p+=d;if(p<0){if(c==0)return;c--;p=CH[c].p.length-1}else if(p>=CH[c].p.length){if(c==CH.length-1)return;c++;p=0}go(c,p)}
+  $('#pos').textContent=`page ${cur.p+1} / ${ch.p.length}`;}
+function nav(d){let {t,c,p}=cur;p+=d;
+  if(p<0){c--;if(c<0){if(t==0)return;t--;c=TH[t].ch.length-1}p=TH[t].ch[c].p.length-1}
+  else if(p>=TH[t].ch[c].p.length){p=0;c++;if(c>=TH[t].ch.length){if(t==TH.length-1)return;t++;c=0}}
+  go(c,p,t)}
+$('#themes').onclick=e=>{const t=e.target.dataset.t;if(t!==undefined)go(0,0,+t)};
 $('#tabs').onclick=e=>{const c=e.target.dataset.c;if(c!==undefined)go(+c,0)};
 $('#pills').onclick=e=>{const p=e.target.closest('[data-p]');if(p)go(cur.c,+p.dataset.p)};
 $('#prev').onclick=()=>nav(-1);$('#next').onclick=()=>nav(1);
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!$('#lex').hidden)return;if(e.key==='ArrowRight')nav(1);if(e.key==='ArrowLeft')nav(-1)});
-seen.add(cur.c+'-'+cur.p);render();
+seen.add(cur.t+'-'+cur.c+'-'+cur.p);render();
 </script>
 </body>
 </html>
