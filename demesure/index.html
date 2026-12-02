@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démesure — JulGame</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0b1f;--panel:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);--fg:#ecebff;--muted:#aaa6d6;
+  --acc:#ffcf5c;--acc2:#8f7bff;--ok:#5ee6a0;--bad:#ff6b81;--fn:#7cc4ff;--up:#ffb35c}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;color:var(--fg);font:17px/1.35 Inter,system-ui,sans-serif;
+  background:radial-gradient(1200px 700px at 70% -10%,#2b2160 0%,transparent 60%),radial-gradient(900px 600px at 0% 110%,#123a4a 0%,transparent 55%),var(--bg);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:10px;padding:6px 12px}
+button:hover:not(:disabled){background:rgba(255,255,255,.14)}
+button:disabled{opacity:.4;cursor:default}
+sup{font-size:max(.8em,16px);line-height:0}
+sup sup{font-size:1em;vertical-align:.45em}
+h2{font:700 18px 'Space Grotesk',sans-serif;margin:0 0 6px;color:var(--muted);letter-spacing:.02em}
+header{height:54px;flex:none;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.25)}
+header a{color:var(--muted);text-decoration:none;font-size:17px}
+header a:hover{color:var(--fg)}
+.brand{font:700 24px 'Space Grotesk',sans-serif;letter-spacing:.04em;background:linear-gradient(90deg,var(--acc),#ff7ab8,var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+#hinfo{color:var(--muted);font-size:17px}
+#timer{margin-left:auto;font:700 24px 'Space Grotesk',monospace;font-variant-numeric:tabular-nums;color:var(--acc);min-width:120px;text-align:right}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10px 16px 12px}
+/* ---- nombre ---- */
+#numbox{flex:none;display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 18px}
+#num{font:700 40px/1.15 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s}
+#num.up{animation:pop .5s}#num.down{animation:shake .4s}
+@keyframes pop{0%{transform:scale(1);color:var(--ok)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}30%{transform:translateX(-5px);color:var(--bad)}60%{transform:translateX(4px)}}
+#numw{color:var(--muted);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar{position:relative;height:26px;border-radius:13px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid var(--line)}
+#bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--acc2),#ff7ab8,var(--acc));transition:width .25s}
+#bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;text-shadow:0 1px 3px #000}
+#et{margin-top:6px;text-align:center;font-size:17px;color:var(--muted)}#et b{color:var(--fg)}
+/* ---- colonnes ---- */
+#cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;min-height:0}
+.mrow{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:4px 4px;border-radius:10px}
+.mrow:hover{background:rgba(255,255,255,.05)}
+.mi{font-size:26px;text-align:center}
+.mt b{font-weight:700}.mt .cnt{color:var(--acc)}
+.mt .mr{display:block;color:var(--muted);font-size:16px}
+.mbtns{display:flex;gap:6px;align-items:center}
+.mb{min-width:118px;padding:3px 10px;line-height:1.2;text-align:center}
+.mb small{display:block;font-size:16px;color:var(--bad)}
+.tog{font-size:16px;padding:5px 8px}
+.tog.on{border-color:var(--ok);color:var(--ok)}
+#minfo,#cinfo{margin-top:auto;min-height:46px;color:var(--muted);font-size:16px;border-top:1px solid var(--line);padding-top:6px}
+#ptsrow{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+#ptsrow .pv{font:700 30px 'Space Grotesk',sans-serif;color:var(--acc)}
+#prate{color:var(--muted);font-size:17px}
+#bDil{margin-left:auto;padding:8px 14px;font-weight:700;border-color:var(--acc);background:linear-gradient(180deg,rgba(255,207,92,.25),rgba(255,207,92,.08));text-align:center;line-height:1.2}
+#bDil small{display:block;font-weight:400;font-size:16px;color:var(--muted)}
+#bDil.ready{animation:glow 1.4s infinite}
+@keyframes glow{50%{box-shadow:0 0 18px rgba(255,207,92,.6)}}
+#hand{display:flex;gap:10px;min-height:150px}
+.card{flex:1;min-width:0;max-width:240px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;background:linear-gradient(180deg,rgba(124,196,255,.16),rgba(124,196,255,.04))}
+.card.empty{border-style:dashed;background:none;color:var(--muted);align-items:center;justify-content:center;font-size:16px}
+.card .cn{font:700 21px/1.15 'Space Grotesk',sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-top:4px}
+.card .cp{font-size:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .cp b{color:var(--ok)}.card .cp b.neg{color:var(--bad)}
+.card .cb{display:flex;gap:6px;margin-top:auto}
+.card .cb button{flex:1;padding:4px 6px;font-size:16px}
+.card .cb .play{border-color:var(--fn);font-weight:700}
+#ups{display:flex;flex-wrap:wrap;gap:6px;max-height:68px;overflow:hidden}
+.chip{font-size:16px;padding:2px 9px;border-radius:999px;border:1px solid rgba(255,179,92,.5);color:var(--up)}
+#log{font-size:16px;color:var(--muted);max-height:48px;overflow:hidden}
+#log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---- fenêtres ---- */
+.ov{position:fixed;left:0;right:0;top:54px;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(8,6,22,.82);backdrop-filter:blur(4px);z-index:5}
+.box{background:#17143a;border:1px solid var(--line);border-radius:18px;padding:18px 22px;max-width:1180px;width:calc(100% - 40px);max-height:calc(100% - 24px);overflow:hidden;display:flex;flex-direction:column}
+.box h1{font:700 30px 'Space Grotesk',sans-serif;margin:0 0 6px}
+.box p{margin:6px 0}
+#ovStart .box{flex-direction:row;gap:24px}
+#sizes{display:flex;flex-direction:column;gap:7px;width:360px;flex:none}
+.size{display:grid;grid-template-columns:44px 1fr;align-items:center;text-align:left;padding:6px 12px;border-radius:12px}
+.size .n{font:700 28px 'Space Grotesk',sans-serif;color:var(--acc)}
+.size b{display:block;font-size:19px}.size span{font-size:16px;color:var(--muted)}
+#bResume{border-color:var(--ok);color:var(--ok);font-weight:700;padding:9px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.tabs button{font-size:16px;padding:5px 11px}
+.tabs button.on{background:var(--acc2);border-color:var(--acc2)}
+.tabc{font-size:17px;line-height:1.45}
+.tabc p{margin:0 0 8px}
+.tabc ul{margin:0 0 8px;padding-left:22px}.tabc li{margin:2px 0}
+.tabc b{color:var(--acc)}
+.kbd{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:rgba(255,255,255,.08)}
+#dilBox{max-width:980px}
+#dilBox h1{text-align:center}
+#dilSub{text-align:center;color:var(--muted);margin-bottom:12px}
+#dilCards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.dc{border:2px solid var(--line);border-radius:18px;padding:16px 18px;text-align:left;display:flex;flex-direction:column;gap:8px;min-height:260px;background:rgba(255,255,255,.04)}
+.dc:hover{transform:translateY(-3px);border-color:var(--acc)}
+.dc .tag{align-self:flex-start;font-size:16px;font-weight:700;padding:2px 10px;border-radius:999px}
+.dc.f .tag{background:rgba(124,196,255,.2);color:var(--fn)}.dc.u .tag{background:rgba(255,179,92,.2);color:var(--up)}
+.dc .dn{font:700 34px 'Space Grotesk',sans-serif}
+.dc .dd{font-size:17px;color:var(--fg)}
+.dc .dp{margin-top:auto;font-size:17px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.dc .dp b{color:var(--ok)}.dc .dp b.neg{color:var(--bad)}
+.dc .key{font-size:16px;color:var(--muted)}
+#endBox{max-width:620px;text-align:center;align-items:center}
+#endBox .big{font:700 52px 'Space Grotesk',sans-serif;color:var(--acc)}
+.row{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.row button{padding:9px 16px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← JulGame</a>
+  <div class="brand">DÉMESURE</div>
+  <div id="hinfo"></div>
+  <div id="timer"></div>
+  <button id="bPause" hidden>Pause</button>
+  <button id="bHelp" hidden>Aide</button>
+  <button id="bQuit" hidden>Abandonner</button>
+</header>
+
+<main id="game" hidden>
+  <section id="numbox">
+    <div style="min-width:0">
+      <div id="num"></div>
+      <div id="numw"></div>
+    </div>
+    <div>
+      <div id="bar"><i></i><span></span></div>
+      <div id="et"></div>
+    </div>
+  </section>
+  <section id="cols">
+    <div class="panel" id="mach">
+      <h2>Machines <span style="font-weight:500">· coûtent des étages</span></h2>
+      <div id="mrows"></div>
+      <div id="minfo"></div>
+    </div>
+    <div class="panel" id="right">
+      <div id="ptsrow">
+        <div><div style="color:var(--muted);font-size:16px">Points</div><span class="pv" id="pts">0</span> <span id="prate"></span></div>
+        <button id="bDil"></button>
+      </div>
+      <h2>Ta main <span id="hcount" style="font-weight:500"></span></h2>
+      <div id="hand"></div>
+      <div id="cinfo"></div>
+      <div id="ups"></div>
+      <div id="log"></div>
+    </div>
+  </section>
+</main>
+
+<!-- accueil -->
+<div class="ov" id="ovStart">
+  <div class="box">
+    <div id="sizes">
+      <h1>Choisis une taille</h1>
+      <p style="color:var(--muted);margin-top:0">Ton nombre commence minuscule. Fais-le grandir jusqu’à la taille choisie, le plus vite possible.</p>
+      <button id="bResume" hidden></button>
+    </div>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+      <h1>Comment jouer</h1>
+      <div class="tabs" id="tabsS"></div>
+      <div class="tabc" id="tabcS"></div>
+    </div>
+  </div>
+</div>
+
+<!-- aide en partie -->
+<div class="ov" id="ovHelp" hidden>
+  <div class="box">
+    <h1>Aide <span style="font-size:18px;color:var(--muted);font-weight:500">(le chrono est en pause)</span></h1>
+    <div class="tabs" id="tabsH"></div>
+    <div class="tabc" id="tabcH"></div>
+    <div class="row"><button id="bHelpClose">Retour au jeu</button></div>
+  </div>
+</div>
+
+<!-- pause -->
+<div class="ov" id="ovPause" hidden>
+  <div class="box" style="max-width:520px;text-align:center;align-items:center">
+    <h1>Pause</h1>
+    <p style="color:var(--muted)">Le chrono est arrêté. Le jeu est caché pendant la pause.</p>
+    <div class="row"><button id="bResumeP">Reprendre <span class="kbd">P</span></button></div>
+  </div>
+</div>
+
+<!-- dilemme -->
+<div class="ov" id="ovDil" hidden>
+  <div class="box" id="dilBox">
+    <h1 id="dilT"></h1>
+    <div id="dilSub">Le chrono tourne ! Choisis une des deux cartes.</div>
+    <div id="dilCards"></div>
+  </div>
+</div>
+
+<!-- fin -->
+<div class="ov" id="ovEnd" hidden>
+  <div class="box" id="endBox">
+    <h1 id="endT"></h1>
+    <div class="big" id="endTime"></div>
+    <p id="endRec"></p>
+    <p id="endStats" style="color:var(--muted)"></p>
+    <div class="row"><button id="bAgain">Rejouer cette taille</button><button id="bMenu">Changer de taille</button></div>
+  </div>
+</div>
+
+<script id="core">
+/* =====================================================================
+   CŒUR DU JEU (aucun affichage ici : testable à part)
+   Un nombre N est rangé par sa « hauteur » H en étages :
+     1 ≤ N < 10   → H = log10(N)          (de 0 à 1 étage)
+     N ≥ 10       → H = 1 + H(log10 N)    (10^10 = 2 étages, 10^10^10 = 3…)
+     N < 1        → H = −H(1/N)           (sous-sol)
+   ===================================================================== */
+const FL=2.35;
+function toH(x){if(x===Infinity)return Infinity;if(!(x>0))return -Infinity;if(x<1)return -toH(1/x);if(x<10)return Math.log10(x);return 1+toH(Math.log10(x));}
+function fromH(h){if(h<0)return 1/fromH(-h);if(h<1)return Math.pow(10,h);return Math.pow(10,fromH(h-1));}
+// log10(N) en nombre ordinaire, ou null s'il est trop grand
+function Lg(h){if(Math.abs(h)<=FL)return Math.log10(fromH(h));if(h>0)return h-1<=FL?fromH(h-1):null;return -h-1<=FL?-fromH(-h-1):null;}
+// hauteur de 10^l
+function fromL(l){if(!isFinite(l))return l;if(Math.abs(l)<=300)return toH(Math.pow(10,l));return l>0?1+toH(l):-(1+toH(-l));}
+// hauteur de 10^N
+function ex(h){return h>=0?h+1:fromH(h);}
+function addB(a,b){if(a<b){const t=a;a=b;b=t;}const la=Lg(a),lb=Lg(b);if(la!==null&&lb!==null)return fromL(la+Math.log10(1+Math.pow(10,lb-la)));return a;}
+function mulB(a,b){const la=Lg(a),lb=Lg(b);if(la!==null&&lb!==null)return fromL(la+lb);
+  if(la===null&&lb===null){if(a>0&&b>0)return ex(addB(a-1,b-1));if(a<0&&b<0)return -ex(addB(-a-1,-b-1));return Math.abs(a)>=Math.abs(b)?a:b;}
+  return la===null?a:b;}
+function powB(a,b){const la=Lg(a);if(la!==null){if(la===0)return 0;const X=mulB(b,toH(Math.abs(la)));return la>0?ex(X):-ex(X);}
+  return a>0?ex(mulB(b,a-1)):-ex(mulB(b,-a-1));}
+function tetB(a,k){let x=a;for(let i=1;i<k;i++)x=powB(a,x);return x;}
+
+const H0=toH(1e-100);           // départ : 0,000…01 (99 zéros après la virgule)
+const TAILLES=[
+  {n:'Grand',     d:'Une petite course pour apprendre.',T:2.08},
+  {n:'Immense',   d:'Il faut déjà bien choisir ses machines.',T:3.35},
+  {n:'Colossal',  d:'Les tours de puissances entrent en jeu.',T:10},
+  {n:'Titanesque',d:'Une vraie course, chaque choix compte.',T:25},
+  {n:'Démesuré',  d:'Très, très longue. Pour les acharnés.',T:200}
+];
+
+const MT={
+  mou:{n:'Moulin',   p:'moulins',   i:'🌀',s:'1 point par seconde',b:0.25,g:1.18,d:'Donne 1 point par seconde. Simple et sûr.'},
+  pom:{n:'Pompe',    p:'pompes',    i:'💧',s:'0,4 point/s par étage',b:0.35,g:1.2,d:'Donne 0,4 point par seconde pour chaque étage de ton nombre : plus il est haut, plus elle pompe. Rien en sous-sol.'},
+  sab:{n:'Sablier',  p:'sabliers',  i:'⏳',s:'rapporte de plus en plus',b:0.4,g:1.2,d:'Commence à 0, puis gagne +1 point par seconde chaque minute (après 10 minutes : 10 points par seconde). À acheter tôt !'},
+  eng:{n:'Engrenage',p:'engrenages',i:'⚙️',s:'multiplie toutes tes machines',b:0.7,g:1.35,d:'Ne produit rien tout seul, mais multiplie la production de TOUTES tes machines par 1,3 (deux : × 1,69…).'},
+  ech:{n:'Écho',     p:'échos',     i:'🔔',s:'5 points par carte jouée',b:0.3,g:1.18,d:'Donne 5 points d’un coup chaque fois que tu joues une carte de ta main.'},
+  sip:{n:'Siphon',   p:'siphons',   i:'🌪️',s:'2,5 points/s, mais boit ton nombre',b:0.2,g:1.2,d:'Donne 2,5 points par seconde, mais boit ton nombre (0,004 étage par seconde) tant qu’il est allumé. S’arrête tout seul quand ton nombre descend à 10.'}
+};
+const MK=Object.keys(MT);
+
+const nf=(x,d=2)=>Number(x).toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:0});
+function fi(x){if(x>=1e7){const e=Math.round(Math.log10(x));return '10<sup>'+e+'</sup>';}return nf(x,2);}
+const pct=x=>nf(Math.round(x*100),0)+' %';
+
+function nb(S){let s=0;for(const k of MK)s+=S.m[k];return s;}
+function nbT(S){let s=0;for(const k of MK)if(S.m[k]>0)s++;return s;}
+
+/* ---------- cartes ---------- */
+const CARDS={
+  add:a=>({k:'f',n:'+ '+fi(a),d:`Ajoute ${fi(a)} à ton nombre. Énorme quand ton nombre est minuscule, presque inutile quand il est déjà grand.`,f:h=>addB(h,toH(a))}),
+  addP:()=>({k:'f',n:'+ tes points',d:'Ajoute à ton nombre autant que tes points actuels (tu gardes tes points). Plus tu attends, plus c’est fort.',f:(h,S)=>S.P>=1?addB(h,toH(S.P)):h}),
+  mul:a=>({k:'f',n:'× '+fi(a),d:`Multiplie ton nombre par ${fi(a)}. Très bien quand ton nombre est moyen ; sur un nombre gigantesque, ça ne change presque rien.`,f:h=>mulB(h,toH(a))}),
+  mulM:()=>({k:'f',n:'× 10 par machine',d:'Multiplie ton nombre par 10 pour chaque machine que tu possèdes (6 machines : × 1 000 000).',f:(h,S)=>mulB(h,fromL(nb(S)))}),
+  pow:p=>({k:'f',n:'N<sup>'+fi(p)+'</sup>',d:`Puissance ${fi(p)} : le nombre de chiffres de ton nombre est multiplié par ${fi(p)}. Attention, sur un nombre plus petit que 1, ça l’enfonce encore plus !`,f:h=>powB(h,toH(p))}),
+  powM:()=>({k:'f',n:'N<sup>machines</sup>',d:'Élève ton nombre à la puissance « nombre de machines que tu possèdes ». Plus tu as de machines, plus c’est fort.',f:(h,S)=>powB(h,toH(Math.max(1,nb(S))))}),
+  e2:()=>({k:'f',n:'2<sup>N</sup>',d:'Exponentielle : 2 multiplié par lui-même N fois. Sur un grand nombre, ajoute presque un étage entier.',f:h=>powB(toH(2),h)}),
+  e10:()=>({k:'f',n:'10<sup>N</sup>',d:'Exponentielle : un 1 suivi de N zéros. Ajoute exactement un étage (si ton nombre dépasse 1).',f:h=>ex(h)}),
+  self:()=>({k:'f',n:'N<sup>N</sup>',d:'Ton nombre à la puissance lui-même. Sur un grand nombre, ajoute un étage (et un tout petit peu plus).',f:h=>powB(h,h)}),
+  tet:k=>({k:'f',n:'N↑↑'+k,d:`Tétration : une tour N^N^…^N avec ${k} fois ton nombre. Sur un grand nombre : environ +${k-1} étages. Sur un petit : presque rien !`,f:h=>tetB(h,k)}),
+  tetT:()=>({k:'f',n:'N↑↑sortes',d:'Tétration dont la hauteur est le nombre de SORTES de machines différentes que tu possèdes (de 1 à 6).',f:(h,S)=>tetB(h,Math.max(1,nbT(S)))}),
+  dexp:()=>({k:'f',n:'10<sup>10<sup>N</sup></sup>',d:'Deux exponentielles d’un coup : ajoute deux étages (si ton nombre dépasse 1).',f:h=>ex(ex(h))}),
+  texp:()=>({k:'f',n:'10<sup>10<sup>10<sup>N</sup></sup></sup>',d:'Trois exponentielles d’un coup : ajoute trois étages (si ton nombre dépasse 1).',f:h=>ex(ex(ex(h)))}),
+  hadd:c=>({k:'f',n:'Tour + '+nf(c),d:`Ajoute ${nf(c)} étages à ton nombre.`,f:h=>h+c}),
+  hmul:c=>({k:'f',n:'Tour × '+nf(c),d:`Multiplie le nombre d’étages de ton nombre par ${nf(c)}. Gigantesque quand la tour est haute. En sous-sol, ça t’enfonce !`,f:h=>h*c}),
+  haddM:p=>({k:'f',n:'Tour + machines',d:`Ajoute 1 étage pour chaque ${p} machines que tu possèdes (toutes sortes confondues).`,f:(h,S)=>h+nb(S)/p}),
+  pat:p=>({k:'f',n:'Patience',d:`Ajoute 1 étage pour chaque ${p} minutes de partie déjà passées sur le chrono.`,f:(h,S)=>h+S.t/60/p}),
+  sac:(t,p)=>({k:'f',n:'Sacrifice : '+MT[t].p,d:`Détruit TOUS tes ${MT[t].p} : chacun ajoute ${nf(p)} étage à ton nombre (leur prix redescend).`,f:(h,S)=>h+S.m[t]*p,fx:S=>{S.m[t]=0;if(t==='sab')S.sabB=0;}}),
+  // améliorations (s'appliquent tout de suite)
+  um:(t,x)=>({k:'u',n:MT[t].p[0].toUpperCase()+MT[t].p.slice(1)+' × '+x,d:`Tes ${MT[t].p} (ceux que tu as et ceux que tu achèteras) produisent ${x} fois plus.`,u:S=>{S.up[t]*=x;}}),
+  uall:x=>({k:'u',n:'Tout × '+x,d:`Toutes tes machines (et le néant) produisent ${x} fois plus.`,u:S=>{S.up.all*=x;}}),
+  ucost:x=>({k:'u',n:'Machines −'+pct(1-x),d:`Toutes les machines te coûtent ${pct(1-x)} d’étage en moins, pour toujours.`,u:S=>{S.up.cost*=x;}}),
+  udil:x=>({k:'u',n:'Dilemmes −'+pct(1-x),d:`Tous les dilemmes suivants coûtent ${pct(1-x)} de points en moins.`,u:S=>{S.up.dil*=x;}}),
+  uhand:()=>({k:'u',n:'Main + 1',d:'Ta main peut garder une carte de plus (pratique pour garder les grosses cartes pour plus tard).',u:S=>{S.handMax++;}}),
+  ufree:(t,n)=>({k:'u',n:n+' '+(n>1?MT[t].p:MT[t].n.toLowerCase())+' offert'+(MT[t].n==='Pompe'?'e':'')+(n>1?'s':''),d:`Tu reçois ${n} ${n>1?MT[t].p:MT[t].n.toLowerCase()} sans perdre d’étage (le prix des suivants monte quand même).`,u:S=>{for(let i=0;i<n;i++)buyM(S,t,true);}}),
+  ubase:x=>({k:'u',n:'Néant × '+x,d:`Le néant (les 0,5 point par seconde que tu reçois toujours) donne ${x} fois plus.`,u:S=>{S.up.base*=x;}}),
+  ugear:d=>({k:'u',n:'Engrenages +'+nf(d),d:`Chaque engrenage multiplie tes machines un peu plus fort (+${nf(d)} pour chacun).`,u:S=>{S.up.gear+=d;}}),
+  ufd:n=>({k:'u',n:n+' dilemmes gratuits',d:`Les ${n} prochains dilemmes ne te coûtent aucun point.`,u:S=>{S.freeD+=n;}}),
+  usip:()=>({k:'u',n:'Siphons sobres',d:'Tes siphons boivent 3 fois moins ton nombre (et produisent pareil).',u:S=>{S.up.sipD/=3;}}),
+};
+function mk(spec){return CARDS[spec[0]](...spec.slice(1));}
+
+/* ---------- les dilemmes : toujours les mêmes, dans le même ordre ---------- */
+const D=[
+ /* 1*/[['add',2],['tet',4]],
+ /* 2*/[['mul',5],['add',10]],
+ /* 3*/[['pow',2],['um','mou',2]],
+ /* 4*/[['addP'],['mul',10]],
+ /* 5*/[['pow',3],['ufree','sab',2]],
+ /* 6*/[['mul',1000],['ucost',.8]],
+ /* 7*/[['mulM'],['pow',2]],
+ /* 8*/[['pow',4],['um','pom',2]],
+ /* 9*/[['ufd',2],['mul',1e6]],
+ /*10*/[['pow',5],['uhand']],
+ /*11*/[['pow',10],['um','mou',3]],
+ /*12*/[['mul',1e100],['ufree','eng',1]],
+ /*13*/[['powM'],['ubase',4]],
+ /*14*/[['pow',100],['um','ech',2]],
+ /*15*/[['e2'],['pow',1000]],
+ /*16*/[['ugear',.1],['pow',10]],
+ /*17*/[['self'],['um','sab',2]],
+ /*18*/[['pow',1e6],['udil',.85]],
+ /*19*/[['e10'],['ufree','mou',5]],
+ /*20*/[['self'],['um','pom',3]],
+ /*21*/[['e10'],['ucost',.8]],
+ /*22*/[['tet',3],['uhand']],
+ /*23*/[['haddM',10],['uall',2]],
+ /*24*/[['dexp'],['ugear',.15]],
+ /*25*/[['e10'],['ufree','sab',3]],
+ /*26*/[['self'],['um','ech',3]],
+ /*27*/[['tet',3],['ubase',10]],
+ /*28*/[['sac','mou',.15],['e10']],
+ /*29*/[['dexp'],['udil',.85]],
+ /*30*/[['tetT'],['um','sab',2]],
+ /*31*/[['tet',4],['ugear',.1]],
+ /*32*/[['dexp'],['usip']],
+ /*33*/[['texp'],['um','pom',3]],
+ /*34*/[['tet',4],['ufree','eng',2]],
+ /*35*/[['e10'],['um','mou',5]],
+ /*36*/[['pat',3],['tet',3]],
+ /*37*/[['tet',5],['ucost',.75]],
+ /*38*/[['sac','pom',.3],['dexp']],
+ /*39*/[['texp'],['um','sab',3]],
+ /*40*/[['haddM',8],['tet',4]],
+ /*41*/[['tet',5],['udil',.8]],
+ /*42*/[['dexp'],['uall',3]],
+ /*43*/[['tetT'],['um','ech',4]],
+ /*44*/[['tet',6],['ufree','sab',4]],
+ /*45*/[['hmul',1.2],['texp']],
+ /*46*/[['tet',6],['ugear',.1]],
+ /*47*/[['hmul',1.25],['uall',2]],
+ /*48*/[['texp'],['uhand']],
+ /*49*/[['sac','sab',.4],['tet',5]],
+ /*50*/[['tet',7],['ucost',.75]],
+ /*51*/[['hmul',1.2],['um','pom',4]],
+ /*52*/[['pat',2],['tet',6]],
+ /*53*/[['tet',7],['ufd',3]],
+ /*54*/[['haddM',6],['uall',3]],
+ /*55*/[['hmul',1.3],['tet',8]],
+ /*56*/[['sac','ech',.4],['udil',.8]],
+ /*57*/[['tet',8],['ugear',.15]],
+ /*58*/[['hmul',1.25],['ufree','eng',3]],
+ /*59*/[['tetT'],['um','sab',4]],
+ /*60*/[['tet',9],['uall',2]],
+ /*61*/[['hmul',1.3],['ucost',.7]],
+ /*62*/[['sac','sip',.3],['tet',8]],
+ /*63*/[['tet',10],['uhand']],
+ /*64*/[['hmul',1.35],['um','pom',5]],
+ /*65*/[['haddM',5],['tet',9]],
+ /*66*/[['tet',10],['udil',.75]],
+ /*67*/[['hmul',1.3],['uall',3]],
+ /*68*/[['sac','eng',1],['tet',10]],
+ /*69*/[['hmul',1.4],['ugear',.2]],
+ /*70*/[['tet',12],['ufree','sab',5]],
+];
+// après le n°70 : une suite fixe de 4 dilemmes qui se répète
+function dPair(k){if(k<D.length)return D[k];const j=k-D.length;
+  return [[['hadd',2],['um','mou',2]],[['tet',4],['um','pom',1.5]],[['hadd',2],['ugear',.05]],[['tet',4],['um','sab',2]]][j%4];}
+
+/* ---------- état ---------- */
+function newGame(d){return{v:1,d,T:TAILLES[d].T,h:H0,P:ECO.P0,t:0,k:0,hand:[],handMax:3,
+  m:{mou:0,pom:0,sab:0,eng:0,ech:0,sip:0},sabB:0,sipOn:true,
+  up:{mou:1,pom:1,sab:1,ech:1,sip:1,all:1,base:1,cost:1,dil:1,gear:1.3,sipD:1},
+  freeD:0,played:0,bought:0,pending:null,done:false,log:[]};}
+function mCost(S,t){return MT[t].b*Math.pow(MT[t].g,S.m[t])*S.up.cost*Math.max(1,Math.pow(Math.max(S.h,0),ECO.hc));}
+function canBuyM(S,t){return !S.done&&S.h-mCost(S,t)>=1;}
+function buyM(S,t,free){if(!free){if(!canBuyM(S,t))return false;S.h-=mCost(S,t);}S.m[t]++;if(t==='sab')S.sabB+=S.t;S.bought++;return true;}
+function G(S){return Math.pow(S.up.gear,S.m.eng)*S.up.all;}
+function rates(S){const g=G(S);const r={base:.5*S.up.base*S.up.all,mou:S.m.mou*S.up.mou*g,pom:S.m.pom*.4*Math.max(S.h,0)*S.up.pom*g,
+  sab:Math.max(0,S.m.sab*S.t-S.sabB)/60*S.up.sab*g,sip:(S.sipOn&&S.h>1)?S.m.sip*2.5*S.up.sip*g:0,eng:0};
+  r.tot=r.base+r.mou+r.pom+r.sab+r.sip;r.ech=5*S.up.ech*g;return r;}
+const ECO={dA:5,dR:1.33,P0:5,hc:1};
+function dCost(S){return S.freeD>0?0:ECO.dA*Math.pow(ECO.dR,S.k)*S.up.dil;}
+function canDil(S){return !S.done&&!S.pending&&S.hand.length<S.handMax&&S.P>=dCost(S);}
+function openDil(S){if(!canDil(S))return false;if(S.freeD>0)S.freeD--;else S.P-=dCost(S);S.pending=S.k;S.k++;return true;}
+function choose(S,i){if(S.pending===null)return null;const spec=dPair(S.pending)[i];S.pending=null;const c=mk(spec);
+  if(c.k==='u'){c.u(S);(S.ups=S.ups||[]).push(spec);}else S.hand.push(spec);return c;}
+function chk(S){if(!S.done&&S.h>=S.T)S.done=true;}
+function play(S,j){const spec=S.hand[j];if(!spec||S.done)return null;const c=mk(spec);const h0=S.h;
+  let h=c.f(S.h,S);if(!(h>=H0))h=H0;if(!isFinite(h))h=1e9;S.h=h;if(c.fx)c.fx(S);S.hand.splice(j,1);S.played++;
+  S.P+=S.m.ech*rates(S).ech;chk(S);return{c,h0,h};}
+function discard(S,j){S.hand.splice(j,1);}
+function step(S,dt){if(S.done)return;S.t+=dt;const r=rates(S);S.P+=r.tot*dt;
+  if(S.sipOn&&S.m.sip>0&&S.h>1)S.h=Math.max(1,S.h-.004*S.m.sip*S.up.sipD*dt);chk(S);}
+</script>
+
+<script>
+/* =====================================================================
+   AFFICHAGE
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+function me(l){let e=Math.floor(l+1e-9),m=Math.pow(10,l-e);if(m>=9.995){m=1;e++;}return [m,e];}
+function fexp(l,html){if(l<1e15)return nf(Math.floor(l),0);const e=Math.floor(Math.log10(l)),m=l/Math.pow(10,e);return nf(m,2)+' × 10'+(html?'<sup>'+nf(e,0)+'</sup>':'^'+nf(e,0));}
+function fmtN(h,html){
+  const sp=s=>html?'<sup>'+s+'</sup>':'^'+s;
+  if(!isFinite(h))return h>0?'∞':'0';
+  const l=Lg(h);
+  if(h<0){
+    if(l!==null){if(l>-4)return nf(fromH(h),6);const [m,e]=me(l);
+      return nf(m,2)+' × 10'+sp('−'+(e>-1e15?nf(-e,0):fexp(-e,false)));}
+    return '1 / ('+fmtN(-h,html)+')';
+  }
+  if(l!==null&&l<6)return nf(fromH(h),l<1?3:l<3?2:0);
+  if(l!==null&&l<15)return nf(Math.floor(fromH(h)),0);
+  if(l!==null){if(l<1e6){const [m,e]=me(l);return nf(m,2)+' × 10'+sp(nf(e,0));}const fx=fexp(l,html);return '10'+sp(!html&&l>=1e15?'('+fx+')':fx);}
+  if(h<5){const n=Math.floor(h)-1;let s=nf(Math.round(fromH(h-n)),0);for(let i=0;i<n;i++)s='10'+sp(s);return s;}
+  return '10↑↑'+nf(h,2);
+}
+function fmtW(h){
+  const l=Lg(h);
+  if(h<0){if(l!==null){const z=Math.max(0,Math.ceil(-l-1e-6)-1);return 'Plus petit que 1'+(z?' : '+nf(z,0)+(z>1?' zéros':' zéro')+' après la virgule':'');}return 'Minuscule : 1 divisé par un nombre gigantesque';}
+  if(l!==null&&l<1)return 'Un tout petit nombre';
+  if(l!==null&&l<6)return 'Un nombre à '+(Math.floor(l)+1)+' chiffres';
+  if(l!==null){if(l<1e15)return 'Un nombre à '+nf(Math.floor(l)+1,0)+' chiffres';return 'Son nombre de chiffres a lui-même '+nf(Math.floor(Math.log10(l))+1,0)+' chiffres';}
+  return 'Une tour de puissances de 10, haute de '+nf(h,2)+' étages';
+}
+const fe=h=>nf(h,2)+(Math.abs(h)>=2?' étages':' étage');
+function fdelta(d){const s=(d>=0?'+':'−')+nf(Math.abs(d),d!==0&&Math.abs(d)<.01?4:2);return '<b'+(d<0?' class="neg"':'')+'>'+s+' ét.</b>';}
+function ftime(t){const ms=Math.floor(t*10)%10,s=Math.floor(t)%60,m=Math.floor(t/60)%60,h=Math.floor(t/3600);
+  const p=x=>String(x).padStart(2,'0');return (h?h+':'+p(m):p(m))+':'+p(s)+','+ms;}
+function fp(x){if(x<1000)return nf(x,x<10?1:0);if(x<1e15)return nf(Math.floor(x),0);return nf(x/Math.pow(10,Math.floor(Math.log10(x))),2)+'×10^'+Math.floor(Math.log10(x));}
+
+/* ---------- aide ---------- */
+const HELP=[
+ ['Le but',`<p>Ton nombre commence <b>minuscule</b> : 0,000…01, avec 99 zéros après la virgule.</p>
+  <p>Fais-le grandir jusqu’à la <b>taille choisie</b>, le plus vite possible : le <b>chrono</b> tourne pendant toute la partie. La barre en haut montre où tu en es (100 % = gagné).</p>
+  <p>Pour grandir, il te faut des <b>cartes</b> (des fonctions comme « + 2 », « × 10 », « N<sup>N</sup> »). Pour avoir des cartes, il faut des <b>points</b>. Et pour avoir des points, il faut des <b>machines</b>… qui font rapetisser ton nombre !</p>
+  <p>Tout le jeu est là : <b>quand rapetisser pour gagner des points, et quand grandir</b>.</p>`],
+ ['Les étages',`<p>La taille de ton nombre se mesure en <b>étages</b> (une « tour de puissances de 10 ») :</p>
+  <ul><li><b>0 étage</b> = 1 ; <b>1 étage</b> = 10 ; <b>2 étages</b> = 10<sup>10</sup> (dix milliards) ; <b>3 étages</b> = 10<sup>10<sup>10</sup></sup> ; et ainsi de suite.</li>
+  <li><b>Étages négatifs</b> (sous-sol) : ton nombre est plus petit que 1. Tu commences à −2,30.</li></ul>
+  <p>Chaque carte agit différemment selon la hauteur : <b>+ 2</b> transforme un nombre minuscule en 2 (énorme !), mais ne change rien à 10<sup>100</sup>. À l’inverse, <b>N<sup>N</sup></b> ne fait presque rien à 2, mais ajoute un étage entier à 10<sup>100</sup>.</p>
+  <p>Chaque carte te montre à l’avance ce qu’elle ferait <b>maintenant</b> (en vert : ce que tu gagnes en étages).</p>`],
+ ['Les machines',`<p>Acheter une machine fait <b>perdre des étages</b> à ton nombre (il rapetisse), mais elle te donne des points pour toujours. Le prix monte à chaque machine de la même sorte. Une machine ne peut pas faire descendre ton nombre sous 10 (1 étage) : il faut donc d’abord dépasser 10 pour en acheter.</p>
+  <ul>${MK.map(k=>`<li>${MT[k].i} <b>${MT[k].n}</b> : ${MT[k].d}</li>`).join('')}</ul>`],
+ ['Les dilemmes',`<p>Avec tes points, ouvre un <b>dilemme</b> : deux cartes te sont proposées, tu n’en gardes <b>qu’une</b>.</p>
+  <ul><li>Les dilemmes sont <b>toujours les mêmes, dans le même ordre</b> : le dilemme n°4 est toujours le même. Tu peux donc préparer ta course !</li>
+  <li>Chaque dilemme coûte un peu plus cher que le précédent.</li>
+  <li><b style="color:var(--fn)">Fonction</b> (bleu) : elle va dans <b>ta main</b> (3 places). Tu la joues quand tu veux : garde les grosses pour quand ton nombre sera grand.</li>
+  <li><b style="color:var(--up)">Amélioration</b> (orange) : elle s’applique tout de suite, pour toujours.</li>
+  <li>Si ta main est pleine, tu dois jouer ou jeter une carte avant d’ouvrir un nouveau dilemme.</li></ul>`],
+ ['Astuces et touches',`<ul><li>Une tétration (N↑↑4…) sur un petit nombre ne fait presque rien : garde-la pour plus tard.</li>
+  <li>Un <b>sablier</b> acheté tôt rapporte énormément sur une longue partie, mais rien au début.</li>
+  <li>Les <b>pompes</b> deviennent fortes quand ton nombre a beaucoup d’étages.</li>
+  <li>Les <b>sacrifices</b> transforment tes machines en étages : parfait pour la dernière ligne droite.</li>
+  <li>Acheter des machines juste avant de jouer « + 10 » sur un nombre presque égal à 1 ne coûte presque rien…</li></ul>
+  <p>Touches : <span class="kbd">D</span> ou <span class="kbd">Espace</span> ouvrir un dilemme · <span class="kbd">1</span> <span class="kbd">2</span> choisir une carte · <span class="kbd">J</span> <span class="kbd">K</span> <span class="kbd">L</span> <span class="kbd">M</span> jouer la carte 1, 2, 3, 4 de ta main · <span class="kbd">A</span> <span class="kbd">Z</span> <span class="kbd">E</span> <span class="kbd">R</span> <span class="kbd">T</span> <span class="kbd">Y</span> acheter une machine · <span class="kbd">P</span> pause</p>`]
+];
+function mkTabs(tabsId,cId){let cur=0;const T=$(tabsId),C=$(cId);
+  const draw=()=>{T.innerHTML=HELP.map((h,i)=>`<button class="${i===cur?'on':''}" data-i="${i}">${h[0]}</button>`).join('');C.innerHTML=HELP[cur][1];};
+  T.onclick=e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.i;draw();}};draw();}
+mkTabs('tabsS','tabcS');mkTabs('tabsH','tabcH');
+
+/* ---------- sauvegarde ---------- */
+const REC_KEY='demesure-rec',SAVE_KEY='demesure-save';
+const recs=(()=>{try{return JSON.parse(localStorage.getItem(REC_KEY))||{};}catch(e){return{};}})();
+function save(){try{if(S&&!S.done)localStorage.setItem(SAVE_KEY,JSON.stringify(S));else localStorage.removeItem(SAVE_KEY);}catch(e){}}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s&&s.v===1&&!s.done)return s;}catch(e){}return null;}
+
+/* ---------- état d'écran ---------- */
+let S=null,paused=false,last=0,ovr=null;
+const OVS=['ovStart','ovHelp','ovPause','ovDil','ovEnd'];
+function show(id){for(const o of OVS)$(o).hidden=o!==id;ovr=id;
+  $('game').style.visibility=(id==='ovHelp'||id==='ovPause'||id==='ovStart')?'hidden':'visible';
+  const inG=!!S&&id!=='ovStart';for(const b of ['bPause','bHelp','bQuit'])$(b).hidden=!inG||(id==='ovEnd');}
+
+function drawSizes(){const sv=loadSave();
+  let h=`<h1>Choisis une taille</h1><p style="color:var(--muted);margin-top:0">Ton nombre commence minuscule. Fais-le grandir jusqu’à la taille choisie, le plus vite possible.</p>`;
+  if(sv)h+=`<button id="bResume">Reprendre la partie en cours<br><span style="font-weight:400;font-size:16px">Taille ${sv.d+1} · ${TAILLES[sv.d].n} · ${ftime(sv.t)}</span></button>`;
+  TAILLES.forEach((t,i)=>{h+=`<button class="size" data-d="${i}"><span class="n">${i+1}</span><span><b>${t.n}</b><span>${t.d}${recs[i]?' · Record : '+ftime(recs[i]):''}</span></span></button>`;});
+  $('sizes').innerHTML=h;
+  $('sizes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='bResume'){start(null,sv);return;}start(+b.dataset.d);};}
+
+function start(d,sv){S=sv||newGame(d);paused=false;last=performance.now();$('game').hidden=false;
+  $('hinfo').textContent='Taille '+(S.d+1)+' · '+TAILLES[S.d].n;buildMachines();lastHand='';render(true);
+  if(S.pending!==null)openDilUI();else show(null);save();}
+function toMenu(){save();S=null;$('game').hidden=true;$('hinfo').textContent='';$('timer').textContent='';drawSizes();show('ovStart');}
+
+/* ---------- machines ---------- */
+const MKEYS=['A','Z','E','R','T','Y'];
+function buildMachines(){
+  $('mrows').innerHTML=MK.map((k,i)=>`<div class="mrow" data-t="${k}"><div class="mi">${MT[k].i}</div>
+    <div class="mt"><b>${MT[k].n} <span class="cnt"></span></b><span class="mr"></span></div>
+    <div class="mbtns">${k==='sip'?'<button class="tog" data-tog="1"></button>':''}<button class="mb" data-buy="${k}">Acheter <span style="color:var(--muted);font-size:16px">${MKEYS[i]}</span><small></small></button></div></div>`).join('');}
+$('mrows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;
+  if(b.dataset.tog){S.sipOn=!S.sipOn;render();return;}buyUI(b.dataset.buy);});
+$('mrows').addEventListener('mouseover',e=>{const r=e.target.closest('.mrow');if(r)$('minfo').innerHTML='<b style="color:var(--fg)">'+MT[r.dataset.t].i+' '+MT[r.dataset.t].n+'</b> — '+MT[r.dataset.t].d;});
+function buyUI(t){if(!S||ovr)return;const h0=S.h;if(buyM(S,t)){logE(MT[t].i+' '+MT[t].n+' acheté : '+fe(h0)+' → '+fe(S.h));bump('down');render();save();}}
+
+/* ---------- main ---------- */
+let lastHand='';
+function drawHand(){
+  let h='';for(let i=0;i<S.handMax;i++){const spec=S.hand[i];
+    if(!spec){h+=`<div class="card empty">place libre</div>`;continue;}
+    const c=mk(spec);
+    h+=`<div class="card" data-i="${i}"><div class="cn">${c.n}</div><div class="cp" data-prev="${i}"></div>
+      <div class="cb"><button class="play" data-play="${i}" title="Touche ${'JKLMN'[i]||''}">Jouer</button><button data-dis="${i}" title="Jeter">Jeter</button></div></div>`;}
+  $('hand').innerHTML=h;}
+$('hand').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S||ovr)return;
+  if(b.dataset.play!==undefined)playUI(+b.dataset.play);
+  else if(b.dataset.dis!==undefined){if(b.classList.contains('sure')){discard(S,+b.dataset.dis);logE('Carte jetée.');render();save();}else{b.classList.add('sure');b.textContent='Sûr ?';}}});
+$('hand').addEventListener('mouseover',e=>{const c=e.target.closest('.card');if(c&&c.dataset.i!==undefined&&S.hand[c.dataset.i]){const k=mk(S.hand[c.dataset.i]);$('cinfo').innerHTML='<b style="color:var(--fg)">'+k.n+'</b> — '+k.d;}});
+function playUI(j){if(!S||ovr||!S.hand[j])return;const r=play(S,j);if(!r)return;
+  logE(r.c.n+' : '+fmtN(r.h0,false)+' → '+fmtN(r.h,false));bump(r.h>=r.h0?'up':'down');render();save();if(S.done)win();}
+
+/* ---------- dilemme ---------- */
+function dilUI(){if(!S||ovr)return;if(openDil(S)){openDilUI();save();}}
+function cardHTML(spec,i){const c=mk(spec);let p='';
+  if(c.k==='f'){const h=c.f(S.h,S);p=`Si tu la joues maintenant : <span style="color:var(--fg)">${fmtN(h,true)}</span> (${fdelta(h-S.h)})`;}
+  else{const T=JSON.parse(JSON.stringify(S));const r0=rates(T).tot;c.u(T);const r1=rates(T).tot;
+    p=Math.abs(r1-r0)>1e-9?`Production : ${fp(r0)} → <b>${fp(r1)}</b> points par seconde`:'S’applique tout de suite, pour toute la partie.';}
+  return `<button class="dc ${c.k}" data-c="${i}"><span class="tag">${c.k==='f'?'Fonction → va dans ta main':'Amélioration → tout de suite'}</span>
+    <span class="dn">${c.n}</span><span class="dd">${c.d}</span><span class="dp">${p}</span><span class="key">Touche ${i+1}</span></button>`;}
+function openDilUI(){$('dilT').textContent='Dilemme n°'+(S.pending+1);
+  $('dilCards').innerHTML=dPair(S.pending).map(cardHTML).join('');show('ovDil');}
+$('dilCards').addEventListener('click',e=>{const b=e.target.closest('.dc');if(b)chooseUI(+b.dataset.c);});
+function chooseUI(i){if(!S||S.pending===null)return;const c=choose(S,i);logE('Dilemme : tu as pris '+c.n+(c.k==='u'?' (amélioration)':' (dans ta main)'));show(null);render();save();}
+
+/* ---------- rendu ---------- */
+const logs=[];function logE(s){if(!S)return;S.log.unshift(s);S.log.length=Math.min(S.log.length,2);}
+function bump(c){const n=$('num');n.classList.remove('up','down');void n.offsetWidth;n.classList.add(c);}
+function render(){if(!S)return;
+  $('timer').textContent=ftime(S.t);
+  $('num').innerHTML=fmtN(S.h,true);$('numw').textContent=fmtW(S.h);
+  const p=Math.max(0,Math.min(1,(S.h-H0)/(S.T-H0)));$('bar').firstElementChild.style.width=(p*100)+'%';$('bar').lastElementChild.textContent=nf(Math.floor(p*1000)/10,1)+' %';
+  $('et').innerHTML='Hauteur : <b>'+fe(S.h)+'</b>';
+  const r=rates(S);
+  $('pts').textContent=fp(S.P);$('prate').textContent='+'+fp(r.tot)+' /s';
+  const dc=dCost(S),full=S.hand.length>=S.handMax;
+  $('bDil').innerHTML='Dilemme n°'+(S.k+1)+' <span style="color:var(--muted);font-weight:400">D</span><small>'+(full?'main pleine !':dc===0?'gratuit':fp(dc)+' points')+'</small>';
+  $('bDil').disabled=!canDil(S);$('bDil').classList.toggle('ready',canDil(S));
+  for(const row of document.querySelectorAll('.mrow')){const t=row.dataset.t;
+    row.querySelector('.cnt').textContent=S.m[t]?'× '+S.m[t]:'';
+    let txt;if(t==='eng')txt=S.m.eng?'tes machines × '+nf(G(S),2):MT.eng.s;else if(t==='ech')txt=S.m.ech?'+'+fp(S.m.ech*r.ech)+' par carte jouée':MT.ech.s;
+    else{const v=r[t];txt=S.m[t]?'+'+fp(v)+' /s':MT[t].s;}
+    if(t==='sip'&&S.m.sip&&!S.sipOn)txt='éteints';else if(t==='sip'&&S.m.sip&&S.h<=1)txt='arrêtés (ton nombre est à 10)';
+    row.querySelector('.mr').textContent=txt;
+    const b=row.querySelector('.mb');b.disabled=!canBuyM(S,t);b.querySelector('small').textContent='−'+nf(mCost(S,t),2)+' étage';
+    const tg=row.querySelector('.tog');if(tg){tg.textContent=S.sipOn?'Allumés':'Éteints';tg.classList.toggle('on',S.sipOn);}}
+  const hk=JSON.stringify(S.hand)+S.handMax;if(hk!==lastHand){lastHand=hk;drawHand();}
+  for(const el of document.querySelectorAll('[data-prev]')){const spec=S.hand[+el.dataset.prev];if(!spec)continue;const c=mk(spec);const h=c.f(S.h,S);
+    el.innerHTML=fdelta(h-S.h)+' → '+fmtN(h,false);}
+  $('hcount').textContent=S.hand.length+' / '+S.handMax;
+  $('ups').innerHTML=upChips(S).map(s=>'<span class="chip">'+s+'</span>').join('');
+  $('log').innerHTML=S.log.map(s=>'<div>'+s+'</div>').join('');
+}
+
+function upChips(S){const u=S.up,c=[];const x=v=>nf(v,2);
+  for(const t of ['mou','pom','sab','ech','sip'])if(u[t]!==1)c.push(MT[t].p[0].toUpperCase()+MT[t].p.slice(1)+' × '+x(u[t]));
+  if(u.all!==1)c.push('Tout × '+x(u.all));if(u.base!==1)c.push('Néant × '+x(u.base));if(u.cost!==1)c.push('Machines −'+pct(1-u.cost));
+  if(u.dil!==1)c.push('Dilemmes −'+pct(1-u.dil));if(Math.abs(u.gear-1.3)>1e-9)c.push('Engrenages × '+x(u.gear)+' chacun');if(u.sipD!==1)c.push('Siphons sobres');
+  if(S.handMax>3)c.push('Main de '+S.handMax);if(S.freeD>0)c.push(S.freeD+' dilemme'+(S.freeD>1?'s':'')+' gratuit'+(S.freeD>1?'s':''));return c;}
+function win(){const t=S.t,d=S.d,old=recs[d];if(!old||t<old){recs[d]=t;try{localStorage.setItem(REC_KEY,JSON.stringify(recs));}catch(e){}}
+  render();$('endT').textContent='Taille '+(d+1)+' « '+TAILLES[d].n+' » atteinte !';$('endTime').textContent=ftime(t);
+  $('endRec').innerHTML=!old?'Premier record pour cette taille !':t<old?'<b style="color:var(--ok)">Nouveau record !</b> (avant : '+ftime(old)+')':'Record à battre : '+ftime(old);
+  const pl=(n,a,b)=>n+' '+(n>1?b:a);$('endStats').textContent=pl(S.k,'dilemme ouvert','dilemmes ouverts')+' · '+pl(S.played,'carte jouée','cartes jouées')+' · '+pl(S.bought,'machine','machines');
+  try{localStorage.removeItem(SAVE_KEY);}catch(e){}show('ovEnd');}
+
+/* ---------- boucle ---------- */
+let saveT=0;
+setInterval(()=>{const now=performance.now();let dt=(now-last)/1000;last=now;if(dt>2)dt=2;
+  if(!S||S.done||paused||ovr==='ovHelp'||ovr==='ovPause'||ovr==='ovStart'||ovr==='ovEnd')return;
+  step(S,dt);if(S.done){win();return;}render();saveT+=dt;if(saveT>2){saveT=0;save();}},100);
+
+/* ---------- boutons et touches ---------- */
+$('bDil').onclick=dilUI;
+$('bPause').onclick=()=>{if(ovr===null||ovr==='ovDil'){paused=true;show('ovPause');}};
+$('bResumeP').onclick=()=>{paused=false;if(S.pending!==null)openDilUI();else show(null);};
+$('bHelp').onclick=()=>{if(ovr===null||ovr==='ovDil')show('ovHelp');};
+$('bHelpClose').onclick=()=>{if(S.pending!==null)openDilUI();else show(null);};
+$('bQuit').onclick=()=>{const b=$('bQuit');if(b.dataset.sure){b.dataset.sure='';b.textContent='Abandonner';try{localStorage.removeItem(SAVE_KEY);}catch(e){}S=null;toMenu();}
+  else{b.dataset.sure='1';b.textContent='Sûr ? (clique encore)';setTimeout(()=>{b.dataset.sure='';b.textContent='Abandonner';},3000);}};
+$('bAgain').onclick=()=>start(S.d);
+$('bMenu').onclick=()=>{S=null;toMenu();};
+document.addEventListener('keydown',e=>{if(!S)return;const k=e.key.toLowerCase();
+  if(k==='p'){if(ovr==='ovPause')$('bResumeP').click();else $('bPause').click();return;}
+  if(ovr==='ovDil'){if(k==='1'||k==='&')chooseUI(0);if(k==='2'||k==='é')chooseUI(1);return;}
+  if(ovr)return;
+  if(k==='d'||k===' '){e.preventDefault();dilUI();return;}
+  const hi='jklmn'.indexOf(k);if(hi>=0){playUI(hi);return;}
+  const mi=['a','z','e','r','t','y'].indexOf(k);if(mi>=0)buyUI(MK[mi]);});
+window.addEventListener('beforeunload',save);
+
+drawSizes();show('ovStart');
+</script>
+</body>
+</html>
