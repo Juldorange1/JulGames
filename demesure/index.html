@@ -15,36 +15,52 @@ button:hover:not(:disabled){background:#33406a;border-color:#5a6ca8}
 button:disabled{opacity:.45;cursor:default}
 .mut{color:#a3adc8}
 .r-c{--rc:#b4bdd0}.r-r{--rc:#4da3ff}.r-e{--rc:#c27bff}.r-l{--rc:#ffb83d}
-/* ---------- écrans ---------- */
+.ax-N{--ax:#3d7fe8}.ax-D{--ax:#c98a12}.ax-E{--ax:#23935f}.ax-S{--ax:#8a4ae6}
+.sym{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--ax);color:#fff;font-weight:800;
+  width:44px;height:44px;font-size:20px;box-shadow:0 0 0 3px #0008,0 0 0 5px var(--rc,#fff3)}
+.sym.g{width:64px;height:64px;font-size:28px}
 .ecran{position:absolute;inset:0;display:flex;flex-direction:column}
 .ecran[hidden]{display:none}
+.clic{cursor:pointer;border-radius:10px}
+.clic:hover{background:#ffffff0d}
 /* ---------- menu ---------- */
-#menu{align-items:center;padding:24px 24px 16px;gap:14px}
-#menu h1{font-size:54px;letter-spacing:6px;background:linear-gradient(90deg,#6fd3ff,#62e6a8,#ffd84d,#ff5c7a,#d36bff);-webkit-background-clip:text;background-clip:text;color:transparent}
-#menu .accroche{font-size:19px;color:#c3cbe3;text-align:center;max-width:900px}
+#menu{align-items:center;padding:20px 24px 16px;gap:12px}
+#menu h1{font-size:52px;letter-spacing:6px;background:linear-gradient(90deg,#6fd3ff,#62e6a8,#ffd84d,#ff5c7a,#d36bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#lvl{display:flex;align-items:center;gap:12px;padding:4px 12px}
+#lvl .barre{width:260px;height:16px;background:#262e50;border-radius:8px;overflow:hidden}
+#lvl .barre i{display:block;height:100%;background:linear-gradient(90deg,#62e6a8,#ffd84d)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .tabs button{border-radius:999px;padding:6px 18px}
-.tabs button.on{background:#4a5a96;border-color:#8ea0e8}
-#mBody{width:min(1240px,100%);flex:1;min-height:0;display:flex;flex-direction:column;align-items:center}
+.tabs button.on,.btabs button.on{background:#4a5a96;border-color:#8ea0e8}
+#mBody{width:min(1240px,100%);flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:14px}
 .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:100%}
-.slot{background:#141a33;border:2px solid #2d3860;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:230px}
+.slot{background:#141a33;border:2px solid #2d3860;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:190px}
 .slot h3{font-size:20px}
 .slot .vide{flex:1;display:flex;align-items:center;justify-content:center;color:#8f99b8}
 .slot .lig{display:flex;justify-content:space-between;gap:8px}
 .slot .bts{display:flex;gap:8px;margin-top:auto}
 .slot .bts button{flex:1}
-.tbl{border-collapse:collapse;width:min(760px,100%)}
-.tbl td,.tbl th{padding:8px 14px;border-bottom:1px solid #2d3860;text-align:left}
+.gros{font-size:20px;padding:10px 26px;background:#3a2a74;border-color:#9b7bff}
+.tbl{border-collapse:collapse}
+.tbl td,.tbl th{padding:7px 14px;border-bottom:1px solid #2d3860;text-align:left}
+.deux{display:flex;gap:40px;align-items:flex-start}
 .grimG{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;width:100%}
-.gr{background:#141a33;border:2px solid #2d3860;border-radius:12px;padding:8px 12px}
-.gr.ok{border-color:#ffb83d55}
+.gr{background:#141a33;border:2px solid #2d3860;border-radius:12px;padding:7px 12px}
+.gr.ok{border-color:#ffb83d88}
 .gr b{color:#ffd27a}
+.succG{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:100%}
+.succ{background:#141a33;border:2px solid #2d3860;border-radius:12px;padding:8px;display:flex;gap:10px;align-items:center;cursor:pointer;opacity:.55}
+.succ.ok{opacity:1;border-color:#ffd84d}
+.succ .i{font-size:26px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.mode{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;white-space:normal;padding:16px}
+.mode .i{font-size:40px}
+.lvb{display:grid;text-align:left;gap:12px;white-space:normal}
 /* ---------- jeu ---------- */
 #jeu{padding:8px 10px;gap:8px}
-#hd{display:flex;align-items:center;gap:12px;flex:none}
-#hd .logo{font-size:22px;letter-spacing:3px;color:#ffd84d}
+#hd{display:flex;align-items:center;gap:10px;flex:none}
 .chipT{padding:3px 12px;border-radius:999px;background:#202848;border:1px solid #3b4874}
-#hChrono{font-size:22px;font-weight:700;min-width:96px}
+#hChrono{font-size:22px;font-weight:700;padding:0 8px}
 #hd .sp{flex:1}
 #nums{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
 .numP{background:#121834cc;border:2px solid var(--tc,#3b4874);border-radius:14px;padding:6px 14px;cursor:pointer;min-width:0}
@@ -52,133 +68,132 @@ button:disabled{opacity:.45;cursor:default}
 .nh{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .nl{font-size:18px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#c9d2ee}
 .tch{color:var(--tc);font-weight:600}
-.big{font-size:30px;font-weight:800;color:var(--tc);margin:2px 0 0;white-space:nowrap}
+.big{font-size:30px;font-weight:800;color:var(--tc);white-space:nowrap}
 .nsub{color:#b6bfdb}
-.prog{display:flex;gap:3px;margin-top:6px;height:18px}
+.prog{display:flex;gap:3px;margin-top:4px;height:16px}
+.prog[hidden]{display:none}
 .seg{flex:1;background:#262e50;border-radius:5px;position:relative;overflow:hidden}
 .seg i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffb83d,#ffd84d)}
 .seg.ok i{background:#62e6a8}
-#mid{flex:1;min-height:0;display:grid;grid-template-columns:36fr 28fr 36fr;gap:8px}
+#mid{flex:1;min-height:0;display:grid;grid-template-columns:34fr 30fr 34fr;gap:8px}
 .col{background:#121834cc;border:2px solid #2a3458;border-radius:14px;padding:6px 8px;display:flex;flex-direction:column;gap:3px;min-height:0;min-width:0}
-.col h3{font-size:18px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.col h3 small{font-size:16px;font-weight:400;color:#a3adc8}
-.row{display:grid;align-items:center;gap:7px;padding:1px 6px;border-radius:10px;cursor:pointer;min-height:32px;border:1px solid transparent}
+.col h3{font-size:18px;padding:0 6px}
+.row{display:grid;grid-template-columns:30px 1fr 44px auto;align-items:center;gap:7px;padding:1px 6px;border-radius:10px;cursor:pointer;min-height:34px;border:2px solid transparent}
 .row:hover{background:#1d2547;border-color:#33406a}
-#mList .row{grid-template-columns:28px 1fr 40px auto 104px}
-#mList .row.sipR{grid-template-columns:28px 1fr 40px auto 74px 104px}
-#fList .row{grid-template-columns:28px 1fr 40px auto 104px}
 .row .ico{font-size:21px;text-align:center}
 .row .nm{font-weight:600;white-space:nowrap}
 .row .ct{color:#ffd27a;text-align:right}
-.row .rt{color:#9fe3c4;text-align:right;white-space:nowrap}
-.row button{padding:2px 6px}
-.sipB{display:flex;gap:6px;align-items:center;padding:0 8px}
-.sipB button{padding:2px 10px}
-.rowB{display:flex;gap:8px}
-.rowB button{flex:1}
-#colC{align-items:stretch;text-align:center}
-.pts{cursor:pointer;border-radius:10px;padding:2px}
-.pts:hover{background:#1d2547}
-.pv{font-size:26px;font-weight:800;color:#ffd84d}
+.row button{padding:2px 8px;min-width:100px}
+.row.conseil{border-color:#62e6a8;background:#16302a}
+#colC{text-align:center;gap:6px}
+.pv{font-size:28px;font-weight:800;color:#ffd84d}
 .pv small{font-size:17px;color:#c9b45a}
 .pr{color:#9fe3c4}
-.dil{display:flex;flex-direction:column;align-items:center;padding:8px;background:linear-gradient(180deg,#5a3fa8,#3c2a78);border-color:#9b7bff;white-space:normal}
+.dil{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px;background:linear-gradient(180deg,#5a3fa8,#3c2a78);border-color:#9b7bff;white-space:normal}
 .dil:hover:not(:disabled){background:linear-gradient(180deg,#6a4bc4,#4a3492)!important}
+.dil .t{display:flex;flex-direction:column;align-items:flex-start}
 .dil b{font-size:19px}
-.why{color:#ffb4a8;min-height:22px;cursor:pointer;border-radius:8px}
-.why:hover{background:#1d2547}
-.evt{border-radius:10px;padding:5px 8px;background:#1a2142;border:1px dashed #3b4874;color:#a3adc8;cursor:pointer}
-.evt.on{border:2px solid #ffd84d;color:#fff3c4;background:#2e2a1a}
+.dil.conseil{box-shadow:0 0 0 3px #62e6a8}
+.etat{min-height:22px;color:#ffb4a8}
+.surv{border-radius:10px;padding:4px 8px;background:#2a1620;border:2px solid #ff5c7a}
+.surv[hidden],.evt[hidden]{display:none}
+.surv .b{height:12px;background:#3a2030;border-radius:6px;overflow:hidden;margin-top:4px}
+.surv .b i{display:block;height:100%;background:#ff5c7a}
+.evt{border-radius:10px;padding:5px 8px;border:2px solid #ffd84d;color:#fff3c4;background:#2e2a1a;margin-top:auto}
 .evt button{background:#5b4a10;border-color:#ffd84d;margin-left:6px}
-.log{color:#c3cbe3;display:flex;flex-direction:column;gap:2px;text-align:left;margin-top:auto}
-.log div{white-space:normal}
-#fams{color:#c3cbe3}
-#fams b{color:#ffd27a}
 #handW{flex:none;display:flex;flex-direction:column;gap:4px}
-#handW .hh{display:flex;justify-content:space-between;color:#c3cbe3}
+#handT{align-self:flex-start;padding:0 8px;color:#c3cbe3}
 #hand{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.card{background:#151b38;border:2px solid var(--rc);border-radius:14px;padding:4px 9px;display:flex;flex-direction:column;gap:1px;cursor:pointer;min-height:118px;min-width:0}
+.card{background:#151b38;border:2px solid var(--rc);border-radius:14px;padding:6px 9px;display:flex;flex-direction:column;gap:5px;cursor:pointer;min-height:108px;min-width:0}
 .card:hover{background:#1c2448}
-.card .ct{color:var(--rc);font-weight:600}
+.card .haut{display:flex;gap:10px;align-items:center}
 .card .cn{font-size:18px;font-weight:800;line-height:1.2}
 .card .cp{color:#9fe3c4}
 .card .cp.non{color:#ff9d8a}
 .card .cb{display:flex;gap:6px;margin-top:auto}
 .card .cb button{flex:1;padding:3px 6px}
-.card.vide{border-style:dashed;border-color:#2d3860;color:#717b9a;align-items:center;justify-content:center;cursor:default;background:transparent}
-.card.lock{border-style:dotted;border-color:#252c48;color:#5d6685;align-items:center;justify-content:center;cursor:default;background:transparent;text-align:center}
+.card .cb button.conseil{border-color:#62e6a8;background:#1d4a3a}
+.card.vide{border-style:dashed;border-color:#2d3860;background:transparent}
+.card.lock{border-style:dotted;border-color:#252c48;color:#5d6685;align-items:center;justify-content:center;background:transparent;font-size:26px}
 /* ---------- fenêtres ---------- */
 #ov{position:fixed;inset:0;background:#04050cd0;display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
 #ov[hidden]{display:none}
-#box{background:#151b38;border:2px solid #4a5a96;border-radius:18px;padding:18px 22px;max-width:min(980px,100%);max-height:100%;display:flex;flex-direction:column;gap:10px;min-width:420px}
+#box{background:#151b38;border:2px solid #4a5a96;border-radius:18px;padding:16px 22px;max-width:min(980px,100%);max-height:100%;display:flex;flex-direction:column;gap:10px;min-width:440px}
 #box.large{width:min(1100px,100%)}
-#box h2{font-size:24px;color:#ffd84d}
+#box h2{font-size:24px;color:#ffd84d;display:flex;align-items:center;gap:10px}
 #box .corps{display:flex;flex-direction:column;gap:8px;min-height:0}
 #box .bas{display:flex;gap:10px;justify-content:flex-end}
+#box .bas:empty{display:none}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 18px}
 .kv b{color:#ffd27a;font-weight:600}
 .kv2{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px}
 .kv2 div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #2a3458;padding:2px 0}
-.dcards{display:grid;gap:14px}
-.dcard{background:#10152d;border:3px solid var(--rc);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 0 18px color-mix(in srgb,var(--rc) 35%,transparent)}
+.dcards{display:grid;gap:14px;margin-top:6px}
+.dcard{background:#10152d;border:3px solid var(--rc);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;align-items:center;text-align:center;position:relative}
 .dcard .ct{color:var(--rc);font-weight:700}
-.dcard .cn{font-size:24px;font-weight:800}
+.dcard .cn{font-size:23px;font-weight:800}
 .dcard .cd{color:#d5dbef;flex:1}
-.dcard .cp{color:#9fe3c4;background:#18213f;border-radius:8px;padding:6px 8px}
+.dcard .cp{color:#9fe3c4;background:#18213f;border-radius:8px;padding:5px 8px;align-self:stretch}
 .dcard .cp.non{color:#ff9d8a}
-.dcard button{padding:10px;font-weight:700;background:#3a2a74;border-color:#9b7bff}
-.btabs{display:flex;gap:8px}
-.btabs button.on{background:#4a5a96;border-color:#8ea0e8}
+.dcard button{padding:10px;font-weight:700;background:#3a2a74;border-color:#9b7bff;align-self:stretch}
+.dcard.conseil{box-shadow:0 0 0 4px #62e6a8}
+.badge{background:#1d4a3a;border:2px solid #62e6a8;color:#c8ffe6;border-radius:999px;padding:0 10px;font-weight:700}
+.tutoL{background:#1d2a20;border:2px solid #62e6a8;border-radius:12px;padding:6px 12px;color:#d8ffe9}
+.btabs{display:flex;gap:8px;flex-wrap:wrap}
 canvas{display:block;max-width:100%}
-#toasts{position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:20;pointer-events:none}
+#toasts{position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:40;pointer-events:none}
 .toast{background:#262046;border:2px solid #ffd84d;color:#fff3c4;border-radius:12px;padding:6px 16px;font-weight:600;max-width:80vw;text-align:center;animation:tin .25s}
 @keyframes tin{from{opacity:0;transform:translateY(-8px)}}
 .aideT{display:flex;flex-direction:column;gap:8px;max-width:900px}
 .aideT p{color:#d5dbef}
 .aideT b{color:#ffd27a}
-.leg{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.leg{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 12px;align-items:center}
 .leg i{display:inline-block;width:18px;height:18px;border-radius:5px}
+/* ---------- tutoriel ---------- */
+#tuto{position:fixed;z-index:30;width:380px;background:#1d2a20;border:3px solid #62e6a8;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 8px 30px #000a}
+#tuto[hidden]{display:none}
+#tuto .n{color:#9fe3c4;font-weight:700}
+#tuto .bt{display:flex;gap:8px;justify-content:flex-end}
+.cible{outline:4px solid #62e6a8!important;outline-offset:2px}
 </style>
 </head>
 <body>
 <div id="menu" class="ecran">
   <h1>DÉMESURE</h1>
-  <div class="accroche">Fais grandir un nombre minuscule, puis remplis la Démesure, la troisième unité, jusqu’à la taille choisie… le plus vite possible.</div>
+  <div id="lvl" class="clic"></div>
   <div class="tabs" id="mTabs"></div>
   <div id="mBody"></div>
 </div>
 
 <div id="jeu" class="ecran" hidden>
   <header id="hd">
-    <span class="logo">DÉMESURE</span>
-    <span class="chipT" id="hTaille"></span>
-    <span id="hChrono">0:00</span>
+    <span class="chipT clic" id="hMode"></span>
+    <span id="hChrono" class="clic"></span>
     <span class="sp"></span>
-    <button id="bAide">Aide (pause)</button>
-    <button id="bMenu">Sauver et quitter</button>
+    <button id="bUps">📜 Bonus</button>
+    <button id="bGrim">📖 Grimoire</button>
+    <button id="bPause">⏸ Pause</button>
   </header>
   <section id="nums">
-    <div class="numP" id="pN"><div class="nh"><span class="nl">Le Nombre</span><span class="tch" id="nTier"></span></div><div class="big" id="nVal"></div><div class="nsub" id="nSub"></div></div>
-    <div class="numP" id="pD"><div class="nh"><span class="nl">La Démesure</span><span class="tch" id="dTier"></span></div><div class="big" id="dVal"></div><div class="nsub" id="dSub"></div><div class="prog" id="prog"></div></div>
+    <div class="numP" id="pN"><div class="nh"><span class="nl">Nombre</span><span class="tch" id="nTier"></span></div><div class="big" id="nVal"></div><div class="nsub" id="nSub"></div></div>
+    <div class="numP" id="pD"><div class="nh"><span class="nl">Démesure</span><span class="tch" id="dTier"></span></div><div class="big" id="dVal"></div><div class="nsub" id="dSub"></div><div class="prog" id="prog"></div></div>
   </section>
   <section id="mid">
-    <div class="col" id="colM"><h3>Machines <small>se paient en niveaux du Nombre</small></h3><div id="mList"></div></div>
+    <div class="col" id="colM"><h3 class="clic" id="tM">Machines</h3><div id="mList"></div></div>
     <div class="col" id="colC">
-      <div class="pts" id="pts"><div class="pv"><span id="pVal"></span> <small>points</small></div><div class="pr" id="pRate"></div></div>
-      <button class="dil" id="bDil"><b id="dilT">Ouvrir un dilemme</b><span id="dilC"></span></button>
-      <div class="why" id="dilWhy"></div>
-      <div class="evt" id="evt"></div>
-      <div class="log" id="log"></div>
+      <div class="clic" id="pts"><div class="pv"><span id="pVal"></span> <small>points</small></div><div class="pr" id="pRate"></div></div>
+      <button class="dil" id="bDil"><span class="sym ax-S" style="--rc:#fff3">🎴</span><span class="t"><b>Dilemme</b><span id="dilC"></span></span></button>
+      <div class="etat clic" id="etat"></div>
+      <div class="surv clic" id="surv" hidden></div>
+      <div class="evt clic" id="evt" hidden></div>
     </div>
-    <div class="col" id="colF"><h3>Forges <small>se paient en points</small></h3><div id="fList"></div>
-      <div id="fams"></div>
-      <div class="rowB" style="margin-top:auto"><button id="bUps">Mes bonus</button><button id="bGrim">Grimoire</button></div>
-    </div>
+    <div class="col" id="colF"><h3 class="clic" id="tF">Forges</h3><div id="fList"></div></div>
   </section>
-  <section id="handW"><div class="hh"><span id="handT">Ta main</span><span class="mut">Clique sur une carte, une machine ou un nombre pour tout savoir dessus.</span></div><div id="hand"></div></section>
+  <section id="handW"><span id="handT" class="clic"></span><div id="hand"></div></section>
 </div>
 
 <div id="ov" hidden><div id="box"></div></div>
+<div id="tuto" hidden></div>
 <div id="toasts"></div>
 
 <script id="core">
@@ -252,7 +267,8 @@ const pick=(S,arr)=>arr[Math.floor(rnd(S)*arr.length)];
 
 /* ---------- 4. Réglages ---------- */
 const H0=toH(1e-100);
-const ECO={dA:6,dR:1.15,P0:12,gap:30,g0:10,gk:.6,kc:.06,ref:.4,evtMin:75,evtVar:75};
+const ECO={dA:8,dR:1.15,P0:12,gap:40,g0:14,gk:.8,cd:20,kc:.06,ref:.4,evtMin:75,evtVar:75,sA:8,sR:1.13,sg:8};
+const SURV=[{n:'Survivant 1',lim:80,R:1.16,f:.45},{n:'Survivant 2',lim:60,R:1.18,f:.5},{n:'Survivant 3',lim:50,R:1.2,f:.5}];
 const TAILLES=[
   {n:'Grand',     d:'Une course pour apprendre.',                   T:B(2)},
   {n:'Immense',   d:'Il faut déjà bien organiser ses machines.',    T:B(10)},
@@ -260,8 +276,8 @@ const TAILLES=[
   {n:'Titanesque',d:'Plusieurs paliers de flèches. Très dur.',      T:{w:0,a:5,x:10}},
   {n:'Démesuré',  d:'Jusqu’à TREE(3). Extrêmement long et dur.',   T:{w:1,a:2,x:3}}
 ];
-const PALIERS=[B(2),B(10),{w:0,a:3,x:10},{w:0,a:4,x:10},{w:0,a:5,x:10},{w:0,a:7,x:10},{w:1,a:2,x:3}];
-const TREE_REQ={w:0,a:6,x:10};
+const PALIERS=[B(2),B(10),{w:0,a:3,x:10},{w:0,a:4,x:10},{w:0,a:5,x:10},{w:0,a:8,x:10},{w:1,a:2,x:3}];
+const TREE_REQ={w:0,a:8,x:10};
 
 const MT={
   mou:{n:'Moulin',   p:'moulins',   i:'🌀',s:'1 point par seconde',b:.5,g:1.14,
@@ -294,29 +310,34 @@ const FAMN={add:'Addition',mul:'Multiplication',pow:'Puissance',exp:'Exponentiel
 /* ---------- 5. État ---------- */
 function z6(){const o={};for(const k of MK)o[k]=0;return o;}
 function z3(){const o={};for(const k of FK)o[k]=0;return o;}
-function newGame(d,slot,seed){return{v:2,d,slot,seed:(seed===undefined?(Math.random()*2147483647)|0:seed)|0,t:0,
+function newGame(d,slot,seed,mode){const S=newGame0(d,slot,seed,mode);if(mode==='surv'){S.N=B(1.6);S.P=25;S.m.mou=3;S.mb.mou=3;}return S;}
+function newGame0(d,slot,seed,mode){return{v:3,d,slot,mode:mode||'norm',lastDil:-99,deadline:mode==='surv'?SURV[d].lim:0,lost:false,seed:(seed===undefined?(Math.random()*2147483647)|0:seed)|0,t:0,
   N:B(H0),D:B(H0),P:ECO.P0,k:0,hand:[],handMax:3,m:z6(),mb:z6(),f:z3(),fb:z3(),sabB:0,sipOn:true,
   up:{mou:1,pom:1,sab:1,ech:1,sip:1,all:1,base:1,cost:1,dil:1,gear:1.3,sipD:1,forge:1,fcost:1,ref:ECO.ref,gold:1,sabS:1},
   freeD:0,pending:null,done:false,log:[],fams:[],lastSpec:null,evt:null,nextEvt:ECO.evtMin,boost:0,triple:false,dbl:false,
   pity:{e:0,jump:0,tree:0},combos:[],ups:[],
   st:{pts:0,spentM:0,cards:{c:0,r:0,e:0,l:0},axes:{N:0,D:0,E:0,S:0},disc:0,refund:0,gold:0,legM:0,evts:0,stars:0,
-      best:null,maxN:lam(B(H0)),dilT:[],buyT:[],ser:[],lastSer:-99}};}
+      best:null,maxN:lam(B(H0)),maxD:lam(B(H0)),dilT:[],buyT:[],ser:[],lastSer:-99}};}
 const lN=S=>lam(S.N),lD=S=>lam(S.D);
+const sc=S=>1+Math.max(0,Math.min(lN(S),5000))/40;   // les gains fixes en niveaux grandissent avec la partie
+const pg=S=>1+Math.max(0,Math.min(lD(S),5000))/25;   // les machines grandissent avec la Démesure
+const fF=S=>.3*(1+Math.max(0,Math.min(lN(S),5000))/30);
 const nb=S=>MK.reduce((s,k)=>s+S.m[k],0);
 const nbT=S=>MK.reduce((s,k)=>s+(S.m[k]>0?1:0),0);
 const nfT=S=>FK.reduce((s,k)=>s+(S.f[k]>0?1:0),0);
 function evtOn(S,id){return S.evt&&S.evt.id===id&&S.t<S.evt.until;}
 function G(S){return Math.pow(S.up.gear,S.m.eng)*S.up.all*(S.t<S.boost?10:1);}
 function rates(S){const g=G(S),r={};const st=evtOn(S,'tempete')?3:1;
-  r.base=(.5+.25*Math.max(0,lD(S)))*S.up.base*S.up.all;r.mou=S.mb.mou*S.up.mou*g;r.pom=S.mb.pom*.4*Math.max(lN(S),0)*S.up.pom*g;
-  r.sab=Math.max(0,S.sabA||0)/60*S.up.sab*g;r.sip=(S.sipOn&&lN(S)>1)?S.mb.sip*2.5*S.up.sip*g*st:0;r.eng=0;
-  r.tot=r.base+r.mou+r.pom+r.sab+r.sip;r.ech=5*S.up.ech*g*S.mb.ech;return r;}
-function fillRate(S){return (S.fb.for*.3+S.fb.cre*Math.max(.15,.015*Math.max(0,lN(S))))*S.up.forge*(evtOn(S,'eclipse')?3:1);}
+  const q=pg(S);r.base=(.5+.25*Math.max(0,Math.min(lD(S),5000)))*S.up.base*S.up.all;r.mou=S.mb.mou*S.up.mou*g*q;r.pom=S.mb.pom*.4*Math.max(lN(S),0)*S.up.pom*g;
+  r.sab=Math.max(0,S.sabA||0)/60*S.up.sab*g*q;r.sip=(S.sipOn&&lN(S)>1)?S.mb.sip*2.5*S.up.sip*g*st*q:0;r.eng=0;
+  r.tot=r.base+r.mou+r.pom+r.sab+r.sip;r.ech=5*S.up.ech*g*S.mb.ech*q;return r;}
+function fillRate(S){return (S.fb.for*fF(S)+S.fb.cre*Math.max(.15,.015*Math.max(0,lN(S))))*S.up.forge*(evtOn(S,'eclipse')?3:1);}
 function cap(S){return lN(S)+S.fb.pri*1;}
 function mCost(S,t){return MT[t].b*Math.pow(MT[t].g,S.m[t])*S.up.cost*(1+Math.max(0,lN(S))*ECO.kc)*(evtOn(S,'soldes')?.6:1);}
 function canBuyM(S,t){return !S.done&&lN(S)-mCost(S,t)>=1;}
 function shiftN(S,d){S.N=fromLam(lN(S)+d);}
 function shiftD(S,d){S.D=fromLam(lD(S)+d);}
+function shiftNs(S,d){shiftN(S,d*sc(S));}function shiftDs(S,d){shiftD(S,d*sc(S));}
 function buyM(S,t,free){let mult=1;if(!free){if(!canBuyM(S,t))return null;const c=mCost(S,t);shiftN(S,-c);S.st.spentM+=c;}
   const x=rnd(S);if(x<.01*S.up.gold){mult=10;S.st.legM++;}else if(x<.07*S.up.gold){mult=3;S.st.gold++;}
   S.m[t]++;S.mb[t]+=mult;if(t==='sab')S.sabB=(S.sabB||0)+mult*S.t;S.st.buyT.push(S.t);return mult;}
@@ -324,7 +345,9 @@ function fCost(S,t){return FT[t].b*Math.pow(FT[t].g,S.f[t])*S.up.fcost;}
 function canBuyF(S,t){return !S.done&&S.P>=fCost(S,t);}
 function buyF(S,t,free){let mult=1;if(!free){if(!canBuyF(S,t))return null;S.P-=fCost(S,t);}
   const x=rnd(S);if(x<.06*S.up.gold){mult=3;S.st.gold++;}S.f[t]++;S.fb[t]+=mult;S.st.buyT.push(S.t);return mult;}
-function dCost(S){return S.freeD>0?0:(ECO.dA*Math.pow(ECO.dR,S.k)+rates(S).tot*Math.min(ECO.gap,ECO.g0+ECO.gk*S.k))*S.up.dil;}
+function dCost(S){if(S.freeD>0)return 0;if(S.mode==='surv'){const V=SURV[S.d];return (ECO.sA*Math.pow(V.R,S.k)+rates(S).tot*V.lim*V.f)*S.up.dil;}
+  return (ECO.dA*Math.pow(ECO.dR,S.k)+rates(S).tot*Math.min(ECO.gap,ECO.g0+ECO.gk*S.k))*S.up.dil;}
+function recharge(S){return Math.max(0,ECO.cd-(S.t-(S.lastDil===undefined?-99:S.lastDil)));}
 function ppl(S){return Math.max(2,ECO.dA*Math.pow(ECO.dR,S.k)*S.up.dil)/2;} // points pour 1 niveau (estimation)
 
 /* ---------- 6. Les cartes ----------
@@ -382,15 +405,15 @@ const TPL={
    n:()=>'Une flèche de plus',d:()=>'Ajoute une flèche à la notation de ton Nombre : il passe au palier suivant.',fx:S=>{S.N=arrow(S.N,1);}},
  /* ----- Démesure ----- */
  coulee:{axe:'D',fam:'D',rs:R(3,1,.4,0),ok:S=>cap(S)-lD(S)>2,gen:(S,r)=>({v:r==='c'?5:r==='r'?15:0}),
-   n:p=>p.v?'Coulée +'+p.v:'Grande coulée',d:p=>p.v?`La Démesure monte tout de suite de ${p.v} niveaux (sans dépasser la limite des forges).`:'La Démesure monte tout de suite jusqu’à la limite des forges (le Nombre, plus les prismes).',
-   fx:(S,p)=>{const c=cap(S);if(lD(S)<c)S.D=fromLam(p.v?Math.min(c,lD(S)+p.v):c);}},
+   n:(p,S)=>p.v?'Coulée +'+F2(p.v*sc(S)):'Grande coulée',d:(p,S)=>p.v?`La Démesure monte tout de suite de ${F2(p.v*sc(S))} niveaux (sans dépasser la limite des forges). Ce gain grandit avec ton Nombre.`:'La Démesure monte tout de suite jusqu’à la limite des forges (le Nombre, plus les prismes).',
+   fx:(S,p)=>{const c=cap(S);if(lD(S)<c)S.D=fromLam(p.v?Math.min(c,lD(S)+p.v*sc(S)):c);}},
  sommeD:{axe:'D',fam:'D',rs:R(2,0,0,0),ok:S=>d2(S)&&a2(S)&&lN(S)>=0&&lN(S)<2.6,gen:()=>({}),
    n:()=>'Démesure + Nombre',d:()=>'Ajoute ton Nombre à ta Démesure (sans dépasser ton Nombre de plus de 2 niveaux, plus les prismes).',fx:S=>{S.D=capD(S,addBig(S.D,S.N));}},
- powD:{axe:'D',fam:'D',rs:R(0,1,.3,0),ok:S=>d2(S)&&a2(S)&&lD(S)>=1.3&&lN(S)>=1.3,gen:()=>({}),
+ powD:{axe:'D',fam:'D',rs:R(0,1,.3,0),ok:S=>d2(S)&&a2(S)&&lD(S)>=1.3&&lN(S)>=1.3&&lD(S)<10,gen:()=>({}),
    n:()=>'Démesure^Nombre',d:()=>'Ta Démesure est élevée à la puissance de ton Nombre (sans dépasser ton Nombre de plus de 2 niveaux, plus les prismes).',fx:S=>{S.D=capD(S,powBig(S.D,S.N));}},
  tetD:{axe:'D',fam:'D',rs:R(2,1,0,0),ok:S=>d2(S)&&S.D.x>=2&&S.D.x<20,gen:(S,r)=>({v:r==='c'?3:5}),
    n:p=>'Démesure↑↑'+p.v,d:p=>`Tétration de ta Démesure : environ +${p.v-1} étages (sans dépasser ton Nombre de plus de 2 niveaux, plus les prismes).`,fx:(S,p)=>{S.D=capD(S,hyper(S.D,2,p.v));}},
- xmulD:{axe:'D',fam:'D',rs:R(2,1,.4,0),ok:S=>S.D.w===0&&(S.D.a>=3||S.D.x>=6),gen:(S,r)=>({v:r==='c'?3:r==='r'?30:1e4}),
+ xmulD:{axe:'D',fam:'D',rs:R(2,1,.4,0),ok:S=>S.D.w===0&&(S.D.a>=3||S.D.x>=6)&&cap(S)-lD(S)>2,gen:(S,r)=>({v:r==='c'?3:r==='r'?30:1e4}),
    n:p=>'Démesure : tour × '+fnum(p.v),d:p=>`Multiplie la hauteur de ta Démesure (le dernier nombre de sa notation) par ${fnum(p.v)}, sans dépasser ton Nombre de plus de 2 niveaux (plus les prismes).`,fx:(S,p)=>{S.D=capD(S,xmul(S.D,p.v));}},
  surpasse:{axe:'D',fam:'D',rs:R(0,0,1,0),ok:S=>lD(S)<lN(S)+3+2*S.fb.pri,gen:()=>({}),
    n:()=>'Surpasse',d:S=>'La Démesure saute au niveau du Nombre + 3 + 2 par prisme.',fx:S=>{S.D=fromLam(Math.max(lD(S),lN(S)+3+2*S.fb.pri));}},
@@ -401,10 +424,10 @@ const TPL={
  hydre:{axe:'D',fam:'D',rs:R(0,0,0,1),jump:1,ok:S=>S.D.w===0&&S.D.a>=4,gen:()=>({}),
    n:()=>'Hydre de Buchholz',d:()=>'L’hydre qu’on ne peut presque pas tuer : ta Démesure gagne deux flèches d’un coup.',fx:S=>{S.D=arrow(S.D,2);}},
  cristal:{axe:'D',fam:'D',rs:R(0,1,0,0),ok:S=>MK.some(k=>S.m[k]>=3),gen:S=>({t:pick(S,MK.filter(k=>S.m[k]>=3))}),
-   n:p=>'Cristallisation : '+MT[p.t].p,d:p=>`Détruit tous tes ${MT[p.t].p} : chacun ajoute 1,5 niveau à ta Démesure (leur prix redescend).`,
-   fx:(S,p)=>{const n=S.m[p.t];S.D=fromLam(lD(S)+1.5*n);S.m[p.t]=0;S.mb[p.t]=0;if(p.t==='sab'){S.sabB=0;}}},
+   n:p=>'Cristallisation : '+MT[p.t].p,d:(p,S)=>`Détruit tous tes ${MT[p.t].p} : chacun ajoute ${F2(1.5*sc(S))} niveaux à ta Démesure (leur prix redescend).`,
+   fx:(S,p)=>{const n=S.m[p.t];S.D=fromLam(lD(S)+1.5*n*sc(S));S.m[p.t]=0;S.mb[p.t]=0;if(p.t==='sab'){S.sabB=0;}}},
  echange:{axe:'D',fam:'D',rs:R(0,1,0,0),ok:S=>lN(S)>=12,gen:()=>({}),
-   n:()=>'Échange',d:()=>'Ta Démesure gagne 6 niveaux, ton Nombre en perd 6.',fx:S=>{S.D=fromLam(lD(S)+6);shiftN(S,-6);}},
+   n:()=>'Échange',d:(p,S)=>`Ta Démesure gagne ${F2(6*sc(S))} niveaux, ton Nombre en perd autant.`,fx:S=>{const v=6*sc(S);S.D=fromLam(lD(S)+v);shiftN(S,-v);}},
  tree:{axe:'D',fam:'D',rs:R(0,0,0,1),ok:S=>S.D.w===0&&lD(S)>=lam(TREE_REQ),gen:()=>({}),
    n:()=>'TREE(sortes de forges)',d:()=>'Ta Démesure devient TREE(k), où k = nombre de SORTES de forges que tu possèdes. Attention : TREE(1) = 1, TREE(2) = 3, mais TREE(3) dépasse tout ce qu’on peut écrire avec des flèches !',
    fx:S=>{const k=nfT(S);S.D=k>=3?{w:1,a:2,x:k}:B(toH(k===2?3:1));}},
@@ -412,21 +435,21 @@ const TPL={
    n:()=>'SCG(13)',d:()=>'Le nombre de Friedman SCG(13), encore bien plus grand que TREE(3).',fx:S=>{S.D={w:2,a:2,x:13};}},
  /* ----- Spéciales ----- */
  graine:{axe:'S',fam:'graine',rs:R(1,1,0,0),ok:()=>true,gen:(S,r)=>({v:r==='c'?.6:1.2}),
-   n:p=>'Graine',d:p=>`Pousse dans ta main : quand tu la joues, ton Nombre gagne ${F2(p.v)} niveau par minute passée dans ta main.`,
-   fx:(S,p,it)=>{const mins=it?Math.max(0,(S.t-it.born)/60):0;shiftN(S,p.v*mins);}},
+   n:p=>'Graine',d:(p,S)=>`Pousse dans ta main : quand tu la joues, ton Nombre gagne ${F2(p.v*sc(S))} niveau par minute passée dans ta main.`,
+   fx:(S,p,it)=>{const mins=it?Math.max(0,(S.t-it.born)/60):0;shiftN(S,p.v*mins*sc(S));}},
  pari:{axe:'S',fam:'pari',rs:R(1,1,0,0),ok:S=>lN(S)>=3,gen:(S,r)=>({v:r==='c'?4:10}),
-   n:p=>'Pari ±'+p.v,d:p=>`6 chances sur 10 : ton Nombre gagne ${p.v} niveaux. 4 sur 10 : il en perd ${F2(p.v/2)}.`,
-   fx:(S,p,it,sim)=>{if(sim){shiftN(S,.6*p.v-.4*p.v/2);return;}if(rnd(S)<.6)shiftN(S,p.v);else shiftN(S,-p.v/2);}},
+   n:(p,S)=>'Pari ±'+F2(p.v*sc(S)),d:(p,S)=>`6 chances sur 10 : ton Nombre gagne ${F2(p.v*sc(S))} niveaux. 4 sur 10 : il en perd ${F2(p.v*sc(S)/2)}.`,
+   fx:(S,p,it,sim)=>{const v=p.v*sc(S);if(sim){shiftN(S,.6*v-.4*v/2);return;}if(rnd(S)<.6)shiftN(S,v);else shiftN(S,-v/2);}},
  miroir:{axe:'S',fam:'miroir',rs:R(0,1,0,0),ok:S=>!!S.lastSpec&&TPL[S.lastSpec.id].axe!=='E'&&S.lastSpec.id!=='miroir'&&TPL[S.lastSpec.id].ok(S),gen:()=>({}),
    n:()=>'Miroir',d:()=>'Rejoue la dernière carte que tu as jouée (si elle a encore un effet).',
    fx:(S,p,it,sim)=>{if(S.lastSpec&&S.lastSpec.id!=='miroir')TPL[S.lastSpec.id].fx(S,S.lastSpec.p,null,sim);}},
  temps:{axe:'S',fam:'temps',rs:R(1,1,0,0),ok:S=>nb(S)>=3,gen:(S,r)=>({v:r==='c'?15:30}),
    n:p=>'Écho du temps',d:p=>`Toutes tes machines produisent 10 fois plus pendant ${p.v} secondes.`,fx:(S,p)=>{S.boost=Math.max(S.boost,S.t)+p.v;}},
  trou:{axe:'S',fam:'trou',rs:R(0,1,.3,0),ok:S=>S.hand.length>=2,gen:(S,r)=>({v:r==='r'?2.5:5}),
-   n:p=>'Trou noir',d:p=>`Avale toutes les autres cartes de ta main : chacune donne ${F2(p.v)} niveaux à ta Démesure.`,
-   fx:(S,p,it)=>{const n=S.hand.filter(h=>h!==it).length;S.D=fromLam(lD(S)+p.v*n);if(it)S.hand=[it];}},
+   n:p=>'Trou noir',d:(p,S)=>`Avale toutes les autres cartes de ta main : chacune donne ${F2(p.v*sc(S))} niveaux à ta Démesure.`,
+   fx:(S,p,it)=>{const n=S.hand.filter(h=>h!==it).length;S.D=fromLam(lD(S)+p.v*n*sc(S));if(it)S.hand=[it];}},
  /* ----- Améliorations (tout de suite) ----- */
- um:{axe:'E',rs:R(3,1,0,0),ok:()=>true,gen:(S,r)=>({t:pick(S,['mou','pom','sab','ech','sip']),v:r==='c'?2:4}),
+ um:{axe:'E',rs:R(3,1,0,0),ok:S=>['mou','pom','sab','ech','sip'].some(k=>S.m[k]>0),gen:(S,r)=>({t:pick(S,['mou','pom','sab','ech','sip'].filter(k=>S.m[k]>0)),v:r==='c'?2:4}),
    n:p=>MT[p.t].p[0].toUpperCase()+MT[p.t].p.slice(1)+' +'+(p.v-1)*100+' %',d:p=>`Tes ${MT[p.t].p} produisent ${(p.v-1)*100} % de plus (les bonus s’additionnent), pour toute la partie.`,u:(S,p)=>{S.up[p.t]+=p.v-1;}},
  uall:{axe:'E',rs:R(0,1,.4,0),ok:()=>true,gen:(S,r)=>({v:r==='r'?1.5:3}),n:p=>'Tout +'+Math.round((p.v-1)*100)+' %',d:p=>`Toutes tes machines (et le néant) produisent ${Math.round((p.v-1)*100)} % de plus (les bonus s’additionnent).`,u:(S,p)=>{S.up.all+=p.v-1;}},
  ucost:{axe:'E',rs:R(0,1,0,0),ok:()=>true,gen:()=>({v:.8}),n:()=>'Machines −20 %',d:()=>'Toutes les machines coûtent 20 % de niveau en moins, pour toujours.',u:S=>{S.up.cost*=.8;}},
@@ -441,8 +464,8 @@ const TPL={
  ugold:{axe:'E',rs:R(0,0,1,0),ok:()=>true,gen:()=>({}),n:()=>'Fièvre de l’or',d:()=>'Les machines et forges dorées ou légendaires sortent 3 fois plus souvent.',u:S=>{S.up.gold*=3;}},
  ufd:{axe:'E',rs:R(0,1,0,0),ok:()=>true,gen:()=>({v:2}),n:()=>'2 dilemmes gratuits',d:()=>'Les 2 prochains dilemmes ne coûtent aucun point.',u:S=>{S.freeD+=2;}},
  usab:{axe:'E',rs:R(1,0,0,0),ok:S=>S.m.sab>=1,gen:()=>({}),n:()=>'Sabliers +100 %',d:()=>'Tes sabliers produisent 100 % de plus (les bonus s’additionnent).',u:S=>{S.up.sab+=1;}},
- ubase:{axe:'E',rs:R(1,0,0,0),ok:()=>true,gen:()=>({}),n:()=>'Néant +400 %',d:()=>'Ta production de base (le néant) produit 400 % de plus.',u:S=>{S.up.base+=4;}},
- usip:{axe:'E',rs:R(1,0,0,0),ok:S=>S.m.sip>=1,gen:()=>({}),n:()=>'Siphons sobres',d:()=>'Tes siphons boivent 3 fois moins ton Nombre.',u:S=>{S.up.sipD/=3;}},
+ ubase:{axe:'E',rs:R(1,0,0,0),ok:S=>lD(S)<80,gen:()=>({}),n:()=>'Néant +400 %',d:()=>'Ta production de base (le néant) produit 400 % de plus.',u:S=>{S.up.base+=4;}},
+ usip:{axe:'E',rs:R(1,0,0,0),ok:S=>S.m.sip>=1&&lN(S)<60,gen:()=>({}),n:()=>'Siphons sobres',d:()=>'Tes siphons boivent 3 fois moins ton Nombre.',u:S=>{S.up.sipD/=3;}},
 };
 function S_a(){return 3;}
 /* noms et textes qui dépendent de l'état */
@@ -452,7 +475,7 @@ function cardName(S,spec){const T=TPL[spec.id],p=spec.p;
   if(spec.id==='samehN')return 'Nombre '+arrows(S.N.a)+' '+p.v;
   return T.n(p,S);}
 function arrows(a){return a<=4?'↑'.repeat(a):'↑^'+a;}
-function cardDesc(S,spec){const T=TPL[spec.id],p=spec.p;
+function cardDesc(S,spec){if(TPL[spec.id].d.length>=2&&!['pentN','pentD','samehN'].includes(spec.id))return TPL[spec.id].d(spec.p,S);const T=TPL[spec.id],p=spec.p;
   if(spec.id==='pentN')return `Saute au palier suivant : ton Nombre ${arrows(S.N.a+1)} ${p.v} (${S.N.a+1} flèches). Énorme.`;
   if(spec.id==='pentD')return `Saute au palier suivant : ta Démesure ${arrows(S.D.a+1)} ${p.v} (${S.D.a+1} flèches). Énorme.`;
   if(spec.id==='samehN')return `Ton Nombre ${arrows(S.N.a)} ${p.v} : avance de ${p.v-1} dans son palier actuel.`;
@@ -460,17 +483,17 @@ function cardDesc(S,spec){const T=TPL[spec.id],p=spec.p;
 
 /* ---------- 7. Combos secrets (à découvrir et à retenir) ---------- */
 const COMBOS=[
- {id:'echelle', n:'L’Échelle',       seq:['add','mul','pow'], d:'+2 niveaux au Nombre',            fx:S=>shiftN(S,2)},
- {id:'trilogie',n:'La Trilogie',     seq:['pow','exp','tet'], d:'+3 niveaux au Nombre',            fx:S=>shiftN(S,3)},
- {id:'fusee',   n:'La Fusée',        seq:['exp','tet'],       d:'+1,5 niveau au Nombre',           fx:S=>shiftN(S,1.5)},
- {id:'gemeaux', n:'Les Gémeaux',     seq:['D','D'],           d:'+3 niveaux à la Démesure',        fx:S=>shiftD(S,3)},
- {id:'saut',    n:'Le Grand Saut',   seq:['tour','hyper'],    d:'+8 niveaux au Nombre',            fx:S=>shiftN(S,8)},
- {id:'miroir',  n:'Le Reflet',       seq:['D','tour','D'],    d:'+6 niveaux à la Démesure',        fx:S=>shiftD(S,6)},
+ {id:'echelle', n:'L’Échelle',       seq:['add','mul','pow'], d:'+2 niveaux au Nombre',            fx:S=>shiftNs(S,2)},
+ {id:'trilogie',n:'La Trilogie',     seq:['pow','exp','tet'], d:'+3 niveaux au Nombre',            fx:S=>shiftNs(S,3)},
+ {id:'fusee',   n:'La Fusée',        seq:['exp','tet'],       d:'+1,5 niveau au Nombre',           fx:S=>shiftNs(S,1.5)},
+ {id:'gemeaux', n:'Les Gémeaux',     seq:['D','D'],           d:'+3 niveaux à la Démesure',        fx:S=>shiftDs(S,3)},
+ {id:'saut',    n:'Le Grand Saut',   seq:['tour','hyper'],    d:'+8 niveaux au Nombre',            fx:S=>shiftNs(S,8)},
+ {id:'miroir',  n:'Le Reflet',       seq:['D','tour','D'],    d:'+6 niveaux à la Démesure',        fx:S=>shiftDs(S,6)},
  {id:'jardin',  n:'Le Jardin',       seq:['graine','graine'], d:'2 dilemmes gratuits',             fx:S=>{S.freeD+=2;}},
- {id:'quitte',  n:'Quitte ou double',seq:['pari','pari'],     d:'+5 niveaux au Nombre',            fx:S=>shiftN(S,5)},
+ {id:'quitte',  n:'Quitte ou double',seq:['pari','pari'],     d:'+5 niveaux au Nombre',            fx:S=>shiftNs(S,5)},
  {id:'orage',   n:'L’Orage',         seq:['mul','mul'],       d:'machines × 10 pendant 20 s',      fx:S=>{S.boost=Math.max(S.boost,S.t)+20;}},
- {id:'eclipse', n:'L’Éclipse',       seq:['trou','D'],        d:'+10 niveaux à la Démesure',       fx:S=>shiftD(S,10)},
- {id:'cycle',   n:'Le Grand Cycle',  seq:['hyper','D','hyper'],d:'+20 niveaux à la Démesure',      fx:S=>shiftD(S,20)},
+ {id:'eclipse', n:'L’Éclipse',       seq:['trou','D'],        d:'+10 niveaux à la Démesure',       fx:S=>shiftDs(S,10)},
+ {id:'cycle',   n:'Le Grand Cycle',  seq:['hyper','D','hyper'],d:'+20 niveaux à la Démesure',      fx:S=>shiftDs(S,20)},
  {id:'sablier', n:'Le Sablier d’or', seq:['temps','graine'],  d:'tes sabliers +200 %',                fx:S=>{S.up.sab+=2;}},
 ];
 
@@ -524,8 +547,8 @@ function genDil(S){const n=S.triple?3:2;S.triple=false;const specs=[];
   const hasJ=specs.some(s=>TPL[s.id].jump);S.pity.jump=hasJ?0:((jumpN(S)||jumpD(S))?S.pity.jump+1:0);
   const hasT=specs.some(s=>s.id==='tree');S.pity.tree=hasT?0:(TPL.tree.ok(S)?S.pity.tree+1:0);
   return specs;}
-function canDil(S){return !S.done&&!S.pending&&S.hand.length<S.handMax&&S.P>=dCost(S);}
-function openDil(S){if(!canDil(S))return false;const c=dCost(S);if(S.freeD>0)S.freeD--;else S.P-=c;S.pending={specs:genDil(S),paid:c};S.k++;S.st.dilT.push(S.t);return true;}
+function canDil(S){return !S.done&&!S.pending&&S.hand.length<S.handMax&&recharge(S)<=0&&S.P>=dCost(S);}
+function openDil(S){if(!canDil(S))return false;const c=dCost(S);if(S.freeD>0)S.freeD--;else S.P-=c;S.pending={specs:genDil(S),paid:c};S.k++;S.lastDil=S.t;if(S.mode==='surv')S.deadline=S.t+SURV[S.d].lim;S.st.dilT.push(S.t);return true;}
 function choose(S,i){if(!S.pending)return null;const spec=S.pending.specs[i];if(!spec)return null;const paid=S.pending.paid;S.pending=null;const T=TPL[spec.id];
   S.st.cards[spec.r]++;S.st.axes[T.axe]++;
   if(T.axe==='E'){T.u(S,spec.p);S.ups.push(spec);}else S.hand.push({s:spec,paid,born:S.t});return spec;}
@@ -542,7 +565,9 @@ function play(S,j){const it=S.hand[j];if(!it||S.done)return null;const spec=it.s
   const gain=(lN(S)-n0)+(lD(S)-d0);if(!S.st.best||gain>S.st.best.g)S.st.best={g:gain,n:cardName({N:N0,D:D0},spec)};
   chk(S);return{spec,N0,D0,combo,times};}
 function discard(S,j){const it=S.hand[j];if(!it)return 0;S.hand.splice(j,1);const r=it.paid*S.up.ref;S.P+=r;S.st.disc++;S.st.refund+=r;return r;}
-function chk(S){if(!S.done&&cmpL(S.D,TAILLES[S.d].T)>=0){S.done=true;S.st.end=S.t;}}
+function chk(S){S.st.maxD=Math.max(S.st.maxD||-9,lD(S));if(S.done)return;
+  if(S.mode==='surv'){if(S.t>S.deadline){S.done=true;S.lost=true;S.st.end=S.t;}return;}
+  if(cmpL(S.D,TAILLES[S.d].T)>=0){S.done=true;S.st.end=S.t;}}
 
 /* ---------- 10. Le temps qui passe ---------- */
 function step(S,dt){if(S.done)return null;S.t+=dt;let ev=null;
@@ -555,7 +580,27 @@ function step(S,dt){if(S.done)return null;S.t+=dt;let ev=null;
   if(S.t-S.st.lastSer>=5){S.st.ser.push([Math.round(S.t),+lN(S).toFixed(2),+Math.min(lD(S),1e6).toFixed(2)]);S.st.lastSer=S.t;}
   chk(S);return ev;}
 
-if(typeof module!=='undefined')module.exports={toH,fromH,B,norm,lam,fromLam,hyper,towerOp,xmul,arrow,La,Ea,x0,lamA,H0,ECO,TAILLES,PALIERS,MT,MK,FT,FK,TPL,COMBOS,EVTS,
+/* ---------- 11. Conseils (mode entraînement) — le robot d'équilibrage joue exactement ainsi ---------- */
+function bestPick(S){let b=0,bv=-1e9;if(!S.pending)return -1;S.pending.specs.forEach((sp,i)=>{const v=val(S,sp);if(v>bv){bv=v;b=i;}});return b;}
+function shouldPlay(S,it){const id=it.s.id;if(id==='tree')return nfT(S)>=3;if(id==='graine')return (S.t-it.born)>=150;if(id==='trou')return S.hand.length>=S.handMax;return val(S,it.s,it)>.3;}
+function fullHand(S){// main pleine : quoi jouer ou jeter
+  let b=-1,bv=-1e9;S.hand.forEach((it,j)=>{const v=val(S,it.s,it);if(v>bv){bv=v;b=j;}});
+  if(b>=0&&bv>.05&&!(S.hand[b].s.id==='tree'&&nfT(S)<3))return{play:b};
+  let w=0,wv=1e9;S.hand.forEach((it,j)=>{const v=val(S,it.s,it);if(v<wv){wv=v;w=j;}});return{disc:w};}
+function bestForge(S,fr0){if(S.D.w===0&&lD(S)>=lam(TREE_REQ)*.8){const miss=FK.find(t=>S.f[t]===0);if(miss)return canBuyF(S,miss)?miss:null;}
+  const dc=dCost(S)||1;const gap=cap(S)-lD(S);const fr=fillRate(S);let best=null,bs=0;
+  for(const t of FK){if(!canBuyF(S,t))continue;const c=fCost(S,t);if(c>dc*(fr0||.6))continue;
+    let s;if(t==='pri')s=(S.fb.pri<lN(S)/25)?1/c*30:0;else{const T=cl(S);T.fb[t]++;s=(fillRate(T)-fr)/c;}
+    if((gap>fr*15||fr<.3||t==='pri')&&s>bs){bs=s;best=t;}}return best;}
+function bestMachine(S,H,mk){H=H||120;const r=rates(S),gg=G(S)*pg(S),V=ppl(S);let best=null,bp=1e9;
+  for(const t of MK){if(!canBuyM(S,t))continue;const c=mCost(S,t);let dr;
+    if(t==='mou')dr=S.up.mou*gg;else if(t==='pom')dr=.4*Math.max(lN(S),0)*S.up.pom*G(S);else if(t==='sab')dr=(H/2)/60*S.up.sab*gg;
+    else if(t==='eng')dr=(r.tot-r.base)*(S.up.gear-1);else if(t==='ech')dr=5*S.up.ech*gg/25;else dr=2.5*S.up.sip*gg-.01*S.up.sipD*V;
+    if(dr<=0)continue;const pb=c*V/dr;if(pb<bp){bp=pb;best=t;}}
+  if(best&&bp<H&&lN(S)-mCost(S,best)>=Math.max(1,lD(S)-(mk||Math.max(1,.3*lD(S)))))return best;return null;}
+function sipAdvice(S){return lN(S)>lD(S)+2&&2.5*S.up.sip*G(S)*pg(S)>.01*S.up.sipD*ppl(S);}
+
+if(typeof module!=='undefined')module.exports={bestPick,shouldPlay,fullHand,bestForge,bestMachine,sipAdvice,SURV,recharge,sc,pg,fF,toH,fromH,B,norm,lam,fromLam,hyper,towerOp,xmul,arrow,La,Ea,x0,lamA,H0,ECO,TAILLES,PALIERS,MT,MK,FT,FK,TPL,COMBOS,EVTS,
   newGame,rates,fillRate,cap,mCost,canBuyM,buyM,fCost,canBuyF,buyF,dCost,ppl,val,genDil,canDil,openDil,choose,play,discard,step,clickEvt,lN,lD,nb,nbT,nfT,G,cardName,cardDesc,cmpL,TREE_REQ,jumpN,jumpD,cl};
 
 </script>
@@ -568,16 +613,25 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const LS={get(k,d){try{const v=localStorage.getItem('demesure2.'+k);return v?JSON.parse(v):d;}catch(e){return d;}},
           set(k,v){try{localStorage.setItem('demesure2.'+k,JSON.stringify(v));}catch(e){}}};
 let slots=LS.get('slots',[null,null,null,null]);if(!Array.isArray(slots)||slots.length!==4)slots=[null,null,null,null];
-let rec=LS.get('rec',{}),grim=LS.get('grim',[]);
-let S=null,cur=-1,paused=true,lastF=0,acc=0,lastR=0,lastSave=0,handSig='',modal=null;
+slots=slots.map(g=>{if(!g)return null;if(!g.v||g.v<3){g.v=3;g.mode='norm';g.lastDil=-99;g.deadline=0;g.lost=false;g.st.maxD=lam(g.D);}return g;});
+let rec=LS.get('rec3',null);if(!rec){rec={c:LS.get('rec',{}),s:{}};}
+let grim=LS.get('grim',[]),prof=Object.assign({xp:0,succ:[],stars:0,disc:0,games:0,tuto:false},LS.get('prof',{}));
+let S=null,cur=-1,paused=true,lastF=0,acc=0,lastR=0,lastSave=0,lastSucc=0,handSig='',modal=null,tuto=null,lastInfo=0,AV=null;
 const CIBLE=[0,1,2,4,6];
+const MODES={norm:{n:'Course',i:'🏁'},surv:{n:'Survivant',i:'🛡️'},train:{n:'Entraînement',i:'🎓'},tuto:{n:'Tutoriel',i:'🧭'}};
 
-/* ---------- mise en forme des nombres ---------- */
+/* ---------- symboles des cartes : on les reconnaît sans lire ---------- */
+const SYM={addN:'+',addP:'+P',mulN:'×',mulM:'×⚙',powN:'xⁿ',powM:'xᵐ',expN:'10ˣ',selfN:'xˣ',tetN:'↑↑',tetT:'↑↑⚙',hmulN:'🗼',hpowN:'🗼ⁿ',towerN:'🏯',
+  pentN:'↑↑↑',xmulN:'⤴',samehN:'↑+',arrowN:'➶',coulee:'🌊',sommeD:'Σ',powD:'Dᴺ',tetD:'D↑',xmulD:'D×',surpasse:'⏫',pentD:'D↑↑',arrowD:'D➶',
+  hydre:'🐉',cristal:'💎',echange:'⇄',tree:'🌳',scg:'🕸️',graine:'🌱',pari:'🎲',miroir:'🪞',temps:'⏱️',trou:'🕳️',
+  um:'⬆',uall:'⏫',ucost:'🏷️',udil:'🎴',uhand:'✋',ufree:'🎁',ugear:'⚙️',uforge:'🔥',ufgift:'🎁',ufcost:'💲',uref:'♻️',ugold:'🪙',ufd:'🎟️',usab:'⏳',ubase:'✨',usip:'🌪️'};
+const symHTML=(sp,g)=>`<span class="sym ax-${TPL[sp.id].axe} r-${sp.r}${g?' g':''}">${SYM[sp.id]||'?'}</span>`;
+
+/* ---------- mise en forme ---------- */
 const SUP=s=>'<sup>'+s+'</sup>';
 const fInt=n=>Math.round(n).toLocaleString('fr-FR');
 const fSig=x=>x.toLocaleString('fr-FR',{maximumSignificantDigits:3});
 function fPts(x){if(!isFinite(x))return '∞';if(x<100)return F2(x);if(x<1e6)return fInt(x);const e=Math.floor(Math.log10(x));return F2(Math.floor(x/Math.pow(10,e)*100)/100)+' × 10'+SUP(e);}
-function fR(x){if(x<1e4)return x<10?F2(x):fInt(x);const e=Math.floor(Math.log10(x));return F2(Math.floor(x/Math.pow(10,e)*10)/10)+'×10'+SUP(e);}
 function fLvl(l){return l>=1e14?'hors de l’échelle':F2(l);}
 function fBig(b){
   if(b.w===1)return 'TREE('+b.x+')';if(b.w>=2)return 'SCG('+b.x+')';
@@ -591,200 +645,231 @@ function fBig(b){
   const e=Math.floor(L),m=Math.floor(Math.pow(10,L-e)*100)/100;
   return F2(m)+' × 10'+SUP((e<0?'−':'')+fInt(Math.abs(e)));}
 const TIERS=[
-  {n:'Minuscule',d:'plus petit que 1',c:'#9aa3b8'},
-  {n:'Ordinaire',d:'écrit avec des puissances de 10',c:'#6fd3ff'},
-  {n:'Tour',d:'une tour de puissances de 10 (2 flèches ↑↑)',c:'#62e6a8'},
-  {n:'Pentation',d:'3 flèches ↑↑↑',c:'#ffd84d'},
-  {n:'Hexation',d:'4 flèches ↑↑↑↑',c:'#ff9f43'},
-  {n:'5 flèches',d:'',c:'#ff5c7a'},
-  {n:'6 flèches',d:'',c:'#e06bff'},
-  {n:'7 flèches et plus',d:'',c:'#8f7bff'},
-  {n:'TREE',d:'au-delà de toutes les flèches',c:'#ff6fd8'},
-  {n:'SCG',d:'encore au-delà de TREE',c:'#ffffff'}];
+  {n:'Minuscule',d:'plus petit que 1',c:'#9aa3b8'},{n:'Ordinaire',d:'écrit avec des puissances de 10',c:'#6fd3ff'},
+  {n:'Tour',d:'tour de puissances de 10 (↑↑)',c:'#62e6a8'},{n:'Pentation',d:'3 flèches ↑↑↑',c:'#ffd84d'},
+  {n:'Hexation',d:'4 flèches ↑↑↑↑',c:'#ff9f43'},{n:'5 flèches',d:'',c:'#ff5c7a'},{n:'6 flèches',d:'',c:'#e06bff'},
+  {n:'7 flèches et plus',d:'',c:'#8f7bff'},{n:'TREE',d:'au-delà de toutes les flèches',c:'#ff6fd8'},{n:'SCG',d:'encore au-delà de TREE',c:'#ffffff'}];
 function tierI(b){if(b.w>=2)return 9;if(b.w===1)return 8;if(b.a>=3)return Math.min(7,b.a);if(lam(b)<0)return 0;return b.x<3?1:2;}
 function tierN(b){const i=tierI(b);return i===7&&b.a>7?b.a+' flèches':TIERS[i].n;}
-function fTime(t){t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0');}
+function fTime(t){t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0');}
+function fCourt(s){if(!isFinite(s)||s>36000)return 'très longtemps';return s<60?Math.ceil(s)+' s':Math.floor(s/60)+' min '+Math.ceil(s%60)+' s';}
 function fDelta(d){if(d>=1e14)return 'au-delà de tout';return (d>0?'+':'−')+F2(Math.abs(d))+' niv';}
+const modeNom=g=>g.mode==='surv'?SURV[g.d].n:MODES[g.mode].n+' · '+TAILLES[g.d].n;
 
-/* ---------- petites aides ---------- */
+/* ---------- fenêtres ---------- */
 function toast(t){const z=$('toasts');const d=document.createElement('div');d.className='toast';d.innerHTML=t;z.appendChild(d);while(z.children.length>3)z.firstChild.remove();setTimeout(()=>d.remove(),3800);}
-function log(t){S.log.push(t);if(S.log.length>12)S.log.shift();}
 function save(){if(S&&cur>=0&&!S.done){slots[cur]=S;LS.set('slots',slots);}lastSave=performance.now();}
-function fen(html,opt={}){modal=opt;const b=$('box');b.className=opt.large?'large':'';b.innerHTML=html;$('ov').hidden=false;}
-function ferme(force){if(!modal)return;if(modal.lock&&!force)return;const cb=modal.onClose;modal=null;$('ov').hidden=true;$('box').innerHTML='';if(cb)cb();}
+function fen(html,opt={}){modal=opt;const b=$('box');b.className=opt.large?'large':'';b.innerHTML=html;$('ov').hidden=false;tutoPlace();}
+function ferme(force){if(!modal)return;if(modal.lock&&!force)return;const cb=modal.onClose;modal=null;$('ov').hidden=true;$('box').innerHTML='';if(cb)cb();tutoPlace();}
 $('ov').addEventListener('mousedown',e=>{if(e.target.id==='ov')ferme();});
-function boite(titre,corps,bas){return `<h2>${titre}</h2><div class="corps">${corps}</div><div class="bas">${bas||'<button data-x="close">Fermer (Échap)</button>'}</div>`;}
-function info(titre,corps){fen(boite(titre,corps));}
+function boite(titre,corps,bas){return `<h2>${titre}</h2><div class="corps">${corps}</div><div class="bas">${bas===undefined?'<button data-x="close">Fermer (Échap)</button>':bas}</div>`;}
+function info(titre,corps){lastInfo=Date.now();fen(boite(titre,corps));}
 
-/* ---------- aperçu d'une carte (simulation sur une copie) ---------- */
+/* ---------- aperçu d'une carte ---------- */
 function apercu(spec,it){const T=TPL[spec.id];
-  if(T.axe==='E')return{t:'Amélioration : s’applique tout de suite, pour toute la partie.',ok:true};
+  if(T.axe==='E')return{t:'Amélioration pour toute la partie',ok:true};
+  if(spec.id==='graine'&&!it)return{t:'Grandit dans ta main',ok:true};
   const C=cl(S);C.hand=S.hand.slice();try{T.fx(C,spec.p,it||{born:S.t},true);}catch(e){}
   const dN=lN(C)-lN(S),dD=lD(C)-lD(S);const parts=[];
   if(Math.abs(dN)>.005)parts.push('Nombre '+fDelta(dN));if(Math.abs(dD)>.005)parts.push('Démesure '+fDelta(dD));
-  if(spec.id==='graine'&&!it)return{t:'Grandit dans ta main : rien tout de suite.',ok:true};
-  if(spec.id==='pari')return{t:parts.length?'En moyenne : '+parts.join(', '):'Aucun effet',ok:true};
   if(!parts.length)return{t:'Sans effet pour l’instant',ok:false};
-  return{t:(it?'':'Si jouée maintenant : ')+parts.join(', '),ok:true};}
+  return{t:(spec.id==='pari'?'En moyenne : ':'')+parts.join(', '),ok:true};}
+
+/* =====================================================================
+   PROGRESSION : niveau de joueur, XP, succès
+   ===================================================================== */
+const xpNiv=n=>100+50*n;
+function niveau(){let x=prof.xp,n=1;while(x>=xpNiv(n)){x-=xpNiv(n);n++;}return{n,x,max:xpNiv(n)};}
+function gagneXP(v){v=Math.round(v);if(v<=0)return;const a=niveau().n;prof.xp+=v;LS.set('prof',prof);const b=niveau().n;if(b>a)toast('⭐ Niveau de joueur '+b+' !');}
+const SUCC=[
+ {id:'t1',i:'🌱',n:'Premier pas',d:'Gagner une course de taille 1 ou plus.',ok:(g,e)=>e&&g.mode==='norm'},
+ {id:'t2',i:'🏔️',n:'Immense',d:'Gagner une course de taille 2 ou plus.',ok:(g,e)=>e&&g.mode==='norm'&&g.d>=1},
+ {id:'t3',i:'🗻',n:'Colosse',d:'Gagner une course de taille 3 ou plus.',ok:(g,e)=>e&&g.mode==='norm'&&g.d>=2},
+ {id:'t4',i:'🌋',n:'Titan',d:'Gagner une course de taille 4 ou plus.',ok:(g,e)=>e&&g.mode==='norm'&&g.d>=3},
+ {id:'t5',i:'🌌',n:'Démesuré',d:'Gagner une course de taille 5.',ok:(g,e)=>e&&g.mode==='norm'&&g.d>=4},
+ {id:'v1',i:'⚡',n:'Éclair',d:'Gagner la taille 1 en moins de 5 minutes.',ok:(g,e)=>e&&g.mode==='norm'&&g.d===0&&g.st.end<300},
+ {id:'v2',i:'🚀',n:'Fusée',d:'Gagner la taille 2 en moins de 15 minutes.',ok:(g,e)=>e&&g.mode==='norm'&&g.d===1&&g.st.end<900},
+ {id:'v3',i:'☄️',n:'Comète',d:'Gagner la taille 3 en moins de 35 minutes.',ok:(g,e)=>e&&g.mode==='norm'&&g.d===2&&g.st.end<2100},
+ {id:'s1',i:'🛡️',n:'Survivant',d:'Tenir 10 minutes en mode survivant.',ok:g=>g.mode==='surv'&&g.t>=600},
+ {id:'s2',i:'🧱',n:'Increvable',d:'Tenir 30 minutes en survivant 2 ou 3.',ok:g=>g.mode==='surv'&&g.d>=1&&g.t>=1800},
+ {id:'s3',i:'🔥',n:'Enfer',d:'Tenir 20 minutes en survivant 3.',ok:g=>g.mode==='surv'&&g.d===2&&g.t>=1200},
+ {id:'tr',i:'🌳',n:'Au-delà des flèches',d:'Changer la Démesure en TREE.',ok:g=>g.D.w>=1},
+ {id:'fl',i:'➶',n:'Cinq flèches',d:'Avoir un Nombre ou une Démesure à 5 flèches ou plus.',ok:g=>(g.N.w===0&&g.N.a>=5)||(g.D.w===0&&g.D.a>=5)||g.D.w>0},
+ {id:'c1',i:'🔮',n:'Initié',d:'Découvrir un combo secret.',ok:()=>grim.length>=1},
+ {id:'c6',i:'📖',n:'Érudit',d:'Découvrir 6 combos secrets.',ok:()=>grim.length>=6},
+ {id:'c12',i:'📚',n:'Grimoire complet',d:'Découvrir les 12 combos secrets.',ok:()=>grim.length>=12},
+ {id:'lg',i:'✨',n:'Légende',d:'Obtenir une machine légendaire.',ok:g=>g.st.legM>=1},
+ {id:'cl',i:'🃏',n:'Carte d’or',d:'Choisir une carte légendaire.',ok:g=>g.st.cards.l>=1},
+ {id:'et',i:'🌠',n:'Chasseur d’étoiles',d:'Attraper 10 étoiles filantes (toutes parties).',ok:()=>prof.stars>=10},
+ {id:'tu',i:'🧭',n:'Diplômé',d:'Finir le tutoriel.',ok:()=>prof.tuto}];
+function verifSucc(g,fin){for(const s of SUCC){if(prof.succ.includes(s.id))continue;let ok=false;try{ok=!!s.ok(g,fin);}catch(e){}
+  if(ok){prof.succ.push(s.id);LS.set('prof',prof);toast('🏅 Succès : '+s.i+' '+s.n);gagneXP(40);}}}
+function xpPaliers(){if(!S||S.mode==='tuto')return;const l=lD(S);S.xpP=S.xpP||0;
+  while(S.xpP<PALIERS.length&&l>=lam(PALIERS[S.xpP])){S.xpP++;gagneXP((S.mode==='train'?5:10)*S.xpP);}}
 
 /* =====================================================================
    MENU
    ===================================================================== */
 let mTab='parties';
-const MTABS=[['parties','Parties'],['records','Records'],['grimoire','Grimoire'],['aide','Comment jouer']];
-function menu(){S=null;cur=-1;paused=true;$('jeu').hidden=true;$('menu').hidden=false;
+const MTABS=[['parties','Parties'],['succes','Succès'],['records','Records'],['grimoire','Grimoire'],['aide','Règles']];
+function menu(){S=null;cur=-1;paused=true;tuto=null;tutoPlace();$('jeu').hidden=true;$('menu').hidden=false;
+  const L=niveau();$('lvl').innerHTML=`<b>Niveau ${L.n}</b><span class="barre"><i style="width:${L.x/L.max*100}%"></i></span><span class="mut">${L.x} / ${L.max} XP</span><span>🏅 ${prof.succ.length} / ${SUCC.length}</span>`;
   $('mTabs').innerHTML=MTABS.map(([k,n])=>`<button class="${k===mTab?'on':''}" data-mt="${k}">${n}</button>`).join('');
   const B=$('mBody');
   if(mTab==='parties'){B.innerHTML='<div class="slots">'+slots.map((g,i)=>{
-      if(!g)return `<div class="slot"><h3>Partie ${i+1}</h3><div class="vide">Emplacement libre</div><div class="bts"><button data-new="${i}">Nouvelle partie</button></div></div>`;
+      if(!g)return `<div class="slot"><h3>Partie ${i+1}</h3><div class="vide">Libre</div><div class="bts"><button data-new="${i}">Nouvelle partie</button></div></div>`;
       const ti=tierI(g.D);
-      return `<div class="slot" style="border-color:${TIERS[ti].c}66"><h3>Partie ${i+1} : ${TAILLES[g.d].n}</h3>
+      return `<div class="slot clic" data-islot="${i}" style="border-color:${TIERS[ti].c}66"><h3>${MODES[g.mode].i} ${modeNom(g)}</h3>
         <div class="lig"><span class="mut">Chrono</span><b>${fTime(g.t)}</b></div>
         <div class="lig"><span class="mut">Démesure</span><b style="color:${TIERS[ti].c}">${tierN(g.D)}</b></div>
-        <div class="lig"><span class="mut">Niveau</span><b>${fLvl(lam(g.D))}</b></div>
-        <div class="lig"><span class="mut">Dilemmes</span><b>${g.k}</b></div>
         <div class="bts"><button data-go="${i}">Reprendre</button><button data-del="${i}">Supprimer</button></div></div>`;}).join('')+'</div>'+
-      '<p class="mut" style="margin-top:14px;text-align:center">Jusqu’à 4 parties en cours. Elles sont sauvegardées toutes seules ; le chrono s’arrête quand tu quittes.</p>';}
-  else if(mTab==='records'){B.innerHTML='<table class="tbl"><tr><th>Taille</th><th>Meilleur temps</th><th>Victoires</th></tr>'+
-      TAILLES.map((t,i)=>{const r=rec[i];return `<tr><td><b>${i+1}. ${t.n}</b></td><td>${r&&r.best?fTime(r.best):'—'}</td><td>${r?r.wins:0}</td></tr>`;}).join('')+'</table>';}
-  else if(mTab==='grimoire'){B.innerHTML=`<p class="mut" style="margin-bottom:10px">Combos secrets découverts : ${grim.length} / ${COMBOS.length}. Joue des cartes de ces familles à la suite (dans l’ordre). Pendant une partie, le grimoire ne montre pas l’ordre : il faut le retenir !</p>`+grimHTML(true);}
+      `<button class="gros" data-tuto="1">🧭 ${prof.tuto?'Refaire le tutoriel':'Commencer par le tutoriel'}</button>`;}
+  else if(mTab==='succes'){B.innerHTML='<div class="succG">'+SUCC.map(s=>`<div class="succ${prof.succ.includes(s.id)?' ok':''}" data-isucc="${s.id}"><span class="i">${s.i}</span><b>${s.n}</b></div>`).join('')+'</div>';}
+  else if(mTab==='records'){B.innerHTML='<div class="deux"><table class="tbl"><tr><th>🏁 Course</th><th>Meilleur temps</th><th>Victoires</th></tr>'+
+      TAILLES.map((t,i)=>{const r=rec.c[i];return `<tr><td><b>${i+1}. ${t.n}</b></td><td>${r&&r.best?fTime(r.best):'—'}</td><td>${r?r.wins:0}</td></tr>`;}).join('')+'</table>'+
+      '<table class="tbl"><tr><th>🛡️ Survivant</th><th>Tenu</th><th>Démesure</th></tr>'+
+      SURV.map((v,i)=>{const r=rec.s[i];return `<tr><td><b>${v.n}</b></td><td>${r?fTime(r.t):'—'}</td><td>${r?esc(r.dn):'—'}</td></tr>`;}).join('')+'</table></div>';}
+  else if(mTab==='grimoire'){B.innerHTML=`<p class="mut">Combos secrets : ${grim.length} / ${COMBOS.length}. Joue ces familles de cartes à la suite, dans l’ordre.</p>`+grimHTML(true);}
   else B.innerHTML=aideHTML();}
 function grimHTML(seqs){return '<div class="grimG">'+COMBOS.map(c=>{const ok=grim.includes(c.id);
   if(!ok)return `<div class="gr"><b>???</b> <span class="mut">${c.seq.length} cartes à la suite</span></div>`;
-  return `<div class="gr ok"><b>${c.n}</b> : ${c.d}<br><span class="mut">${seqs?c.seq.map(f=>FAMN[f]).join(' → '):'Ordre à retenir (voir le menu)'}</span></div>`;}).join('')+'</div>';}
+  return `<div class="gr ok"><b>${c.n}</b> : ${c.d}<br><span class="mut">${seqs?c.seq.map(f=>FAMN[f]).join(' → '):'ordre à retenir'}</span></div>`;}).join('')+'</div>';}
 let aTab=0;
 const AIDE=[
- ['Le but',`<p>Ton <b>Nombre</b> commence minuscule (10<sup>−100</sup>). La <b>Démesure</b> est la troisième unité : c’est elle qui doit atteindre la <b>taille</b> choisie au début (le chiffre exact reste secret, la barre montre les paliers).</p>
-  <p>Le chrono tourne : finis le plus vite possible. Il s’arrête seulement quand tu cliques sur « Aide (pause) » ou que tu quittes.</p>
-  <p>Chaque nombre a un <b>niveau</b> : une seule échelle pour tout. Sous 10 étages, 1 niveau = 1 étage de la tour de puissances de 10 ; au-delà, chaque niveau vaut de plus en plus.</p>`],
- ['Les trois unités',`<p><b>Nombre</b> : grandit avec les cartes Nombre. Acheter une <b>machine</b> lui fait perdre des niveaux (il doit garder au moins 1 niveau).</p>
-  <p><b>Points</b> : produits par les machines. Ils paient les <b>forges</b> et les <b>dilemmes</b>.</p>
-  <p><b>Démesure</b> : les forges et creusets la remplissent, mais seulement <b>jusqu’au niveau du Nombre</b> (+1 par prisme). Les cartes Démesure la font monter d’un coup.</p>`],
- ['Dilemmes et cartes',`<p>Un <b>dilemme</b> coûte des points et propose 2 cartes (3 avec la Faille) : tu n’en gardes qu’une. Son prix monte à chaque fois et avec ta production.</p>
-  <p>Les cartes <b>Nombre</b>, <b>Démesure</b> et <b>Spéciales</b> vont dans ta main : joue-les au bon moment (beaucoup ne marchent que dans une zone de taille précise). Les <b>améliorations</b> s’appliquent tout de suite.</p>
-  <p><b>Jeter</b> une carte rend 40 % de son prix. Les cartes proposées dépendent de ta situation : aucune liste fixe.</p>`],
- ['Raretés et secrets',`<p>Raretés : <b style="color:#b4bdd0">Commune</b>, <b style="color:#4da3ff">Rare</b>, <b style="color:#c27bff">Épique</b>, <b style="color:#ffb83d">Légendaire</b>. Une machine achetée peut sortir <b>dorée</b> (×3) ou <b>légendaire</b> (×10).</p>
-  <p><b>Combos secrets</b> : jouer certaines familles de cartes à la suite déclenche un bonus. Ils se notent dans le grimoire, mais l’ordre est à retenir.</p>
-  <p><b>Événements</b> surprises : étoile filante (clique-la vite !), soldes, tempête, éclipse, faille, écho cosmique.</p>`],
- ['Raccourcis',`<div class="kv"><b>Espace</b><span>ouvrir un dilemme</span><b>1 2 3</b><span>choisir une carte du dilemme</span><b>1 à 5</b><span>jouer une carte de ta main</span>
-  <b>A Z E R T Y</b><span>acheter une machine (dans l’ordre)</span><b>Q S D</b><span>acheter une forge, un creuset, un prisme</span><b>Échap</b><span>fermer une fenêtre</span></div>`]];
+ ['But',`<p>Ton <b>Nombre</b> commence minuscule. La <b>Démesure</b> est la troisième unité.</p><p>🏁 <b>Course</b> : amène la Démesure à la taille choisie le plus vite possible (le chiffre exact reste secret ; la barre montre les paliers).</p>
+  <p>🛡️ <b>Survivant</b> : ouvre un dilemme avant la fin du compte à rebours, et fais monter la Démesure le plus haut possible.</p><p>🎓 <b>Entraînement</b> : une course où le robot entoure en vert le meilleur coup.</p>`],
+ ['Unités',`<p><b>Nombre</b> : grandit avec les cartes Nombre. Chaque <b>machine</b> lui coûte des niveaux (il garde au moins 1 niveau).</p>
+  <p><b>Points</b> : produits par les machines ; ils paient les <b>forges</b> et les <b>dilemmes</b>.</p>
+  <p><b>Démesure</b> : les forges la remplissent jusqu’au niveau du Nombre (+1 par prisme) ; les cartes Démesure la font monter d’un coup.</p>`],
+ ['Dilemmes',`<p>Un <b>dilemme</b> 🎴 coûte des points et propose 2 cartes (3 avec la Faille) : tu n’en gardes qu’une. Il faut ${ECO.cd} s de recharge entre deux.</p>
+  <p>Le <b>symbole</b> d’une carte dit ce qu’elle fait ; sa couleur dit sa sorte : <b style="color:#5b9bff">Nombre</b>, <b style="color:#e0a020">Démesure</b>, <b style="color:#2fae74">amélioration</b> (tout de suite), <b style="color:#a05cff">spéciale</b>. Le contour dit sa rareté.</p>
+  <p>Jeter une carte rend ${Math.round(ECO.ref*100)} % de son prix.</p>`],
+ ['Secrets',`<p>Une machine peut sortir <b>dorée</b> (×3) ou <b>légendaire</b> (×10). Jouer certaines familles de cartes à la suite déclenche un <b>combo secret</b> : le grimoire les garde, mais l’ordre est à retenir.</p>
+  <p><b>Événements</b> surprises : étoile filante (clique-la vite), soldes, tempête, éclipse, faille, écho cosmique.</p>`],
+ ['Touches',`<div class="kv"><b>Espace</b><span>ouvrir un dilemme</span><b>1 2 3</b><span>choisir une carte du dilemme</span><b>1 à 5</b><span>jouer une carte de ta main</span>
+  <b>A Z E R T Y</b><span>acheter une machine</span><b>Q S D</b><span>acheter une forge, un creuset, un prisme</span><b>P</b><span>pause</span><b>Échap</b><span>fermer une fenêtre</span></div>`]];
 function aideHTML(){return `<div class="aideT"><div class="btabs">${AIDE.map((a,i)=>`<button class="${i===aTab?'on':''}" data-at="${i}">${a[0]}</button>`).join('')}</div>${AIDE[aTab][1]}</div>`;}
-function choixTaille(i){fen(boite('Nouvelle partie '+(i+1)+' : quelle taille ?','<div style="display:flex;flex-direction:column;gap:8px">'+TAILLES.map((t,d)=>{const r=rec[d];
-  return `<button data-size="${d}" data-slot="${i}" style="display:grid;grid-template-columns:200px 1fr 150px;text-align:left;gap:12px;white-space:normal"><b>${d+1}. ${t.n}</b><span>${t.d}</span><span class="mut">${r&&r.best?'Record '+fTime(r.best):'Pas encore gagnée'}</span></button>`;}).join('')+'</div>',
+function choixMode(i){fen(boite('Nouvelle partie '+(i+1),'<div class="modes">'+
+  `<button class="mode" data-nm="norm" data-slot="${i}"><span class="i">🏁</span><b>Course</b><span class="mut">Atteindre une taille, au chrono.</span></button>`+
+  `<button class="mode" data-nm="surv" data-slot="${i}"><span class="i">🛡️</span><b>Survivant</b><span class="mut">Un dilemme obligatoire avant la fin du compte à rebours.</span></button>`+
+  `<button class="mode" data-nm="train" data-slot="${i}"><span class="i">🎓</span><b>Entraînement</b><span class="mut">Une course avec les conseils du robot, sans record.</span></button></div>`,
   '<button data-x="close">Annuler</button>'),{large:true});}
+function choixNiveau(i,mode){let L;
+  if(mode==='surv')L=SURV.map((v,d)=>{const r=rec.s[d];return `<button class="lvb" data-lv="${d}" data-slot="${i}" data-m="surv" style="grid-template-columns:180px 1fr 170px"><b>${v.n}</b><span>Un dilemme toutes les ${v.lim} s au plus.</span><span class="mut">${r?'Record '+fTime(r.t):'Jamais joué'}</span></button>`;});
+  else L=TAILLES.map((t,d)=>{const r=rec.c[d];return `<button class="lvb" data-lv="${d}" data-slot="${i}" data-m="${mode}" style="grid-template-columns:180px 1fr 170px"><b>${d+1}. ${t.n}</b><span>${t.d}</span><span class="mut">${r&&r.best?'Record '+fTime(r.best):'Pas encore gagnée'}</span></button>`;});
+  fen(boite(MODES[mode].i+' '+MODES[mode].n+' : quel niveau ?','<div style="display:flex;flex-direction:column;gap:8px">'+L.join('')+'</div>','<button data-new="'+i+'">Retour</button>'),{large:true});}
 
 /* =====================================================================
    JEU
    ===================================================================== */
 const MKEYS=['a','z','e','r','t','y'],FKEYS=['q','s','d'];
-function lancer(i){cur=i;S=slots[i];if(!S.log)S.log=[];$('menu').hidden=true;$('jeu').hidden=false;handSig='';construire();paused=false;lastF=performance.now();rendu();
+function lancer(i,g){cur=i;S=g||slots[i];$('menu').hidden=true;$('jeu').hidden=false;handSig='';construire();paused=false;lastF=performance.now();rendu();
   if(S.pending)montrerDil();}
 function construire(){
-  $('hTaille').textContent='Taille '+(S.d+1)+' : '+TAILLES[S.d].n;
-  $('mList').innerHTML=MK.map((k,i)=>`<div class="row${k==='sip'?' sipR':''}" data-im="${k}"><span class="ico">${MT[k].i}</span><span class="nm">${MT[k].n}</span><span class="ct" id="mc_${k}"></span><span class="rt" id="mr_${k}"></span>${k==='sip'?'<button data-sip="1" id="sipT"></button>':''}<button data-bm="${k}" id="mb_${k}"></button></div>`+
-    '').join('');
-  $('fList').innerHTML=FK.map(k=>`<div class="row" data-if="${k}"><span class="ico">${FT[k].i}</span><span class="nm">${FT[k].n}</span><span class="ct" id="fc_${k}"></span><span class="rt" id="fr_${k}"></span><button data-bf="${k}" id="fb_${k}"></button></div>`).join('');
-  const segs=CIBLE[S.d]+1;$('prog').innerHTML=Array.from({length:segs},(_,i)=>`<div class="seg" id="sg${i}"><i></i></div>`).join('');}
+  $('hMode').textContent=MODES[S.mode].i+' '+modeNom(S);
+  $('mList').innerHTML=MK.map(k=>`<div class="row" data-im="${k}" id="rm_${k}"><span class="ico">${MT[k].i}</span><span class="nm" id="mn_${k}">${MT[k].n}</span><span class="ct" id="mc_${k}"></span><button data-bm="${k}" id="mb_${k}"></button></div>`).join('');
+  $('fList').innerHTML=FK.map(k=>`<div class="row" data-if="${k}" id="rf_${k}"><span class="ico">${FT[k].i}</span><span class="nm">${FT[k].n}</span><span class="ct" id="fc_${k}"></span><button data-bf="${k}" id="fb_${k}"></button></div>`).join('');
+  $('prog').innerHTML=S.mode==='surv'?'':Array.from({length:CIBLE[S.d]+1},(_,i)=>`<div class="seg" id="sg${i}"><i></i></div>`).join('');
+  $('prog').hidden=S.mode==='surv';}
 function progression(){const ti=CIBLE[S.d],l=lD(S);let prev=lam(B(H0)),n=0;
   for(let i=0;i<=ti;i++){const L=lam(PALIERS[i]);let f;
     if(l>=L){f=1;n++;}else if(PALIERS[i].w>0)f=0;else f=Math.max(0,Math.min(1,(l-prev)/(L-prev)));
     const sg=$('sg'+i);if(sg){sg.firstChild.style.width=(f*100)+'%';sg.classList.toggle('ok',f>=1);}prev=L;}
   return n;}
-function rendu(){if(!S)return;const r=rates(S);
+function conseils(){if(S.mode!=='train'&&S.mode!=='tuto')return null;const a={};
+  try{if(S.pending)a.pick=bestPick(S);
+    a.play=S.hand.map(it=>shouldPlay(S,it));if(S.hand.length>=S.handMax&&!a.play.some(x=>x)){const f=fullHand(S);if(f.play!==undefined)a.play[f.play]=true;else a.disc=f.disc;}
+    a.dil=canDil(S);a.forge=bestForge(S);a.mach=bestMachine(S);}catch(e){}
+  return a;}
+function rendu(){if(!S)return;const r=rates(S);AV=conseils();
   $('hChrono').textContent=fTime(S.t);
   const tN=tierI(S.N),tD=tierI(S.D);
   $('pN').style.setProperty('--tc',TIERS[tN].c);$('pD').style.setProperty('--tc',TIERS[tD].c);
   $('nTier').textContent=tierN(S.N);$('dTier').textContent=tierN(S.D);
   $('nVal').innerHTML=fBig(S.N);$('dVal').innerHTML=fBig(S.D);
-  $('nSub').textContent='Niveau '+fLvl(lN(S))+' · limite des forges : niveau '+fLvl(cap(S));
-  const fr=fillRate(S),pal=progression();
-  $('dSub').textContent='Niveau '+fLvl(lD(S))+' · forges : '+(fr>0?(lD(S)<cap(S)?'+'+F2(fr)+' niv/s':'à la limite'):'aucune')+' · paliers '+pal+' / '+(CIBLE[S.d]+1);
-  for(const k of MK){const c=mCost(S,k);$('mc_'+k).textContent='×'+S.m[k];
-    $('mr_'+k).innerHTML=k==='eng'?'× '+fR(Math.pow(S.up.gear,S.m.eng)):k==='ech'?'+'+fR(r.ech)+' /carte':'+'+fR(r[k])+' /s';
-    const b=$('mb_'+k);b.textContent='−'+F2(c)+' niv';b.disabled=!canBuyM(S,k);}
-  $('sipT').textContent=S.sipOn?'Arrêter':'Allumer';
-  for(const k of FK){$('fc_'+k).textContent='×'+S.f[k];
-    $('fr_'+k).textContent=k==='pri'?'limite +'+S.fb.pri:'+'+F2((k==='for'?S.fb.for*.3:S.fb.cre*Math.max(.15,.015*Math.max(0,lN(S))))*S.up.forge)+'/s';
-    const b=$('fb_'+k);b.innerHTML=fPts(fCost(S,k))+' pts';b.disabled=!canBuyF(S,k);}
+  $('nSub').textContent='niveau '+fLvl(lN(S));$('dSub').textContent='niveau '+fLvl(lD(S));
+  if(S.mode!=='surv')progression();
+  for(const k of MK){$('mc_'+k).textContent='×'+S.m[k];$('mn_'+k).textContent=MT[k].n+(k==='sip'&&!S.sipOn?' ⏸':'');
+    const b=$('mb_'+k);b.textContent='−'+F2(mCost(S,k))+' niv';b.disabled=!canBuyM(S,k);$('rm_'+k).classList.toggle('conseil',!!AV&&AV.mach===k);}
+  for(const k of FK){$('fc_'+k).textContent='×'+S.f[k];const b=$('fb_'+k);b.innerHTML=fPts(fCost(S,k))+' pts';b.disabled=!canBuyF(S,k);$('rf_'+k).classList.toggle('conseil',!!AV&&AV.forge===k);}
   $('pVal').innerHTML=fPts(S.P);$('pRate').innerHTML='+'+fPts(r.tot)+' par seconde'+(S.t<S.boost?' (×10 !)':'');
-  const dc=dCost(S);$('dilT').textContent='Dilemme n° '+(S.k+1);
-  $('dilC').innerHTML=S.freeD>0?'gratuit ('+S.freeD+' restant'+(S.freeD>1?'s':'')+')':'coûte '+fPts(dc)+' points';
-  $('bDil').disabled=!canDil(S);
-  $('dilWhy').textContent=S.pending?'Choisis une carte !':S.hand.length>=S.handMax?'Main pleine : joue ou jette une carte.':S.P<dc?'Prêt dans '+fTimeCourt((dc-S.P)/Math.max(r.tot,1e-9))+' · infos':'Comment marchent les dilemmes ?';
-  const E=S.evt&&S.t<S.evt.until&&!S.evt.done?S.evt:null;const ev=$('evt');
-  if(E){const D=EVTS[E.id];ev.className='evt on';ev.innerHTML=`${D.i} <b>${D.n}</b> · ${Math.ceil(E.until-S.t)} s`+(D.click?'<button data-star="1">Attraper !</button>':'');}
-  else{ev.className='evt';ev.textContent=(S.triple?'🌀 Faille : prochain dilemme à 3 cartes':S.dbl?'✨ Prochaine carte jouée deux fois':'Pas d’événement en ce moment');}
-  $('log').innerHTML=S.log.slice(-1).map(t=>`<div>${t}</div>`).join('');
-  $('fams').innerHTML='Dernières familles jouées : '+(S.fams.length?S.fams.slice(-3).map(f=>'<b>'+FAMN[f]+'</b>').join(' → '):'aucune');
-  $('bUps').textContent='Mes bonus ('+S.ups.length+')';$('bGrim').textContent='Grimoire ('+S.combos.length+' cette partie)';
-  rendreMain();}
-function fTimeCourt(s){if(!isFinite(s)||s>36000)return 'très longtemps';return s<60?Math.ceil(s)+' s':Math.floor(s/60)+' min '+Math.ceil(s%60)+' s';}
-function rendreMain(){$('handT').textContent='Ta main ('+S.hand.length+' / '+S.handMax+')';
+  const dc=dCost(S),rc=recharge(S);
+  $('dilC').innerHTML=S.freeD>0?'gratuit':fPts(dc)+' points';
+  $('bDil').disabled=!canDil(S);$('bDil').classList.toggle('conseil',!!AV&&AV.dil);
+  $('etat').textContent=S.pending?'':S.hand.length>=S.handMax?'Main pleine':rc>0?'Recharge : '+Math.ceil(rc)+' s':S.P<dc?'Prêt dans '+fCourt((dc-S.P)/Math.max(r.tot,1e-9)):'';
+  const sv=$('surv');sv.hidden=S.mode!=='surv';
+  if(S.mode==='surv'){const left=S.deadline-S.t,lim=SURV[S.d].lim;sv.innerHTML=`⏳ Dilemme obligatoire dans <b>${Math.max(0,Math.ceil(left))} s</b><div class="b"><i style="width:${Math.max(0,Math.min(100,left/lim*100))}%"></i></div>`;}
+  const E=S.evt&&S.t<S.evt.until&&!S.evt.done?S.evt:null;const ev=$('evt');ev.hidden=!E;
+  if(E){const D=EVTS[E.id];ev.innerHTML=`${D.i} <b>${D.n}</b> · ${Math.ceil(E.until-S.t)} s`+(D.click?'<button data-star="1">Attraper !</button>':'');}
+  rendreMain();xpPaliers();tutoRendu();}
+function rendreMain(){$('handT').textContent='Ta main '+S.hand.length+' / '+S.handMax;
   const sig=S.hand.map(h=>h.s.id+'@'+h.born).join('|')+'#'+S.handMax;
   if(sig!==handSig){handSig=sig;let h='';
     for(let i=0;i<5;i++){const it=S.hand[i];
-      if(it){const sp=it.s,T=TPL[sp.id];h+=`<div class="card r-${sp.r}" data-ih="${i}"><div class="ct">${RAR[sp.r].n} · ${AXES[T.axe]}</div><div class="cn">${esc(cardName(S,sp))}</div><div class="cp" id="cp${i}"></div><div class="cb"><button data-play="${i}">Jouer (${i+1})</button><button data-disc="${i}" id="cd${i}"></button></div></div>`;}
-      else if(i<S.handMax)h+='<div class="card vide">place libre</div>';
-      else h+='<div class="card lock">place fermée<br>(carte « Main + 1 »)</div>';}
+      if(it){const sp=it.s;h+=`<div class="card r-${sp.r}" data-ih="${i}"><div class="haut">${symHTML(sp)}<div><div class="cn">${esc(cardName(S,sp))}</div><div class="cp" id="cp${i}"></div></div></div><div class="cb"><button data-play="${i}" id="cy${i}">Jouer</button><button data-disc="${i}" id="cd${i}"></button></div></div>`;}
+      else if(i<S.handMax)h+=`<div class="card vide" data-islot2="1"></div>`;
+      else h+=`<div class="card lock" data-ilock="1">🔒</div>`;}
     $('hand').innerHTML=h;}
   S.hand.forEach((it,i)=>{const a=apercu(it.s,it);const e=$('cp'+i);if(e){e.textContent=a.t;e.className='cp'+(a.ok?'':' non');}
-    const d=$('cd'+i);if(d)d.innerHTML='Jeter +'+fPts(it.paid*S.up.ref);});}
+    const d=$('cd'+i);if(d){d.innerHTML='Jeter +'+fPts(it.paid*S.up.ref);d.classList.toggle('conseil',!!AV&&AV.disc===i);}
+    const y=$('cy'+i);if(y)y.classList.toggle('conseil',!!AV&&!!AV.play&&!!AV.play[i]);});}
 
 /* ---------- actions ---------- */
-function acheterM(k){const m=buyM(S,k);if(m===null)return;if(m===10){toast('✨ '+MT[k].n+' LÉGENDAIRE ! Elle compte pour 10.');log('Machine légendaire : '+MT[k].n);}else if(m===3){toast('🌟 '+MT[k].n+' dorée ! Elle compte pour 3.');log(MT[k].n+' dorée');}rendu();}
-function acheterF(k){const m=buyF(S,k);if(m===null)return;if(m===3){toast('🌟 '+FT[k].n+' doré'+(k==='for'?'e':'')+' ! Compte pour 3.');log(FT[k].n+' doré'+(k==='for'?'e':''));}rendu();}
-function ouvrirDil(){if(!openDil(S))return;montrerDil();save();}
-function montrerDil(){const P=S.pending;const n=P.specs.length;
-  const cards=P.specs.map((sp,i)=>{const T=TPL[sp.id];const a=apercu(sp);
-    return `<div class="dcard r-${sp.r}"><div class="ct">${RAR[sp.r].n} · ${AXES[T.axe]}${T.fam&&T.fam!=='D'?' · famille '+FAMN[T.fam]:''}</div><div class="cn">${esc(cardName(S,sp))}</div><div class="cd">${esc(cardDesc(S,sp))}</div><div class="cp${a.ok?'':' non'}">${a.t}</div><button data-ch="${i}">Prendre celle-ci (${i+1})</button></div>`;}).join('');
-  fen(boite('Dilemme n° '+S.k+' : une seule carte',`<div class="mut">${n===3?'La Faille t’offre trois cartes. ':''}L’autre disparaît pour toujours. Le chrono tourne !</div><div class="dcards" style="grid-template-columns:repeat(${n},1fr)">${cards}</div>`,' '),{large:true,lock:true});}
-function choisir(i){const sp=choose(S,i);if(!sp)return;ferme(true);
-  if(TPL[sp.id].axe==='E')log('Amélioration : '+esc(cardName(S,sp)));else log('Carte gardée : '+esc(cardName(S,sp)));rendu();save();}
-function jouer(i){const it=S.hand[i];if(!it)return;const nm=cardName(S,it.s);const res=play(S,i);if(!res)return;
-  log('Jouée : '+esc(nm)+(res.times>1?' (deux fois !)':''));
-  if(res.combo){const neuf=!grim.includes(res.combo.id);if(neuf){grim.push(res.combo.id);LS.set('grim',grim);}
-    toast('🔮 Combo secret'+(neuf?' découvert':'')+' : '+res.combo.n+' ! '+res.combo.d);log('Combo : '+res.combo.n);}
-  if(S.D.w===1&&res.D0.w===0)toast('🌈 TREE ! La Démesure dépasse toutes les flèches.');
+function acheterM(k){const m=buyM(S,k);if(m===null)return;if(m===10)toast('✨ '+MT[k].n+' LÉGENDAIRE ! Elle compte pour 10.');else if(m===3)toast('🌟 '+MT[k].n+' dorée ! Elle compte pour 3.');rendu();}
+function acheterF(k){const m=buyF(S,k);if(m===null)return;if(m===3)toast('🌟 '+FT[k].n+' doré'+(k==='for'?'e':'')+' ! Compte pour 3.');rendu();}
+function ouvrirDil(){if(!openDil(S))return;tutoDil();montrerDil();save();}
+function montrerDil(){const P=S.pending;const n=P.specs.length;const av=conseils();
+  const cards=P.specs.map((sp,i)=>{const T=TPL[sp.id];const a=apercu(sp);const best=av&&av.pick===i;
+    return `<div class="dcard r-${sp.r}${best?' conseil':''}">${best?'<span class="badge">★ conseil</span>':''}${symHTML(sp,1)}<div class="ct">${RAR[sp.r].n} · ${AXES[T.axe]}</div><div class="cn">${esc(cardName(S,sp))}</div><div class="cd">${esc(cardDesc(S,sp))}</div><div class="cp${a.ok?'':' non'}">${a.t}</div><button data-ch="${i}">Prendre (${i+1})</button></div>`;}).join('');
+  const tl=tuto&&tuto.i>=3&&tuto.i<=4?'<div class="tutoL">Tutoriel : tu n’en gardes qu’<b>une</b>. Le symbole et sa couleur montrent ce que fait la carte. Prends celle du conseil, entourée en vert.</div>':'';
+  fen(boite('🎴 Dilemme : une seule carte',tl+`<div class="dcards" style="grid-template-columns:repeat(${n},1fr)">${cards}</div>`,''),{large:true,lock:true});}
+function choisir(i){const sp=choose(S,i);if(!sp)return;ferme(true);rendu();save();}
+function jouer(i){const it=S.hand[i];if(!it)return;const res=play(S,i);if(!res)return;
+  if(res.times>1)toast('✨ Écho cosmique : la carte agit deux fois !');
+  if(res.combo){const neuf=!grim.includes(res.combo.id);if(neuf){grim.push(res.combo.id);LS.set('grim',grim);gagneXP(30);}
+    toast('🔮 Combo secret'+(neuf?' découvert':'')+' : '+res.combo.n+' ! '+res.combo.d);}
+  if(S.D.w===1&&res.D0.w===0)toast('🌳 TREE ! La Démesure dépasse toutes les flèches.');
   rendu();save();if(S.done)fin();}
-function jeter(i){const r=discard(S,i);log('Carte jetée : +'+fPts(r)+' points');rendu();save();}
-function etoile(){const g=clickEvt(S);if(g>0){toast('🌠 Étoile attrapée : +'+fPts(g)+' points');log('Étoile : +'+fPts(g)+' points');}rendu();}
+function jeter(i){discard(S,i);prof.disc++;LS.set('prof',prof);rendu();save();}
+function etoile(){const g=clickEvt(S);if(g>0){toast('🌠 +'+fPts(g)+' points');prof.stars++;LS.set('prof',prof);}rendu();}
 
-/* ---------- fenêtres d'infos ---------- */
+/* ---------- fenêtres d'infos : tout est cliquable ---------- */
 function infoMachine(k){const r=rates(S),M=MT[k];const prod=k==='eng'?'multiplie tout par '+F2(Math.pow(S.up.gear,S.m.eng)):k==='ech'?fPts(r.ech)+' points par carte jouée':fPts(r[k])+' points par seconde';
-  const bonus=k==='eng'?'+'+F2(S.up.gear-1)+' par engrenage':'+'+Math.round((S.up[k]-1)*100)+' %';
   info(M.i+' '+M.n,`<p>${M.d}</p><div class="kv">
-    <b>Possédés</b><span>${S.m[k]}${S.mb[k]!==S.m[k]&&k!=='eng'?' (comptent pour '+S.mb[k]+' grâce aux dorées et légendaires)':''}</span>
-    <b>Production</b><span>${prod}</span><b>Bonus de cartes</b><span>${bonus}</span>
-    <b>Prochain prix</b><span>${F2(mCost(S,k))} niveau du Nombre (le prix monte avec chaque achat et avec le niveau du Nombre)</span>
-    <b>Achat</b><span>${canBuyM(S,k)?'possible (touche '+MKEYS[MK.indexOf(k)].toUpperCase()+')':'impossible : le Nombre doit garder au moins 1 niveau'}</span>
-    <b>Chance</b><span>${Math.round(6*S.up.gold)} % dorée (×3), ${Math.round(S.up.gold)} % légendaire (×10)</span></div>`);}
+    <b>Possédés</b><span>${S.m[k]}${S.mb[k]!==S.m[k]&&k!=='eng'?' (comptent pour '+S.mb[k]+')':''}</span>
+    <b>Production</b><span>${prod}</span>
+    <b>Prix</b><span>${F2(mCost(S,k))} niveau du Nombre (touche ${MKEYS[MK.indexOf(k)].toUpperCase()})</span>
+    <b>Chance</b><span>${Math.round(6*S.up.gold)} % dorée (×3), ${Math.round(S.up.gold)} % légendaire (×10)</span></div>
+    ${k==='sip'?`<p>Tes siphons sont <b style="color:#ffd27a">${S.sipOn?'en marche':'arrêtés'}</b>. <button data-sip="1">${S.sipOn?'Les arrêter':'Les remettre en marche'}</button></p>`:''}
+    ${!canBuyM(S,k)?'<p class="mut">Achat impossible pour l’instant : ton Nombre doit garder au moins 1 niveau.</p>':''}`);}
 function infoForge(k){const F=FT[k];info(F.i+' '+F.n,`<p>${F.d}</p><div class="kv">
   <b>Possédés</b><span>${S.f[k]}${S.fb[k]!==S.f[k]?' (comptent pour '+S.fb[k]+')':''}</span>
-  <b>Effet</b><span>${k==='pri'?'la Démesure peut dépasser le Nombre de '+S.fb.pri+' niveau(x)':'+'+F2((k==='for'?S.fb.for*.3:S.fb.cre*Math.max(.15,.015*Math.max(0,lN(S))))*S.up.forge)+' niveau par seconde'}</span>
-  <b>Prochain prix</b><span>${fPts(fCost(S,k))} points (touche ${FKEYS[FK.indexOf(k)].toUpperCase()})</span>
-  <b>Chance</b><span>${Math.round(6*S.up.gold)} % de sortir dorée (×3)</span></div>`);}
+  <b>Effet</b><span>${k==='pri'?'la Démesure peut dépasser le Nombre de '+S.fb.pri+' niveau(x)':'+'+F2((k==='for'?S.fb.for*fF(S):S.fb.cre*Math.max(.15,.015*Math.max(0,lN(S))))*S.up.forge)+' niveau par seconde'}</span>
+  <b>Prix</b><span>${fPts(fCost(S,k))} points (touche ${FKEYS[FK.indexOf(k)].toUpperCase()})</span></div>
+  <p class="mut">${k==='for'?'Une forge remplit plus vite quand ton Nombre grandit.':k==='cre'?'Très fort quand le Nombre est haut.':'Sans prisme, la Démesure s’arrête au niveau du Nombre.'}</p>`);}
 function infoCarte(i){const it=S.hand[i];if(!it)return;const sp=it.s,T=TPL[sp.id],a=apercu(sp,it);
-  info(esc(cardName(S,sp)),`<div class="kv"><b>Rareté</b><span style="color:var(--rc)" class="r-${sp.r}">${RAR[sp.r].n}</span><b>Sorte</b><span>${AXES[T.axe]}</span>
-    <b>Famille</b><span>${T.fam?FAMN[T.fam]+' (compte pour les combos secrets)':'aucune'}</span><b>Dans ta main depuis</b><span>${fTimeCourt(S.t-it.born)}</span></div>
-    <p>${esc(cardDesc(S,sp))}</p><p class="cp" style="color:${a.ok?'#9fe3c4':'#ff9d8a'}">${a.t}</p>
-    <p class="mut">Jeter cette carte te rend ${fPts(it.paid*S.up.ref)} points (${Math.round(S.up.ref*100)} % de son prix).</p>`,);}
-function infoNombre(){const t=tierI(S.N);info('Le Nombre',`<p>Il commence minuscule. Les cartes « Nombre » le font grandir ; chaque machine achetée lui coûte des niveaux. Il sert de <b style="color:#ffd27a">limite</b> : les forges ne remplissent pas la Démesure plus haut que lui (+1 niveau par prisme).</p>
-  <div class="kv"><b>Écriture</b><span>${fBig(S.N)}</span><b>Niveau</b><span>${fLvl(lN(S))}</span><b>Palier</b><span style="color:${TIERS[t].c}">${tierN(S.N)} ${TIERS[t].d?'('+TIERS[t].d+')':''}</span><b>Record de la partie</b><span>niveau ${fLvl(S.st.maxN)}</span></div>
-  <p class="mut">Quand un nombre devient trop grand pour s’écrire, on utilise les flèches de Knuth : 10↑↑5 est une tour de cinq 10, 10↑↑↑5 une tour de tours… La couleur montre le palier.</p>`+legende());}
-function legende(){return '<div class="leg" style="grid-template-columns:auto 1fr auto 1fr">'+TIERS.map(t=>`<i style="background:${t.c}"></i><span>${t.n}</span>`).join('')+'</div>';}
-function infoDem(){const t=tierI(S.D);const pal=progression();info('La Démesure (troisième unité)',`<p>C’est elle qui décide de la victoire : quand elle atteint la taille <b style="color:#ffd27a">${TAILLES[S.d].n}</b>, tu as gagné. Le chiffre exact reste secret ; la barre montre les paliers à franchir (${pal} / ${CIBLE[S.d]+1}).</p>
+  info(symHTML(sp)+' '+esc(cardName(S,sp)),`<div class="kv"><b>Rareté</b><span class="r-${sp.r}" style="color:var(--rc)">${RAR[sp.r].n}</span><b>Sorte</b><span>${AXES[T.axe]}</span>
+    <b>Famille</b><span>${T.fam?FAMN[T.fam]+' (compte pour les combos secrets)':'aucune'}</span><b>En main depuis</b><span>${fCourt(S.t-it.born)}</span></div>
+    <p>${esc(cardDesc(S,sp))}</p><p style="color:${a.ok?'#9fe3c4':'#ff9d8a'}">${a.t}</p>
+    <p class="mut">La jeter rend ${fPts(it.paid*S.up.ref)} points (${Math.round(S.up.ref*100)} % de son prix).</p>`);}
+function legende(){return '<div class="leg">'+TIERS.map(t=>`<i style="background:${t.c}"></i><span>${t.n}</span>`).join('')+'</div>';}
+function infoNombre(){const t=tierI(S.N);info('Le Nombre',`<p>Il grandit avec les cartes Nombre et paie les machines. C’est aussi la <b style="color:#ffd27a">limite</b> des forges : la Démesure ne monte pas plus haut que lui (+1 niveau par prisme).</p>
+  <div class="kv"><b>Écriture</b><span>${fBig(S.N)}</span><b>Niveau</b><span>${fLvl(lN(S))}</span><b>Palier</b><span style="color:${TIERS[t].c}">${tierN(S.N)}${TIERS[t].d?' : '+TIERS[t].d:''}</span><b>Limite des forges</b><span>niveau ${fLvl(cap(S))}</span></div>
+  <p class="mut">10↑↑5 est une tour de cinq 10 ; 10↑↑↑5 une tour de tours… La couleur montre le palier.</p>`+legende());}
+function infoDem(){const t=tierI(S.D);const surv=S.mode==='surv';info('La Démesure',`<p>${surv?'Fais-la monter le plus haut possible avant de perdre.':'Quand elle atteint la taille <b style="color:#ffd27a">'+TAILLES[S.d].n+'</b>, tu as gagné. Le chiffre exact reste secret.'}</p>
   <div class="kv"><b>Écriture</b><span>${fBig(S.D)}</span><b>Niveau</b><span>${fLvl(lD(S))}</span><b>Palier</b><span style="color:${TIERS[t].c}">${tierN(S.D)}</span>
-  <b>Remplissage</b><span>${F2(fillRate(S))} niveau par seconde, jusqu’au niveau ${fLvl(cap(S))}</span></div>
-  <p class="mut">Elle monte avec les forges et creusets (payés en points), les cartes Démesure, les combos secrets… et tout au bout, une carte légendaire peut la changer en TREE(k), où k est le nombre de sortes de forges que tu possèdes.</p>`+legende());}
-function infoPoints(){const r=rates(S);const L=[['Néant (toujours là)',r.base],...MK.filter(k=>k!=='eng'&&k!=='ech').map(k=>[MT[k].n+'s',r[k]])];
-  info('Les points',`<p>Ils paient les dilemmes et les forges. Ta production :</p><div class="kv2">${L.map(([n,v])=>`<div><span>${n}</span><b>${fPts(v)}/s</b></div>`).join('')}<div><span>Échos</span><b>${fPts(r.ech)} par carte</b></div><div><span>Engrenages</span><b>× ${F2(Math.pow(S.up.gear,S.m.eng))}</b></div></div>
-  <p class="mut">Le néant grandit avec le niveau de la Démesure. Un dilemme coûte de plus en plus cher : son prix monte à chaque dilemme et suit ta production.</p>`);}
-function infoDil(){info('Les dilemmes',`<p>Chaque dilemme propose deux cartes tirées selon ta situation (trois avec la Faille). Tu n’en gardes qu’une.</p>
-  <div class="kv"><b>Prix actuel</b><span>${fPts(dCost(S))} points</span><b>Dilemmes ouverts</b><span>${S.k}</span><b>Gratuits restants</b><span>${S.freeD}</span><b>Remise</b><span>${Math.round((1-S.up.dil)*100)} %</span></div>
-  <p class="mut">Toutes les 8 propositions environ, une carte épique au moins est garantie. Les grands sauts de palier et TREE finissent toujours par venir.</p>`);}
-function infoEvt(){const E=S.evt;info('Événements',`<p>Toutes les 1 à 2,5 minutes, un événement surprise arrive :</p><div class="kv">${Object.values(EVTS).map(e=>`<b>${e.i} ${e.n}</b><span>${e.d}</span>`).join('')}</div>`);}
+  ${surv?'':`<b>Paliers franchis</b><span>${progression()} / ${CIBLE[S.d]+1}</span>`}<b>Forges</b><span>+${F2(fillRate(S))} niveau par seconde, jusqu’au niveau ${fLvl(cap(S))}</span></div>
+  <p class="mut">Tout au bout, une carte légendaire 🌳 la change en TREE(k), où k est le nombre de SORTES de forges que tu possèdes.</p>`+legende());}
+function infoPoints(){const r=rates(S);const L=[['Néant',r.base],...MK.filter(k=>k!=='eng'&&k!=='ech').map(k=>[MT[k].n+'s',r[k]])];
+  info('Les points',`<p>Ils paient les dilemmes et les forges.</p><div class="kv2">${L.map(([n,v])=>`<div><span>${n}</span><b>${fPts(v)}/s</b></div>`).join('')}<div><span>Échos</span><b>${fPts(r.ech)} par carte</b></div><div><span>Engrenages</span><b>× ${F2(Math.pow(S.up.gear,S.m.eng))}</b></div></div>
+  <p class="mut">Le néant et les machines grandissent avec la Démesure.</p>`);}
+function infoDil(){info('🎴 Les dilemmes',`<p>Chaque dilemme propose des cartes tirées selon ta situation. Tu n’en gardes qu’une.</p>
+  <div class="kv"><b>Prix</b><span>${fPts(dCost(S))} points (il monte à chaque dilemme et suit ta production)</span><b>Recharge</b><span>${ECO.cd} s entre deux dilemmes</span><b>Dilemmes ouverts</b><span>${S.k}</span><b>Gratuits</b><span>${S.freeD}</span>
+  ${S.mode==='surv'?`<b>Survivant</b><span>un dilemme toutes les ${SURV[S.d].lim} s au plus, sinon c’est fini</span>`:''}</div>
+  <p class="mut">Une carte épique au moins arrive environ toutes les 8 propositions.</p>`);}
+function infoEvt(){info('Événements',`<p>Toutes les 1 à 2,5 minutes, une surprise :</p><div class="kv">${Object.values(EVTS).map(e=>`<b>${e.i} ${e.n}</b><span>${e.d}</span>`).join('')}</div>`);}
 function infoUps(){const u=S.up;const P=x=>'+'+Math.round((x-1)*100)+' %';
-  info('Mes bonus (pour toute la partie)',`<div class="kv2">
+  info('📜 Mes bonus',`<div class="kv2">
    <div><span>Moulins</span><b>${P(u.mou)}</b></div><div><span>Pompes</span><b>${P(u.pom)}</b></div>
    <div><span>Sabliers</span><b>${P(u.sab)}</b></div><div><span>Échos</span><b>${P(u.ech)}</b></div>
    <div><span>Siphons</span><b>${P(u.sip)}</b></div><div><span>Toutes les machines</span><b>${P(u.all)}</b></div>
@@ -792,81 +877,134 @@ function infoUps(){const u=S.up;const P=x=>'+'+Math.round((x-1)*100)+' %';
    <div><span>Vitesse des forges</span><b>${P(u.forge)}</b></div><div><span>Prix des machines</span><b>−${Math.round((1-u.cost)*100)} %</b></div>
    <div><span>Prix des forges</span><b>−${Math.round((1-u.fcost)*100)} %</b></div><div><span>Prix des dilemmes</span><b>−${Math.round((1-u.dil)*100)} %</b></div>
    <div><span>Remboursement</span><b>${Math.round(u.ref*100)} %</b></div><div><span>Chance d’or</span><b>× ${F2(u.gold)}</b></div>
-   <div><span>Taille de la main</span><b>${S.handMax}</b></div><div><span>Soif des siphons</span><b>÷ ${F2(1/u.sipD)}</b></div></div>
-   <p class="mut">${S.ups.length} amélioration${S.ups.length>1?'s':''} choisie${S.ups.length>1?'s':''} pendant cette partie.</p>`);}
-function infoGrim(){info('Grimoire',`<p class="mut">Combos secrets que tu as déjà découverts (dans toutes tes parties). L’ordre des familles n’est pas montré ici : retiens-le !</p>`+grimHTML(false));}
-function aideJeu(){paused=true;fen(boite('Aide (le chrono est en pause)',aideHTML()),{onClose:()=>{paused=false;lastF=performance.now();}});}
+   <div><span>Taille de la main</span><b>${S.handMax}</b></div><div><span>Soif des siphons</span><b>÷ ${F2(1/u.sipD)}</b></div></div>`);}
+function infoGrim(){info('📖 Grimoire',`<p class="mut">Les combos déjà découverts. L’ordre des familles n’est montré que dans le menu : retiens-le !</p>`+grimHTML(false));}
+function infoMode(){if(S.mode==='surv')info('🛡️ '+SURV[S.d].n,`<p>Ouvre un dilemme au moins toutes les <b style="color:#ffd27a">${SURV[S.d].lim} s</b>, sinon la partie s’arrête. Les dilemmes coûtent de plus en plus cher : il faut une économie qui grandit assez vite. Ton score est la Démesure atteinte.</p>`);
+  else info(MODES[S.mode].i+' '+modeNom(S),`<p>${TAILLES[S.d].d}</p><p>Atteins la taille <b style="color:#ffd27a">${TAILLES[S.d].n}</b> avec la Démesure, le plus vite possible.${S.mode!=='norm'?' Les conseils du robot sont entourés en vert (sans record).':''}</p>`+(rec.c[S.d]&&rec.c[S.d].best?`<p class="mut">Ton record : ${fTime(rec.c[S.d].best)}</p>`:''));}
+function infoChrono(){info('Chrono',`<p>Temps de jeu de cette partie : <b style="color:#ffd27a">${fTime(S.t)}</b>. Il s’arrête pendant la pause et quand tu quittes.</p>`);}
+function infoMachines(){info('Machines',`<p>Elles se paient en <b style="color:#ffd27a">niveaux du Nombre</b> et rapportent des points. Leur prix monte à chaque achat et avec le niveau du Nombre. Le Nombre doit garder au moins 1 niveau.</p><p class="mut">Clique sur une machine pour son détail.</p>`);}
+function infoForges(){info('Forges',`<p>Elles se paient en <b style="color:#ffd27a">points</b> et remplissent la Démesure, jusqu’au niveau du Nombre (+1 par prisme).</p><p class="mut">Clique sur une forge pour son détail.</p>`);}
+function infoMain(){info('Ta main',`<p>Les cartes gardées attendent ici : joue-les au bon moment, beaucoup ne marchent que dans une zone de taille précise. Jeter une carte rend ${Math.round(S.up.ref*100)} % de son prix.</p><div class="kv"><b>Places</b><span>${S.handMax} sur 5</span></div><p class="mut">🔒 Une place fermée s’ouvre avec l’amélioration « Main + 1 ».</p>`);}
+function infoSucc(id){const s=SUCC.find(x=>x.id===id);info(s.i+' '+s.n,`<p>${s.d}</p><p style="color:${prof.succ.includes(id)?'#62e6a8':'#a3adc8'}">${prof.succ.includes(id)?'Obtenu !':'Pas encore obtenu.'}</p><p class="mut">Chaque succès donne 40 XP.</p>`);}
+function infoNiveau(){const L=niveau();info('⭐ Niveau de joueur',`<p>Tu gagnes de l’XP en franchissant des paliers de Démesure, en gagnant, en tenant en survivant, en découvrant des combos et des succès.</p><div class="kv"><b>Niveau</b><span>${L.n}</span><b>XP</b><span>${L.x} / ${L.max}</span><b>XP totale</b><span>${prof.xp}</span><b>Parties finies</b><span>${prof.games}</span><b>Succès</b><span>${prof.succ.length} / ${SUCC.length}</span></div>`);}
+function infoSlot(i){const g=slots[i];info(MODES[g.mode].i+' '+modeNom(g),`<div class="kv"><b>Chrono</b><span>${fTime(g.t)}</span><b>Nombre</b><span>${fBig(g.N)}</span><b>Démesure</b><span>${fBig(g.D)}</span><b>Dilemmes</b><span>${g.k}</span></div>`);}
+function pause(){paused=true;fen(boite('⏸ Pause',aideHTML(),`<button data-x="quit">${cur>=0?'Sauver et quitter':'Quitter'}</button><button data-x="close">Reprendre</button>`),{onClose:()=>{paused=false;lastF=performance.now();}});}
 
 /* ---------- fin de partie ---------- */
 let eTab=0,eRec=false;
-function fin(){paused=true;const t=S.st.end||S.t,d=S.d;const r=rec[d]||{best:0,wins:0};eRec=!r.best||t<r.best;r.wins++;if(eRec)r.best=t;rec[d]=r;LS.set('rec',rec);
-  slots[cur]=null;LS.set('slots',slots);eTab=0;montrerFin();}
-function montrerFin(){const st=S.st,t=st.end||S.t;const tabs=['Résumé','Courbe','Détails'];
-  let c='';
-  if(eTab===0)c=`<div class="kv" style="font-size:19px"><b>Taille</b><span>${S.d+1}. ${TAILLES[S.d].n}</span><b>Temps</b><span>${fTime(t)}${eRec?' : <b style="color:#62e6a8">nouveau record !</b>':' (record : '+fTime(rec[S.d].best)+')'}</span>
-     <b>Démesure finale</b><span style="color:${TIERS[tierI(S.D)].c}">${fBig(S.D)} (${tierN(S.D)})</span><b>Nombre final</b><span>${fBig(S.N)}</span>
-     <b>Dilemmes</b><span>${S.k}</span><b>Meilleure carte</b><span>${st.best?esc(st.best.n)+' ('+fDelta(st.best.g)+')':'—'}</span>
-     <b>Combos secrets</b><span>${S.combos.length?S.combos.map(id=>COMBOS.find(c=>c.id===id).n).join(', '):'aucun'}</span></div>`;
-  else if(eTab===1)c='<canvas id="cv" width="900" height="330"></canvas><div class="mut"><b style="color:#6fd3ff">━ Nombre</b> &nbsp; <b style="color:#ffd84d">━ Démesure</b> &nbsp; (niveau selon le temps)</div>';
+function fin(){paused=true;const t=S.st.end||S.t,d=S.d;eRec=false;
+  if(S.mode==='norm'){const r=rec.c[d]||{best:0,wins:0};eRec=!r.best||t<r.best;r.wins++;if(eRec)r.best=t;rec.c[d]=r;gagneXP(60*(d+1));}
+  else if(S.mode==='surv'){const r=rec.s[d];eRec=!r||lD(S)>r.l||(lD(S)===r.l&&t>r.t);if(eRec)rec.s[d]={t,l:lD(S),dn:tierN(S.D)+', niveau '+fLvl(lD(S))};gagneXP(t/10*(d+1));}
+  else if(S.mode==='train')gagneXP(20*(d+1));
+  else if(S.mode==='tuto'){prof.tuto=true;gagneXP(50);}
+  LS.set('rec3',rec);prof.games++;LS.set('prof',prof);verifSucc(S,true);
+  if(cur>=0){slots[cur]=null;LS.set('slots',slots);}tuto=null;tutoPlace();eTab=0;montrerFin();}
+function montrerFin(){const st=S.st,t=st.end||S.t;const tabs=['Résumé','Courbe','Détails'];const surv=S.mode==='surv';let c='';
+  if(eTab===0)c=`<div class="kv" style="font-size:19px"><b>Partie</b><span>${MODES[S.mode].i} ${modeNom(S)}</span><b>${surv?'Tenu':'Temps'}</b><span>${fTime(t)}</span>
+     <b>Démesure</b><span style="color:${TIERS[tierI(S.D)].c}">${fBig(S.D)} (${tierN(S.D)}, niveau ${fLvl(lD(S))})</span>
+     ${eRec?'<b>Record</b><span style="color:#62e6a8">nouveau record !</span>':''}<b>Dilemmes</b><span>${S.k}</span>
+     <b>Combos secrets</b><span>${S.combos.length?S.combos.map(id=>COMBOS.find(c=>c.id===id).n).join(', '):'aucun'}</span><b>Niveau de joueur</b><span>${niveau().n} (${niveau().x} / ${niveau().max} XP)</span></div>`;
+  else if(eTab===1)c='<canvas id="cv" width="900" height="320"></canvas><div class="mut"><b style="color:#6fd3ff">━ Nombre</b> &nbsp; <b style="color:#ffd84d">━ Démesure</b> &nbsp; niveau selon le temps</div>';
   else c=`<div class="kv2"><div><span>Cartes communes</span><b>${st.cards.c}</b></div><div><span>Cartes rares</span><b>${st.cards.r}</b></div>
     <div><span>Cartes épiques</span><b>${st.cards.e}</b></div><div><span>Cartes légendaires</span><b>${st.cards.l}</b></div>
-    <div><span>Cartes Nombre</span><b>${st.axes.N}</b></div><div><span>Cartes Démesure</span><b>${st.axes.D}</b></div>
-    <div><span>Améliorations</span><b>${st.axes.E}</b></div><div><span>Cartes spéciales</span><b>${st.axes.S}</b></div>
+    <div><span>Cartes Nombre / Démesure</span><b>${st.axes.N} / ${st.axes.D}</b></div><div><span>Améliorations / spéciales</span><b>${st.axes.E} / ${st.axes.S}</b></div>
     <div><span>Cartes jetées</span><b>${st.disc}</b></div><div><span>Points remboursés</span><b>${fPts(st.refund)}</b></div>
-    <div><span>Machines achetées</span><b>${nb(S)}</b></div><div><span>Niveaux payés en machines</span><b>${F2(st.spentM)}</b></div>
-    <div><span>Dorées / légendaires</span><b>${st.gold} / ${st.legM}</b></div><div><span>Forges, creusets, prismes</span><b>${S.f.for} / ${S.f.cre} / ${S.f.pri}</b></div>
-    <div><span>Points gagnés</span><b>${fPts(st.pts)}</b></div><div><span>Événements / étoiles</span><b>${st.evts} / ${st.stars}</b></div>
-    <div><span>Record du Nombre</span><b>niveau ${fLvl(st.maxN)}</b></div><div><span>Temps moyen par dilemme</span><b>${S.k?fTimeCourt(t/S.k):'—'}</b></div></div>`;
-  fen(boite('🏆 Gagné ! '+TAILLES[S.d].n+' en '+fTime(t),`<div class="btabs">${tabs.map((n,i)=>`<button class="${i===eTab?'on':''}" data-et="${i}">${n}</button>`).join('')}</div>${c}`,
+    <div><span>Machines achetées</span><b>${nb(S)}</b></div><div><span>Dorées / légendaires</span><b>${st.gold} / ${st.legM}</b></div>
+    <div><span>Forges, creusets, prismes</span><b>${S.f.for} / ${S.f.cre} / ${S.f.pri}</b></div><div><span>Points gagnés</span><b>${fPts(st.pts)}</b></div>
+    <div><span>Événements / étoiles</span><b>${st.evts} / ${st.stars}</b></div><div><span>Temps moyen par dilemme</span><b>${S.k?fCourt(t/S.k):'—'}</b></div></div>`;
+  fen(boite(surv?'⏳ Temps écoulé ! Tenu '+fTime(t):'🏆 Gagné ! '+TAILLES[S.d].n+' en '+fTime(t),`<div class="btabs">${tabs.map((n,i)=>`<button class="${i===eTab?'on':''}" data-et="${i}">${n}</button>`).join('')}</div>${c}`,
     '<button data-x="fin">Retour au menu</button>'),{large:true,lock:true});
   if(eTab===1)courbe();}
 function courbe(){const cv=$('cv');if(!cv)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height,s=S.st.ser.slice();s.push([S.t,lN(S),Math.min(lD(S),1e6)]);
-  const pl=40,pr=20,pt=16,pb=40;let mx=1;for(const p of s){if(p[1]<1e5)mx=Math.max(mx,p[1]);if(p[2]<1e5)mx=Math.max(mx,p[2]);}mx*=1.08;const mn=Math.min(0,...s.map(p=>p[1]));
+  const pl=48,pr=20,pt=16,pb=40;let mx=1;for(const p of s){if(p[1]<1e5)mx=Math.max(mx,p[1]);if(p[2]<1e5)mx=Math.max(mx,p[2]);}mx*=1.08;const mn=Math.min(0,...s.map(p=>p[1]));
   const T=Math.max(1,s[s.length-1][0]);const X=t=>pl+(W-pl-pr)*t/T,Y=v=>pt+(H-pt-pb)*(1-(Math.min(v,mx)-mn)/(mx-mn));
   g.fillStyle='#10152d';g.fillRect(0,0,W,H);g.strokeStyle='#2d3860';g.lineWidth=1;g.font='16px system-ui';g.fillStyle='#a3adc8';
   for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,y=Y(v);g.beginPath();g.moveTo(pl,y);g.lineTo(W-pr,y);g.stroke();g.fillText(Math.round(v),4,y+5);}
-  for(let i=0;i<=5;i++){const t=T*i/5;g.fillText(fTime(t),X(t)-18,H-12);}
+  for(let i=0;i<=5;i++){const t=T*i/5;g.fillText(fTime(t),Math.min(W-50,X(t)-18),H-12);}
   for(const [j,col] of [[1,'#6fd3ff'],[2,'#ffd84d']]){g.strokeStyle=col;g.lineWidth=3;g.beginPath();s.forEach((p,i)=>{i?g.lineTo(X(p[0]),Y(p[j])):g.moveTo(X(p[0]),Y(p[j]));});g.stroke();}
   if(S.D.w>0){g.fillStyle='#ff6fd8';g.font='bold 18px system-ui';g.fillText(S.D.w>1?'SCG':'TREE',W-pr-60,pt+16);}}
 
+/* =====================================================================
+   TUTORIEL : une vraie partie guidée (taille 1, conseils, sans record)
+   ===================================================================== */
+const TUTO=[
+ {c:'#pN',t:'Voici ton <b>Nombre</b>. Il commence minuscule : 10<sup>−100</sup>.',s:1},
+ {c:'#pD',t:'Voici la <b>Démesure</b>, la troisième unité. C’est elle qui doit grandir jusqu’à la taille choisie. La barre montre les paliers.',s:1},
+ {c:'#pts',t:'Tes <b>points</b> arrivent tout seuls. Ils paient les dilemmes et les forges.',s:1},
+ {c:'#bDil',t:'Ouvre ton premier <b>dilemme</b> 🎴 (ou appuie sur Espace).',ok:()=>S.k>=1},
+ {c:'#box',t:'',ok:()=>!S.pending},
+ {c:'#hand',t:'La carte est dans ta main. <b>Joue-la</b> : ton Nombre grandit.',ok:()=>S.hand.length===0},
+ {c:'#colM',t:'Achète une <b>machine</b> : elle coûte des niveaux du Nombre, mais rapporte des points pour toujours.',ok:()=>nb(S)>=1,go:()=>{if(lN(S)<1.7)S.N=B(1.7);}},
+ {c:'#colF',t:'Achète une <b>forge</b> avec tes points : elle remplit la Démesure, jusqu’au niveau du Nombre.',ok:()=>FK.some(k=>S.f[k]>0),go:()=>{S.P=Math.max(S.P,fCost(S,'for')+1);}},
+ {c:'#colM',t:'Tout est cliquable : <b>clique sur une machine</b> (pas sur son bouton) pour voir son détail.',ok:()=>lastInfo>tutoT0},
+ {c:'#hd',t:'En haut : le chrono, tes 📜 bonus, le 📖 grimoire des combos secrets et la ⏸ pause, avec les règles.',s:1},
+ {c:'#pD',t:'À toi ! Amène la Démesure à la taille 1. Pendant ce tutoriel, le meilleur coup reste entouré en vert.',s:1,fin:1}];
+let tutoT0=0;
+function lancerTuto(){const g=newGame(0,-1,undefined,'tuto');g.P=60;tuto={i:0};lancer(-1,g);tutoStep();}
+function tutoStep(){const st=TUTO[tuto.i];tutoT0=Date.now();if(st.go)st.go();tutoPlace();}
+function tutoDil(){if(!tuto||tuto.i!==3)return;S.pending.specs=[{id:'addN',r:'e',p:{v:1e6}},{id:'addN',r:'c',p:{v:10}}];}
+function tutoRendu(){if(!tuto)return;const st=TUTO[tuto.i];if(st.ok&&st.ok()){tuto.i++;if(tuto.i>=TUTO.length){tutoFin(true);return;}tutoStep();}else tutoPlace();}
+function tutoPlace(){const b=$('tuto');document.querySelectorAll('.cible').forEach(e=>e.classList.remove('cible'));
+  if(!tuto||!S||modal){b.hidden=true;return;}const st=TUTO[tuto.i];const el=document.querySelector(st.c);if(!el||!st.t){b.hidden=true;return;}
+  el.classList.add('cible');
+  b.innerHTML=`<span class="n">Tutoriel ${tuto.i+1} / ${TUTO.length}</span><div>${st.t}</div><div class="bt"><button data-tq="1">Quitter le tutoriel</button>${st.s?`<button data-tn="1">${st.fin?'Jouer !':'Suivant'}</button>`:''}</div>`;
+  b.hidden=false;const r=el.getBoundingClientRect(),bw=380,bh=b.offsetHeight;
+  let x=Math.min(innerWidth-bw-8,Math.max(8,r.left+r.width/2-bw/2)),y=r.bottom+12;
+  if(y+bh>innerHeight-8)y=r.top-bh-12;if(y<8){y=Math.max(8,Math.min(innerHeight-bh-8,r.top+12));x=r.right+12+bw<innerWidth?r.right+12:Math.max(8,r.left-bw-12);}
+  b.style.left=x+'px';b.style.top=y+'px';}
+function tutoFin(done){if(done){prof.tuto=true;LS.set('prof',prof);if(S)verifSucc(S,false);}tuto=null;tutoPlace();}
+
 /* ---------- clics ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-mt],[data-new],[data-go],[data-del],[data-size],[data-x],[data-at],[data-bm],[data-bf],[data-sip],[data-play],[data-disc],[data-ch],[data-star],[data-et],[data-im],[data-if],[data-ih],[data-ok],#bDil,#bAide,#bMenu,#bUps,#bGrim,#pN,#pD,#pts,#evt,#dilWhy');
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-im],[data-if],[data-ih],[data-isucc],[data-islot],[data-islot2],[data-ilock],.clic,#pN,#pD');
   if(!t)return;if(t.tagName==='BUTTON')t.blur();const d=t.dataset;
+  if(d.tq){tutoFin(false);if(S)rendu();return;}
+  if(d.tn){tuto.i++;if(tuto.i>=TUTO.length)tutoFin(true);else tutoStep();return;}
   if(d.mt){mTab=d.mt;menu();return;}
   if(d.at!==undefined){aTab=+d.at;if(modal)$('box').querySelector('.corps').innerHTML=aideHTML();else menu();return;}
-  if(d.new!==undefined){choixTaille(+d.new);return;}
-  if(d.size!==undefined){const i=+d.slot;slots[i]=newGame(+d.size,i);slots[i].log=['C’est parti : vise la taille '+TAILLES[+d.size].n+' !'];LS.set('slots',slots);ferme(true);lancer(i);return;}
+  if(d.tuto){lancerTuto();return;}
+  if(d.new!==undefined){choixMode(+d.new);return;}
+  if(d.nm){choixNiveau(+d.slot,d.nm);return;}
+  if(d.lv!==undefined){const i=+d.slot;slots[i]=newGame(+d.lv,i,undefined,d.m);LS.set('slots',slots);ferme(true);lancer(i);return;}
   if(d.go!==undefined){lancer(+d.go);return;}
   if(d.del!==undefined){const i=+d.del;fen(boite('Supprimer la partie '+(i+1)+' ?','<p>Elle sera perdue pour toujours.</p>','<button data-x="close">Non, la garder</button><button data-ok="'+i+'" style="background:#6b2230;border-color:#ff5c7a">Oui, supprimer</button>'));return;}
   if(d.ok!==undefined){slots[+d.ok]=null;LS.set('slots',slots);ferme(true);menu();return;}
   if(d.x==='close'){ferme(true);return;}
-  if(d.x==='fin'){ferme(true);mTab='records';menu();return;}
+  if(d.x==='quit'){ferme(true);save();menu();return;}
+  if(d.x==='fin'){const tu=S&&S.mode==='tuto';ferme(true);mTab=tu?'parties':'records';menu();return;}
   if(d.et!==undefined){eTab=+d.et;montrerFin();return;}
   if(d.ch!==undefined){choisir(+d.ch);return;}
+  if(d.sip){S.sipOn=!S.sipOn;ferme(true);rendu();return;}
+  if(d.isucc){infoSucc(d.isucc);return;}
+  if(d.islot!==undefined&&t.tagName!=='BUTTON'){infoSlot(+d.islot);return;}
+  if(t.id==='lvl'){infoNiveau();return;}
   if(!S||modal)return;
   if(d.bm){acheterM(d.bm);return;}if(d.bf){acheterF(d.bf);return;}
-  if(d.sip){S.sipOn=!S.sipOn;log('Siphons '+(S.sipOn?'remis en marche':'arrêtés'));rendu();return;}
   if(d.play!==undefined){jouer(+d.play);return;}if(d.disc!==undefined){jeter(+d.disc);return;}
   if(d.star){etoile();return;}
   if(d.im){infoMachine(d.im);return;}if(d.if){infoForge(d.if);return;}if(d.ih!==undefined){infoCarte(+d.ih);return;}
-  switch(t.id){case 'bDil':ouvrirDil();break;case 'bAide':aideJeu();break;case 'bMenu':save();menu();break;case 'bUps':infoUps();break;case 'bGrim':infoGrim();break;
-    case 'pN':infoNombre();break;case 'pD':infoDem();break;case 'pts':infoPoints();break;case 'evt':infoEvt();break;case 'dilWhy':infoDil();break;}});
+  if(d.islot2||d.ilock){infoMain();return;}
+  switch(t.id){case 'bDil':ouvrirDil();break;case 'bPause':pause();break;case 'bUps':infoUps();break;case 'bGrim':infoGrim();break;
+    case 'pN':infoNombre();break;case 'pD':infoDem();break;case 'pts':infoPoints();break;case 'evt':infoEvt();break;case 'etat':case 'surv':infoDil();break;
+    case 'hMode':infoMode();break;case 'hChrono':infoChrono();break;case 'tM':infoMachines();break;case 'tF':infoForges();break;case 'handT':infoMain();break;}});
 $('bDil').addEventListener('contextmenu',e=>{e.preventDefault();if(S&&!modal)infoDil();});
-document.addEventListener('keydown',e=>{if(e.repeat&&e.key!==' ')return;const k=e.key.toLowerCase();
+document.addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();
   if(k==='escape'){if(modal)ferme();return;}
   if(!S)return;
   if(modal){if(S.pending&&/^[1-3]$/.test(k))choisir(+k-1);return;}
   if(k===' '){e.preventDefault();ouvrirDil();return;}
+  if(k==='p'){pause();return;}
   if(/^[1-5]$/.test(k)){jouer(+k-1);return;}
   const mi=MKEYS.indexOf(k);if(mi>=0){acheterM(MK[mi]);return;}
   const fi=FKEYS.indexOf(k);if(fi>=0){acheterF(FK[fi]);return;}});
+addEventListener('resize',tutoPlace);
 
 /* ---------- boucle ---------- */
 function boucle(){const now=performance.now();const dt=Math.min(.25,(now-lastF)/1000);lastF=now;
   if(!S||paused||S.done)return;acc+=dt;
-  while(acc>=.1){acc-=.1;const ev=step(S,.1);if(ev){const E=EVTS[ev];toast(E.i+' '+E.n+' : '+E.d);log(E.i+' '+E.n);}if(S.done)break;}
+  while(acc>=.1){acc-=.1;const ev=step(S,.1);if(ev){const E=EVTS[ev];toast(E.i+' '+E.n+' : '+E.d);}if(S.done)break;}
   if(S.done){rendu();fin();return;}
   if(now-lastR>150){lastR=now;rendu();}
+  if(now-lastSucc>1000){lastSucc=now;verifSucc(S,false);}
   if(now-lastSave>3000)save();}
 addEventListener('beforeunload',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 menu();lastF=performance.now();setInterval(boucle,40);
