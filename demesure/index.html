@@ -126,14 +126,10 @@ button:disabled{opacity:.45}
 #pTop>*{pointer-events:auto}#pTop .sp{flex:1}
 #pTop .evt{margin:0 auto}
 #bTer,#bPerso{background:#151b38dd;padding:3px 10px}
-#pLab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.plab{position:absolute;transform:translate(-50%,-100%);font-weight:800;font-size:16px;padding:0 7px;border-radius:8px;background:#9ff5cfee;color:#08301f;white-space:nowrap}
-.plab.est{background:#ffd84d;color:#3a2a00;z-index:2}
+.bSon{min-width:44px}#mSon{position:absolute;top:14px;right:18px}
 #pInfo.pose{border-color:#ffd84d;background:#2e2a1aee;color:#fff3c4}
-#p3err[hidden]{display:none}
 #pInfo{position:absolute;left:8px;right:8px;bottom:6px;background:#0b0f22dd;border:1px solid #33406a;border-radius:10px;padding:4px 12px;text-align:center;color:#d5dbef}
-#pInfo b.ok,.ok{color:#62e6a8}#pInfo b.or{color:#ffd84d}
-#p3err{position:absolute;inset:30% 10% auto;background:#2a1620;border:2px solid #ff5c7a;border-radius:12px;padding:10px;text-align:center}
+#pInfo b.ok,.ok{color:#62e6a8}#pInfo b.neg{color:#ff8a8a}#pInfo b.or{color:#ffd84d}
 .pv{font-size:28px;font-weight:800;color:#ffd84d}
 .pv small{font-size:17px;color:#c9b45a}
 .pr{color:#9fe3c4}
@@ -229,6 +225,7 @@ canvas{display:block;max-width:100%}
 <body>
 <canvas id="bg"></canvas><canvas id="fx"></canvas>
 <div id="menu" class="ecran">
+  <button class="bSon" data-son="1" id="mSon"></button>
   <h1>DÉMESURE</h1>
   <div id="lvl" class="clic"></div>
   <div class="tabs" id="mTabs"></div>
@@ -248,6 +245,7 @@ canvas{display:block;max-width:100%}
     <button id="bEco">📊 Économie</button>
     <button id="bUps">📜 Bonus</button>
     <button id="bGrim">📖 Grimoire</button>
+    <button class="bSon" data-son="1" id="bSon"></button>
     <button id="bPause"><kbd id="kP"></kbd>⏸ Pause</button>
   </header>
   <section id="nums">
@@ -256,8 +254,8 @@ canvas{display:block;max-width:100%}
   </section>
   <section id="mid">
     <div class="col" id="colM"><h3 class="clic" id="tM">Machines</h3><div id="mList"></div></div>
-    <div class="col" id="colC"><div id="plat"><div id="pTop"><button id="bTer">🗺️ Terrains</button><div class="evt clic" id="evt" hidden></div><span class="sp"></span><button id="bPerso">🧍 Moi</button></div>
-      <div id="pLab"></div><div id="pInfo" class="clic"></div><div id="p3err" hidden>Ton navigateur n’affiche pas la 3D (WebGL). Active l’accélération matérielle pour voir le plateau.</div></div></div>
+    <div class="col" id="colC"><div id="plat"><div id="pTop"><button id="bTer">🗺️ Plateau</button><div class="evt clic" id="evt" hidden></div><span class="sp"></span><button id="bPerso">🧍 Moi</button></div>
+      <div id="pInfo" class="clic"></div></div></div>
     <div class="col" id="colF"><h3 class="clic" id="tF">Forges</h3><div id="fList"></div>
       <div class="clic" id="pts"><div class="pv"><span id="pVal"></span> <small>points</small></div><div class="pr" id="pRate"></div></div>
       <button class="dil" id="bDil"><span class="sym ax-S" style="--rc:#fff3">🎴</span><span class="t"><b><kbd id="kDil"></kbd>Dilemme</b><span id="dilC"></span><span class="dbar"><i id="dilB"></i></span></span></button>
@@ -274,7 +272,6 @@ canvas{display:block;max-width:100%}
 <div id="tvoile" hidden></div><div id="tuto" hidden></div>
 <div id="toasts"></div>
 
-<script src="vendor/three.min.js"></script>
 <script id="core">
 /* =====================================================================
    DÉMESURE — CŒUR DU JEU (aucun affichage : testable à part dans node)
@@ -350,8 +347,8 @@ const pick=(S,arr)=>arr[Math.floor(rnd(S)*arr.length)];
 /* ---------- 4. Réglages ---------- */
 const H0=toH(1e-100);
 const ECO={dK:60,dP:8.4,dA:8,dR:1.15,P0:12,gap:42,g0:16,gk:1,kc:.1,ke:.75,pe:.75,sabH:2,sabCap:300,ref:.5,evtMin:75,evtVar:75,sA:8,sR:1.13,sg:8,
-  priK:.06,fpD:20,fpE:1,dW:1.4,tB:1.5,aB:1.5,vit:3.5,infStart:-12,infK:.5,infC:1,prestMin:2,eclK:.05,flux:45,infG:.5,infS:120,infP:60,infJ:.25};
-const SURV=[{n:'Survivant 1',lim:80,R:1.16,f:.45,T:3000},{n:'Survivant 2',lim:60,R:1.18,f:.5,T:1900},{n:'Survivant 3',lim:50,R:1.2,f:.5,T:1300}];
+  priK:.06,fpD:20,fpE:1,dW:1.4,tB:1.5,aB:1.5,vit:3.5,nMou:.15,nPom:.25,nSab:1.6,nFor:.25,nCre:.25,gL:2,infStart:-12,infK:.5,infC:1,prestMin:2,eclK:.05,flux:45,infG:.5,infS:120,infP:60,infJ:.25};
+const SURV=[{n:'Survivant 1',lim:80,R:1.16,f:.45,T:3400},{n:'Survivant 2',lim:60,R:1.18,f:.5,T:2400},{n:'Survivant 3',lim:50,R:1.2,f:.5,T:1550}];
 /* le compte à rebours raccourcit avec le temps (jusqu'à 30 % au plus court) : une partie de survivant finit toujours */
 function survLim(S){const V=SURV[S.d];return V.lim*Math.max(.25,1-S.t/V.T);}
 const TAILLES=[
@@ -371,8 +368,8 @@ const MT={
        d:'Donne des points selon le niveau de ton Nombre : faible quand le Nombre est bas, forte quand il est haut.'},
   sab:{n:'Sablier',  p:'sabliers',  i:'⏳',s:'rapporte de plus en plus',b:.7,g:1.15,
        d:'Commence à 0, puis chaque sablier gagne des points en plus à chaque minute qui passe. À acheter tôt.'},
-  eng:{n:'Engrenage',p:'engrenages',i:'⚙️',s:'multiplie toutes tes machines',b:1.5,g:1.4,
-       d:'Ne produit rien tout seul, mais multiplie la production de toutes tes autres machines (×1,3 chacun).'},
+  eng:{n:'Engrenage',p:'engrenages',i:'⚙️',s:'renforce les machines qui le touchent',b:1.5,g:1.4,
+       d:'Ne produit rien tout seul, mais chaque machine qui le touche sur le plateau produit 60 % de plus. Place-le au milieu de tes machines !'},
   dyn:{n:'Dynamo',   p:'dynamos',   i:'🔋',s:'plus tu as de cartes en main',b:.7,g:1.15,jm:'dynamo',
        d:'Machine du jour : donne 0,35 point par seconde, plus 0,35 par carte dans ta main. Garder des cartes la rend forte.'},
   obs:{n:'Observatoire',p:'observatoires',i:'🔭',s:'grandit à chaque dilemme',b:.9,g:1.15,jm:'observ',
@@ -430,20 +427,48 @@ const ter=(S,q,r)=>carte(S.seed).T[hk(q,r)];
 function terB(k,t){const x=t&&TER[t].k;return x==='*'||(x&&x.includes(k))?ECO.tB:1;}
 const prèsDe=(S,b)=>AURA_K.includes(b.k)&&hd([b.q,b.r],S.pos)<=1;
 /* compte machines et forges d'après le plateau (terrain et personnage compris) */
-function syncB(S){const m=z4(),mb=z4(),f=z3(),fb=z3(),au={};
-  for(const b of S.bld){const v=b.g*terB(b.k,ter(S,b.q,b.r));if(MT[b.k]){m[b.k]++;mb[b.k]+=v;}else{f[b.k]++;fb[b.k]+=v;}
+/* VOISINAGE : chaque bâtiment gagne (ou perd) selon les 6 cases qui le touchent */
+const MACH5=['mou','pom','sab','dyn','obs'];
+function bMap(S){const M=new Map();for(const b of S.bld)M.set(hk(b.q,b.r),b);return M;}
+const fEng=(S,o,t)=>1+(S.up.gear-1)*ECO.gL*o.g*terB('eng',t);
+function voisins(S,b,M){const T=carte(S.seed).T;const n={lib:0,pom:0,bat:0,fo:0,fil:0,eng:0,eg:1};
+  for(const d of HDIR){const k=hk(b.q+d[0],b.r+d[1]),t=T[k],o=M.get(k);
+    if(o&&o!==b){n.bat++;if(o.k==='pom')n.pom++;if(o.k==='for'||o.k==='cre')n.fo++;if(o.k==='eng'){n.eng++;n.eg+=fEng(S,o,t)-1;}}
+    else if(t&&t!=='roc')n.lib++;
+    if(t==='fi')n.fil++;}return n;}
+function vxN(k,n){switch(k){case 'mou':return 1+ECO.nMou*n.lib;case 'pom':return 1+ECO.nPom*n.pom;case 'sab':return n.bat?1:ECO.nSab;
+  case 'for':case 'pri':return 1+ECO.nFor*n.fo;case 'cre':return 1+ECO.nCre*n.fil;}return 1;}
+function vb(S,b,M){const n=voisins(S,b,M);return b.g*terB(b.k,ter(S,b.q,b.r))*vxN(b.k,n)*(MACH5.includes(b.k)?n.eg:1);}
+/* compte machines et forges d'après le plateau (terrain, voisins et personnage compris) */
+function syncB(S){const m=z4(),mb=z4(),f=z3(),fb=z3(),au={},M=bMap(S),sv=[];
+  for(const b of S.bld){const v=vb(S,b,M);if(MT[b.k]){m[b.k]++;mb[b.k]+=v;}else{f[b.k]++;fb[b.k]+=v;}
+    if(b.k==='sab')sv.push([b.t0,v,b.q,b.r]);
     if(prèsDe(S,b))au[b.k]=(au[b.k]||0)+v*(ECO.aB-1);}
-  S.m=m;S.mb=mb;S.f=f;S.fb=fb;S.au=au;S.sabA=sabAge(S);}
+  S.m=m;S.mb=mb;S.f=f;S.fb=fb;S.au=au;S.sabV=sv;S.sabA=sabAge(S);}
 const auX=(S,k)=>(S.au&&S.au[k])||0;
 function occupe(S){const o=new Set();for(const b of S.bld)o.add(hk(b.q,b.r));return o;}
 function libre(S,q,r,occ){if(hd([q,r],[0,0])>S.R)return false;const t=ter(S,q,r);if(!t||t==='roc')return false;return !(occ||occ===undefined&&occupe(S)).has(hk(q,r));}
 const marchable=(S,q,r)=>{const t=ter(S,q,r);return !!t&&t!=='roc'&&hd([q,r],[0,0])<=S.R;};
-/* la meilleure case pour un bâtiment : le bon terrain, près du personnage (là où il travaille plus vite) */
-function noteCase(S,k,c,from){const t=ter(S,c[0],c[1]);const bon=terB(k,t)>1;const autre=!bon&&TER[t].k&&TER[t].k.length;
-  return (bon?10:0)-(t==='ley'&&k!=='eng'?2:0)-(autre?2:0)-hd(c,from);}
-function bestHex(S,k,from){from=from||S.pos;const occ=occupe(S);let best=null,bs=-1e9;
-  for(const c of carte(S.seed).L){if(hd(c,[0,0])>S.R)continue;if(!libre(S,c[0],c[1],occ))continue;const s=noteCase(S,k,c,from);if(s>bs){bs=s;best=c;}}
-  if(!best&&S.R<RMAX){S.R++;return bestHex(S,k,from);}return best;}
+/* valeur (en points/s) d'une unité de chaque bâtiment : sert à juger une case */
+function wK(S,H){H=H||120;const g=G(S)*pg(S)*KI(S),Hs=H*ECO.sabH,c=ECO.sabCap,age=Hs<=c?Hs/2:(c*(Hs-c)+c*c/2)/Hs;
+  const r=rates(S),pr=Math.max(.5,r.tot-r.base),fr=fillRate(S),cv=pr/Math.max(.3,fr),fk=S.up.forge*KI(S)*effM(S,'forge')*ameF(S)*(evtOn(S,'eclipse')?1.5:1);
+  return {pr,tot:Math.max(.1,r.tot),fr,cv,mou:MV.mou*S.up.mou*g,pom:MV.pom*pomL(S)*S.up.pom*g,sab:MV.sab*age/60*S.up.sab*g,dyn:MV.dyn*(1+Math.min(S.hand.length,S.handMax-1))*g,obs:MV.obs*(S.k+H/40)*g,eng:0,
+    for:fF(S)*fk*cv,cre:Math.max(.15,.008*Math.max(0,lN(S)))*fk*cv,pri:priL(S)/60*cv};}
+/* ce que rapporte un bâtiment posé sur la case c : lui-même + ce qu'il change chez ses voisins */
+function gainCase(S,k,c,W,M,det){W=W||wK(S);M=M||bMap(S);const nb={k,q:c[0],r:c[1],g:1},key=hk(c[0],c[1]);
+  const av=[];for(const d of HDIR){const o=M.get(hk(c[0]+d[0],c[1]+d[1]));if(o)av.push([o,vb(S,o,M)]);}
+  M.set(key,nb);const v=vb(S,nb,M);let s=W[k]*v;if(det){det.v=v;det.n=voisins(S,nb,M);det.vs=[];}
+  for(const [o,v0] of av){const v1=vb(S,o,M);s+=W[o.k]*(v1-v0);if(det&&Math.abs(v1-v0)>1e-9)det.vs.push({b:o,v0,v1});}
+  M.delete(key);return s;}
+function meilleure(S,k,W,M,from){from=from||S.pos;const occ=occupe(S);let best=null,bs=-1e18,bd=0;
+  for(const c of carte(S.seed).L){if(hd(c,[0,0])>S.R)continue;if(!libre(S,c[0],c[1],occ))continue;const s=gainCase(S,k,c,W,M),d=hd(c,from),tol=1e-9*Math.abs(bs);
+    if(s>bs+tol||(s>=bs-tol&&d<bd)){bs=s;best=c;bd=d;}}
+  return best?[best,bs]:null;}
+/* meilleure case mémorisée tant que le plateau ne change pas (le robot la demande très souvent) */
+const HXC=new WeakMap();
+function hexC(S,k){let e=HXC.get(S.bld);const sig=S.R+'|'+S.up.gear+'|'+S.seed;if(!e||e.sig!==sig){e={sig,h:{}};HXC.set(S.bld,e);}
+  if(!(k in e.h)){const x=meilleure(S,k,wK(S),bMap(S));e.h[k]=x?x[0]:null;}return e.h[k];}
+function bestHex(S,k,from){const r=from?meilleure(S,k,wK(S),bMap(S),from):hexC(S,k);if(!r&&S.R<RMAX){S.R++;return bestHex(S,k,from);}return r?(from?r[0]:r):null;}
 /* le plateau s'agrandit d'un anneau quand il reste peu de place */
 function grandit(S){let g=false;while(S.R<RMAX){const occ=occupe(S);let n=0;for(const c of carte(S.seed).L)if(hd(c,[0,0])<=S.R&&libre(S,c[0],c[1],occ))n++;if(n>=6)break;S.R++;g=true;}if(g)S.st.grand=(S.st.grand||0)+1;return g;}
 function addBld(S,k,h,g){S.bld=S.bld.concat([{k,q:h[0],r:h[1],g:g||1,t0:S.t}]);syncB(S);grandit(S);}
@@ -465,7 +490,7 @@ function melange(S){const pl=S.bld.map(b=>[b.q,b.r]);for(let i=pl.length-1;i>0;i
 function auraVal(S){const r=rates(S),fr=fillRate(S),sc0={};const vide=lD(S)<cap(S)-.5;
   const w={};for(const k of AURA_K){if(MT[k]){const u=(S.mb[k]||0)+auX(S,k);w[k]=u>0?r[k]/u/Math.max(1e-12,r.tot):0;}
     else{const u=(S.fb[k]||0)+auX(S,k);const fk=k==='for'?fF(S):Math.max(.15,.008*Math.max(0,lN(S)));w[k]=vide&&u>0&&fr>0?fk*S.up.forge*KI(S)/Math.max(1e-12,fr):0;}}
-  for(const b of S.bld){if(!AURA_K.includes(b.k))continue;const v=b.g*terB(b.k,ter(S,b.q,b.r))*w[b.k];if(!v)continue;
+  const M=bMap(S);for(const b of S.bld){if(!AURA_K.includes(b.k))continue;const v=vb(S,b,M)*w[b.k];if(!v)continue;
     for(const d of [[0,0],...HDIR]){const k=hk(b.q+d[0],b.r+d[1]);sc0[k]=(sc0[k]||0)+v;}}
   return sc0;}
 function auraBest(S){const V=auraVal(S);let best=null,bv=V[hk(S.pos[0],S.pos[1])]||0;const cur=bv;
@@ -487,7 +512,7 @@ const deep=S=>S.mode==='inf'&&lN(S)<-1;       // Infini : le Nombre est encore �
 const floorN=S=>S.mode==='inf'?ECO.infStart-3:H0;
 const floorM=S=>S.mode==='inf'?ECO.infStart-3:1;
 function eclats(S){const m=Math.max(S.st.maxD,lD(S));if(S.mode!=='inf'||m<ECO.prestMin)return 0;return Math.floor(Math.pow(Math.min(m,1200)-ECO.infStart,1.15)/3);}
-function newGame0(d,slot,seed,mode){return{v:7,R:R0,bld:[],pos:[0,0],path:[],mv:0,au:{},eff:[],flow:[],mods:[],ame:0,bh:{},dbl:false,oracle:false,d,slot,mode:mode||'norm',lastDil:-99,deadline:mode==='surv'?SURV[d].lim:0,lost:false,seed:(seed===undefined?(Math.random()*2147483647)|0:seed)|0,t:0,
+function newGame0(d,slot,seed,mode){return{v:8,R:R0,bld:[],pos:[0,0],path:[],mv:0,au:{},eff:[],flow:[],mods:[],ame:0,bh:{},dbl:false,oracle:false,d,slot,mode:mode||'norm',lastDil:-99,deadline:mode==='surv'?SURV[d].lim:0,lost:false,seed:(seed===undefined?(Math.random()*2147483647)|0:seed)|0,t:0,
   N:B(H0),D:B(H0),P:ECO.P0,k:0,hand:[],handMax:4,avgV:1,pm:1,rs:{},m:z4(),mb:z4(),f:z3(),fb:z3(),sabL:[],
   up:{mou:1,pom:1,sab:1,all:1,base:1,cost:1,dil:1,gear:1.3,forge:1,fcost:1,ref:ECO.ref,gold:1,sabS:1},
   freeD:0,pending:null,done:false,log:[],fams:[],lastSpec:null,evt:null,nextEvt:ECO.evtMin,boost:0,triple:false,remise:false,aubaine:false,
@@ -510,7 +535,7 @@ const nb=S=>MK.reduce((s,k)=>s+S.m[k],0);
 const nbT=S=>MK.reduce((s,k)=>s+(S.m[k]>0?1:0),0);
 const nfT=S=>FK.reduce((s,k)=>s+(S.f[k]>0?1:0),0);
 function evtOn(S,id){return S.evt&&S.evt.id===id&&S.t<S.evt.until;}
-function G(S){return Math.pow(S.up.gear,S.mb.eng)*S.up.all*(S.t<S.boost?3:1)*(evtOn(S,'vent')?1.5:1)*effM(S,'prod')*(mod(S,'nuit')?1.5:1)*ameF(S);}
+function G(S){return S.up.all*(S.t<S.boost?3:1)*(evtOn(S,'vent')?1.5:1)*effM(S,'prod')*(mod(S,'nuit')?1.5:1)*ameF(S);}
 const KI=S=>(S.pm||1)*(S.mode==='inf'?ECO.infK:1);
 function rates(S){const g=G(S),r={},K=KI(S);
   const q=pg(S);r.base=(.5+.25*Math.max(0,Math.min(lD(S),5000)))*S.up.base*S.up.all*K;r.mou=(S.mb.mou+auX(S,'mou'))*MV.mou*S.up.mou*g*q*K;r.pom=(S.mb.pom+auX(S,'pom'))*MV.pom*pomL(S)*S.up.pom*g*q*K;
@@ -520,7 +545,7 @@ function rates(S){const g=G(S),r={},K=KI(S);
 const MV={mou:1,pom:.15,sab:1.3,dyn:.35,obs:.05};
 function pomL(S){return Math.pow(Math.max(0,Math.min(lN(S),5000)),ECO.pe);}
 /* un sablier rapporte de plus en plus, jusqu'à un plafond (ECO.sabCap secondes d'âge) */
-function sabAge(S,t){t=t===undefined?S.t:t;let a=0;for(const b of (S.bld||[]))if(b.k==='sab')a+=b.g*terB('sab',ter(S,b.q,b.r))*(prèsDe(S,b)?ECO.aB:1)*Math.min(Math.max(0,t-b.t0),ECO.sabCap);return a;}
+function sabAge(S,t){t=t===undefined?S.t:t;let a=0;for(const x of (S.sabV||[]))a+=x[1]*(hd([x[2],x[3]],S.pos)<=1?ECO.aB:1)*Math.min(Math.max(0,t-x[0]),ECO.sabCap);return a;}
 function fillRate(S){return ((S.fb.for+auX(S,'for'))*fF(S)+(S.fb.cre+auX(S,'cre'))*Math.max(.15,.008*Math.max(0,lN(S))))*S.up.forge*(evtOn(S,'eclipse')?1.5:1)*KI(S)*effM(S,'forge')*ameF(S);}
 const priL=S=>Math.max(1,ECO.priK*Math.max(0,lN(S)));   // un prisme : +6 % du niveau du Nombre (au moins 1 niveau)
 function cap(S){return lN(S)+S.fb.pri*priL(S);}
@@ -643,7 +668,7 @@ const TPL={
  uall:{axe:'E',rs:R(0,1,.4,0),ok:()=>true,gen:(S,r)=>({v:r==='r'?1.5:3}),n:p=>'Tout +'+Math.round((p.v-1)*100)+' %',d:p=>`Toutes tes machines (et le néant) produisent ${Math.round((p.v-1)*100)} % de plus (les bonus s’additionnent).`,u:(S,p)=>{S.up.all+=p.v-1;}},
  udil:{axe:'E',rs:R(0,1,0,0),ok:S=>S.up.dil>.31,gen:()=>({v:.85}),n:()=>'Dilemmes −15 %',d:()=>'Tous les dilemmes suivants coûtent 15 % de points en moins.',u:S=>{S.up.dil=Math.max(.3,S.up.dil*.85);}},
  ufree:{axe:'E',rs:R(2,1,0,0),ok:()=>true,gen:(S,r)=>({t:pick(S,MKon(S)),v:r==='c'?2:5}),n:p=>p.v+' '+MT[p.t].p+' offerts',d:p=>`Tu reçois ${p.v} ${MT[p.t].p} sans perdre de niveau (le prix des suivants monte quand même).`,u:(S,p)=>{for(let i=0;i<p.v;i++)buyM(S,p.t,true);}},
- ugear:{axe:'E',rs:R(0,1,0,0),ok:S=>S.m.eng>=1,gen:()=>({v:.1}),n:()=>'Engrenages +0,1',d:()=>'Chaque engrenage multiplie tes machines un peu plus fort (+0,1 chacun).',u:S=>{S.up.gear+=.1;}},
+ ugear:{axe:'E',rs:R(0,1,0,0),ok:S=>S.m.eng>=1,gen:()=>({v:.1}),n:()=>'Engrenages plus forts',d:()=>'Chaque engrenage donne 20 % de plus aux machines qui le touchent.',u:S=>{S.up.gear+=.1;syncB(S);}},
  uforge:{axe:'E',rs:R(2,1,0,0),ok:S=>S.f.for+S.f.cre>=1&&cap(S)-lD(S)>3,gen:(S,r)=>({v:r==='c'?2:4}),n:p=>'Forges +'+Math.round((p.v-1)*100)+' %',d:p=>`Tes forges et creusets remplissent la Démesure ${Math.round((p.v-1)*100)} % plus vite (les bonus s’additionnent).`,u:(S,p)=>{S.up.forge+=p.v-1;}},
  ufgift:{axe:'E',rs:R(1,1,0,0),ok:S=>cap(S)-lD(S)>3||S.f.pri<1,gen:(S,r)=>({t:r==='c'?'for':pick(S,['cre','pri'])}),n:p=>FT[p.t].n+' offert'+(p.t==='for'?'e':''),d:p=>`Tu reçois un${p.t==='for'?'e':''} ${FT[p.t].n.toLowerCase()} sans payer de points.`,u:(S,p)=>{buyF(S,p.t,true);}},
  ugold:{axe:'E',rs:R(0,0,1,0),ok:S=>S.up.gold<3,gen:()=>({}),n:()=>'Fièvre de l’or',d:()=>'Les machines et forges dorées sortent 3 fois plus souvent.',u:S=>{S.up.gold*=3;}},
@@ -861,13 +886,10 @@ function fullHand(S,o){// main pleine : quoi jouer ou jeter
 function bestForge(S,fr0){if(S.D.w===0&&lD(S)>=lam(TREE_REQ)*.8){const miss=FK.find(t=>S.f[t]===0);if(miss)return canBuyF(S,miss)?miss:null;}
   const dc=dCost(S)||1;const gap=cap(S)-lD(S);const fr=fillRate(S);let best=null,bs=0;
   for(const t of FK){if(!canBuyF(S,t))continue;const c=fCost(S,t);if(c>dc*(fr0||.6))continue;
-    let s;if(t==='pri')s=(lD(S)>=cap(S)-Math.max(1,fr*10))?priL(S)/20/c:0;else{const T=cl(S);T.fb[t]++;s=(fillRate(T)-fr)/c;}
+    const T=cl(S),h=bestHex(T,t);if(!h)continue;addBld(T,t,h,1);let s;if(t==='pri')s=(lD(S)>=cap(S)-Math.max(1,fr*10))?(cap(T)-cap(S))/20/c:0;else s=(fillRate(T)-fr)/c;
     if((gap>fr*15||fr<.3||t==='pri')&&s>bs){bs=s;best=t;}}return best;}
-function bestMachine(S,H,mk){H=H||120;const r=rates(S),gg=G(S)*pg(S),V=ppl(S);let best=null,bp=1e9;const K=KI(S);
-  for(const t of MK){if(!canBuyM(S,t))continue;const c=mCost(S,t);let dr;
-    if(t==='mou')dr=MV.mou*S.up.mou*gg*K;else if(t==='pom')dr=MV.pom*pomL(S)*S.up.pom*gg*K;else if(t==='sab'){const Hs=H*ECO.sabH,c=ECO.sabCap;dr=MV.sab*(Hs<=c?Hs/2:(c*(Hs-c)+c*c/2)/Hs)/60*S.up.sab*gg*K;}
-    else if(t==='dyn')dr=MV.dyn*(1+Math.min(S.hand.length,S.handMax-1))*gg*K;else if(t==='obs')dr=MV.obs*(S.k+H/40)*gg*K;
-    else dr=(r.tot-r.base)*(S.up.gear-1);
+function bestMachine(S,H,mk){H=H||120;const V=ppl(S),W=wK(S,H),M=bMap(S);let best=null,bp=1e9;
+  for(const t of MK){if(!canBuyM(S,t))continue;const c=mCost(S,t);const h=hexC(S,t);if(!h)continue;const dr=gainCase(S,t,h,W,M);
     if(dr<=0)continue;const pb=c*V/dr;if(pb<bp){bp=pb;best=t;}}
   if(best&&bp<H&&lN(S)-mCost(S,best)>=Math.max(1,goalL(S)-(mk||Math.max(1,.3*goalL(S)))))return best;return null;}
 /* une décision à la fois : renvoie l'action que ferait le robot maintenant (ou null : il attend) */
@@ -945,7 +967,7 @@ function jourInfo(date){const j=Math.floor(Date.UTC(date.getFullYear(),date.getM
   const mods=[g1[Math.floor(u('m1')*g1.length)],g2[Math.floor(u('m2')*g2.length)]];
   return{key,seed:hs(j,'jour'),d:[0,1,2][((j%3)+3)%3],mods,trib:['N','D','P'][Math.floor(u('tr')*3)]};}
 
-if(typeof module!=='undefined')module.exports={TER,carte,ter,terB,syncB,bestHex,addBld,route,aller,auraBest,auraVal,hd,hk,HDIR,RMAX,AURA_K,libre,marchable,occupe,melange,grandit,cherche,botAct,doAct,alts,finT,JMODS,MKon,goalL,effOn,effM,PPS,mod,AME_REQ,survLim,bestPick,shouldPlay,fullHand,bestForge,bestMachine,botTick,botRun,jourInfo,eclats,revente,prixDil,sellV,deep,MV,RW,SURV,sc,pg,fF,toH,fromH,B,norm,lam,fromLam,hyper,towerOp,xmul,arrow,La,Ea,x0,lamA,H0,ECO,TAILLES,PALIERS,MT,MK,FT,FK,TPL,COMBOS,EVTS,
+if(typeof module!=='undefined')module.exports={hexC,wK,gainCase,meilleure,vb,voisins,vxN,bMap,fEng,MACH5,TER,carte,ter,terB,syncB,bestHex,addBld,route,aller,auraBest,auraVal,hd,hk,HDIR,RMAX,AURA_K,libre,marchable,occupe,melange,grandit,cherche,botAct,doAct,alts,finT,JMODS,MKon,goalL,effOn,effM,PPS,mod,AME_REQ,survLim,bestPick,shouldPlay,fullHand,bestForge,bestMachine,botTick,botRun,jourInfo,eclats,revente,prixDil,sellV,deep,MV,RW,SURV,sc,pg,fF,toH,fromH,B,norm,lam,fromLam,hyper,towerOp,xmul,arrow,La,Ea,x0,lamA,H0,ECO,TAILLES,PALIERS,MT,MK,FT,FK,TPL,COMBOS,EVTS,
   newGame,rates,fillRate,cap,mCost,canBuyM,buyM,fCost,canBuyF,buyF,dCost,ppl,val,genDil,canDil,openDil,choose,play,discard,step,clickEvt,lN,lD,nb,nbT,nfT,G,cardName,cardDesc,cmpL,TREE_REQ,jumpN,jumpD,cl};
 
 </script>
@@ -972,6 +994,7 @@ function migre(g){if(!g)return null;
   if(g.v<7){Object.assign(g,{R:R0,bld:[],pos:[0,0],path:[],mv:0,au:{}});const add=(k,n,nb)=>{const gold=Math.max(0,Math.min(n,Math.round((nb-n)/2)));for(let i=0;i<n;i++){const h=bestHex(g,k,[0,0]);if(h)addBld(g,k,h,i<gold?3:1);}};
     const m0={...g.m},mb0={...g.mb},f0={...g.f},fb0={...g.fb};for(const k of MK)add(k,m0[k]||0,mb0[k]||0);for(const k of FK)add(k,f0[k]||0,fb0[k]||0);
     g.bld=g.bld.map(b=>b.k==='sab'?{...b,t0:g.t-ECO.sabCap}:b);syncB(g);delete g.sabL;g.v=7;}
+  if(g.v<8){syncB(g);g.v=8;}
   if(!g.id)g.id='p'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
   return g;}
 /* parties en cours : rangées par mode (3 au plus par mode) */
@@ -985,11 +1008,11 @@ let grim=LS.get('grim',[]);
 let prof=Object.assign({xp:0,stars:0,disc:0,games:0,tuto:false,tuto2:false,cards:0,gold:0,maxA:2,sl:{},jourN:0,jourBest:0},LS.get('prof',{}));
 prof.inf=Object.assign({e:0,n:0,best:-99},prof.inf||{});prof.jour=Object.assign({key:'',best:0},prof.jour||{});if(!prof.sl)prof.sl={};
 if(prof.tuto2)prof.tuto=true;
-const KDEF={pause:{c:'KeyP',l:'P'},close:{c:'Escape',l:'Échap'},dil:{c:'Space',l:'Espace'},av:{c:'KeyF',l:'F'}};
+const KDEF={pause:{c:'KeyP',l:'P'},close:{c:'Escape',l:'Échap'},dil:{c:'Space',l:'Espace'},av:{c:'KeyF',l:'F'},muet:{c:'KeyM',l:'M'}};
 let opts=Object.assign({mus:.35,sfx:.35,fx:'normal'},LS.get('opts',{}));opts.keys=Object.assign(JSON.parse(JSON.stringify(KDEF)),opts.keys||{});
 /* v6 : le son était trop fort → nouveaux volumes (fichiers égalisés, voir GAIN) */
 if(!(opts.v>=6)){opts.mus=.35;opts.sfx=.35;opts.v=6;LS.set('opts',opts);}
-const ACT=[['pause','Pause et règles'],['close','Fermer une fenêtre'],['dil','Ouvrir un dilemme'],['av','+10 s (Infini : vitesse ×2)']];
+const ACT=[['pause','Pause et règles'],['close','Fermer une fenêtre'],['dil','Ouvrir un dilemme'],['av','+10 s (Infini : vitesse ×2)'],['muet','Couper / remettre le son']];
 let sub=false,prevN=null,prevD=null,ecoVu=false,attente=null,pTab=0,pauseVue=0;
 let S=null,cur=null,paused=true,lastF=0,acc=0,lastR=0,lastSave=0,lastSucc=0,handSig='',modal=null,tuto=null,lastInfo=0,AV=null,tribVu=0;
 const CIBLE=[0,1,2,4,6];
@@ -1047,7 +1070,7 @@ function piste(id){let p=Mz.pl[id];if(!p){p={els:[new Audio(MUS[id]),new Audio(M
 function musique(id){if(Mz.cur===id)return;if(Mz.cur)piste(Mz.cur).want=0;Mz.cur=id;if(id)piste(id).want=1;}
 function attenue(f){Mz.ft=f;}            // pause, fin de partie : on baisse doucement
 const trackDe=g=>g.mode==='surv'||g.mode==='jour'?'jeu2':g.mode==='inf'?'jeu3':'jeu1';
-function tickMusique(){const dt=.05;Mz.f+=Math.sign(Mz.ft-Mz.f)*Math.min(Math.abs(Mz.ft-Mz.f),dt/1.5);
+function tickMusique(){const dt=.05;Mz.mv=Mz.mv===undefined?opts.mus:Mz.mv+Math.sign(opts.mus-Mz.mv)*Math.min(Math.abs(opts.mus-Mz.mv),dt/1.2);Mz.f+=Math.sign(Mz.ft-Mz.f)*Math.min(Math.abs(Mz.ft-Mz.f),dt/1.5);
   for(const id in Mz.pl){const p=Mz.pl[id];p.g+=Math.sign(p.want-p.g)*Math.min(Math.abs(p.want-p.g),dt/3);
     const a=p.els[p.i],b=p.els[1-p.i];
     if(p.g<=0&&p.want===0){if(!a.paused)a.pause();if(!b.paused)b.pause();continue;}
@@ -1056,7 +1079,7 @@ function tickMusique(){const dt=.05;Mz.f+=Math.sign(Mz.ft-Mz.f)*Math.min(Math.ab
     let wa=1,wb=0;const d=a.duration;
     if(isFinite(d)&&d>8&&d-a.currentTime<3){if(b.paused){b.currentTime=0;b.play().catch(()=>{});}const x=Math.min(1,(3-(d-a.currentTime))/3);wa=Math.cos(x*Math.PI/2);wb=Math.sin(x*Math.PI/2);}
     if(a.ended||(isFinite(d)&&a.currentTime>=d-.05)){a.pause();p.i=1-p.i;continue;}
-    const base=opts.mus*(GAIN[id]||.3)*Mz.f*Math.sin(p.g*Math.PI/2);a.volume=Math.max(0,Math.min(1,base*wa));b.volume=Math.max(0,Math.min(1,base*wb));if(wb===0&&!b.paused)b.pause();}}
+    const base=Mz.mv*(GAIN[id]||.3)*Mz.f*Math.sin(p.g*Math.PI/2);a.volume=Math.max(0,Math.min(1,base*wa));b.volume=Math.max(0,Math.min(1,base*wb));if(wb===0&&!b.paused)b.pause();}}
 setInterval(tickMusique,50);
 function deverrouille(){if(Mz.ok)return;Mz.ok=true;}
 addEventListener('pointerdown',deverrouille,true);addEventListener('keydown',deverrouille,true);
@@ -1151,7 +1174,13 @@ function paramHTML(){const tabs=['🔊 Son','✨ Affichage','⌨️ Touches'];le
 function majParams(){LS.set('opts',opts);majTouches();if(modal&&modal.pause)$('box').querySelector('.corps').innerHTML=pauseCorps();else if(!S&&mTab==='params')menu();}
 function nomTouche(e){if(e.code==='Space')return 'Espace';if(e.key==='Escape')return 'Échap';if(e.key==='Enter')return 'Entrée';if(e.key==='Tab')return 'Tab';if(/^Arrow/.test(e.key))return {ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'}[e.key];
   if(e.key.length===1)return e.key.toUpperCase();return e.key;}
-function majTouches(){for(const [id,a] of [['kAv','av'],['kX2','av'],['kP','pause'],['kDil','dil']]){const k=$(id);const t=opts.keys[a];k.hidden=!t;k.textContent=t?t.l:'';}}
+/* couper le son d'un clic, puis le remettre exactement comme avant */
+const estMuet=()=>opts.mus<=0&&opts.sfx<=0;
+function majSon(){const m=estMuet(),k=opts.keys.muet;for(const id of ['bSon','mSon']){const b=$(id);if(!b)continue;b.textContent=m?'🔇':'🔊';b.title=(m?'Remettre le son':'Couper le son')+(k?' ('+k.l+')':'');b.classList.toggle('on',m);}}
+function basculeSon(){if(estMuet()){const a=opts.avMuet||{};opts.mus=a.mus>0||a.sfx>0?a.mus:.35;opts.sfx=a.mus>0||a.sfx>0?a.sfx:.35;toast('🔊 Son remis');}
+  else{opts.avMuet={mus:opts.mus,sfx:opts.sfx};opts.mus=0;opts.sfx=0;toast('🔇 Son coupé');}
+  LS.set('opts',opts);majSon();for(const k of ['mus','sfx']){const i=document.querySelector('[data-vol="'+k+'"]');if(i)i.value=Math.round(opts[k]*100);const sp=$('v_'+k);if(sp)sp.textContent=pct(opts[k]);}}
+function majTouches(){majSon();for(const [id,a] of [['kAv','av'],['kX2','av'],['kP','pause'],['kDil','dil']]){const k=$(id);const t=opts.keys[a];k.hidden=!t;k.textContent=t?t.l:'';}}
 
 /* =====================================================================
    MENU
@@ -1209,7 +1238,8 @@ function AIDE(){return [
   <p><b>Points</b> : produits par les machines ; ils paient les <b>forges</b> et les <b>dilemmes</b>.</p>
   <p><b>Démesure</b> : les forges la remplissent jusqu’au niveau du Nombre (plus haut avec des prismes) ; les cartes Démesure la font monter d’un coup.</p>`],
  ['Plateau',`<p>Chaque machine et chaque forge se <b>pose sur une case</b> du plateau : achète-la, puis clique sur une case (re-clique sur le bouton pour la meilleure case ★).</p>
-  <p><b>Terrains</b> : ${Object.values(TER).map(t=>t.i+' '+t.n).join(', ')}. Le bon terrain rend un bâtiment <b>50 % plus fort</b> : 🌲 moulins et sabliers, 💧 pompes, 💎 forges, creusets, prismes et engrenages, ✨ tout. Le ⛰️ roc bloque le passage.</p>
+  <p><b>Voisins</b> : 🌀 +15 % par case vide autour, 💧 +25 % par pompe voisine, ⏳ +60 % s’il est seul, ⚙️ +60 % aux machines qui le touchent, 🔥 🔷 +25 % par forge ou creuset voisin, ⚗️ +25 % par case Filon autour. En posant, chaque case affiche ce qu’elle rapporterait.</p>
+  <p><b>Terrains</b> : le bon terrain rend un bâtiment <b>50 % plus fort</b> : 🌲 moulins et sabliers, 💧 pompes, 💎 forges, creusets, prismes et engrenages, ✨ tout. Le ⛰️ roc bloque le passage.</p>
   <p><b>Ton personnage</b> : clique sur une case pour qu’il y marche (clic droit : y aller même sur un bâtiment). Tout ce qui touche son cercle doré (sa case et les 6 autour) <b>travaille 50 % plus vite</b> (sauf engrenages et prismes). Il va aussi chercher les 🌠 étoiles et ☄️ comètes qui tombent sur le plateau. Le plateau s’agrandit quand la place manque.</p>`],
  ['Dilemmes',`<p>Un <b>dilemme</b> 🎴 coûte des points et propose 3 cartes (4 avec la Faille ou l’Oracle) : tu n’en gardes qu’une. Clique sur une carte proposée pour tout savoir sur ce qu’elle touche.</p>
   <p>Le <b>symbole</b> dit ce que fait la carte ; sa couleur dit sa sorte : <b style="color:#5b9bff">Nombre</b>, <b style="color:#e0a020">Démesure</b>, <b style="color:#2fae74">amélioration</b>, <b style="color:#a05cff">spéciale</b>. Le contour dit sa rareté : commune, <b style="color:#4da3ff">rare</b>, <b style="color:#c27bff">épique</b>.</p>
@@ -1240,7 +1270,7 @@ function construire(){
   $('hMode').textContent=MODES[S.mode].i+' '+modeNom(S);
   $('mList').innerHTML=MKon(S).map(k=>`<div class="row clic" data-im="${k}" id="rm_${k}"><span class="ico">${MT[k].i}</span><span class="l1"><span class="nm">${MT[k].n}</span><span class="ct" id="mc_${k}"></span></span><button data-bm="${k}" id="mb_${k}"></button><span class="rt" id="mr_${k}"></span></div>`).join('');
   $('fList').innerHTML=FK.map(k=>`<div class="row clic" data-if="${k}" id="rf_${k}"><span class="ico">${FT[k].i}</span><span class="l1"><span class="nm">${FT[k].n}</span><span class="ct" id="fc_${k}"></span></span><button data-bf="${k}" id="fb_${k}"></button><span class="rt" id="fr_${k}"></span></div>`).join('');
-  pl=null;P3.plSig='x';const ok3=p3Init();$('p3err').hidden=ok3;if(ok3){p3Couleur();P3.dist=0;}
+  pl=null;P3.G=null;p3Init();p3Couleur();P3.seed=null;
   const sansBarre=S.mode==='surv'||S.mode==='inf';
   $('prog').innerHTML=sansBarre?'':Array.from({length:CIBLE[S.d]+1},(_,i)=>`<div class="seg" id="sg${i}"><i></i></div>`).join('');
   $('prog').hidden=sansBarre;$('hJour').hidden=S.mode!=='jour';
@@ -1257,7 +1287,8 @@ function conseils(){if(!((S.mode==='norm'&&S.aide)||S.mode==='tuto'))return null
     a.play=S.hand.map(it=>shouldPlay(S,it));if(S.hand.length>=S.handMax&&!a.play.some(x=>x)){const f=fullHand(S);if(f.play!==undefined)a.play[f.play]=true;else a.disc=f.disc;}
     a.dil=canDil(S);a.forge=bestForge(S);a.mach=bestMachine(S);a.go=auraBest(S);}catch(e){}
   return a;}
-function prodTxt(k,r){return k==='eng'?'×'+fR(Math.pow(S.up.gear,S.mb.eng)):'+'+fR(r[k])+'/s';}
+function engGain(){const C=cl(S);C.up={...C.up,gear:1};syncB(C);return Math.max(0,rates(S).tot-rates(C).tot);}
+function prodTxt(k,r){return k==='eng'?'+'+fR(engGain())+'/s':'+'+fR(r[k])+'/s';}
 function rendu(){if(!S)return;const r=rates(S);AV=conseils();
   $('hChrono').textContent=fTime(S.t);
   const tN=tierI(S.N),tD=tierI(S.D);
@@ -1330,20 +1361,21 @@ function attrapé(){const g=S&&S.caught;if(!g)return;S.caught=null;son('gemme',.
   toast(g.p!==undefined?'🌠 +'+fPts(g.p)+' points':'☄️ Démesure '+fDelta(g.d||0));prof.stars++;LS.set('prof',prof);}
 
 /* ---------- fenêtres d'infos : tout est cliquable ---------- */
-function infoMachine(k){const r=rates(S),M=MT[k];const prod=k==='eng'?'multiplie tes autres machines par '+F2(Math.pow(S.up.gear,S.mb.eng)):fPts(r[k])+' points par seconde';
+function infoMachine(k){const r=rates(S),M=MT[k];const prod=k==='eng'?'+'+fPts(engGain())+' points par seconde chez les machines qu’ils touchent':fPts(r[k])+' points par seconde';
   info(M.i+' '+M.n,`<p>${M.d}</p><div class="kv">
-    <b>Possédés</b><span>${S.m[k]}${S.mb[k]!==S.m[k]?' (comptent pour '+S.mb[k]+')':''}</span>
+    <b>Possédés</b><span>${S.m[k]}${Math.abs(S.mb[k]-S.m[k])>.01&&k!=='eng'?' (comptent pour '+F2(S.mb[k])+' grâce au plateau)':''}</span>
     <b>Production</b><span>${prod}</span>
     <b>La suivante</b><span>${k==='eng'?'+'+fR(gainMachine(k))+' points/s en tout':'+'+fR(gainMachine(k))+' points/s'}</span>
     <b>Prix</b><span>${F2(mCost(S,k))} niveau du Nombre</span>
     <b>Chance</b><span>${Math.round(6*S.up.gold)} % de sortir dorée (compte pour 3)</span>
     <b>Bon terrain</b><span>${Object.keys(TER).filter(t=>terB(k,t)>1).map(t=>TER[t].i+' '+TER[t].n).join(', ')} : +50 %</span>
-    <b>Près de toi</b><span>${AURA_K.includes(k)?'+50 % (cercle doré du personnage)':'non : l’engrenage agit sur tout le plateau'}</span></div>
+    <b>Voisins</b><span>${voisR(k)||'pas de règle'}</span>
+    <b>Près de toi</b><span>${AURA_K.includes(k)?'+50 % (cercle doré du personnage)':'non'}</span></div>
     ${!canBuyM(S,k)?`<p class="mut">Achat impossible pour l’instant : ton Nombre doit garder au moins ${S.mode==='inf'?'un minimum':'1 niveau'}.</p>`:''}`);}
 function infoForge(k){const F=FT[k];info(F.i+' '+F.n,`<p>${F.d}</p><div class="kv">
-  <b>Possédés</b><span>${S.f[k]}${S.fb[k]!==S.f[k]?' (comptent pour '+S.fb[k]+')':''}</span>
+  <b>Possédés</b><span>${S.f[k]}${Math.abs(S.fb[k]-S.f[k])>.01?' (comptent pour '+F2(S.fb[k])+' grâce au plateau)':''}</span>
   <b>Effet</b><span>${k==='pri'?'la Démesure peut dépasser le Nombre de '+fLvl(cap(S)-lN(S))+' niveau(x)':'+'+F2(forgeRate(k))+' niveau par seconde'}</span>
-  <b>Bon terrain</b><span>💎 Filon ou ✨ Ligne de force : +50 %</span><b>Près de toi</b><span>${AURA_K.includes(k)?'+50 % (cercle doré du personnage)':'non'}</span>
+  <b>Bon terrain</b><span>💎 Filon ou ✨ Ligne de force : +50 %</span><b>Voisins</b><span>${voisR(k)}</span><b>Près de toi</b><span>${AURA_K.includes(k)?'+50 % (cercle doré du personnage)':'non'}</span>
   <b>Prix</b><span>${fPts(fCost(S,k))} points</span></div>
   <p class="mut">${k==='for'?'Une forge remplit plus vite quand ton Nombre grandit.':k==='cre'?'Très fort quand le Nombre est haut.':'Sans prisme, la Démesure s’arrête au niveau du Nombre.'}</p>`);}
 function infoCarte(i){const it=S.hand[i];if(!it)return;const sp=it.s,T=TPL[sp.id],a=apercu(sp,it);
@@ -1361,7 +1393,7 @@ function infoDem(){const t=tierI(S.D);const surv=S.mode==='surv',inf=S.mode==='i
   ${surv||inf?'':`<b>Paliers franchis</b><span>${progression()} / ${CIBLE[S.d]+1}</span>`}<b>Forges</b><span>+${F2(fillRate(S))} niveau par seconde, jusqu’au niveau ${fLvl(cap(S))}</span></div>
   <p class="mut">Tout au bout, une carte épique 🌳 la change en TREE(k), où k est le nombre de SORTES de forges que tu possèdes.</p>`+legende());}
 function infoPoints(){const r=rates(S);const L=[['Néant',r.base],...MKon(S).filter(k=>k!=='eng').map(k=>[MT[k].n+'s',r[k]])];
-  info('Les points',`<p>Ils paient les dilemmes et les forges.</p><div class="kv2">${L.map(([n,v])=>`<div><span>${n}</span><b>${fPts(v)}/s</b></div>`).join('')}<div><span>Engrenages</span><b>× ${F2(Math.pow(S.up.gear,S.mb.eng))}</b></div></div>
+  info('Les points',`<p>Ils paient les dilemmes et les forges.</p><div class="kv2">${L.map(([n,v])=>`<div><span>${n}</span><b>${fPts(v)}/s</b></div>`).join('')}<div><span>Grâce aux engrenages</span><b>+${fPts(engGain())}/s</b></div></div>
   <p class="mut">Le néant et les machines grandissent avec la Démesure.${S.mode==='inf'?' En Infini, tout produit moitié moins, mais chaque éclat ajoute '+pct(ECO.eclK)+'.':''}</p>`);}
 function infoDil(){const sv=S.mode==='surv';info('🎴 Les dilemmes',`<p>Chaque dilemme propose des cartes tirées selon ta situation. Tu n’en gardes qu’une.</p>
   <div class="kv"><b>Prix</b><span>${fPts(dCost(S))} points (il monte à chaque dilemme et suit ta production)</span><b>Pour l’avoir</b><span>${S.P>=dCost(S)?'tu as assez !':fCourt((dCost(S)-S.P)/Math.max(rates(S).tot,1e-9))}</span><b>Dilemmes ouverts</b><span>${S.k}</span><b>Gratuits</b><span>${S.freeD}</span>
@@ -1373,7 +1405,7 @@ function infoUps(){const u=S.up;const P=x=>'+'+Math.round((x-1)*100)+' %';
   info('📜 Mes bonus',`<div class="kv2">
    <div><span>Moulins</span><b>${P(u.mou)}</b></div><div><span>Pompes</span><b>${P(u.pom)}</b></div>
    <div><span>Sabliers</span><b>${P(u.sab)}</b></div><div><span>Toutes les machines</span><b>${P(u.all)}</b></div>
-   <div><span>Néant</span><b>${P(u.base)}</b></div><div><span>Force d’un engrenage</span><b>× ${F2(u.gear)}</b></div>
+   <div><span>Néant</span><b>${P(u.base)}</b></div><div><span>Force d’un engrenage</span><b>+${Math.round((u.gear-1)*ECO.gL*100)} % aux voisines</b></div>
    <div><span>Vitesse des forges</span><b>${P(u.forge)}</b></div><div><span>Prix des dilemmes</span><b>−${Math.round((1-u.dil)*100)} %</b></div>
    <div><span>Revente</span><b>${pct(u.ref)} d’un dilemme</b></div><div><span>Chance d’or</span><b>× ${F2(u.gold)}</b></div>
    ${S.mode==='inf'?`<div><span>Éclats de départ</span><b>${fInt(S.ecl0||0)} (+${pct(ECO.eclK*(S.ecl0||0))})</b></div>`:''}</div>`);}
@@ -1389,9 +1421,9 @@ function infoRobot(){const att=botJob&&botJob.key===S.jkey;info('📅 Défi du j
   `<div class="kv"><b>Temps parfait</b><span>${S.botT?fTime(S.botT)+' ('+F2(S.botT)+' s)':att?'en calcul : '+Math.floor((botJob.f||0)*100)+' %':'en calcul…'}</span><b>Ton score</b><span>temps parfait ÷ ton temps, au centième près (100 % au plus)</span><b>Meilleur aujourd’hui</b><span>${prof.jour.key===S.jkey&&prof.jour.best?pc2(prof.jour.best):'—'}</span></div>
   <p class="mut">Le temps parfait est cherché par le robot avec les mêmes règles et le même hasard que toi : il essaie toutes les autres décisions possibles à chaque moment et garde la partie la plus rapide. Si un jour tu le bats, ton temps devient la référence : on ne peut jamais dépasser 100 %.</p>`);}
 function infoChrono(){info('Chrono',`<p>Temps de jeu de cette partie : <b style="color:#ffd27a">${fTime(S.t)}</b>. Il s’arrête pendant la pause et quand tu quittes.</p>`);}
-function infoMachines(){info('Machines',`<p>Elles se paient en <b style="color:#ffd27a">niveaux du Nombre</b> et rapportent des points. Leur prix monte à chaque achat et avec le niveau du Nombre. Elles se posent sur le plateau : sur le bon terrain, +50 %.</p>
+function infoMachines(){info('Machines',`<p>Elles se paient en <b style="color:#ffd27a">niveaux du Nombre</b> et rapportent des points. Leur prix monte à chaque achat et avec le niveau du Nombre. Elles se posent sur le plateau : le bon terrain donne +50 % et chaque machine a sa règle de voisinage (🗺️ Plateau).</p>
   <div class="kv">${MK.map(k=>`<b>${MT[k].i} ${MT[k].n}</b><span>${MT[k].s}</span>`).join('')}</div><p class="mut">Clique sur une machine pour son détail, ou ouvre 📊 Économie pour les comparer.</p>`);}
-function infoForges(){info('Forges',`<p>Elles se paient en <b style="color:#ffd27a">points</b> et remplissent la Démesure, jusqu’au niveau du Nombre (plus haut avec des prismes). Elles se posent sur le plateau : 💎 Filon = +50 %.</p>
+function infoForges(){info('Forges',`<p>Elles se paient en <b style="color:#ffd27a">points</b> et remplissent la Démesure, jusqu’au niveau du Nombre (plus haut avec des prismes). Elles se posent sur le plateau : 💎 Filon = +50 %, et une forge ou un creuset voisin = +25 %.</p>
   <div class="kv">${FK.map(k=>`<b>${FT[k].i} ${FT[k].n}</b><span>${FT[k].s}</span>`).join('')}</div><p class="mut">Clique sur une forge pour son détail.</p>`);}
 function infoMain(){info('Ta main',`<p>Les cartes gardées attendent ici : joue-les au bon moment, beaucoup ne marchent que dans une zone de taille précise. Revendre une carte rapporte ${fPts(revente(S))} points (${pct(S.up.ref)} du prix actuel d’un dilemme).</p><div class="kv"><b>Places</b><span>${S.handMax}</span></div>`);}
 function infoSucc(id){const s=SUCC.find(x=>x.id===id);const n=prof.sl[id]||0;let v=0;try{v=s.v();}catch(e){}
@@ -1413,7 +1445,7 @@ function faitPrestige(){const e=eclats(S);if(e<=0)return;prof.inf.e+=e;prof.inf.
 
 /* ---------- Défi du jour : le robot cherche le temps parfait en arrière-plan (un autre fil de calcul) ---------- */
 let botJob=null;
-const BOTK='jourBot8';
+const BOTK='jourBot9';
 function calcRobot(){if(!S||S.mode!=='jour'||S.botT)return;const c=LS.get(BOTK,{});if(c[S.jkey]){S.botT=c[S.jkey];return;}cherchePour(S.jkey,S.d,S.seed,S.mods,S.trib);}
 function cherchePour(key,d,seed,mods,trib){if(botJob&&botJob.key===key)return;if(botJob)arreteRobot();botJob={key,f:0};
   const fini=t=>{const c=LS.get(BOTK,{});for(const k in c)if(k<key.slice(0,8))delete c[k];c[key]=t;LS.set(BOTK,c);botJob=null;robotFini(key,t);};
@@ -1483,16 +1515,17 @@ const TUTO=[
  {c:'#bDil',t:'Ouvre ton premier <b>dilemme</b> 🎴.',ok:()=>S.k>=1,fix:()=>{if(!S.pending&&S.P<dCost(S))S.P=dCost(S)+1;}},
  {c:'#box',t:'',ok:()=>!S.pending,fix:()=>{if(S.pending&&!modal)montrerDil();}},
  {c:'#hand',t:'La carte est dans ta main. <b>Joue-la</b> : ton Nombre grandit.',ok:()=>S.hand.length===0},
- {c:()=>pl?'#colC':'#colM',t:()=>pl?'Pose ta machine : clique sur une case <b>verte</b> (le bon terrain la rend 50 % plus forte) ou sur la ★, la meilleure.':'Achète une <b>machine</b> : elle coûte des niveaux du Nombre, mais rapporte des points pour toujours. Ensuite, tu la poses sur le plateau.',ok:()=>nb(S)>=1,
+ {c:()=>pl?'#colC':'#colM',t:()=>pl?'Pose ta machine : chaque case montre ce qu’elle <b>rapporterait</b> (plus c’est vert, mieux c’est). La ★ est la meilleure.':'Achète une <b>machine</b> : elle coûte des niveaux du Nombre, mais rapporte des points pour toujours. Ensuite, tu la poses sur le plateau.',ok:()=>nb(S)>=1,
    go:()=>{if(lN(S)<1.7)S.N=B(1.7);},fix:()=>{if(lN(S)<6&&!MKon(S).some(k=>canBuyM(S,k)))S.N=B(Math.max(1.7,lN(S)+.4));}},
  {c:'#colC',t:'Voici ton <b>personnage</b> 🧍. Clique sur une case pour qu’il y marche. Ce qui touche son <b>cercle doré</b> travaille 50 % plus vite : place-le à côté de ta machine.',ok:()=>(S.st.pas||0)>=1&&Object.keys(S.au||{}).length>0},
- {c:()=>pl?'#colC':'#colF',t:()=>pl?'Pose ta forge : 💎 le Filon la rend 50 % plus forte.':'Achète une <b>forge</b> avec tes points : elle remplit la Démesure, jusqu’au niveau du Nombre.',ok:()=>FK.some(k=>S.f[k]>0),fix:()=>{if(!canBuyF(S,'for'))S.P=fCost(S,'for')+1;}},
+ {c:()=>pl?'#colC':'#colF',t:()=>pl?'Pose ta forge : 💎 le Filon la rend 50 % plus forte, et une forge voisine encore +25 %.':'Achète une <b>forge</b> avec tes points : elle remplit la Démesure, jusqu’au niveau du Nombre.',ok:()=>FK.some(k=>S.f[k]>0),fix:()=>{if(!canBuyF(S,'for'))S.P=fCost(S,'for')+1;}},
  {c:'#colC',t:'Tout est cliquable : <b>clique sur un bâtiment</b> du plateau pour voir son détail.',ok:()=>lastInfo>tutoT0},
+ {c:'#bTer',t:'Chaque bâtiment a sa <b>règle de voisinage</b> : 🌀 aime l’espace, 💧 les pompes ensemble, ⏳ être seul, ⚙️ être entouré de machines… Le bouton 🗺️ Plateau les rappelle toutes.',s:1},
  {c:'#hand',t:'Voici <b>10^N</b> et <b>N↑↑3</b>. Certaines familles de cartes jouées à la suite forment un <b>combo secret</b>. Joue d’abord 10^N.',
    ok:()=>S.fams[S.fams.length-1]==='exp'||S.combos.length>0,go:()=>{if(lN(S)<1.4)S.N=B(1.5);tutoMain();},
    fix:()=>{if(!aMain('expN')){tutoMain();tutoDit('Il te faut 10^N : je te redonne les cartes.');}}},
  {c:'#hand',t:'Joue maintenant <b>N↑↑3</b> : Exponentielle puis Tétration, c’est « La Fusée ».',ok:()=>S.combos.length>0,
-   fix:()=>{if(!aMain('tetN')||S.fams[S.fams.length-1]!=='exp'){tuto.i=10;tutoStep();tutoDit('Le combo demande 10^N puis N↑↑3 juste après : je te redonne les cartes, recommence.');}}},
+   fix:()=>{if(!aMain('tetN')||S.fams[S.fams.length-1]!=='exp'){tuto.i=11;tutoStep();tutoDit('Le combo demande 10^N puis N↑↑3 juste après : je te redonne les cartes, recommence.');}}},
  {c:'#bGrim',t:'Le <b>grimoire</b> 📖 garde les combos découverts. Dans le menu, il montre aussi l’ordre des familles.',s:1},
  {c:'#hand',t:'Une carte devenue inutile ? <b>Revends-la</b> : elle rapporte la moitié du prix actuel d’un dilemme.',ok:()=>S.st.disc>=1,
    fix:()=>{if(!S.hand.length){S.hand.push({s:{id:'addN',r:'c',p:{v:5}},paid:30,born:S.t});handSig='';tutoDit('Ici, il fallait la revendre (le bouton du bas de la carte) : en voici une autre.');}}},
@@ -1534,159 +1567,77 @@ $('tuto').addEventListener('pointerdown',e=>{const t=e.target.closest('button');
   if(t.dataset.tn)tutoSuivant();else if(t.dataset.tq)tutoPasse();});
 
 /* =====================================================================
-   PLATEAU 3D (three.js) : cases hexagonales vues de dessus, bâtiments posés, personnage
+   PLATEAU 2D (canvas) : cases hexagonales vues de dessus, bâtiments et leurs voisinages, personnage
    ===================================================================== */
-const P3={};let pl=null,hovK=null,hovC=null;
+const P3={};let pl=null,hovC=null;
 const HX=Math.sqrt(3);
-const hPos=(q,r)=>[HX*(q+r/2),1.5*r];
-const TCOL={pl:[0x9cc95e,0x5c7a38],bo:[0x2f7a3c,0x1f4f28],so:[0x3d93d6,0x245a86],fi:[0x8268c4,0x4c3c80],ley:[0xe0bb4c,0x8a6a1e],roc:[0x8a8490,0x55505c]};
-const THT={pl:.32,bo:.36,so:.22,fi:.4,ley:.34,roc:.95};
-const BCOL={mou:0x8fc4ff,pom:0x4fc3f7,sab:0xffc861,eng:0xb8c0d0,dyn:0x7be08a,obs:0xc7a6ff,for:0xff8a4c,cre:0x8ef0b0,pri:0x7fe6ff};
+const TCOL={pl:['#86b558','#5f8a3a'],bo:['#2f7440','#1d4a28'],so:['#2f7fc4','#1d5384'],fi:['#7558bd','#4a3982'],ley:['#d3a637','#8a6a1e'],roc:['#67616f','#403c46']};
+const BCOL={mou:'#4f7fc8',pom:'#1b86c4',sab:'#b97a1e',eng:'#6f7a8e',dyn:'#36a052',obs:'#7a5cc4',for:'#bb4a28',cre:'#268a5c',pri:'#1f98b8'};
 const nomB=k=>MT[k]||FT[k];
-const TEX={};
-function texEmoji(e,bg){const key=e+'|'+(bg||'');if(TEX[key])return TEX[key];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  if(bg){x.fillStyle=bg;x.beginPath();x.arc(64,64,56,0,7);x.fill();x.lineWidth=7;x.strokeStyle='#ffffffdd';x.stroke();}
-  x.font='72px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,64,70);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return TEX[key]=t;}
-function texTxt(s,fg,bg){const key='T|'+s+'|'+fg+'|'+bg;if(TEX[key])return TEX[key];const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');
-  x.font='bold 54px system-ui,"Segoe UI",sans-serif';const w=Math.min(250,x.measureText(s).width+36);x.fillStyle=bg;x.beginPath();x.roundRect((256-w)/2,10,w,76,30);x.fill();
-  x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';x.fillText(s,128,50);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return TEX[key]=t;}
-function sprite(tex,w,h){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));s.scale.set(w,h||w,1);s.renderOrder=20;return s;}
-function hexPlat(r0,r1){const g=r0>0?new THREE.RingGeometry(r0,r1,6,1):new THREE.CircleGeometry(r1,6);g.rotateZ(Math.PI/6);g.rotateX(-Math.PI/2);return g;}
-const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.05},o||{}));
-function mesh(g,m,sh){const x=new THREE.Mesh(g,m);if(sh!==false){x.castShadow=true;x.receiveShadow=true;}return x;}
-const topDe=(q,r)=>{const t=S&&ter(S,q,r);return t?THT[t]:.3;};
+const EMO='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+const pc=v=>Math.round(v*100)+' %';
+const fX=v=>'×'+(Math.round(v*100)/100).toString().replace('.',',');
+function fPc(v){const a=Math.abs(v);return (v<-.05?'−':'+')+(a<9.95?(Math.round(a*10)/10).toString().replace('.',','):Math.round(a))+'%';}
+/* la règle de voisinage de chaque bâtiment (texte court) */
+function voisR(k){return {mou:'+15 % par case vide qui le touche',pom:'+25 % par pompe qui la touche',sab:'+60 % si rien ne le touche',
+  eng:'les machines qui le touchent : +'+pc((S?S.up.gear-1:.3)*ECO.gL),for:'+25 % par forge ou creuset qui la touche',cre:'+25 % par case Filon 💎 qui le touche',
+  pri:'+25 % par forge ou creuset qui le touche'}[k]||'';}
+function voisTxt(b,M){M=M||bMap(S);const n=voisins(S,b,M),m5=MACH5.includes(b.k);let t;const s=(x,a,b2)=>x>1?b2:a;
+  switch(b.k){case 'mou':t=`${n.lib} ${s(n.lib,'case vide','cases vides')} autour (+15 % chacune)`;break;
+    case 'pom':t=n.pom?`${n.pom} ${s(n.pom,'pompe voisine','pompes voisines')} (+25 % chacune)`:'aucune pompe ne la touche';break;
+    case 'sab':t=n.bat?'un bâtiment le touche : pas de bonus de calme':'rien ne le touche : +60 %';break;
+    case 'for':case 'pri':t=n.fo?`${n.fo} ${s(n.fo,'forge ou creuset voisin','forges ou creusets voisins')} (+25 % chacun)`:'aucune forge ni creuset ne le touche';break;
+    case 'cre':t=n.fil?`${n.fil} ${s(n.fil,'case Filon 💎','cases Filon 💎')} autour (+25 % chacune)`:'aucune case Filon 💎 autour';break;
+    case 'eng':{const k=HDIR.filter(d=>{const o=M.get(hk(b.q+d[0],b.r+d[1]));return o&&MACH5.includes(o.k);}).length;
+      t=`${k} ${s(k,'machine le touche','machines le touchent')} : chacune +${pc(fEng(S,b,ter(S,b.q,b.r))-1)}`;break;}
+    default:t='pas de règle de voisinage';}
+  if(m5&&n.eng)t+=` · ${n.eng} ${s(n.eng,'engrenage','engrenages')} : +${pc(n.eg-1)}`;
+  return{t,x:vxN(b.k,n)*(m5?n.eg:1)};}
 
-function p3Init(){if(P3.R)return true;if(typeof THREE==='undefined')return false;
-  const host=$('plat');let R;try{R=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch(e){return false;}
-  R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-  R.domElement.id='p3c';host.prepend(R.domElement);
-  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,400);
-  sc.add(new THREE.HemisphereLight(0xd8e6ff,0x2a2050,1.25));
-  const sun=new THREE.DirectionalLight(0xfff0d8,1.9);sun.position.set(-9,20,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-  Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:70});sun.shadow.bias=-.0006;sc.add(sun,sun.target);
-  const gT=new THREE.Group(),gB=new THREE.Group(),gF=new THREE.Group(),gP=new THREE.Group();sc.add(gT,gB,gF,gP);
-  Object.assign(P3,{R,sc,cam,gT,gB,gF,gP,host,tiles:new Map(),blds:new Map(),tm:[],seed:null,Rv:-1,dist:0,oy:0,cadreK:'',cadreV:20,ray:new THREE.Raycaster(),ms:new THREE.Vector2(),
-    clock:0,labs:[],last:performance.now(),bref:null,plSig:'',dx:0,dz:0,dy:.3,face:0});
-  P3.geo={};P3.mat={};
-  for(const t in THT){const h=THT[t]+1.4;P3.geo[t]=new THREE.CylinderGeometry(.97,.92,h,6,1);
-    P3.mat[t]=[M(TCOL[t][1],{roughness:.95}),M(TCOL[t][0],{roughness:.85,emissive:t==='ley'?0x4a3608:t==='so'?0x0a2238:0}),M(TCOL[t][1])];}
-  /* personnage */
-  const pg=new THREE.Group();const th=new THREE.Color(getComputedStyle($('jeu')).getPropertyValue('--th').trim()||'#9b7bff');
-  P3.pMat=M(th,{roughness:.45});const body=mesh(new THREE.CapsuleGeometry(.17,.3,4,12),P3.pMat);body.position.y=.36;
-  const head=mesh(new THREE.SphereGeometry(.16,18,14),M(0xffe2c4,{roughness:.6}));head.position.y=.78;
-  const hat=mesh(new THREE.ConeGeometry(.19,.3,14),P3.pMat);hat.position.y=1.0;
-  const eyeG=new THREE.SphereGeometry(.03,8,6),eyeM=M(0x101018);const e1=mesh(eyeG,eyeM,false),e2=mesh(eyeG,eyeM,false);e1.position.set(-.06,.8,.14);e2.position.set(.06,.8,.14);
-  const sh=new THREE.Mesh(new THREE.CircleGeometry(.3,20).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false}));sh.position.y=.02;
-  const corps=new THREE.Group();corps.add(body,head,hat,e1,e2);corps.scale.set(1.25,1.25,1.25);pg.add(sh,corps);P3.perso=pg;P3.corps=corps;sc.add(pg);
-  /* l'aura : sa case et les 6 autour */
-  P3.aura=[];const aM=new THREE.MeshBasicMaterial({color:0xffd84d,transparent:true,opacity:.55,depthWrite:false});const aG=hexPlat(.78,.95);
-  for(let i=0;i<7;i++){const a=new THREE.Mesh(aG,aM);a.renderOrder=2;sc.add(a);P3.aura.push(a);}P3.auraM=aM;
-  /* survol, conseil, étoile */
-  P3.hov=new THREE.Mesh(hexPlat(.86,.99),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}));P3.hov.renderOrder=3;P3.hov.visible=false;sc.add(P3.hov);
-  P3.cons=new THREE.Group();const cr=new THREE.Mesh(hexPlat(.6,.8),new THREE.MeshBasicMaterial({color:0x62e6a8,transparent:true,opacity:.8,depthWrite:false}));cr.renderOrder=3;
-  const cs=sprite(texEmoji('👣','#1d4a3a'),.5);cs.position.y=.55;P3.cons.add(cr,cs);P3.cons.visible=false;sc.add(P3.cons);
-  P3.star=new THREE.Group();const beam=new THREE.Mesh(new THREE.CylinderGeometry(.07,.14,4,20,1,true),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));
-  beam.position.y=2;const ring=new THREE.Mesh(hexPlat(.7,.95),new THREE.MeshBasicMaterial({color:0xffd84d,transparent:true,opacity:.9,depthWrite:false}));ring.renderOrder=3;
-  P3.starS=sprite(texEmoji('🌠','#3a2e08'),.9);P3.starS.position.y=1;P3.starR=ring;P3.star.add(beam,ring,P3.starS);P3.star.visible=false;sc.add(P3.star);
-  new ResizeObserver(p3Taille).observe(host);p3Taille();
-  const cv=R.domElement;let down=null;
-  cv.addEventListener('pointermove',e=>{p3Survol(e);});
-  cv.addEventListener('pointerleave',()=>{hovK=null;hovC=null;P3.hov.visible=false;p3Label();});
+function p3Init(){if(P3.cv)return true;const host=$('plat');const cv=document.createElement('canvas');cv.id='p3c';host.prepend(cv);
+  Object.assign(P3,{cv,x:cv.getContext('2d'),host,w:0,h:0,dpr:1,szC:0,cy:0,clock:0,last:performance.now(),plSig:'',G:null,dist:0,tB:new Map(),bB:new Map(),Rv:-1,seed:null,px:null,py:null,bref:null,vsig:''});
+  new ResizeObserver(p3Taille).observe(host);p3Taille();let down=null;
+  cv.addEventListener('pointermove',e=>p3Survol(e));
+  cv.addEventListener('pointerleave',()=>{hovC=null;p3Label();});
   cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,e.button];});
   cv.addEventListener('pointerup',e=>{if(!down)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);const b=down[2];down=null;if(d>8)return;p3Survol(e);p3Clic(b);});
   cv.addEventListener('contextmenu',e=>e.preventDefault());
-  requestAnimationFrame(p3Frame);return true;}
-function p3Taille(){if(!P3.R)return;const w=P3.host.clientWidth,h=P3.host.clientHeight;if(!w||!h)return;P3.R.setSize(w,h,false);P3.cam.aspect=w/h;P3.cam.updateProjectionMatrix();}
-function p3Couleur(){if(!P3.R)return;P3.pMat.color.set(getComputedStyle($('jeu')).getPropertyValue('--th').trim()||'#9b7bff');}
+  setInterval(()=>p3Frame(performance.now()),33);p3Couleur();return true;}
+function p3Taille(){const w=P3.host.clientWidth,h=P3.host.clientHeight;if(!w||!h)return;const d=Math.min(2,devicePixelRatio||1);
+  P3.w=w;P3.h=h;P3.dpr=d;P3.cv.width=Math.round(w*d);P3.cv.height=Math.round(h*d);}
+function p3Couleur(){P3.th=getComputedStyle($('jeu')).getPropertyValue('--th').trim()||'#9b7bff';}
 
-/* ---------- cases ---------- */
-function rndK(k,i){let x=Math.sin(k*12.9898+i*78.233)*43758.5453;return x-Math.floor(x);}
-function deco(t,k){const g=new THREE.Group();
-  if(t==='bo'){for(let i=0;i<3;i++){const a=i*2.1+rndK(k,i)*1.2,rr=.32+rndK(k,i+5)*.25,s=.75+rndK(k,i+9)*.5;const tr=new THREE.Group();
-    const c=mesh(new THREE.ConeGeometry(.2*s,.5*s,7),M(0x2f7a35,{roughness:.9}));c.position.y=.32*s;const c2=mesh(new THREE.ConeGeometry(.15*s,.36*s,7),M(0x3c9442,{roughness:.9}));c2.position.y=.55*s;
-    const tk=mesh(new THREE.CylinderGeometry(.04,.05,.14,6),M(0x6b4a2a));tk.position.y=.07;tr.add(tk,c,c2);tr.position.set(Math.cos(a)*rr,0,Math.sin(a)*rr);g.add(tr);}}
-  else if(t==='so'){const w=new THREE.Mesh(new THREE.CircleGeometry(.62,24).rotateX(-Math.PI/2),M(0x9fdcff,{roughness:.15,metalness:.2,transparent:true,opacity:.75,emissive:0x1d4f78}));w.position.y=.012;g.add(w);
-    const rp=new THREE.Mesh(new THREE.RingGeometry(.3,.36,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:.6,depthWrite:false}));rp.position.y=.02;rp.userData.ride=1;g.add(rp);g.userData.rp=rp;}
-  else if(t==='fi'){for(let i=0;i<4;i++){const a=i*1.6+rndK(k,i)*.8,rr=.18+rndK(k,i+3)*.38;const c=mesh(new THREE.OctahedronGeometry(.13,0),M(0xc6a2ff,{roughness:.2,metalness:.3,emissive:0x5a34b0,emissiveIntensity:.9}));
-    c.scale.set(1,2.2+rndK(k,i+7),1);c.position.set(Math.cos(a)*rr,.22,Math.sin(a)*rr);c.rotation.set(rndK(k,i+11)*.5,a,rndK(k,i+13)*.5);g.add(c);}}
-  else if(t==='ley'){const r=new THREE.Mesh(new THREE.TorusGeometry(.55,.045,8,6).rotateX(Math.PI/2).rotateY(Math.PI/6),new THREE.MeshBasicMaterial({color:0xfff0a0}));r.position.y=.03;g.add(r);
-    const s=mesh(new THREE.OctahedronGeometry(.16,0),M(0xffe27a,{emissive:0xffc21a,emissiveIntensity:1.2}));s.position.y=.55;s.userData.spin=1;g.add(s);g.userData.st=s;}
-  else if(t==='roc'){for(let i=0;i<3;i++){const a=i*2.3+rndK(k,i),rr=i?.35:0,s=i?.22+rndK(k,i+4)*.12:.42;const c=mesh(new THREE.DodecahedronGeometry(s,0),M(0x9a94a0,{roughness:1}));
-    c.position.set(Math.cos(a)*rr,s*.55,Math.sin(a)*rr);c.rotation.set(rndK(k,i+6)*3,rndK(k,i+8)*3,0);g.add(c);}
-    const n=mesh(new THREE.ConeGeometry(.16,.2,6),M(0xf2f4ff,{roughness:.8}));n.position.y=.72;g.add(n);}
-  else{for(let i=0;i<4;i++){const a=rndK(k,i)*6.28,rr=.25+rndK(k,i+2)*.5;const f=mesh(new THREE.ConeGeometry(.05,.14,4),M(0x7cc46a,{roughness:1}),false);f.position.set(Math.cos(a)*rr,.07,Math.sin(a)*rr);g.add(f);}
-    if(rndK(k,20)<.5){const fl=mesh(new THREE.SphereGeometry(.05,6,4),M([0xffe066,0xff8fd8,0xffffff][Math.floor(rndK(k,21)*3)]),false);const a=rndK(k,22)*6.28;fl.position.set(Math.cos(a)*.45,.08,Math.sin(a)*.45);g.add(fl);}}
-  return g;}
-function p3Cases(){if(P3.seed!==S.seed){for(const o of P3.tiles.values())P3.gT.remove(o.g);P3.tiles.clear();P3.tm=[];P3.seed=S.seed;P3.Rv=-1;
-    for(const o of P3.blds.values())P3.gB.remove(o.g);P3.blds.clear();P3.bref=null;P3.dist=0;}
-  if(P3.Rv===S.R)return;const neuf=P3.Rv>=0;
-  for(const c of carte(S.seed).L){if(hd(c,[0,0])>S.R)continue;const k=hk(c[0],c[1]);if(P3.tiles.has(k))continue;const t=ter(S,c[0],c[1]);
-    const g=new THREE.Group(),[x,z]=hPos(c[0],c[1]);const m=mesh(P3.geo[t],P3.mat[t]);m.castShadow=false;m.position.y=THT[t]-(THT[t]+1.4)/2;m.userData.k=k;m.userData.c=c;
-    const d=deco(t,k);d.position.y=THT[t];g.add(m,d);g.position.set(x,0,z);P3.gT.add(g);P3.tm.push(m);
-    P3.tiles.set(k,{g,m,d,t,c,born:neuf?P3.clock+hd(c,[0,0])*.04:-9});}
-  if(neuf&&P3.Rv<S.R){toast('🗺️ Le plateau s’agrandit : de nouvelles cases à construire !');son('palier',.35);}
-  P3.Rv=S.R;}
+/* ---------- géométrie : tout le plateau tient dans le cadre ---------- */
+const HAUT=42,BAS=40;
+function p3Cadre(){const R=S.R,W=P3.w-12,H=P3.h-HAUT-BAS;return Math.max(8,Math.min(W/(HX*(2*R+1)),H/(3*R+2)));}
+const hPx=(q,r)=>[P3.w/2+P3.szC*HX*(q+r/2),P3.cy+P3.szC*1.5*r];
+function pxHex(x,y){const s=P3.szC;x-=P3.w/2;y-=P3.cy;const q=(HX/3*x-y/3)/s,r=(2/3*y)/s,z=-q-r;let rq=Math.round(q),rr=Math.round(r);const rz=Math.round(z);
+  const dq=Math.abs(rq-q),dr=Math.abs(rr-r),dz=Math.abs(rz-z);if(dq>dr&&dq>dz)rq=-rr-rz;else if(dr>dz)rr=-rq-rz;return[rq,rr];}
+function hexPath(x,cx,cy,s){x.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);const px=cx+s*Math.cos(a),py=cy+s*Math.sin(a);i?x.lineTo(px,py):x.moveTo(px,py);}x.closePath();}
+function pill(x,cx,cy,txt,bg,fg){x.font='bold 16px system-ui,"Segoe UI",sans-serif';const w=x.measureText(txt).width+10;
+  x.fillStyle=bg;x.beginPath();x.roundRect(cx-w/2,cy-10,w,20,8);x.fill();x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,cx,cy+1);}
+function emo(x,e,cx,cy,sz){x.font=`${Math.round(sz)}px ${EMO}`;x.textAlign='center';x.textBaseline='middle';x.fillText(e,cx,cy+sz*.06);}
 
-/* ---------- bâtiments ---------- */
-function mkBat(k,or){const g=new THREE.Group(),col=or?0xffd24d:BCOL[k];const mo=or?{metalness:.75,roughness:.3}:{};const A={};
-  const base=mesh(new THREE.CylinderGeometry(.66,.7,.08,6),M(col,{roughness:.6,emissive:0}));base.position.y=.04;g.add(base);A.base=base;
-  const body=new THREE.Group();body.position.y=.08;g.add(body);
-  const C2=c=>or?0xffd24d:c;
-  if(k==='mou'){const t=mesh(new THREE.CylinderGeometry(.17,.26,.72,8),M(C2(0xeee6d2),mo));t.position.y=.36;const r=mesh(new THREE.ConeGeometry(.25,.24,8),M(C2(0x5b8fd6),mo));r.position.y=.84;
-    const hub=new THREE.Group();hub.position.set(0,.62,.22);for(let i=0;i<4;i++){const b=mesh(new THREE.BoxGeometry(.07,.5,.02),M(C2(0xf6f2e6),mo));b.position.y=.25;const a=new THREE.Group();a.rotation.z=i*Math.PI/2;a.add(b);hub.add(a);}
-    body.add(t,r,hub);A.spin=hub;A.axe='z';}
-  else if(k==='pom'){const t=mesh(new THREE.CylinderGeometry(.24,.26,.42,14),M(C2(0x3a9be0),mo));t.position.y=.21;const c=mesh(new THREE.SphereGeometry(.24,14,8,0,6.29,0,1.57),M(C2(0x63b8f0),mo));c.position.y=.42;
-    const p=mesh(new THREE.CylinderGeometry(.05,.05,.5,8),M(0xd8dde8,{metalness:.6,roughness:.3}));p.position.set(.2,.55,0);const d=mesh(new THREE.SphereGeometry(.07,8,6),M(0x9fdcff,{emissive:0x2a6aa0}));d.position.set(-.3,.12,.1);
-    body.add(t,c,p,d);A.bob=p;A.drop=d;}
-  else if(k==='sab'){const fr=M(C2(0x8a5a2a),mo);for(const y of [.02,.7]){const pl2=mesh(new THREE.CylinderGeometry(.26,.26,.05,10),fr);pl2.position.y=y;body.add(pl2);}
-    for(let i=0;i<3;i++){const a=i*2.094;const p=mesh(new THREE.CylinderGeometry(.025,.025,.68,6),fr);p.position.set(Math.cos(a)*.22,.36,Math.sin(a)*.22);body.add(p);}
-    const gl=M(0xfff2c8,{transparent:true,opacity:.35,roughness:.1});const c1=mesh(new THREE.ConeGeometry(.19,.32,14),gl,false);c1.position.y=.52;c1.rotation.x=Math.PI;const c2=mesh(new THREE.ConeGeometry(.19,.32,14),gl,false);c2.position.y=.2;
-    const sand=mesh(new THREE.ConeGeometry(.17,.28,14),M(0xffc861,{emissive:0x6a4a10}),false);sand.position.y=.18;body.add(c1,c2,sand);A.sand=sand;}
-  else if(k==='eng'){const ge=new THREE.Group();ge.position.y=.5;const m2=M(C2(0xaeb6c6),Object.assign({metalness:.6,roughness:.35},mo));
-    const d=mesh(new THREE.CylinderGeometry(.3,.3,.12,18),m2);d.rotation.x=Math.PI/2;ge.add(d);for(let i=0;i<10;i++){const tth=mesh(new THREE.BoxGeometry(.1,.12,.12),m2);const a=i*.628;tth.position.set(Math.cos(a)*.34,Math.sin(a)*.34,0);tth.rotation.z=a;ge.add(tth);}
-    const hb=mesh(new THREE.CylinderGeometry(.08,.08,.16,10),M(0x5a6070));hb.rotation.x=Math.PI/2;ge.add(hb);const st=mesh(new THREE.BoxGeometry(.12,.45,.12),M(0x5a6070));st.position.y=.2;body.add(st,ge);A.spin=ge;A.axe='z';}
-  else if(k==='dyn'){const b=mesh(new THREE.BoxGeometry(.38,.5,.3),M(C2(0x3fae5a),mo));b.position.y=.25;const t1=mesh(new THREE.CylinderGeometry(.05,.05,.1,8),M(0xd8dde8));t1.position.set(-.09,.55,0);const t2=t1.clone();t2.position.x=.09;
-    const gw=mesh(new THREE.BoxGeometry(.3,.08,.31),M(0xb8ffb0,{emissive:0x4aff6a,emissiveIntensity:.8}));gw.position.y=.36;body.add(b,t1,t2,gw);A.glow=gw;}
-  else if(k==='obs'){const b=mesh(new THREE.CylinderGeometry(.26,.3,.36,14),M(C2(0xe6e0f2),mo));b.position.y=.18;const d=mesh(new THREE.SphereGeometry(.26,16,10,0,6.29,0,1.57),M(C2(0x8a6ad0),mo));d.position.y=.36;
-    const tb=mesh(new THREE.CylinderGeometry(.05,.07,.42,10),M(0x40405a));tb.position.set(.05,.6,.08);tb.rotation.x=-.7;body.add(b,d,tb);A.spin=d;A.axe='y';}
-  else if(k==='for'){const b=mesh(new THREE.BoxGeometry(.52,.36,.42),M(C2(0xa8543a),mo));b.position.y=.18;const ch=mesh(new THREE.CylinderGeometry(.07,.09,.44,8),M(0x5a3a30));ch.position.set(.15,.55,-.1);
-    const f=mesh(new THREE.BoxGeometry(.24,.16,.02),M(0xffb050,{emissive:0xff6a10,emissiveIntensity:1.4}),false);f.position.set(0,.14,.215);body.add(b,ch,f);A.fire=f;}
-  else if(k==='cre'){const b=mesh(new THREE.SphereGeometry(.3,18,10,0,6.29,1.4,1.75),M(C2(0x50586a),Object.assign({metalness:.5,roughness:.4,side:THREE.DoubleSide},mo)));b.position.y=.36;
-    const l=mesh(new THREE.CircleGeometry(.27,20).rotateX(-Math.PI/2),M(0x9bffc8,{emissive:0x2aff8a,emissiveIntensity:1}),false);l.position.y=.4;const lg=mesh(new THREE.CylinderGeometry(.04,.06,.2,6),M(0x40404a));lg.position.y=.08;body.add(b,l,lg);A.glow=l;}
-  else if(k==='pri'){const p=mesh(new THREE.OctahedronGeometry(.3,0),M(C2(0x8ff0ff),Object.assign({transparent:true,opacity:.85,roughness:.1,metalness:.2,emissive:0x2aa8c8,emissiveIntensity:.8},mo)));p.position.y=.58;p.scale.y=1.3;body.add(p);A.spin=p;A.axe='y';A.fl=p;}
-  body.scale.set(1.3,1.3,1.3);const ic=sprite(texEmoji(nomB(k).i,or?'#7a5a08':'#151b38'),.62);ic.position.y=1.62;g.add(ic);A.ic=ic;
-  return{g,A,body};}
-function p3Bats(){if(P3.bref===S.bld)return;P3.bref=S.bld;const vus=new Set();
-  for(const b of S.bld){const k=hk(b.q,b.r);vus.add(k);let o=P3.blds.get(k);const sig=b.k+(b.g>1?'*':'');
-    if(o&&o.sig!==sig){P3.gB.remove(o.g);o=null;}
-    if(!o){o=mkBat(b.k,b.g>1);o.sig=sig;o.born=P3.clock;const [x,z]=hPos(b.q,b.r);o.g.position.set(x,topDe(b.q,b.r),z);o.g.rotation.y=rndK(k,1)*.6-.3;P3.gB.add(o.g);P3.blds.set(k,o);}
-    o.b=b;const T=P3.tiles.get(k);if(T)T.d.visible=false;}
-  for(const [k,o] of P3.blds)if(!vus.has(k)){P3.gB.remove(o.g);P3.blds.delete(k);const T=P3.tiles.get(k);if(T)T.d.visible=true;}}
-
-/* ---------- pose d'un bâtiment ---------- */
-function p3Pose(){const sig=pl?pl.k+'|'+S.bld.length+'|'+S.R+'|'+S.pos.join(','):'';if(sig===P3.plSig)return;P3.plSig=sig;
-  while(P3.gP.children.length)P3.gP.remove(P3.gP.children[0]);$('pLab').innerHTML='';P3.labs=[];if(!pl)return;
-  const best=bestHex(cl(S),pl.k),occ=occupe(S);const gV=hexPlat(0,.9);
-  const mV=new THREE.MeshBasicMaterial({color:0x7dffc4,transparent:true,opacity:.62,depthWrite:false}),mN=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.38,depthWrite:false}),
-    mB=new THREE.MeshBasicMaterial({color:0xffd84d,transparent:true,opacity:.75,depthWrite:false});
-  for(const c of carte(S.seed).L){if(!libre(S,c[0],c[1],occ))continue;const t=ter(S,c[0],c[1]);const bon=terB(pl.k,t)>1;const est=best&&best[0]===c[0]&&best[1]===c[1];
-    const m=new THREE.Mesh(gV,est?mB:bon?mV:mN);m.renderOrder=4;const [x,z]=hPos(c[0],c[1]);m.position.set(x,THT[t]+.03,z);m.userData.est=est;P3.gP.add(m);
-    if(est){const d=document.createElement('div');d.className='plab'+(est?' est':'');d.textContent=est?'★ meilleure':'+50 %';$('pLab').appendChild(d);P3.labs.push({c,d,y:THT[t]+.15});}}}
+/* ---------- pose d'un bâtiment : ce que rapporterait chaque case ---------- */
+const dvP=(W,k)=>MT[k]?W.tot:W.pr;   // machines : % de toute la production ; forges : % du remplissage
+function p3Gains(){if(!pl)return null;const sig=pl.k+'|'+S.bld.length+'|'+S.R+'|'+S.up.gear+'|'+Math.floor(S.t/3);if(P3.G&&P3.G.sig===sig)return P3.G;
+  const W=wK(S),M=bMap(S),occ=occupe(S),L=new Map();let mx=0,best=null,bs=-1e18;
+  for(const c of carte(S.seed).L){if(!libre(S,c[0],c[1],occ))continue;const g=gainCase(S,pl.k,c,W,M)/dvP(W,pl.k)*100;L.set(hk(c[0],c[1]),g);if(g>mx)mx=g;if(g>bs+1e-9){bs=g;best=c;}}
+  const bh=bestHex(cl(S),pl.k);return P3.G={sig,L,mx:Math.max(mx,1e-9),best:bh&&L.has(hk(bh[0],bh[1]))?bh:best,W,M};}
 function poser(h){if(!pl||!h||!S)return;const k=pl.k,isM=pl.t==='m';if(!libre(S,h[0],h[1])){son('erreur',.4);return;}
-  const n0=lN(S);const m=isM?buyM(S,k,false,h):buyF(S,k,false,h);pl=null;P3.plSig='x';
-  if(m===null){son('erreur',.4);rendu();return;}son('achat',.5);const e=p3Ecran(h,.6);const bon=terB(k,ter(S,h[0],h[1]))>1;
-  if(e){burst(e.x,e.y,m>1?'#ffd84d':isM?'#9fe3c4':'#ffb35c',m>1?10:6);if(bon)flots.push({x:e.x,y:e.y-26,t:'+50 % '+TER[ter(S,h[0],h[1])].i,c:'#9ff5cf',l:1.4});}
+  const W=wK(S),gP=gainCase(S,k,h,W,bMap(S))/dvP(W,k)*100;
+  const n0=lN(S);const m=isM?buyM(S,k,false,h):buyF(S,k,false,h);pl=null;P3.plSig='x';P3.G=null;
+  if(m===null){son('erreur',.4);rendu();return;}son('achat',.5);const e=p3Ecran(h,.3);const bon=terB(k,ter(S,h[0],h[1]))>1;
+  if(e){burst(e.x,e.y,m>1?'#ffd84d':isM?'#9fe3c4':'#ffb35c',m>1?10:6);if(opts.fx!=='aucun')flots.push({x:e.x,y:e.y-26,t:fPc(gP*m)+(isM?' de production':' de remplissage'),c:'#9ff5cf',l:1.6});}
   if(isM){flotte($('pN'),'−'+F2(n0-lN(S))+' niv','#ff9d8a');prevN=lN(S);flashEl($('rm_'+k));}else flashEl($('rf_'+k));
   if(bon){prof.bonT=(prof.bonT||0)+1;LS.set('prof',prof);}
   if(m>1){prof.gold++;LS.set('prof',prof);toast('🌟 '+nomB(k).n+(isM?' dorée':(k==='for'?' dorée':' doré'))+' ! Elle compte pour 3.');son('gemme',.5);}
   rendu();save();}
-function annulePose(){if(!pl)return false;pl=null;rendu();return true;}
+function annulePose(){if(!pl)return false;pl=null;P3.G=null;rendu();return true;}
 
 /* ---------- souris ---------- */
-function p3Survol(e){if(!S||!P3.R)return;const r=P3.R.domElement.getBoundingClientRect();P3.ms.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
-  P3.ray.setFromCamera(P3.ms,P3.cam);const I=P3.ray.intersectObjects(P3.tm,false);const m=I.length?I[0].object:null;
-  hovK=m?m.userData.k:null;hovC=m?m.userData.c:null;p3Label();}
+function p3Survol(e){if(!S||!P3.cv)return;const r=P3.cv.getBoundingClientRect();const c=pxHex(e.clientX-r.left,e.clientY-r.top);
+  hovC=hd(c,[0,0])<=S.R&&ter(S,c[0],c[1])?c:null;p3Label();}
 function batSur(c){return c&&S.bld.find(b=>b.q===c[0]&&b.r===c[1]);}
 function p3Clic(btn){if(!S||modal||S.done)return;const c=hovC;if(!c)return;
   if(pl){if(btn===2){annulePose();return;}if(libre(S,c[0],c[1]))poser(c);else{son('erreur',.35);toast('Cette case est prise ou infranchissable : choisis une case en couleur.');}return;}
@@ -1696,90 +1647,119 @@ function p3Clic(btn){if(!S||modal||S.done)return;const c=hovC;if(!c)return;
   if(S.pos[0]===c[0]&&S.pos[1]===c[1]){infoPerso();return;}
   if(!marchable(S,c[0],c[1])){infoTer(c);return;}
   vaS(c);}
-function vaS(c){if(!aller(S,c)){son('erreur',.3);return;}son('clic',.25);P3.cible={c,t:P3.clock};rendu();}
+function vaS(c){if(!aller(S,c)){son('erreur',.3);return;}son('clic',.25);rendu();}
 function p3Label(){const el=$('pInfo');if(!el||!S)return;const c=hovC;
-  if(pl){const B=nomB(pl.k),bt=Object.keys(TER).filter(t=>terB(pl.k,t)>1&&t!=='ley').map(t=>TER[t].i+' '+TER[t].n).join(', ');const t=c&&ter(S,c[0],c[1]);
-    const l2=c&&t?(libre(S,c[0],c[1])?`ici : ${TER[t].i} ${TER[t].n}, ${terB(pl.k,t)>1?'<b class="ok">+50 %</b>':'sans bonus'}`:'ici : case prise ou infranchissable'):`vert = ${bt} +50 % · ★ = la meilleure (<kbd>Entrée</kbd>)`;
-    el.innerHTML=`Où poser ${B.i} <b>${B.n}</b> ? ${l2} · <kbd>Échap</kbd> : annuler`;el.classList.add('pose');return;}
+  if(pl){const B=nomB(pl.k);el.classList.add('pose');const G=p3Gains();
+    if(c&&G&&G.L.has(hk(c[0],c[1]))){const det={};gainCase(S,pl.k,c,G.W,G.M,det);const t=ter(S,c[0],c[1]);
+      const gr=new Map();for(const o of det.vs){const k=nomB(o.b.k).i+' '+fPc((o.v1/o.v0-1)*100);gr.set(k,(gr.get(k)||0)+1);}const vz=[...gr].map(([k,n])=>k+(n>1?' ×'+n:'')).join(' · ');
+      const gv=G.L.get(hk(c[0],c[1]));el.innerHTML=`Ici : <b class="${gv>-.05?'ok':'neg'}">${fPc(gv)}</b> · ${B.i} ${fX(det.v)}${terB(pl.k,t)>1?' ('+TER[t].i+' +50 %)':''}${vz?' · voisins : '+vz:''}`;}
+    else el.innerHTML=`${B.i} <b>${B.n}</b> : ${voisR(pl.k)} · ★ <kbd>Entrée</kbd> · <kbd>Échap</kbd> annuler`;return;}
   el.classList.remove('pose');
   if(!c){el.innerHTML='Clique sur une case pour y envoyer ton personnage · clique sur un bâtiment pour son détail';return;}
   const t=ter(S,c[0],c[1]),b=batSur(c);
-  if(b){const v=terB(b.k,t)>1,p=prèsDe(S,b);el.innerHTML=`${nomB(b.k).i} <b>${nomB(b.k).n}${b.g>1?' dorée':''}</b> sur ${TER[t].i} ${TER[t].n}${v?' <b class="ok">+50 %</b>':''}${p?' · <b class="or">près de toi : +50 %</b>':''}`;}
+  if(b){const V=voisTxt(b);el.innerHTML=`${nomB(b.k).i} <b>${nomB(b.k).n}</b> ${fX(V.x*terB(b.k,t))} : ${V.t}${prèsDe(S,b)?' · <b class="or">près de toi +50 %</b>':''}`;}
   else el.innerHTML=`${TER[t].i} <b>${TER[t].n}</b> : ${TER[t].d}`;}
-function p3Ecran(c,dy){if(!P3.R)return null;const [x,z]=hPos(c[0],c[1]);const v=new THREE.Vector3(x,topDe(c[0],c[1])+(dy||0),z).project(P3.cam);
-  const r=P3.R.domElement.getBoundingClientRect();return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height};}
+function p3Ecran(c,dy){if(!P3.cv||!P3.szC)return null;const [x,y]=hPx(c[0],c[1]);const r=P3.cv.getBoundingClientRect();return{x:r.left+x,y:r.top+y-(dy||0)*P3.szC};}
 
-/* ---------- caméra : tout le plateau tient dans le cadre, le plus grand possible ---------- */
-const EL=63*Math.PI/180;
-function p3Cam(d){P3.cam.position.set(0,d*Math.sin(EL),d*Math.cos(EL));P3.cam.lookAt(0,.3,0);P3.cam.updateMatrixWorld();}
-const HAUT=.82,BAS=-.74;
-function p3Cadre(){const w=P3.host.clientWidth,h=P3.host.clientHeight;const key=S.R+'|'+S.bld.length+'|'+w+'x'+h;if(P3.cadreK===key)return P3.cadreV;const pts=[],occ=occupe(S);
-  for(const c of carte(S.seed).L){const d=hd(c,[0,0]);if(d>S.R)continue;const [x,z]=hPos(c[0],c[1]),t=ter(S,c[0],c[1]),y=THT[t];
-    if(d===S.R){for(const [dx,dz] of [[-.85,-.5],[.85,-.5],[0,-.97],[-.85,.5],[.85,.5],[0,.97]])pts.push(new THREE.Vector3(x+dx,y,z+dz));pts.push(new THREE.Vector3(x,y-.35,z+.97));}
-    pts.push(new THREE.Vector3(x,y+(occ.has(hk(c[0],c[1]))?1.95:t==='roc'?.95:t==='bo'?.75:.2),z));}
-  P3.cam.clearViewOffset();const v=new THREE.Vector3();
-  const box=d=>{p3Cam(d);let t=-9,b=9,x=0;for(const p of pts){v.copy(p).project(P3.cam);t=Math.max(t,v.y);b=Math.min(b,v.y);x=Math.max(x,Math.abs(v.x));}return[t,b,x];};
-  let lo=2,hi=150;for(let i=0;i<24;i++){const m=(lo+hi)/2,[t,b,x]=box(m);if(t-b<=HAUT-BAS&&x<=.95)hi=m;else lo=m;}
-  const [t,b]=box(hi);P3.oy=-((t+b)/2-(HAUT+BAS)/2)*h/2;P3.cadreK=key;P3.cadreV=hi;return hi;}
 /* ---------- image ---------- */
-function p3Frame(now){requestAnimationFrame(p3Frame);const dt=Math.min(.1,(now-P3.last)/1000);P3.last=now;
-  if(!S||$('jeu').hidden||!P3.R)return;P3.clock+=dt;const T=P3.clock;
-  if(!P3.host.clientWidth)return;
-  p3Cases();p3Bats();p3Pose();
-  /* caméra : le plateau entier tient toujours dans le cadre */
-  const want=p3Cadre();P3.dist=P3.dist?P3.dist+(want-P3.dist)*Math.min(1,dt*2.5):want;p3Cam(P3.dist);P3.oyC=P3.oyC===undefined?P3.oy:P3.oyC+(P3.oy-P3.oyC)*Math.min(1,dt*2.5);{const w=P3.host.clientWidth,h=P3.host.clientHeight;P3.cam.setViewOffset(w,h,0,P3.oyC,w,h);}
-  /* cases qui montent quand le plateau grandit */
-  for(const o of P3.tiles.values()){if(o.born<-1)continue;const a=Math.min(1,Math.max(0,(T-o.born)/.6));o.g.position.y=(1-a)*(1-a)*-3;o.g.visible=T>=o.born;if(a>=1)o.born=-9;
-    }
-  for(const o of P3.tiles.values()){const u=o.d.userData;if(u.rp){const s=1+((T*.6+o.c[0]*.3)%1)*.9;u.rp.scale.set(s,1,s);u.rp.material.opacity=.6*(1-((T*.6+o.c[0]*.3)%1));}if(u.st){u.st.rotation.y=T*1.5;u.st.position.y=.55+Math.sin(T*2+o.c[1])*.06;}}
+const LIEN=(a,b)=>a.k==='eng'&&MACH5.includes(b.k)||b.k==='eng'&&MACH5.includes(a.k)?'#e2e8f2':a.k==='pom'&&b.k==='pom'?'#8fdcff':
+  ((a.k==='for'||a.k==='cre')&&(b.k==='for'||b.k==='cre'||b.k==='pri'))||((b.k==='for'||b.k==='cre')&&a.k==='pri')?'#ffad6a':null;
+function p3Frame(now){const dt=Math.min(.1,(now-P3.last)/1000);P3.last=now;
+  if(!S||$('jeu').hidden||!P3.host.clientWidth)return;if(P3.w!==P3.host.clientWidth||P3.h!==P3.host.clientHeight)p3Taille();
+  P3.clock+=dt;const T=P3.clock,x=P3.x;
+  if(P3.seed!==S.seed){P3.seed=S.seed;P3.Rv=S.R;P3.tB.clear();P3.bB.clear();P3.szC=0;P3.bref=null;P3.px=null;}
+  if(S.R>P3.Rv){for(const c of carte(S.seed).L){const d=hd(c,[0,0]);if(d>P3.Rv&&d<=S.R)P3.tB.set(hk(c[0],c[1]),T+(d-P3.Rv)*.12);}
+    toast('🗺️ Le plateau s’agrandit : de nouvelles cases à construire !');son('palier',.35);P3.Rv=S.R;}else if(S.R<P3.Rv)P3.Rv=S.R;
+  const want=p3Cadre();P3.szC=P3.szC?P3.szC+(want-P3.szC)*Math.min(1,dt*3):want;const s=P3.szC;P3.cy=HAUT+(P3.h-HAUT-BAS)/2;
+  const vsig=S.up.gear+'|'+S.seed;if(P3.bref!==S.bld||P3.vsig!==vsig){const vus=new Set();
+    for(const b of S.bld){const k=hk(b.q,b.r)+'|'+b.k;vus.add(k);if(!P3.bB.has(k))P3.bB.set(k,P3.bref?T:-9);}
+    for(const k of [...P3.bB.keys()])if(!vus.has(k))P3.bB.delete(k);
+    P3.bref=S.bld;P3.vsig=vsig;P3.M=bMap(S);P3.vv=new Map();for(const b of S.bld)P3.vv.set(hk(b.q,b.r),vb(S,b,P3.M)/b.g);}
+  const M=P3.M,G=p3Gains();
+  x.setTransform(P3.dpr,0,0,P3.dpr,0,0);x.clearRect(0,0,P3.w,P3.h);x.lineJoin='round';
+  /* cases */
+  for(const c of carte(S.seed).L){const d=hd(c,[0,0]);if(d>S.R)continue;const k=hk(c[0],c[1]),t=ter(S,c[0],c[1]);let a=1;const tb=P3.tB.get(k);
+    if(tb!==undefined){a=Math.min(1,Math.max(0,(T-tb)/.5));if(a>=1)P3.tB.delete(k);if(a<=0)continue;}
+    const [cx,cy]=hPx(c[0],c[1]);x.globalAlpha=a;hexPath(x,cx,cy,s*(.6+.37*a));x.fillStyle=TCOL[t][0];x.fill();x.lineWidth=Math.max(1,s*.07);x.strokeStyle=TCOL[t][1];x.stroke();
+    if(!M.has(k)){x.globalAlpha=a*(t==='roc'?1:t==='ley'?.75+.25*Math.sin(T*3+c[0]):t==='pl'?.28:.55);emo(x,TER[t].i,cx,cy,s*(t==='roc'?.95:.7));}
+    x.globalAlpha=1;
+    if(G){if(G.L.has(k)){const v=G.L.get(k),f=Math.max(0,v)/G.mx;hexPath(x,cx,cy,s*.9);x.fillStyle=`rgba(98,230,168,${.12+.55*f})`;x.fill();}
+      else{hexPath(x,cx,cy,s*.97);x.fillStyle='rgba(5,8,20,.45)';x.fill();}}}
+  /* le cercle doré du personnage */
+  const pu=.55+.25*Math.sin(T*2.5);
+  x.setLineDash([Math.max(3,s*.18),Math.max(2,s*.1)]);x.lineWidth=Math.max(2,s*.08);x.strokeStyle=`rgba(255,216,77,${pu})`;
+  for(const d of [[0,0],...HDIR]){const q=S.pos[0]+d[0],r=S.pos[1]+d[1];if(!marchable(S,q,r))continue;const [cx,cy]=hPx(q,r);hexPath(x,cx,cy,s*.84);x.stroke();}x.setLineDash([]);
+  /* liens entre bâtiments qui se renforcent */
+  x.lineCap='round';
+  for(const b of S.bld){const [ax,ay]=hPx(b.q,b.r);for(const d of HDIR.slice(0,3)){const o=M.get(hk(b.q+d[0],b.r+d[1]));if(!o)continue;const col=LIEN(b,o);if(!col)continue;
+    const [bx,by]=hPx(o.q,o.r);x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=Math.max(4,s*.26);x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke();
+    x.strokeStyle=col;x.lineWidth=Math.max(2,s*.14);x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke();}}
+  /* chemin du personnage */
+  if(S.path&&S.path.length){x.fillStyle='rgba(255,255,255,.7)';for(const c of S.path){const [cx,cy]=hPx(c[0],c[1]);x.beginPath();x.arc(cx,cy,Math.max(2.5,s*.1),0,7);x.fill();}}
   /* bâtiments */
-  const age=t0=>Math.min(1,Math.max(0,S.t-t0)/ECO.sabCap);
-  for(const o of P3.blds.values()){const b=o.b,A=o.A,p=prèsDe(S,b),sp=p?2:1;const a=Math.min(1,(T-o.born)/.45);const s=a<1?1+Math.sin(a*Math.PI)*.25-(1-a)*.6:1;o.g.scale.set(s,s,s);
-    A.base.material.emissive.setHex(p?0x6a5208:0);
-    if(A.spin){if(A.axe==='z')A.spin.rotation.z-=dt*1.6*sp;else A.spin.rotation.y+=dt*.8*sp;}
-    if(A.fl)A.fl.position.y=.58+Math.sin(T*2+b.q)*.06;
-    if(A.bob)A.bob.position.y=.55+Math.sin(T*3*sp+b.r)*.08;if(A.drop)A.drop.position.y=.12+((T*sp*.8+b.q*.2)%1)*-.08;
-    if(A.sand){const f=b.k==='sab'?.25+.75*age(b.t0):1;A.sand.scale.set(f,f,f);A.sand.position.y=.06+.14*f;}
-    if(A.fire)A.fire.material.emissiveIntensity=(1.1+Math.sin(T*9+b.q)*.25+Math.sin(T*23)*.15)*(p?1.5:1);
-    if(A.glow)A.glow.material.emissiveIntensity=(.8+Math.sin(T*3+b.r)*.25)*(p?1.5:1);
-    A.ic.position.y=1.62+(p?Math.sin(T*3)*.05:0);}
+  let det=null;if(pl&&hovC&&G&&G.L.has(hk(hovC[0],hovC[1]))){det={};gainCase(S,pl.k,hovC,G.W,G.M,det);}
+  const chg=new Map();if(det)for(const o of det.vs)chg.set(hk(o.b.q,o.b.r),o.v1/o.v0-1);
+  for(const b of S.bld){const k=hk(b.q,b.r);const [cx,cy]=hPx(b.q,b.r);const bt=P3.bB.get(k+'|'+b.k);let sc=1;
+    if(bt>0){const a=Math.min(1,(T-bt)/.45);sc=a<1?1+Math.sin(a*Math.PI)*.3-(1-a)*.5:1;}
+    const r=s*.66*sc,p=prèsDe(S,b);
+    if(p){x.beginPath();x.arc(cx,cy,r+s*.13,0,7);x.fillStyle=`rgba(255,216,77,${.3+.2*Math.sin(T*3)})`;x.fill();}
+    x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle=BCOL[b.k];x.fill();x.lineWidth=b.g>1?Math.max(2.5,s*.12):Math.max(1.5,s*.06);x.strokeStyle=b.g>1?'#ffd84d':'rgba(255,255,255,.85)';x.stroke();
+    if(b.k==='sab'){const f=Math.min(1,Math.max(0,S.t-b.t0)/ECO.sabCap);x.beginPath();x.arc(cx,cy,r-Math.max(1.5,s*.06),-Math.PI/2,-Math.PI/2+f*6.283);x.strokeStyle='#ffe08a';x.lineWidth=Math.max(2,s*.08);x.stroke();}
+    emo(x,nomB(b.k).i,cx,cy,r*1.15);
+    const m=(P3.vv.get(k)||1);
+    if(chg.has(k)){const v=chg.get(k);x.beginPath();x.arc(cx,cy,r+s*.08,0,7);x.lineWidth=Math.max(3,s*.12);x.strokeStyle=v>0?'#62e6a8':'#ff6b6b';x.stroke();
+      if(s>=24)pill(x,cx,cy-s*.62,fPc(v*100),v>0?'#0d3d2a':'#4a1414',v>0?'#8ff5c4':'#ffb0b0');}
+    else if(m>1.2&&!pl){const n=m>=2.5?3:m>=1.7?2:1,w=Math.max(4,s*.17);x.fillStyle='#62e6a8';x.strokeStyle='rgba(0,30,15,.9)';x.lineWidth=1.5;   // chevrons : 1, 2 ou 3 selon le bonus du plateau
+      for(let i=0;i<n;i++){const bx=cx+r*.78,by=cy-r*.55-i*w*.9;x.beginPath();x.moveTo(bx-w,by+w*.55);x.lineTo(bx,by-w*.45);x.lineTo(bx+w,by+w*.55);x.closePath();x.fill();x.stroke();}}}
+  /* pose : chiffres et meilleure case */
+  if(G){if(s>=24)for(const [k,v] of G.L){const q=Math.round(k/64),r=k-q*64;if(hovC&&hk(hovC[0],hovC[1])===k)continue;const [cx,cy]=hPx(q,r);
+      x.font='bold 16px system-ui,"Segoe UI",sans-serif';x.textAlign='center';x.textBaseline='middle';
+      x.lineWidth=3;x.strokeStyle='rgba(0,20,10,.85)';x.strokeText(fPc(v),cx,cy+1);x.fillStyle=v>-.05?'#eafff4':'#ffc0c0';x.fillText(fPc(v),cx,cy+1);}
+    if(G.best){const [cx,cy]=hPx(G.best[0],G.best[1]);hexPath(x,cx,cy,s*.9);x.lineWidth=Math.max(3,s*.12);x.strokeStyle='#ffd84d';x.stroke();
+      if(s>=20)pill(x,cx,cy-s*.95,'★','#ffd84d','#3a2a00');}
+    if(det){const [cx,cy]=hPx(hovC[0],hovC[1]);x.globalAlpha=.85;x.beginPath();x.arc(cx,cy,s*.66,0,7);x.fillStyle=BCOL[pl.k];x.fill();x.globalAlpha=1;
+      emo(x,nomB(pl.k).i,cx,cy,s*.76);if(s>=20)pill(x,cx,cy+s*.62,fPc(G.L.get(hk(hovC[0],hovC[1]))),'#ffd84d','#3a2a00');}}
+  /* conseil */
+  const go=AV&&AV.go;if(go&&!pl){const [cx,cy]=hPx(go[0],go[1]);hexPath(x,cx,cy,s*.8);x.lineWidth=Math.max(2,s*.1);x.strokeStyle='#62e6a8';x.stroke();emo(x,'👣',cx,cy-s*.1+Math.sin(T*3)*s*.05,s*.55);}
+  /* étoile ou comète à aller chercher */
+  const E=S.evt&&S.evt.h&&!S.evt.done&&S.t<S.evt.until?S.evt:null;
+  if(E){const [cx,cy]=hPx(E.h[0],E.h[1]);const fr=Math.min(1,Math.max(0,(E.until-S.t)/EVTS[E.id].dur));
+    const g=x.createRadialGradient(cx,cy,0,cx,cy,s*1.2);g.addColorStop(0,'rgba(255,226,122,.75)');g.addColorStop(1,'rgba(255,226,122,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,s*1.2,0,7);x.fill();
+    x.beginPath();x.arc(cx,cy,s*.82,-Math.PI/2,-Math.PI/2+fr*6.283);x.lineWidth=Math.max(3,s*.13);x.strokeStyle=fr<.3?'#ff6a5c':'#ffd84d';x.stroke();
+    emo(x,EVTS[E.id].i,cx,cy-Math.abs(Math.sin(T*4))*s*.18,s*1.05);}
   /* personnage */
-  const cur=S.pos,nx=S.path&&S.path.length?S.path[0]:null,f=nx?Math.min(1,S.mv||0):0;
-  const [x0,z0]=hPos(cur[0],cur[1]);let tx=x0,tz=z0,ty=topDe(cur[0],cur[1]);
-  if(nx){const [x1,z1]=hPos(nx[0],nx[1]);tx=x0+(x1-x0)*f;tz=z0+(z1-z0)*f;ty=ty+(topDe(nx[0],nx[1])-ty)*f;}
-  const k2=Math.min(1,dt*14);const ddx=tx-P3.dx,ddz=tz-P3.dz;P3.dx+=ddx*k2;P3.dz+=ddz*k2;P3.dy+=(ty-P3.dy)*k2;
-  const mv=Math.hypot(ddx,ddz)>.02;if(mv)P3.face=Math.atan2(ddx,ddz);P3.perso.position.set(P3.dx,P3.dy,P3.dz);
-  let df=P3.face-P3.corps.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));P3.corps.rotation.y+=df*Math.min(1,dt*10);
-  P3.corps.position.y=mv?Math.abs(Math.sin(T*12))*.08:Math.sin(T*2)*.02;
-  const cells=[[0,0],...HDIR];P3.aura.forEach((a,i)=>{const q=cur[0]+cells[i][0],r=cur[1]+cells[i][1];const ok=marchable(S,q,r);a.visible=ok;
-    if(ok){const [x,z]=hPos(q,r);a.position.set(x,topDe(q,r)+.025,z);}});P3.auraM.opacity=.42+Math.sin(T*2.5)*.13;
-  /* survol, conseil, étoile */
-  if(hovC){const [x,z]=hPos(hovC[0],hovC[1]);P3.hov.position.set(x,topDe(hovC[0],hovC[1])+.04,z);P3.hov.visible=true;}else P3.hov.visible=false;
-  const go=AV&&AV.go;P3.cons.visible=!!go&&!pl;if(go){const [x,z]=hPos(go[0],go[1]);P3.cons.position.set(x,topDe(go[0],go[1])+.03,z);P3.cons.children[1].position.y=.55+Math.sin(T*3)*.06;}
-  const E=S.evt&&S.evt.h&&!S.evt.done&&S.t<S.evt.until?S.evt:null;P3.star.visible=!!E;
-  if(E){const [x,z]=hPos(E.h[0],E.h[1]);P3.star.position.set(x,topDe(E.h[0],E.h[1])+.02,z);const fr=Math.min(1,Math.max(0,(E.until-S.t)/EVTS[E.id].dur));
-    P3.starS.material.map=texEmoji(EVTS[E.id].i,'#3a2e08');P3.starS.position.y=.95+Math.sin(T*4)*.12;P3.starR.scale.set(.4+.6*fr,1,.4+.6*fr);P3.starR.material.color.setHex(fr<.3?0xff6a5c:0xffd84d);}
-  P3.R.render(P3.sc,P3.cam);
-  if(P3.labs.length){const w=P3.host.clientWidth,h=P3.host.clientHeight,v=new THREE.Vector3();for(const L of P3.labs){const [x,z]=hPos(L.c[0],L.c[1]);v.set(x,L.y,z).project(P3.cam);L.d.style.left=((v.x+1)/2*w)+'px';L.d.style.top=((1-v.y)/2*h)+'px';}}}
+  const cur=S.pos,nx=S.path&&S.path.length?S.path[0]:null,f=nx?Math.min(1,S.mv||0):0;let [tx,ty]=hPx(cur[0],cur[1]);
+  if(nx){const [x1,y1]=hPx(nx[0],nx[1]);tx+=(x1-tx)*f;ty+=(y1-ty)*f;}
+  if(P3.px===null||Math.hypot(tx-P3.px,ty-P3.py)>s*4){P3.px=tx;P3.py=ty;}const kk=Math.min(1,dt*14);const ddx=tx-P3.px,ddy=ty-P3.py;P3.px+=ddx*kk;P3.py+=ddy*kk;
+  const mv=Math.hypot(ddx,ddy)>.3,hop=mv?Math.abs(Math.sin(T*12))*s*.12:Math.sin(T*2)*s*.02,px=P3.px+s*.3,py=P3.py-s*.18-hop,u=Math.max(6,s*.3);
+  x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.ellipse(P3.px+s*.3,P3.py+s*.28,u*.9,u*.38,0,0,7);x.fill();
+  x.fillStyle=P3.th||'#9b7bff';x.strokeStyle='#fff';x.lineWidth=Math.max(1.5,s*.05);x.beginPath();x.roundRect(px-u*.62,py-u*.2,u*1.24,u*1.1,u*.5);x.fill();x.stroke();
+  x.fillStyle='#ffe2c4';x.beginPath();x.arc(px,py-u*.55,u*.48,0,7);x.fill();x.stroke();
+  x.fillStyle=P3.th||'#9b7bff';x.beginPath();x.moveTo(px-u*.5,py-u*.8);x.lineTo(px+u*.5,py-u*.8);x.lineTo(px,py-u*1.55);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#101018';x.beginPath();x.arc(px-u*.17,py-u*.5,u*.08,0,7);x.arc(px+u*.17,py-u*.5,u*.08,0,7);x.fill();
+  /* survol */
+  if(hovC&&!det){const [cx,cy]=hPx(hovC[0],hovC[1]);hexPath(x,cx,cy,s*.95);x.lineWidth=Math.max(2,s*.08);x.strokeStyle='rgba(255,255,255,.9)';x.stroke();}}
 
 /* ---------- fenêtres d'infos du plateau ---------- */
-function prodBat(b){const r=rates(S),v=b.g*terB(b.k,ter(S,b.q,b.r))*(prèsDe(S,b)?ECO.aB:1);
-  if(b.k==='eng')return 'multiplie toutes tes machines par '+F2(Math.pow(S.up.gear,b.g*terB('eng',ter(S,b.q,b.r))));
-  if(b.k==='pri')return 'la Démesure peut dépasser le Nombre de '+fLvl(b.g*terB('pri',ter(S,b.q,b.r))*priL(S))+' niveau(x)';
+function prodBat(b){const r=rates(S),M=bMap(S),v=vb(S,b,M)*(prèsDe(S,b)?ECO.aB:1);
+  if(b.k==='eng'){const C=cl(S);C.bld=S.bld.filter(x=>x!==b);syncB(C);return '+'+fPts(Math.max(0,r.tot-rates(C).tot))+' points par seconde chez les machines qu’il touche';}
+  if(b.k==='pri')return 'la Démesure peut dépasser le Nombre de '+fLvl(v*priL(S))+' niveau(x)';
   if(FT[b.k]){const u=(S.fb[b.k]||0)+auX(S,b.k);return '+'+F2(u>0?forgeRate(b.k)*v/u:0)+' niveau de Démesure par seconde';}
   const u=(S.mb[b.k]||0)+auX(S,b.k);return '+'+fPts(u>0?r[b.k]*v/u:0)+' points par seconde';}
-function infoBat(b){const B=nomB(b.k),t=ter(S,b.q,b.r),bon=terB(b.k,t)>1,p=prèsDe(S,b);
-  info(B.i+' '+B.n+(b.g>1?' dorée 🌟':''),`<p>${B.d}</p><div class="kv">
+function infoBat(b){const B=nomB(b.k),t=ter(S,b.q,b.r),bon=terB(b.k,t)>1,p=prèsDe(S,b),V=voisTxt(b);
+  info(B.i+' '+B.n+(b.g>1?' dorée 🌟':''),`<div class="kv">
     <b>Ce bâtiment</b><span>${prodBat(b)}</span>
+    <b>Voisins</b><span>${V.t}${b.k!=='eng'&&Math.abs(V.x-1)>.001?' → <b class="ok">'+fX(V.x)+'</b>':''}</span>
+    <b>Règle</b><span>${voisR(b.k)||'aucune'}${MACH5.includes(b.k)?' · un engrenage qui la touche la renforce':''}</span>
     <b>Terrain</b><span>${TER[t].i} ${TER[t].n} : ${bon?'<b class="ok">+50 %</b>':'pas de bonus ici'}</span>
     <b>Près de toi</b><span>${!AURA_K.includes(b.k)?'sans effet sur '+(b.k==='eng'?'un engrenage':'un prisme'):p?'<b class="ok">oui : +50 %</b>':'non (amène ton personnage à côté : +50 %)'}</span>
     ${b.g>1?'<b>Dorée</b><span>compte pour 3</span>':''}
-    ${b.k==='sab'?`<b>Âge</b><span>${fCourt(Math.min(ECO.sabCap,Math.max(0,S.t-b.t0)))} (il rapporte de plus en plus jusqu’à ${fCourt(ECO.sabCap)})</span>`:''}</div>
-    <p class="mut">Tu en as ${MT[b.k]?S.m[b.k]:S.f[b.k]} en tout.</p>`);
+    ${b.k==='sab'?`<b>Âge</b><span>${fCourt(Math.min(ECO.sabCap,Math.max(0,S.t-b.t0)))} (il rapporte de plus en plus jusqu’à ${fCourt(ECO.sabCap)})</span>`:''}</div>`);
   const bx=sub?$('box2'):$('box');const bas=bx&&bx.querySelector('.bas');if(bas&&!(S.pos[0]===b.q&&S.pos[1]===b.r))bas.insertAdjacentHTML('afterbegin',`<button data-go3="${b.q},${b.r}">🚶 Y aller</button>`);}
 function infoTer(c){const t=ter(S,c[0],c[1]);const T=TER[t];
   const L=T.k==='*'?'tout':T.k&&T.k.length?T.k.map(k=>nomB(k).i+' '+nomB(k).n).join(', '):'rien';
-  info(T.i+' '+T.n,`<p>${T.d}</p><div class="kv"><b>+50 % pour</b><span>${L}</span><b>Marcher</b><span>${t==='roc'?'impossible':'oui'}</span><b>Construire</b><span>${t==='roc'?'impossible':batSur(c)?'case déjà prise':'oui, case libre'}</span></div>`);
+  info(T.i+' '+T.n,`<p>${T.d}</p><div class="kv"><b>+50 % pour</b><span>${L}</span><b>Marcher</b><span>${t==='roc'?'impossible':'oui'}</span><b>Construire</b><span>${t==='roc'?'impossible':batSur(c)?'case déjà prise':'oui, case libre'}</span>
+    ${t==='fi'?'<b>Creuset</b><span>chaque case Filon qui touche un creuset : +25 %</span>':''}</div>`);
   const bas=$('box')&&$('box').querySelector('.bas');if(bas&&!sub&&marchable(S,c[0],c[1])&&!(S.pos[0]===c[0]&&S.pos[1]===c[1]))bas.insertAdjacentHTML('afterbegin',`<button data-go3="${c[0]},${c[1]}">🚶 Y aller</button>`);}
 function infoPerso(){const pres=S.bld.filter(b=>prèsDe(S,b));
   info('🧍 Ton personnage',`<p>Il marche de case en case (${F2(vit(S))} cases par seconde). Clique sur une case pour l’y envoyer ; clic droit pour y aller même sur un bâtiment.</p>
@@ -1787,8 +1767,13 @@ function infoPerso(){const pres=S.bld.filter(b=>prèsDe(S,b));
     <b>En ce moment</b><span>${pres.length?pres.map(b=>nomB(b.k).i).join(' ')+' ('+pres.length+' bâtiment'+(pres.length>1?'s':'')+')':'rien autour de lui'}</span>
     <b>Étoiles et comètes</b><span>elles tombent sur une case : il va les chercher</span>
     ${AV&&AV.go?'<b>Conseil 👣</b><span>la case marquée de pas verts rapporte plus</span>':''}</div>`);}
-function infoTerrains(){info('🗺️ Le plateau',`<div class="kv">${Object.values(TER).map(T=>`<b>${T.i} ${T.n}</b><span>${T.d}</span>`).join('')}
-  <b>🧍 Cercle doré</b><span>ce qui touche ton personnage travaille 50 % plus vite</span><b>📐 Taille</b><span>${S.R*2+1} cases de large ; le plateau s’agrandit quand la place manque</span></div>`);}
+/* fenêtre « Plateau » à onglets : voisinages / terrains */
+function infoTerrains(i){i=i||0;const tb=['🤝 Voisinages','🗺️ Terrains'];const h=`<div class="tabs">${tb.map((t,j)=>`<button data-vtab="${j}"${j===i?' class="on"':''}>${t}</button>`).join('')}</div>`;
+  const c=i===0?`<div class="kv">${[...MKon(S),...FK].map(k=>`<b>${nomB(k).i} ${nomB(k).n}</b><span>${voisR(k)||'pas de règle de voisinage'}</span>`).join('')}</div>
+    <p class="mut">Un trait entre deux bâtiments = l’un renforce l’autre. Les chevrons verts ▲ sur un bâtiment = gros bonus du plateau (survole-le pour le chiffre).</p>`
+   :`<div class="kv">${Object.values(TER).map(T=>`<b>${T.i} ${T.n}</b><span>${T.d}</span>`).join('')}
+    <b>🧍 Cercle doré</b><span>ce qui touche ton personnage travaille 50 % plus vite</span><b>📐 Taille</b><span>${S.R*2+1} cases de large ; le plateau s’agrandit quand la place manque</span></div>`;
+  info('🗺️ Le plateau',h+c);}
 
 /* ---------- clics ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-idc],[data-im],[data-if],[data-ih],[data-isucc],[data-ip],[data-islot2],.clic,#pN,#pD');
@@ -1814,6 +1799,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-idc
   if(d.ip&&t.tagName!=='BUTTON'){infoPartie(d.ip);return;}
   if(d.aide){S.aide=!S.aide;if(S.aide)S.aideU=true;ferme(true);pause();rendu();return;}
   if(d.x==='close'){if(t.closest('#box2'))fermeSub();else ferme(true);return;}
+  if(d.son){basculeSon();return;}
+  if(d.vtab!==undefined&&S){infoTerrains(+d.vtab);return;}
   if(d.go3&&S){const c=d.go3.split(',').map(Number);if(sub)fermeSub();ferme(true);vaS(c);return;}
   if(d.x==='quit'){ferme(true);save();menu();return;}
   if(d.x==='fin'){const tu=S&&S.mode==='tuto';ferme(true);mTab=tu?'jouer':'records';finS=null;menu();return;}
@@ -1835,12 +1822,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-idc
     case 'hMode':infoMode();break;case 'hChrono':infoChrono();break;case 'hJour':infoRobot();break;case 'tM':infoMachines();break;case 'tF':infoForges();break;case 'handT':infoMain();break;}});
 $('bDil').addEventListener('contextmenu',e=>{e.preventDefault();if(S&&!modal)infoDil();});
 document.addEventListener('contextmenu',e=>{if(!$('jeu').hidden)e.preventDefault();});
-document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(!k)return;opts[k]=(+e.target.value)/100;LS.set('opts',opts);const s=$('v_'+k);if(s)s.textContent=pct(opts[k]);if(k==='sfx')son('clic',.6);});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(!k)return;opts[k]=(+e.target.value)/100;LS.set('opts',opts);const s=$('v_'+k);if(s)s.textContent=pct(opts[k]);if(k==='sfx')son('clic',.6);majSon();});
 /* touches : peu nombreuses et modifiables (Paramètres) */
 document.addEventListener('keydown',e=>{
   if(attente){if(['Shift','Control','Alt','Meta'].includes(e.key))return;e.preventDefault();const t={c:e.code,l:nomTouche(e)};
     for(const [a] of ACT)if(opts.keys[a]&&opts.keys[a].c===t.c)opts.keys[a]=null;opts.keys[attente]=t;attente=null;majParams();return;}
   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;const K=opts.keys,is=a=>K[a]&&K[a].c===e.code;
+  if(is('muet')){e.preventDefault();basculeSon();return;}
   if(is('close')){e.preventDefault();if(sub)fermeSub();else if(modal)ferme();else annulePose();return;}
   if(pl&&!modal&&S&&(e.key==='Enter'||e.code==='NumpadEnter')){e.preventDefault();poser(bestHex(cl(S),pl.k));return;}
   if(tuto&&!modal&&(e.key==='Enter'||e.code==='NumpadEnter')&&tuto.L[tuto.i].s){e.preventDefault();tutoSuivant();return;}
@@ -1881,7 +1869,7 @@ function economie(){if(!S)return;ecoVu=true;const r=rates(S);const tabs=['Machin
   if(modal&&modal.eco)$('box').innerHTML=html;else{if(modal)return;lastInfo=Date.now();fen(html,{large:true,eco:true});}}
 /* ce qu'une carte touche, avant / après */
 function detailSpec(sp){const T=TPL[sp.id],p=sp.p||{};let h='';const r=rates(S);
-  const mach=k=>`<p><b style="color:#ffd27a">${MT[k].i} ${MT[k].n}</b> : ${MT[k].d}</p><div class="kv"><b>Tu en as</b><span>${S.m[k]}</span><b>Production</b><span>${k==='eng'?'× '+fR(Math.pow(S.up.gear,S.mb.eng)):fR(r[k])+' points/s'}</span></div>`;
+  const mach=k=>`<p><b style="color:#ffd27a">${MT[k].i} ${MT[k].n}</b> : ${MT[k].d}</p><div class="kv"><b>Tu en as</b><span>${S.m[k]}</span><b>Production</b><span>${k==='eng'?'+'+fR(engGain())+' points/s chez ses voisines':fR(r[k])+' points/s'}</span></div>`;
   const forg=k=>`<p><b style="color:#ffd27a">${FT[k].i} ${FT[k].n}</b> : ${FT[k].d}</p>`;
   if(p.t&&MT[p.t])h+=mach(p.t);if(p.t&&FT[p.t])h+=forg(p.t);
   if(sp.id==='usab')h+=mach('sab');if(sp.id==='ugear')h+=mach('eng');
