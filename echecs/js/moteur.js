@@ -229,12 +229,34 @@
       // seulement ces coups-là (le coach fait calculer les coups « tentants »)
       if (o.coupsLimites && o.coupsLimites.length) go += ' searchmoves ' + o.coupsLimites.join(' ');
       let derniereInfo = 0;
+      // o.stable = { prof, n } : on arrête dès que, depuis la profondeur prof, les mêmes coups dans le même ordre
+      // (et presque le même score) reviennent n profondeurs de suite. Le résultat ne bougerait plus : on gagne
+      // souvent plusieurs secondes sans rien perdre.
+      const histo = [];
+      let stoppe = false;
+      const verifierStable = (d) => {
+        if (!o.stable || stoppe) return;
+        const l = complet.filter(Boolean);
+        if (!l.length) return;
+        const val = (s) => (s.mate != null ? (s.mate > 0 ? 100000 - s.mate : -100000 - s.mate) : s.cp);
+        const v = val(l[0].score);
+        // quand le 1er coup est très au-dessus des autres, l'ordre des coups suivants (tous mauvais) ne compte pas
+        const loin = !l[1] || v - val(l[1].score) >= 150;
+        histo.push({ cle: loin ? l[0].pv[0] : l[0].pv[0] + '|' + l.slice(1).map((x) => x.pv[0]).sort().join(' '), v, d });
+        const n = o.stable.n, h = histo.slice(-n);
+        if (h.length < n || d < o.stable.prof) return;
+        const tol = Math.max(15, Math.abs(v) * 0.04);
+        if (h.every((x) => x.cle === h[0].cle) && Math.max(...h.map((x) => x.v)) - Math.min(...h.map((x) => x.v)) <= tol) {
+          stoppe = true;
+          this.envoyer('stop');
+        }
+      };
       const attente = this._attendre((l) => l.startsWith('bestmove'), (l) => {
         if (!l.startsWith('info') || l.indexOf(' pv ') < 0) return;
         const info = lireInfo(l);
         if (!info) return;
         if (info.multipv === 1 && info.profondeur !== dEnCours) {
-          if (enCours.filter(Boolean).length) complet = enCours;
+          if (enCours.filter(Boolean).length) { complet = enCours; verifierStable(dEnCours); }
           enCours = []; dEnCours = info.profondeur;
         }
         enCours[info.multipv - 1] = info;

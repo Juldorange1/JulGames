@@ -325,7 +325,7 @@
       window.Coach.ouvrir({
         variante: v, fen0: f, coups, joue, source: 'probleme',
         lignes: async () => {
-          const r = await window.App.troisMeilleurs(v, f, coups);
+          const r = await window.App.troisMeilleurs(v, f, coups, null, 4000);
           return r ? r.lignes : [];
         },
         conteneur: $('#ecran-problemes .panneau-probleme'), plateau: this.plateau,

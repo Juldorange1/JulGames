@@ -45,6 +45,8 @@
   // avec le programme Windows (environ 4 fois plus de calcul), profondeur 28 dans le même temps
   const profConseils = () => (window.Moteurs.natif() ? 28 : 24);
   const MAX_CONSEILS = 10000;
+  // arrêt anticipé quand le résultat ne bouge plus (mêmes 3 coups, même score, plusieurs profondeurs de suite)
+  const stableConseils = () => (window.Moteurs.natif() ? { prof: 18, n: 4 } : { prof: 16, n: 4 });
   function sauverOptions() { ecrire(CLE_OPT, options); }
 
   // ---------- évaluations ----------
@@ -636,7 +638,7 @@
       if (nu) return { n, cle, trait, lignes: copieLignes(nu.lignes), fini: true, source: 'lichess' };
       const r = await window.Moteurs.pourVariante(j.variante, role).chercher({
         variante: j.variante, fen0: p.fen0, coups: p.coups.slice(0, n), elo: null,
-        profondeur: profConseils(), temps: MAX_CONSEILS, multipv: 3, deterministe: true, surInfo
+        profondeur: profConseils(), temps: MAX_CONSEILS, multipv: 3, deterministe: true, stable: stableConseils(), surInfo
       });
       if (r.annulee || !r.lignes.length) return null;
       return { n, cle, trait, lignes: copieLignes(r.lignes), fini: true };
@@ -914,7 +916,7 @@
       // même profondeur que les 3 meilleurs coups, 6 coups à la fois
       window.Moteurs.pourVariante(jeu.variante, 'plus').chercher({
         variante: jeu.variante, fen0: p.fen0, coups: p.coups.slice(0, n), elo: null,
-        profondeur: profConseils(), temps: MAX_CONSEILS + 4000, multipv: 6, deterministe: true,
+        profondeur: profConseils(), temps: MAX_CONSEILS + 4000, multipv: 6, deterministe: true, stable: stableConseils(),
         surInfo: (l) => {
           if (jet !== jetonPlus || !plus || plus.fini) return;
           plus.lignes = copieLignes(l);
@@ -1447,7 +1449,8 @@
 
   // Les 3 meilleurs coups d'une position quelconque (bilan, parties revues) : même calcul que les conseils de la partie.
   const cacheTrois = {};
-  async function troisMeilleurs(variante, fen0, coups, surInfo) {
+  // tempsMax : plus court quand on connaît déjà le bon coup (problèmes vérifiés à l'avance)
+  async function troisMeilleurs(variante, fen0, coups, surInfo, tempsMax) {
     let p;
     try { p = new window.Regles.Partie(variante, fen0, coups); } catch (e) { return null; }
     const fen = p.fen, trait = p.trait(), nbLegaux = p.legaux().length;
@@ -1460,7 +1463,7 @@
     if (nu) lignes = copieLignes(nu.lignes);
     else {
       const r = await window.Moteurs.pourVariante(variante, 'coach').chercher({
-        variante, fen0, coups, elo: null, profondeur: profConseils(), temps: MAX_CONSEILS, multipv: 3, deterministe: true, surInfo
+        variante, fen0, coups, elo: null, profondeur: profConseils(), temps: tempsMax || MAX_CONSEILS, multipv: 3, deterministe: true, stable: stableConseils(), surInfo
       });
       if (!r || r.annulee || !r.lignes.length) return null;
       lignes = copieLignes(r.lignes);

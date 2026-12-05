@@ -290,8 +290,6 @@
       donneurs.map((a) => ({ de: nomCase(a), vers: nomCase(roiDe(b1, O)), couleur: C_MENACE })));
     else if (echec && donneurs[0] !== d) ajouter(55, 'C’est un <b>échec à la découverte</b> : ' + piece + ' bouge et ouvre la ligne ' + DU[typ(b1[donneurs[0]])] + ' ' + nomCase(donneurs[0]) + ' qui donne échec.', 'decouverte',
       [fleche, { de: nomCase(donneurs[0]), vers: nomCase(roiDe(b1, O)), couleur: C_MENACE }]);
-    else if (echec) ajouter(20, 'Le coup donne <b>échec</b> : ' + campNom(O) + ' doivent s’en occuper tout de suite.', 'echec',
-      [fleche, { de: nomCase(d), vers: nomCase(roiDe(b1, O)), couleur: C_MENACE }]);
 
     // --- prise
     if (P1.prise && o.repriseCase != null && P1.priseCase === o.repriseCase && V[P1.prise] <= (o.repriseValeur || 0)) {
@@ -388,12 +386,13 @@
         const p = b1[s];
         if (!p || coul(p) !== S || s === d || !DIRS[typ(p)]) continue;
         const g = mobilite(b1, s) - mobilite(b0, s);
-        if (g >= 2 && (!ouvre || g > ouvre.g)) ouvre = { s, g };
+        if (g >= 3 && (!ouvre || g > ouvre.g)) ouvre = { s, g };
       }
-      if (ouvre) {
+      const nouvO = ouvre ? attaques(b1, ouvre.s).filter((q) => !attaques(b0, ouvre.s).includes(q) && (!b1[q] || coul(b1[q]) !== S)) : [];
+      if (ouvre && nouvO.length >= 3) {
         const tp = typ(b1[ouvre.s]);
-        const nouv = attaques(b1, ouvre.s).filter((q) => !attaques(b0, ouvre.s).includes(q) && (!b1[q] || coul(b1[q]) !== S));
-        ajouter(16, Maj(piece) + ' en bougeant <b>ouvre la route ' + DU[tp] + ' ' + nomCase(ouvre.s) + '</b> : ' + (fem(tp) ? 'elle' : 'il') + ' gagne ' + ouvre.g + ' cases (' + nouv.slice(0, 4).map(nomCase).join(', ') + (nouv.length > 4 ? '…' : '') + ').', 'activite',
+        const nouv = nouvO;
+        ajouter(16, Maj(piece) + ' en bougeant <b>ouvre la route ' + DU[tp] + ' ' + nomCase(ouvre.s) + '</b> : ' + (fem(tp) ? 'elle' : 'il') + ' gagne ' + nouv.length + ' cases (' + listeEt(nouv.map(nomCase)) + ').', 'activite',
           [fleche, ...nouv.map((q) => ({ de: null, vers: nomCase(q), couleur: 'rgba(90,200,90,0.28)', carre: true }))]);
       }
       // il vise un point faible : une pièce défendue seulement par son roi
@@ -417,8 +416,8 @@
         }
       }
       // il protège des pièces qui en avaient besoin
-      const prot = attaques(b1, d).filter((q) => b1[q] && coul(b1[q]) === S && typ(b1[q]) !== 'k' && !attaques(b0, P1.de).includes(q) &&
-        (attaquants(b1, q, O).length > 0 || attaquants(b0, q, S).length === 0));
+      const prot = P1.roque ? [] : attaques(b1, d).filter((q) => b1[q] && coul(b1[q]) === S && typ(b1[q]) !== 'k' && !attaques(b0, P1.de).includes(q) &&
+        attaquants(b1, q, O).length > 0);
       if (prot.length) ajouter(15, Maj(piece) + ' <b>protège</b> ' + prot.slice(0, 2).map((q) => pieceEn(b1, q)).join(' et ') + (prot.some((q) => attaquants(b1, q, O).length) ? ', qui était attaqué' + (prot.length > 1 ? 's' : (fem(typ(b1[prot[0]])) ? 'e' : '')) : ', qui n’avai' + (prot.length > 1 ? 'en' : '') + 't aucun défenseur') + '.', 'defense',
         [fleche, ...prot.slice(0, 2).map((q) => ({ de: nomCase(d), vers: nomCase(q), couleur: C_DEF }))]);
       // il libère la place pour roquer
@@ -458,25 +457,25 @@
     if (t === 'r' || t === 'q') {
       const x = col(d);
       const amis = pionsColonne(b1, x, S), ennemis = pionsColonne(b1, x, O);
-      if (col(P1.de) !== x && amis === 0) ajouter(t === 'r' ? 20 : 12, piece[0].toUpperCase() + piece.slice(1) + ' va sur la <b>colonne ' + (ennemis ? 'semi-ouverte' : 'ouverte') + ' ' + FI[x] + '</b> : rien ne la gêne pour attaquer.', 'colonne-ouverte',
+      if (col(P1.de) !== x && amis === 0) ajouter(t === 'r' ? 20 : 12, piece[0].toUpperCase() + piece.slice(1) + ' va sur la <b>colonne ' + (ennemis ? 'semi-ouverte' : 'ouverte') + ' ' + FI[x] + '</b>' + (ennemis ? ' : elle fait pression sur le pion adverse de cette colonne.' : ' : rien ne la gêne pour entrer chez l’adversaire.'), 'colonne-ouverte',
         [fleche, ...[0, 1, 2, 3, 4, 5, 6, 7].map((y) => ({ de: null, vers: FI[x] + (y + 1), couleur: C_ZONE, carre: true }))]);
       const sept = S === 'w' ? 6 : 1;
       if (t === 'r' && rg(d) === sept && rg(P1.de) !== sept) ajouter(22, 'La tour s’installe en <b>7e rangée</b> : elle attaque les pions et enferme le roi.', 'septieme', [fleche]);
     }
     if ((t === 'n' || t === 'b') && avantPoste(b1, d) && !avantPoste(b0, P1.de)) ajouter(20, piece[0].toUpperCase() + piece.slice(1) + ' s’installe sur un <b>avant-poste</b> en ' + nomCase(d) + ' : protégé par un pion, aucun pion adverse ne pourra le chasser.', 'avant-poste',
       [fleche, { de: null, vers: nomCase(d), couleur: C_ZONE, carre: true }]);
-    if (t === 'p' && !P1.promo && pionPasse(b1, d)) ajouter(26, 'Le <b>pion passé</b> avance : plus aucun pion ne peut l’arrêter, il menace d’aller à dame.', 'pion-passe',
+    if (t === 'p' && !P1.promo && !P1.prise && pionPasse(b1, d)) ajouter(26, 'Le <b>pion passé</b> avance : plus aucun pion ne peut l’arrêter, il menace d’aller à dame.', 'pion-passe',
       [fleche, { de: nomCase(d), vers: FI[col(d)] + (S === 'w' ? 8 : 1), couleur: C_ZONE }]);
     if (t === 'k' && !P1.roque && finale(b0)) {
       const dist = (s) => Math.max(Math.abs(col(s) - 3.5), Math.abs(rg(s) - 3.5));
       const k2 = roiDe(b1, O);
       const opp = k2 >= 0 && b1.every((p) => !p || ['k', 'p'].includes(typ(p))) &&
         ((col(k2) === col(d) && Math.abs(rg(k2) - rg(d)) === 2) || (rg(k2) === rg(d) && Math.abs(col(k2) - col(d)) === 2));
-      if (opp) ajouter(34, 'Le roi prend l’<b>opposition</b> : les rois sont face à face, et c’est à ' + campNom(O) + ' de jouer, donc de reculer.', 'opposition', [fleche, { de: null, vers: nomCase(k2), couleur: C_ADV }]);
+      if (opp) ajouter(34, 'Le roi prend l’<b>opposition</b> : les rois sont face à face, et c’est ' + aux(O) + ' de jouer, donc de reculer.', 'opposition', [fleche, { de: null, vers: nomCase(k2), couleur: C_ADV }]);
       else if (dist(d) < dist(P1.de)) ajouter(20, 'En finale, <b>le roi devient actif</b> : il se rapproche du centre et des pions.', 'roi-actif', [fleche]);
     }
     const pr0 = pressionRoi(b0, S), pr1 = pressionRoi(b1, S);
-    if (pr1 - pr0 >= 2 && !echec) ajouter(24, 'Le coup renforce l’<b>attaque sur le roi</b> : ' + pr1 + ' attaques autour du roi adverse au lieu de ' + pr0 + '.', 'attaque-roi',
+    if (pr1 - pr0 >= 3 && pr1 >= 4 && !echec) ajouter(24, 'Le coup renforce l’<b>attaque sur le roi</b> : ' + pr1 + ' attaques autour du roi adverse au lieu de ' + pr0 + '.', 'attaque-roi',
       [fleche, ...zoneRoi(b1, O).map((q) => ({ de: null, vers: nomCase(q), couleur: 'rgba(235,70,70,0.25)', carre: true }))]);
     if (t !== 'p' && t !== 'k' && !P1.prise) {
       const m0 = mobilite(b0, P1.de), m1 = mobilite(b1, d);
@@ -547,7 +546,7 @@
     return out;
   }
   const sansBalises = (t) => t.replace(/<[^>]+>/g, '');
-  const court = (t) => sansBalises(t).replace(/^(Menace|Développement|Roque|Clouage|Enfilade|Fourchette|Promotion|Attaque à la découverte) ?[:!] /, '').replace(/^./, (c) => c.toLowerCase()).replace(/\.$/, '');
+  const court = (t) => sansBalises(t).replace(/^(Menace|Développement|Roque|Clouage|Enfilade|Fourchette|Promotion|Attaque à la découverte) ?[:!] /, '').replace(/^./, (c) => c.toLowerCase()).replace(/\s*[.!]+$/, '');
   const puce = (x) => '<li' + (NOTIONS[x.notion] ? ' title="' + NOTIONS[x.notion][0] + ' : ' + NOTIONS[x.notion][1].replace(/"/g, '') + '"' : '') + '>' + x.texte + '</li>';
 
   // =====================================================================
@@ -605,8 +604,7 @@
     const fin = finale(b);
     // matériel
     const m = materiel(b), d = m.w - m.b;
-    if (!d) ajout(9, '<b>Matériel égal</b> (' + m.w + ' points chacun).');
-    else {
+    if (d) {
       const g = d > 0 ? 'w' : 'b', c = comptes(b), plus = [], moins = [];
       for (const t of ['q', 'r', 'b', 'n', 'p']) {
         const x = (c[g][t] || 0) - (c[autre(g)][t] || 0);
@@ -640,21 +638,17 @@
         } else if (t && a.ouvertes.length && a.aile && m.w + m.b > 40) { t += ' Mais la colonne ' + listeEt(a.ouvertes) + ' devant lui n’a plus de pion pour le protéger.'; poids = 6; }
         if (t) ajout(poids, t, carres(zoneRoi(b, c), c === S ? C_VERT : C_ROUGE).concat(att.length >= 3 ? att.map((s) => ({ de: nomCase(s), vers: nomCase(a.k), couleur: C_ADV })) : []));
       }
-      // les deux rois simplement à l'abri : une seule ligne
-      const abris = out.filter((x) => x.poids === 4.5);
-      if (abris.length === 2) {
-        out.splice(out.indexOf(abris[0]), 1); out.splice(out.indexOf(abris[1]), 1);
-        ajout(4, 'Les deux rois sont <b>à l’abri</b> derrière leurs pions : pas d’attaque directe possible pour l’instant.', abris[0].dessin.concat(abris[1].dessin));
-      }
+      // un roi simplement à l'abri : rien à signaler
+      for (const x of out.filter((y) => y.poids === 4.5)) out.splice(out.indexOf(x), 1);
     } else {
       const kS = roiDe(b, S), kO = roiDe(b, O);
       const dist = (k) => Math.max(Math.abs(col(k) - 3.5), Math.abs(rg(k) - 3.5));
-      if (kS >= 0 && kO >= 0) ajout(6, '<b>Finale</b> : les rois deviennent des pièces d’attaque. Ton roi est ' + (dist(kS) < dist(kO) ? '<b>plus central</b>' : dist(kS) > dist(kO) ? '<b>moins central</b>' : 'aussi central') + ' que le roi adverse.', carres([kS], C_VERT).concat(carres([kO], C_ROUGE)));
+      if (kS >= 0 && kO >= 0 && Math.abs(dist(kS) - dist(kO)) >= 1) ajout(6, '<b>Finale</b> : ton roi est ' + (dist(kS) < dist(kO) ? '<b>plus central</b>' : '<b>moins central</b>') + ' que le roi adverse, et en finale le roi est une pièce d’attaque.', carres([kS], C_VERT).concat(carres([kO], C_ROUGE)));
     }
     // développement
     if (!fin && P0.coup <= 20) {
       const nS = nonDeveloppees(b, S), nO = nonDeveloppees(b, O);
-      if (nS.length || nO.length) {
+      if (nS.length >= 2 || Math.abs(nS.length - nO.length) >= 2) {
         const t = '<b>Développement</b> : ' + campNom(S) + ' ont ' + (nS.length ? nS.length + ' pièce' + (nS.length > 1 ? 's' : '') + ' encore chez ' + (nS.length > 1 ? 'elles' : 'elle') + ' (' + listeEt(nS.map((s) => court2(b, s))) + ')' : 'tout sorti') +
           ', ' + campNom(O) + ' ' + (nO.length ? nO.length + ' (' + listeEt(nO.map((s) => court2(b, s))) + ')' : 'ont tout sorti') + '.';
         ajout(nS.length !== nO.length ? 6 : 4, t, carres(nS, C_JAUNE).concat(carres(nO, C_ROUGE)));
@@ -666,14 +660,14 @@
     for (const c of [S, O]) {
       const st = structure(b, c), f = [];
       if (st.passes.length) { f.push(st.passes.length > 1 ? 'des <b>pions passés</b> en ' + listeEt(st.passes.map(nomCase)) : 'un <b>pion passé</b> en ' + nomCase(st.passes[0])); dP = dP.concat(carres(st.passes, c === S ? C_VERT : C_ROUGE)); }
-      if (st.isoles.length) { f.push(st.isoles.length > 1 ? 'des pions isolés (' + listeEt(st.isoles.map(nomCase)) + ')' : 'un pion isolé en ' + nomCase(st.isoles[0])); dP = dP.concat(carres(st.isoles, C_JAUNE)); }
+      if (st.isoles.length && pionsDe(b, c).length >= 4) { f.push(st.isoles.length > 1 ? 'des pions isolés (' + listeEt(st.isoles.map(nomCase)) + ')' : 'un pion isolé en ' + nomCase(st.isoles[0])); dP = dP.concat(carres(st.isoles, C_JAUNE)); }
       if (st.doubles.length) f.push('des pions doublés (colonne ' + listeEt(st.doubles.map((x) => FI[x])) + ')');
       if (f.length) pt.push(campNom(c) + ' ont ' + listeEt(f));
     }
     if (pt.length) ajout(pt.join('').includes('passé') ? 7 : 4, '<b>Pions</b> : ' + pt.join(' ; ') + '.', dP);
     // activité
     const aS = activiteTotale(b, S), aO = activiteTotale(b, O);
-    if (Math.abs(aS - aO) >= 5) ajout(5, '<b>Activité</b> : les pièces ' + (S === 'w' ? 'blanches' : 'noires') + ' contrôlent <b>' + aS + ' cases</b>, celles d’en face ' + aO + ' : ' + (aS > aO ? 'tu es plus actif.' : 'l’adversaire est plus actif.'));
+    if (Math.abs(aS - aO) >= 10) ajout(5, '<b>Activité</b> : les pièces ' + (S === 'w' ? 'blanches' : 'noires') + ' contrôlent <b>' + aS + ' cases</b>, celles d’en face ' + aO + ' : ' + (aS > aO ? 'tu es plus actif.' : 'l’adversaire est plus actif.'));
     // colonnes ouvertes
     const ouv = [];
     for (let x = 0; x < 8; x++) if (!pionsColonne(b, x, 'w') && !pionsColonne(b, x, 'b')) ouv.push(x);
@@ -682,8 +676,9 @@
       const oS = occ(S), oO = occ(O), cases = [];
       for (const x of ouv) for (let y = 0; y < 8; y++) cases.push(y * 8 + x);
       const pl = ouv.length > 1;
-      ajout(4, '<b>Colonne' + (pl ? 's' : '') + ' ouverte' + (pl ? 's' : '') + '</b> ' + listeEt(ouv.map((x) => FI[x])) + ' : ' +
-        (oS.length ? 'tes tours ou ta dame y sont déjà' : oO.length ? 'l’adversaire y est déjà' : 'personne n’y est encore, c’est une place pour une tour') + '.', carres(cases, C_JAUNE));
+      // seulement si c'est utile : une colonne à prendre, ou que l'adversaire tient (déjà les tiennes : rien à dire)
+      if (!oS.length) ajout(4, '<b>Colonne' + (pl ? 's' : '') + ' ouverte' + (pl ? 's' : '') + '</b> ' + listeEt(ouv.map((x) => FI[x])) + ' : ' +
+        (oO.length ? 'l’adversaire y est déjà, il faut la lui disputer' : 'personne n’y est encore, c’est une place pour une tour') + '.', carres(cases, C_JAUNE));
     }
     out.sort((x, y) => y.poids - x.poids);
     return out.slice(0, 5);
@@ -697,10 +692,11 @@
     if (bp.net > 0) out.push('<b>Matériel</b> : ' + campNom(S) + ' gagnent <b>' + bp.net + ' point' + (bp.net > 1 ? 's' : '') + '</b>' + (bp.perdO.length ? ' (' + listeEt(bp.perdO) + ' pris' + (bp.perdS.length ? ', contre ' + listeEt(bp.perdS) : '') + ')' : '') + '.');
     else if (bp.net < 0) out.push('<b>Matériel</b> : ' + campNom(S) + ' donnent <b>' + (-bp.net) + ' point' + (bp.net < -1 ? 's' : '') + '</b> exprès : c’est un <b>sacrifice</b>, payé par ce qui suit.');
     else if (bp.perdO.length) out.push('<b>Échanges</b> : ' + listeEt(bp.perdS) + ' contre ' + listeEt(bp.perdO) + ', le matériel reste égal.');
+    const memeMat = !bp.perdO.length && !bp.perdS.length;
     const a0 = activiteTotale(b0, S), a1 = activiteTotale(b1, S);
-    if (a1 - a0 >= 4) out.push('<b>Activité</b> : tes pièces passent de ' + a0 + ' à <b>' + a1 + ' cases</b> contrôlées.');
+    if (memeMat && a1 - a0 >= 4) out.push('<b>Activité</b> : tes pièces passent de ' + a0 + ' à <b>' + a1 + ' cases</b> contrôlées.');
     const o0 = activiteTotale(b0, O), o1 = activiteTotale(b1, O);
-    if (o0 - o1 >= 4) out.push('Les pièces adverses perdent de l’activité : <b>' + o0 + ' → ' + o1 + ' cases</b>.');
+    if (memeMat && o0 - o1 >= 4) out.push('Les pièces adverses perdent de l’activité : <b>' + o0 + ' → ' + o1 + ' cases</b>.');
     const r0 = attaquantsRoi(b0, S).length, r1 = attaquantsRoi(b1, S).length;
     if (r1 - r0 >= 2) out.push('<b>Attaque</b> : ' + r1 + ' de tes pièces visent maintenant les cases du roi adverse (au lieu de ' + r0 + ').');
     const k0 = abriRoi(b0, S), k1 = abriRoi(b1, S);
@@ -751,7 +747,7 @@
       const nd = nonDeveloppees(b, c);
       ajout(9, '<b>Phase d’ouverture</b> : le but n’est pas encore d’attaquer, mais de <b>finir de sortir les pièces</b> (' + nd.length + ' encore chez elles)' + (kc && kc.centre && peutRoquer ? ', de <b>mettre le roi à l’abri</b> en roquant' : '') + ' et de <b>relier les tours</b>. Chaque coup doit faire avancer ce travail.', null, carres(nd, C_JAUNE));
     } else if (fin) {
-      ajout(8, '<b>Finale</b> : le roi devient une pièce d’attaque, il faut le <b>rapprocher du centre et des pions</b>. Les pions passés valent beaucoup : on pousse les siens, on bloque ceux d’en face.', null, carres([roiDe(b, c)].filter((x) => x >= 0), C_VERT));
+      /* règle générale des finales : déjà dite par les idées précises ci-dessous (roi loin, pions passés) */
     }
     if (fin) {
       const kS = roiDe(b, c), kO = roiDe(b, O);
@@ -885,7 +881,7 @@
       P = P1;
     }
     const a = ailes.indexOf(Math.max(...ailes));
-    if (ailes[a] >= 1) ajout('aile', 'avancer les pions de ' + AILES[a].nom);
+    if (ailes[a] >= 1) ajout('aile', 'avancer les pions ' + (a === 1 ? 'du centre' : 'de ' + AILES[a].nom));
     return faits;
   }
 
@@ -1044,7 +1040,7 @@
       ch[1] = S === 'w' ? 'b' : 'w'; if (ch.length > 3) ch[3] = '-';
       try {
         const rm = await window.Moteurs.pourVariante(v, 'coach').chercher({
-          variante: v, fen0: ch.join(' '), coups: [], elo: null, profondeur: PROF_MENACE[tm], temps: 15000, multipv: 1, deterministe: true
+          variante: v, fen0: ch.join(' '), coups: [], elo: null, profondeur: PROF_MENACE[tm], temps: 2500, multipv: 1, deterministe: true
         });
         if (rm && !rm.annulee && rm.lignes[0] && rm.lignes[0].pv && rm.lignes[0].pv.length) menace = { score: rm.lignes[0].score, pv: rm.lignes[0].pv.slice(0, 6) };
       } catch (e) { menace = null; }
@@ -1069,7 +1065,7 @@
         attente('Le coach vérifie les coups tentants (échecs et prises)…');
         try {
           const rt = await window.Moteurs.pourVariante(v, 'coach').chercher({
-            variante: v, fen0: ctx.fen0, coups: ctx.coups, elo: null, profondeur: PROF_MENACE[tm], temps: 20000, multipv: choix.length, deterministe: true, coupsLimites: choix
+            variante: v, fen0: ctx.fen0, coups: ctx.coups, elo: null, profondeur: PROF_MENACE[tm], temps: 1500, multipv: choix.length, deterministe: true, coupsLimites: choix
           });
           if (rt && !rt.annulee) tentants = rt.lignes.filter((l) => l && l.pv && l.pv.length && choix.includes(l.pv[0])).map((l) => ({ score: l.score, pv: l.pv.slice(0, 6) }));
         } catch (e) { tentants = []; }
@@ -1092,6 +1088,16 @@
     p.detruire();
     return out;
   }
+  // la fin d'une suite, sans la couper au milieu d'un échange (sinon « −7 » alors qu'on reprend la dame juste après)
+  function finCalme(liste) {
+    let i = liste.length - 1;
+    while (i > 0 && liste[i].prise) {
+      const P = lire(liste[i].fen), sq = lireCase(liste[i].uci.slice(2, 4));
+      if (!attaquants(P.b, sq, P.t).length) break;
+      i--;
+    }
+    return liste[i];
+  }
   const flecheUci = (u, c, etiquette) => { const d = window.Regles.decouper(u); return d ? { de: d.de, vers: d.vers, couleur: c, etiquette } : null; };
   const recolorer = (l, c) => l.filter(Boolean).map((x) => (x.couleur === C_COUP ? Object.assign({}, x, { couleur: c }) : x));
 
@@ -1111,7 +1117,7 @@
     const sanJoue = ctx.joue ? ((fensSuite(ctx, [ctx.joue])[0] || {}).san || ctx.joue) : null;
 
     // ---------- Page 1 : le meilleur coup et pourquoi ----------
-    let h = '<h3 class="coach-titre">★ ' + sanBest + '</h3><p>' + Maj(aux(S)) + ' de jouer. Meilleur coup : <b class="coach-coup">' + sanBest + '</b> — ' + eval1 + '.';
+    let h = '<h3 class="coach-titre">★ ' + sanBest + '</h3><p>Meilleur coup : <b class="coach-coup">' + sanBest + '</b> — ' + eval1 + '.';
     const egaux = D.lignes.slice(1).filter((l) => !l.joue && ecart(best.score, l.score) <= 0.15);
     const autresVrais = D.lignes.slice(1).filter((l) => !l.joue);
     if (best.score.mate != null && best.score.mate > 0) h += ' <b>Mat forcé</b> : chaque coup compte.';
@@ -1141,7 +1147,13 @@
     // la menace adverse, dans la même page
     if (D.menace && D.menace.pv[0]) {
       const sm = D.menace.score; // vu de O
-      const forte = (sm.mate != null && sm.mate > 0) || (best.score.mate == null && sm.mate == null && (sm.cp + best.score.cp) >= 150);
+      let forte = (sm.mate != null && sm.mate > 0) || (best.score.mate == null && sm.mate == null && (sm.cp + best.score.cp) >= 150);
+      let rM = null;
+      const OFFENSIF = ['en-prise', 'valeur', 'fourchette', 'mat', 'couloir', 'decouverte', 'echec-double', 'promotion', 'enfilade', 'clouage', 'surcharge', 'pion-passe', 'attaque-roi', 'defenseur'];
+      if (forte && cl && !(sm.mate != null && sm.mate > 0)) {
+        rM = idees(Object.assign({}, P0, { t: O }), D.menace.pv[0]).idees.find((x) => OFFENSIF.includes(x.notion)) || null;
+        if (!rM) forte = false;
+      }
       if (forte) {
         const fenM = D.fen.split(/\s+/).map((x, i) => (i === 1 ? O : i === 3 ? '-' : x)).join(' ');
         let sanM = D.menace.pv[0];
@@ -1150,10 +1162,7 @@
         if (sm.mate != null && sm.mate > 0) quoi = 'feraient <b>mat en ' + sm.mate + '</b> avec ' + sanM;
         else {
           quoi = 'joueraient <b>' + sanM + '</b>';
-          if (cl) {
-            const r = idees(Object.assign({}, P0, { t: O }), D.menace.pv[0]);
-            if (r.idees[0]) quoi += ' (' + sansBalises(r.idees[0].texte).replace(/^./, (c) => c.toLowerCase()).replace(/\.$/, '') + ')';
-          }
+          if (rM) quoi += ' (' + court(rM.texte) + ')';
         }
         let pare;
         const plusTard = best.pv.findIndex((u, i) => i % 2 === 1 && u === D.menace.pv[0]);
@@ -1257,18 +1266,17 @@
           const commun = planL.filter((f) => planBest.some((x) => x.k === f.k)).map((f) => f.t);
           const seulL = planL.filter((f) => !planBest.some((x) => x.k === f.k)).map((f) => f.t);
           const seulB = planBest.filter((f) => !planL.some((x) => x.k === f.k)).map((f) => f.t);
-          if (seulL.length || seulB.length) det.push('<b>Le plan</b> : ' + (commun.length ? 'comme ' + sanBest + ', il cherche à ' + listeEt(commun.slice(0, 2)) + ', mais ' : '') +
+          // une grosse erreur se joue sur la tactique : comparer les plans ne servirait à rien
+          if (g >= 1.5 || g <= 0.15) { /* rien */ } else if (seulL.length || seulB.length) det.push('<b>Le plan</b> : ' + (commun.length ? 'comme ' + sanBest + ', il cherche à ' + listeEt(commun.slice(0, 2)) + ', mais ' : '') +
             (seulL.length ? 'il préfère ' + listeEt(seulL.slice(0, 2)) : 'il ne fait rien de plus') + (seulB.length ? ', là où ' + sanBest + ' cherche plutôt à ' + listeEt(seulB.slice(0, 2)) : '') + '.');
           else if (commun.length) det.push('<b>Le plan</b> : le même que ' + sanBest + ' (' + listeEt(commun.slice(0, 2)) + '), dans un autre ordre.');
           // au bout de la ligne : matériel et activité comparés au meilleur coup
-          const finB = lire((suite[Math.min(s2.length, suite.length) - 1] || { fen: D.fen }).fen).b, finL = lire(s2[s2.length - 1].fen).b;
+          const finB = lire((suite.length ? finCalme(suite.slice(0, Math.min(s2.length, suite.length))) : { fen: D.fen }).fen).b, finL = lire(finCalme(s2).fen).b;
           const bb = bilanPieces(P0.b, finB, S), bp = bilanPieces(P0.b, finL, S);
           const aB = activiteTotale(finB, S), aL = activiteTotale(finL, S);
           const cmp = [];
           if (bp.net < bb.net) cmp.push('<b>' + (bb.net - bp.net) + ' point' + (bb.net - bp.net > 1 ? 's' : '') + ' de matériel en moins</b>');
-          else if (bp.net > bb.net) cmp.push((bp.net - bb.net) + ' point' + (bp.net - bb.net > 1 ? 's' : '') + ' de matériel en plus, mais une position moins bonne ailleurs');
-          if (aL <= aB - 3) cmp.push('des pièces <b>moins actives</b> (' + aL + ' cases contrôlées au lieu de ' + aB + ')');
-          else if (aL >= aB + 3) cmp.push('des pièces plus actives (' + aL + ' cases au lieu de ' + aB + ')');
+          if (bp.net === bb.net && aL <= aB - 4) cmp.push('des pièces <b>moins actives</b> (' + aL + ' cases contrôlées au lieu de ' + aB + ')');
           // le verdict
           const verdict = (g <= 0.004 ? '<b>Verdict</b> : les deux se valent, c’est une question de goût.' : g <= 0.15 ? '<b>Verdict</b> : presque aussi bon, la différence (' + nb(g) + ') est minuscule. Tu peux le jouer sans crainte.' : g <= 0.5 ? '<b>Verdict</b> : un peu moins précis, sans faute grave.' : g <= 1.5 ? '<b>Verdict</b> : une <b>imprécision</b> qui donne quelque chose à l’adversaire.' : '<b>Verdict</b> : une <b>erreur</b> sérieuse.');
           det.push(verdict + (cmp.length ? '<span class="coach-opt"> Au bout de la suite, par rapport à ' + sanBest + ' : ' + listeEt(cmp) + '.</span>' : ''));
@@ -1548,7 +1556,7 @@
       const sorte = P1 && enEchec(P1.b, autre(S)) ? (P1.prise ? 'une prise avec échec' : 'un échec') : P1 && P1.prise ? 'une prise' : 'un <b>coup calme</b> (ni échec ni prise)';
       const intro = '<p>On regarde d’abord les <b>coups forçants</b> (échecs, prises). ' +
         (nE + nP ? 'Ici : <b>' + nE + ' échec' + (nE > 1 ? 's' : '') + '</b> et <b>' + nP + ' prise' + (nP > 1 ? 's' : '') + '</b>.' : 'Ici <b>aucun</b> : position calme, on cherche un plan.') +
-        ' ' + sanBest + ' est ' + sorte + '.' + (!P1 || P1.prise || enEchec(P1.b, autre(S)) || !(nE + nP) ? '' : ' Aucun coup forçant ne fait mieux :') + '</p>';
+        (/calme/.test(sorte) ? ' ' + sanBest + ' est ' + sorte + '.' : '') + (!P1 || P1.prise || enEchec(P1.b, autre(S)) || !(nE + nP) ? '' : ' Aucun coup forçant ne fait mieux :') + '</p>';
       for (const t of D.tentants.slice(0, 2)) {
         const s2 = fensSuite(ctx, t.pv);
         if (!s2.length) continue;
@@ -1565,18 +1573,22 @@
             const rep = Pa ? nettoyer(idees(Pa, t.pv[1], { mat1: t.score.mate === -1, repriseCase: Pa.prise ? Pa.priseCase : null, repriseValeur: Pa.prise ? V[Pa.prise] : 0 }).idees, 1)[0] : null;
             tx += ' : ' + campNom(autre(S)) + ' répondent <b>' + s2[1].san + '</b>' + (rep ? ' — ' + court(rep.texte).split(/\. /)[0] : '');
             if (rep) dessin.push(...recolorer(rep.dessin, C_MENACE)); else { const f = flecheUci(t.pv[1], C_MENACE); if (f) dessin.push(f); }
-            const fin = lire(s2[s2.length - 1].fen).b, bp = bilanPieces(P0.b, fin, S);
+            const fin = lire(finCalme(s2).fen).b, bp = bilanPieces(P0.b, fin, S);
             if (bp.net < 0) tx += '. Au bout, <b>' + (-bp.net) + ' de matériel perdu</b>';
           }
           tx += '. ' + (g >= 99 ? '' : 'Soit <b>−' + nb(g) + '</b> par rapport à ' + sanBest + '.');
         }
         items.push(li(tx, vueDe(g > 0.6 && s2[1] ? { fen: s2[0].fen, dernier: window.App.dernierCoupCases(t.pv[0]), dessin } : { dessin: [flecheUci(t.pv[0], C_ADV, '?'), fBest].filter(Boolean) })));
       }
+      if (!items.length && nE + nP === 1 && P1 && (P1.prise || enEchec(P1.b, autre(S)))) items.push(li(sanBest + ' est le seul coup forçant, et c’est le bon.'));
       plis.push({ titre: '2. Les coups à regarder d’abord', court: '2. Coups forçants', vue: 0, corps: intro + (items.length ? '<ul class="coach-liste">' + items.join('') + '</ul>' : '') });
     }
 
     // 3. le plan stratégique : les objectifs à long terme, sans parler des coups exacts
-    if (cl) {
+    // (pas quand un seul coup gagne nettement ou fait mat : c'est la tactique qui décide, le plan serait hors sujet)
+    const autreL = D.lignes.slice(1).find((l) => !l.joue);
+    const tactique = (best.score.mate != null && best.score.mate > 0) || (autreL && ecart(best.score, autreL.score) >= 1.5);
+    if (cl && !tactique) {
       const items = [];
       let budget = 0;
       const moi = strategie(P0, S).filter((x) => x.moi).filter((x, i) => { budget += sansBalises(x.moi).length; return i === 0 || (i < 3 && budget <= 430); });
@@ -1584,7 +1596,7 @@
       if (moi.length || rl.length) {
         const v1 = vues.length;
         const corps = (moi.length ? '<ul class="coach-liste">' + moi.map((x) => li(x.moi, vueDe({ dessin: x.dessin }))).join('') + '</ul>' : '') +
-          (rl.length ? '<p>🧭 <b>' + sanBest + ' suit ce plan</b> : dans la suite calculée, tes coups servent à ' + listeEt(rl) + '.</p>' : '');
+          (rl.length ? '<p>🧭 ' + (moi.length ? '<b>' + sanBest + ' suit ce plan</b> : d' : 'D') + 'ans la suite calculée après ' + sanBest + ', tes coups servent à ' + listeEt(rl) + '.</p>' : '');
         plis.push({ titre: (plis.length + 1) + '. Le plan : tes objectifs à long terme', court: (plis.length + 1) + '. Le plan', vue: moi.length ? v1 : 0, corps });
       }
       const lui = strategie(P0, O).filter((x) => x.lui).slice(0, 3);
@@ -1606,10 +1618,11 @@
       let corps = '<p>La ligne que le moteur a calculée (' + suite.length + ' demi-coups, clique pour voir) :</p><p>' + chips + '</p>';
       if (cl) {
         const ra2 = repriseAvant(ctx);
-        const ch = changements(P0.b, lire(suite[suite.length - 1].fen).b, S, ra2.fenAvant ? lire(ra2.fenAvant).b : null).filter((t) => dire(t)).slice(0, 3);
+        const ch = changements(P0.b, lire(finCalme(suite).fen).b, S, ra2.fenAvant ? lire(ra2.fenAvant).b : null).filter((t) => dire(t)).slice(0, 3);
         corps += '<p class="coach-sous">Ce que ça change au bout de la ligne :</p><ul class="coach-liste">' +
           (ch.length ? ch.map((t) => li(t)).join('') : li('Rien de spectaculaire : pas de gain, mais une position un peu plus agréable (' + phraseScore(best.score, S) + '). Aux échecs, beaucoup de bons coups sont de petites améliorations.')) + '</ul>';
-        const ret = [...new Set(notions1)].filter((n) => NOTIONS[n])[0];
+        const BASE = ['valeur', 'echange', 'echec', 'evaluation', 'defense', 'menace'];
+        const ret = [...new Set(notions1)].filter((n) => NOTIONS[n] && !BASE.includes(n))[0];
         if (ret) corps += '<p>📘 <b>À retenir — ' + NOTIONS[ret][0] + '</b> : ' + NOTIONS[ret][1] + '</p>';
       } else {
         const prises = suite.filter((x) => x.prise).length, echecs = suite.filter((x) => x.echec).length;
@@ -1618,6 +1631,8 @@
       plis.push({ titre: (plis.length + 1) + '. La suite calculée après ' + sanBest, court: (plis.length + 1) + '. La suite', vue: vues.length > 1 ? vues.length - suite.length : 0, corps });
     }
     if (!plis.length) return null;
+    // numéros recalculés : une partie absente ne laisse pas de trou (1, 2, 3…)
+    plis.forEach((p, i) => { p.titre = p.titre.replace(/^\d+\. /, (i + 1) + '. '); p.court = p.court.replace(/^\d+\. /, (i + 1) + '. '); });
     let h = '<h3 class="coach-titre" data-vue="0">🧠 Réflexion détaillée</h3>';
     // 3 sous-onglets : une seule partie affichée à la fois
     h += '<div class="coach-sous-onglets">' + plis.map((p, i) => '<button class="coach-so' + (i === 0 ? ' actif' : '') + '" data-pli="' + i + '" data-v="' + p.vue + '">' + p.court + '</button>').join('') + '</div>';
