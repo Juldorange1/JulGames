@@ -16,6 +16,7 @@
   // Adversaire : un bot du jeu (Expert, Maître) ou un bot créé (pourcentages par rang de coup).
   function botDe(id) {
     if (BOTS[id]) return BOTS[id];
+    if (id === 'affront') return botAffront((jeu && jeu.reglages && jeu.reglages.eloBot) || lireAffront().elo);
     const b = window.Bots && window.Bots.trouver(id);
     if (b) return { nom: b.nom, detail: window.Bots.resume(b), elo: null, rangs: b.rangs.slice() };
     return BOTS.expert;
@@ -190,6 +191,72 @@
     };
     ecrire();
     window.Moteurs.verifierNatif().then(ecrire);
+    const a = lireAffront(), r = rangAffront(a.elo);
+    $('#affront-resume').textContent = r.sym + ' Cote ' + a.elo + ' · ' + r.nom + '. Des bots à ton niveau.';
+  }
+
+  // ---------- affrontement : des bots à ta cote (comme les parties classées en ligne) ----------
+  const CLE_AFFRONT = 'echecs.affront';
+  const RANGS_AFF = [[0, '🌱', 'Débutant'], [800, '🐣', 'Novice'], [1100, '♟', 'Amateur'], [1400, '♞', 'Joueur de club'],
+    [1700, '♜', 'Fort joueur'], [2000, '🎖', 'Expert'], [2300, '👑', 'Maître'], [2600, '🏆', 'Grand maître']];
+  function lireAffront() { return Object.assign({ elo: 1200, max: 1200, v: 0, n: 0, d: 0 }, lire(CLE_AFFRONT, {})); }
+  function rangAffront(elo) {
+    let i = 0;
+    RANGS_AFF.forEach((x, k) => { if (elo >= x[0]) i = k; });
+    return { sym: RANGS_AFF[i][1], nom: RANGS_AFF[i][2], suivant: RANGS_AFF[i + 1] ? RANGS_AFF[i + 1][0] : null, nomSuivant: RANGS_AFF[i + 1] ? RANGS_AFF[i + 1][2] : '' };
+  }
+  // Le bot à ta cote : Stockfish bridé à cet Elo (à partir de 1320) ; plus bas, un bot qui choisit parmi les
+  // 10 meilleurs coups (d'autant plus souvent le meilleur que la cote est haute). Il n'a jamais d'avantage.
+  function botAffront(elo) {
+    const detail = '≈ ' + elo + ' Elo';
+    if (elo >= 1320) return { nom: 'Rival', detail, elo: Math.min(3190, elo) };
+    const f = Math.max(0, Math.min(1, (elo - 300) / 1020));
+    const meilleur = Math.round(25 + 40 * f), reste = 100 - meilleur;
+    const rangs = [meilleur].concat([9, 8, 7, 6, 5, 4, 3, 2, 1].map((x) => Math.round(reste * x / 45)));
+    rangs[1] += 100 - rangs.reduce((t, x) => t + x, 0);
+    return { nom: 'Rival', detail, elo: null, rangs };
+  }
+  function lancerAffront() {
+    const a = lireAffront();
+    // le bot est tiré un peu autour de ta cote (± 60) : chaque partie est différente
+    const eloBot = Math.max(300, Math.round(a.elo + Math.random() * 120 - 60));
+    lancerPartie(window.Config.variante(), { adversaire: 'affront', couleur: 'hasard', pendule: '0', reflexion: '3000', affront: true, eloBot, eloAvant: a.elo }, null);
+  }
+  // fin d'un affrontement : la cote change (calcul Elo). Si la partie est reprise puis finie autrement, on recompte.
+  function compterAffront(resultat) {
+    const r = jeu && jeu.reglages;
+    if (!r || !r.affront) return null;
+    const a = lireAffront();
+    const S = resultat === '1/2-1/2' ? 0.5 : (resultat === '1-0') === (jeu.humain === 'w') ? 1 : 0;
+    const cle = S === 1 ? 'v' : S === 0 ? 'd' : 'n';
+    if (r.compte) a[r.compte] = Math.max(0, a[r.compte] - 1);
+    const K = a.v + a.n + a.d < 20 ? 40 : 24;
+    const E = 1 / (1 + Math.pow(10, (r.eloBot - r.eloAvant) / 400));
+    a.elo = Math.max(100, Math.round(r.eloAvant + K * (S - E)));
+    a[cle]++;
+    a.max = Math.max(a.max, a.elo);
+    r.compte = cle;
+    ecrire(CLE_AFFRONT, a);
+    return { avant: r.eloAvant, apres: a.elo };
+  }
+  function ouvrirAffront() {
+    const a = lireAffront(), r = rangAffront(a.elo), nb = a.v + a.n + a.d;
+    const infos = {
+      cote: r.sym + ' Ta cote : ' + a.elo + ' (' + r.nom + '). ' + (r.suivant ? 'Rang suivant, ' + r.nomSuivant + ', à ' + r.suivant + '.' : 'C’est le plus haut rang !') + ' Le bot joue à ta cote, à 60 près.',
+      record: '⭐ Ta meilleure cote jamais atteinte : ' + a.max + '.',
+      bilan: '⚔ ' + nb + ' partie' + (nb > 1 ? 's' : '') + ' : ' + a.v + ' gagnée' + (a.v > 1 ? 's' : '') + ', ' + a.n + ' nulle' + (a.n > 1 ? 's' : '') + ', ' + a.d + ' perdue' + (a.d > 1 ? 's' : '') + '. Tes 20 premières parties font bouger ta cote plus vite.'
+    };
+    const tuile = (id, val, txt) => '<button data-i="' + id + '"' + (id === 'cote' ? ' class="actif"' : '') + '><b>' + val + '</b><span>' + txt + '</span></button>';
+    const m = modale('<h2>⚔ Affrontement</h2><p>Un bot à ta cote : gagne et elle monte, perds et elle baisse. Meilleurs coups, coach et retour en arrière restent permis.</p>' +
+      '<div class="aff-tuiles">' + tuile('cote', r.sym + ' ' + a.elo, 'cote · ' + r.nom) + tuile('record', '⭐ ' + a.max, 'record') + tuile('bilan', a.v + ' / ' + a.n + ' / ' + a.d, 'gagnées / nulles / perdues') + '</div>' +
+      '<p class="aff-info" id="aff-info">' + infos.cote + '</p>', [
+      { texte: '▶ Lancer un affrontement', classe: 'principal', action: lancerAffront },
+      { texte: 'Fermer' }
+    ]);
+    m.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
+      m.querySelectorAll('[data-i]').forEach((x) => x.classList.toggle('actif', x === b));
+      m.querySelector('#aff-info').textContent = infos[b.dataset.i];
+    }));
   }
 
   // ---------- jouer ----------
@@ -339,7 +406,7 @@
       temps: pend ? { w: pend[0] * 60000, b: pend[0] * 60000 } : null,
       fin: null, aide: false, vue: null, analyse: null,
       // le 1er coup de l'adversaire, c'est toi qui le choisis (avec les conseils), puis le bot prend la suite
-      choixPremier: !depuis && reglages.adversaire !== 'ami', debutLibre: !depuis
+      choixPremier: !depuis && reglages.adversaire !== 'ami' && !reglages.affront, debutLibre: !depuis
     };
     window.Moteurs.pourVariante(v, 'jeu').nouvellePartie();
     ecran('partie');
@@ -438,6 +505,7 @@
     $('#conseils').style.display = conseilsTenus ? '' : 'none';
     majAnalyseAffichage();
     redimensionner();
+    if (menacesOn) majMenaces(false);
   }
 
   function remplirListeCoups(el, partie, courant, marques, surClic) {
@@ -778,13 +846,13 @@
     const a = jeu.analyse;
     const barre = $('#barre-partie');
     const n = indexVue();
-    if (!a || a.n !== n) { plateau.effacerFleches(); majPronostic(null, 0); return; }
+    if (!a || a.n !== n) { afficherFleches([]); majPronostic(null, 0); return; }
     if (a.fin) {
       majPronostic(null, 0, true);
       const s = a.fin === '1-0' ? { mate: 1 } : a.fin === '0-1' ? { mate: -1 } : { cp: 0 };
       majBarre(barre, s, plateau.retourne);
       barre.querySelector('.barre-texte').textContent = a.fin === '1/2-1/2' ? '½' : a.fin;
-      plateau.effacerFleches();
+      afficherFleches([]);
       $('#conseils-liste').innerHTML = '<div class="petit-gris">Partie terminée.</div>';
       return;
     }
@@ -810,10 +878,10 @@
     if (tables[a.cle] && tables[a.cle].category) pronosticExact(tables[a.cle], a.trait);
     const liste = $('#conseils-liste');
     liste.innerHTML = '';
-    if (!conseilsTenus) { if (flPlus.length) plateau.flechesAfficher(flPlus.reverse()); else plateau.effacerFleches(); return; }
+    if (!conseilsTenus) { if (flPlus.length) afficherFleches(flPlus.reverse()); else afficherFleches([]); return; }
     if (!a.fini) {
       // pas encore sûr : on n'affiche rien qui pourrait changer
-      if (flPlus.length) plateau.flechesAfficher(flPlus.reverse()); else plateau.effacerFleches();
+      if (flPlus.length) afficherFleches(flPlus.reverse()); else afficherFleches([]);
       const prof = lignes[0] ? lignes[0].profondeur : 0;
       const but = profConseils();
       const t = document.createElement('div'); t.className = 'petit-gris';
@@ -843,7 +911,75 @@
       pr.textContent = (a.source === 'lichess' ? 'Analyse de Lichess (profondeur ' : 'Calcul terminé (profondeur ') + lignes[0].profondeur + ') · score vu des blancs';
       liste.appendChild(pr);
     }
-    plateau.flechesAfficher(fl.concat(flPlus).reverse());
+    afficherFleches(fl.concat(flPlus).reverse());
+  }
+
+  // ---------- menaces adverses (bouton) : que ferait l'adversaire s'il pouvait rejouer tout de suite ? ----------
+  const C_MENACE = 'rgba(235,60,60,0.92)';
+  let menacesOn = false, jetonMenace = 0;
+  const cacheMenace = {};
+  function afficherFleches(fl) {
+    const m = menacesOn && jeu && cacheMenace[jeu.partie.fens[indexVue()]];
+    const tout = m && m.fleche ? fl.concat([m.fleche]) : fl;
+    if (tout.length) plateau.flechesAfficher(tout); else plateau.effacerFleches();
+  }
+  const sansBalises = (t) => String(t).replace(/<[^>]+>/g, '');
+  async function majMenaces(dire) {
+    $('#btn-menaces').classList.toggle('actif', menacesOn);
+    if (!menacesOn || !jeu) { majAnalyseAffichage(); return; }
+    const mon = ++jetonMenace;
+    const p = jeu.partie, n = indexVue(), fen = p.fens[n];
+    let m = cacheMenace[fen];
+    if (!m) {
+      const ch = fen.split(/\s+/), S = ch[1], O = S === 'w' ? 'b' : 'w';
+      const camp = O === 'w' ? 'les blancs' : 'les noirs';
+      let echec = false;
+      try { const q = new window.Regles.Partie(jeu.variante, fen, []); echec = q.echec(); q.detruire(); } catch (e) { echec = true; }
+      if (echec) m = { texte: '⚠ Échec : il faut d’abord sauver le roi.' };
+      else {
+        if (dire) bulle('Recherche de la menace…');
+        ch[1] = O; ch[3] = '-';
+        const fenM = ch.join(' ');
+        const moteur = window.Moteurs.pourVariante(jeu.variante, 'coach');
+        let rm = null, rc = null;
+        try {
+          rm = await moteur.chercher({ variante: jeu.variante, fen0: fenM, coups: [], elo: null, temps: 1500, multipv: 1, deterministe: true });
+          if (mon !== jetonMenace) return;
+          const a = jeu.analyse && jeu.analyse.cle === fen && jeu.analyse.lignes && jeu.analyse.lignes[0];
+          rc = a ? { score: a.score } : null;
+          if (!rc) { const r2 = await moteur.chercher({ variante: jeu.variante, fen0: fen, coups: [], elo: null, temps: 1000, multipv: 1, deterministe: true }); rc = r2.lignes[0]; }
+        } catch (e) { rm = null; }
+        if (mon !== jetonMenace || !jeu) return;
+        const l = rm && !rm.annulee && rm.lignes[0];
+        if (!l || !l.pv || !l.pv.length || !rc) m = { texte: 'Pas de menace trouvée.' };
+        else {
+          const u = l.pv[0], d = window.Regles.decouper(u);
+          let san = u;
+          try { const q = new window.Regles.Partie(jeu.variante, fenM, []); san = q.suiteSan(0, [u], 1)[0] || u; q.detruire(); } catch (e) { /* rien */ }
+          const sm = l.score, sc = rc.score;
+          const val = (x) => (x.mate != null ? (x.mate > 0 ? 10000 : -10000) : x.cp);
+          const gain = val(sm) + val(sc);
+          let idee = null;
+          try {
+            const OFF = ['en-prise', 'valeur', 'fourchette', 'mat', 'couloir', 'decouverte', 'echec-double', 'promotion', 'enfilade', 'clouage', 'surcharge', 'pion-passe', 'attaque-roi', 'defenseur'];
+            idee = window.Coach._idees(window.Coach._lire(fenM), u).idees.find((x) => OFF.includes(x.notion));
+          } catch (e) { idee = null; }
+          if (sm.mate != null && sm.mate > 0) m = { texte: '⚠ Menace : ' + camp + ' feraient mat en ' + sm.mate + ' avec ' + san + ' !', fort: true };
+          else if (gain >= 100) m = { texte: '⚠ Menace : ' + camp + ' joueraient ' + san + (idee ? ' — ' + sansBalises(idee.texte).replace(/\s*[.!]+$/, '') : '') + ' (≈ ' + (gain / 100).toFixed(1).replace('.', ',') + ' pion' + (gain >= 200 ? 's' : '') + ' pour eux).', fort: true };
+          else m = { texte: '✅ Pas de menace sérieuse : même en rejouant, ' + camp + ' ne gagneraient rien de net (leur meilleure idée : ' + san + ').' };
+          if (d) m.fleche = { de: d.de, vers: d.vers, couleur: m.fort ? C_MENACE : 'rgba(160,160,160,0.75)', etiquette: '!' };
+        }
+      }
+      cacheMenace[fen] = m;
+    }
+    if (mon !== jetonMenace) return;
+    majAnalyseAffichage();
+    if (dire || m.fort) bulle(m.texte);
+  }
+  function basculerMenaces() {
+    menacesOn = !menacesOn;
+    if (!menacesOn) { jetonMenace++; bulle('Menaces cachées.'); }
+    majMenaces(true);
   }
 
   // ---------- coach : pourquoi le meilleur coup est le meilleur ----------
@@ -1088,9 +1224,16 @@
     arreterTout();
     if (jeu.adversaire === 'ami') p.annuler();
     else {
-      // un coup à la fois : le coup du bot annulé (ou son tour pendant qu'il réfléchit), c'est toi qui le joues à sa place
-      if (!auBot) p.annuler();
-      jeu.choixPremier = p.trait() !== jeu.humain;
+      if (jeu.reglages && jeu.reglages.affront) {
+        // affrontement : on revient à ton dernier coup (le bot rejoue toujours lui-même)
+        if (!auBot) p.annuler();
+        if (p.trait() !== jeu.humain && p.coups.length) p.annuler();
+        jeu.choixPremier = false;
+      } else {
+        // un coup à la fois : le coup du bot annulé (ou son tour pendant qu'il réfléchit), c'est toi qui le joues à sa place
+        if (!auBot) p.annuler();
+        jeu.choixPremier = p.trait() !== jeu.humain;
+      }
       jeu.premove = null; plateau.marquerPremove(null);
       jeu.aide = true;
     }
@@ -1103,11 +1246,19 @@
 
   // Recommencer : la partie repart du début, mêmes réglages.
   function relancer() {
+    if (jeu.reglages && jeu.reglages.affront) {
+      // une partie classée abandonnée en cours compte comme perdue
+      if (!jeu.fin && jeu.partie.coups.length >= 2) compterAffront(jeu.humain === 'w' ? '0-1' : '1-0');
+      lancerAffront();
+      return;
+    }
     commencer(Object.assign({}, jeu.reglages, { couleur: jeu.adversaire === 'ami' ? 'w' : jeu.humain }));
   }
   function recommencer() {
     if (!jeu) return;
-    modale('<h2>Recommencer ?</h2><p>La partie repart du début.</p>', [
+    const aff = jeu.reglages && jeu.reglages.affront;
+    modale(aff ? '<h2>Nouvel affrontement ?</h2><p>Un nouveau bot à ta cote.' + (!jeu.fin && jeu.partie.coups.length >= 2 ? ' La partie en cours compte comme perdue.' : '') + '</p>'
+      : '<h2>Recommencer ?</h2><p>La partie repart du début.</p>', [
       { texte: '↻ Recommencer', classe: 'principal', action: relancer },
       { texte: 'Annuler' }
     ]);
@@ -1195,6 +1346,7 @@
     for (const m of window.Moteurs.tous()) if (m.role === 'jeu' && m.pret) m.arreter();
     plateau.bloquer();
     const rec = enregistrerPartie();
+    const aff = compterAffront(resultat);
     jeu.vue = null;
     afficherPartie(false);
     relancerAnalyse();
@@ -1211,10 +1363,16 @@
     if (resultat === '1/2-1/2') window.Son.nulle();
     else if (gagneHumain) { window.Son.victoire(); plateau.feuDeJoie(); }
     else window.Son.defaite();
-    modale('<h2>' + titre + '</h2><p>' + raison + '</p>', [
+    let ligneAff = '';
+    if (aff) {
+      const ecart = aff.apres - aff.avant, r0 = rangAffront(aff.avant), r1 = rangAffront(aff.apres);
+      ligneAff = '<p class="aff-fin">' + r1.sym + ' Cote : ' + aff.avant + ' → ' + aff.apres + ' (' + (ecart >= 0 ? '+' : '') + ecart + ')' +
+        (r1.nom !== r0.nom ? (aff.apres > aff.avant ? ' · nouveau rang : ' : ' · rang : ') + r1.nom : '') + '</p>';
+    }
+    modale('<h2>' + titre + '</h2><p>' + raison + '</p>' + ligneAff, [
       { texte: '📊 Bilan de la partie', classe: 'principal', action: () => window.Bilan.ouvrir(rec) },
       { texte: '💾 Enregistrer', action: () => window.Repertoire.enregistrer(rec) },
-      { texte: '↻ Recommencer', action: relancer },
+      aff ? { texte: '⚔ Affrontement suivant', action: lancerAffront } : { texte: '↻ Recommencer', action: relancer },
       { texte: 'Voir le plateau' },
       { texte: '☰ Menu', action: () => ecran('accueil') }
     ]);
@@ -1370,6 +1528,8 @@
     window.Bilan.init();
     window.Problemes.init();
     $('#btn-problemes').addEventListener('click', () => window.Problemes.ouvrir());
+    $('#btn-affront').addEventListener('click', ouvrirAffront);
+    $('#btn-menaces').addEventListener('click', basculerMenaces);
     window.EditeurBots.init();
 
     $$('[data-aller]').forEach((b) => b.addEventListener('click', () => ecran(b.dataset.aller)));

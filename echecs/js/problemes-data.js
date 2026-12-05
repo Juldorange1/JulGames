@@ -971,5 +971,14 @@ window.PROBLEMES = [
 {"id":"L4aogP","niveau":"tres","f":"8/1R6/4rk2/2PK2p1/8/8/8/8 b - - 0 47","e":"g5g4","s":"b7b6 e6b6 c5b6 g4g3 b6b7 g3g2 b7b8q g2g1q b8f8 f6g6 f8g8","n":6,"m":0},
 {"id":"L66EDQ","niveau":"tres","f":"r1bq1r2/pp1nb1pk/2n1p3/2ppP1P1/3P4/2P5/PP1NQPP1/R1B1K2R b KQ - 0 12","e":"h7g8","s":"h1h8 g8h8 e2h5 h8g8 g5g6 d7f6 e5f6 f8f6 h5h7 g8f8 h7h8","n":6,"m":1},
 {"id":"L8UlF4","niveau":"extreme","f":"3r4/p7/6N1/8/4P2p/2P1pk2/PPK1R3/8 w - - 1 35","e":"e2h2","s":"d8d2 h2d2 e3d2 c2d2 h4h3 g6e5 f3g3 e5d3 h3h2 d2e3 h2h1q","n":6,"m":0},
-{"id":"1506reb","niveau":"extreme","f":"3r1rk1/p2q2pp/n3p3/1p3p2/3pb3/1B2B1P1/PP1Q1P1P/2R2RK1 w - - 6 23","e":"f1d1","s":"e4a8 e3d4 d7b7 b3e6 g8h8 d4g7 h8g7 d2g5 g7h8 g5f6 f8f6 d1d8 h8g7","n":7,"m":0}
+{"id":"1506reb","niveau":"extreme","f":"3r1rk1/p2q2pp/n3p3/1p3p2/3pb3/1B2B1P1/PP1Q1P1P/2R2RK1 w - - 6 23","e":"f1d1","s":"e4a8 e3d4 d7b7 b3e6 g8h8 d4g7 h8g7 d2g5 g7h8 g5f6 f8f6 d1d8 h8g7","n":7,"m":0},
+{"id":"D1w81r7e","niveau":"difficile","f":"3rr1k1/b1q2pp1/8/pQ6/3BP2p/PPN4P/5PP1/R3K2R w KQ - 1 27","e":"c3d5","s":"e8e4 d4e3 c7e5","n":2,"m":0,"d":1},
+{"id":"Dt4ta8n","niveau":"difficile","f":"1k1r4/p1q2p2/8/1N6/1p5P/1P2Q1P1/PK3P2/8 b - - 1 35","e":"c7d7","s":"e3f4 b8b7 f4b4","n":2,"m":0,"d":1},
+{"id":"Dqdxdx2","niveau":"tres","f":"5rrk/pq2b2p/1p2p3/1Pn2p1Q/3Nb3/P3PN1P/4BPP1/2RR2K1 b - - 4 27","e":"e6e5","s":"d4c6 e4c6 b5c6","n":2,"m":0,"d":1},
+{"id":"D1t2spu6","niveau":"difficile","f":"rn2k2r/ppq2ppp/4bn2/3pp3/4P3/1PNQ1N2/P1P2PPP/2KR1B1R b kq - 0 12","e":"d5d4","s":"c3b5 c7c5 b3b4","n":2,"m":0,"d":1},
+{"id":"Dtwfxq1","niveau":"difficile","f":"1rb4k/pp2bp1p/3p4/2p1pn2/P1B4P/2NP1P2/1PPN1K2/R2Q2r1 b - - 1 18","e":"g1g8","s":"d3d4 c5d4 c3e4","n":2,"m":0,"d":1},
+{"id":"Dim5nt","niveau":"tres","f":"2r2k2/5p1B/p3pP1p/1p1p2b1/3P2R1/1P2P2P/1P3R1K/2r5 b - - 9 42","e":"f8e8","s":"h3h4 g5e3 f2e2 e3d4 g4d4","n":3,"m":0,"d":1},
+{"id":"D14q54hd","niveau":"tres","f":"r3rb2/5p1k/1B3n2/1N1pnPpp/4p1P1/2P4P/PP3PB1/3R1RK1 b - - 0 31","e":"a8b8","s":"b5c7 b8b6 c7e8","n":2,"m":0,"d":1},
+{"id":"D7cr0xc","niveau":"difficile","f":"1r3rk1/3R2pp/p3p3/1pQ1Pp2/7P/1bN5/PPq1B1P1/6K1 w - - 1 30","e":"c5e7","s":"c2c1 c3d1 c1h6","n":2,"m":0,"d":1},
+{"id":"D1rlecpj","niveau":"tres","f":"4bk2/1pp4p/7P/2P2Pp1/2B1P1P1/4K3/p6r/6R1 w - g6 0 34","e":"g1a1","s":"e8f7 c4f7 f8f7","n":2,"m":0,"d":1}
 ];

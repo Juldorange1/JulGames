@@ -127,7 +127,7 @@
 
 /* Mes parties et Créer sur téléphone */
 @media (max-width: 900px), (orientation: portrait) and (max-width: 1100px) {
-  .menu-cartes, .menu-cartes.trois { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .menu-cartes, .menu-cartes.trois, .menu-cartes.quatre { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .repertoire { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: 8px; gap: 8px; }
   .rep-dossiers { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
   .rep-dossiers .ps-carte { flex: none; }
@@ -186,7 +186,8 @@
 @media (max-width: 900px), (orientation: portrait) and (max-width: 1100px) {
   #ecran-problemes.visible { flex-direction: column; }
   .menu-cartes.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .menu-cartes.trois .carte-menu span { display: none; }
+  .menu-cartes.quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .menu-cartes.trois .carte-menu span, .menu-cartes.quatre .carte-menu span { display: none; }
   .panneau-probleme { overflow: hidden !important; }
   .pb-niveaux button { font-size: 16px; padding: 3px 2px; flex-direction: row; justify-content: center; gap: 4px; flex-wrap: wrap; }
   .pb-titre { font-size: 17px; }

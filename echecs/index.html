@@ -11,7 +11,7 @@
    Vérifié au chargement, quand on revient sur la fenêtre (raccourci du Bureau) et toutes les 10 minutes ;
    pendant une partie ou un problème, on attend le retour au menu pour ne rien couper. */
 (function () {
-  var ICI = 78;
+  var ICI = 79;
   if (location.protocol === 'file:') return;
   function recharger(v) {
     var p = new URLSearchParams(location.search);
@@ -36,8 +36,8 @@
   setInterval(function () { verifier(false); }, 600000);
 })();</script>
 <script src="coi-serviceworker.js"></script>
-<link rel="stylesheet" href="css/jeu.css?v=78">
-<link rel="stylesheet" href="css/mobile.css?v=78">
+<link rel="stylesheet" href="css/jeu.css?v=79">
+<link rel="stylesheet" href="css/mobile.css?v=79">
 </head>
 <body>
 <div id="chargement" class="chargement">
@@ -51,14 +51,15 @@
     <h1>Custom <span class="et">Chess</span></h1>
   </header>
   <div class="menu-principal">
-    <div class="menu-cartes trois">
+    <div class="menu-cartes quatre">
       <button class="carte-menu" data-aller="repertoire"><span class="carte-icone">📁</span><b>Mes parties</b><span>Tes parties rangées dans des dossiers, pour les revoir.</span></button>
       <button class="carte-menu principale" data-aller="jouer"><span class="carte-icone">▶</span><b>Jouer</b><span>Une partie d’échecs contre tes bots ou à deux.</span></button>
       <button class="carte-menu" id="btn-problemes"><span class="carte-icone">🧩</span><b>Problèmes</b><span>Avec les blancs, trouve toute la suite gagnante : 3 à 7 coups.</span></button>
+      <button class="carte-menu" id="btn-affront"><span class="carte-icone">⚔</span><b>Affrontement</b><span id="affront-resume">Des bots à ta cote : elle monte quand tu gagnes.</span></button>
     </div>
     <div class="ligne-boutons centre"><button class="bouton" id="btn-reprendre">Reprendre la partie en cours</button><button class="bouton" id="btn-quitter" title="Fermer Custom Chess">⏻ Quitter</button></div>
     <div class="note-moteur centre" id="note-moteur"></div>
-    <div class="note-moteur centre">Version 78</div>
+    <div class="note-moteur centre">Version 79</div>
   </div>
 </section>
 
@@ -93,7 +94,9 @@
       <button data-phase="debut" title="Problèmes de début de partie">Début<span class="pb-compte"></span></button>
       <button data-phase="milieu" title="Problèmes de milieu de partie">Milieu<span class="pb-compte"></span></button>
       <button data-phase="fin" title="Problèmes de fin de partie">Fin<span class="pb-compte"></span></button>
+      <button data-phase="jour" title="Entraînement du jour : 10 problèmes choisis pour toi (révisions + tes thèmes faibles)">🎯 Jour<span class="pb-compte"></span></button>
     </div>
+    <div class="pb-boutons"><button class="bouton" id="pb-theme" title="Choisir le thème : fourchette, clouage, mat, défense…"></button><button class="bouton" id="pb-stats" title="Ta cote et ta réussite par thème"></button></div>
     <div class="pb-titre" id="pb-titre"></div>
     <div class="pb-consigne" id="pb-consigne"></div>
     <div class="pb-etapes" id="pb-etapes"></div>
@@ -221,8 +224,9 @@
       <button class="bouton" data-nav="fin" title="Position actuelle (↓)">⏭</button>
     </div>
     <div class="ligne-plus">
-      <button class="bouton bouton-effacer" id="btn-effacer-reperes" title="Efface toutes les flèches et cases marquées au clic droit (touche Échap)">🧹 Effacer mes traits</button>
+      <button class="bouton bouton-effacer" id="btn-effacer-reperes" title="Efface toutes les flèches et cases marquées au clic droit (touche Échap)">🧹 Effacer</button>
       <button class="bouton" id="btn-enregistrer-partie" title="Ranger cette partie dans un dossier de « Mes parties »">💾 Enregistrer</button>
+      <button class="bouton bouton-menaces" id="btn-menaces" title="Montre en rouge ce que l’adversaire ferait s’il pouvait rejouer tout de suite (sa menace). Recliquer pour cacher.">⚠ Menaces</button>
     </div>
     <div class="ligne-conseils">
       <button class="bouton bouton-conseils" id="btn-conseils" title="Tiens le bouton ou la touche enfoncé">💡 <span id="btn-conseils-texte"></span></button>
@@ -290,20 +294,21 @@
 <div id="modale" class="modale cachee"><div class="modale-boite" id="modale-boite"></div></div>
 <div id="bulle" class="bulle cachee"></div>
 
-<script src="js/bots.js?v=78"></script>
-<script src="js/pieces-svg.js?v=78"></script>
-<script src="js/pieces.js?v=78"></script>
-<script src="js/config.js?v=78"></script>
-<script src="js/savoir.js?v=78"></script>
-<script src="js/regles.js?v=78"></script>
-<script src="js/moteur.js?v=78"></script>
-<script src="js/son.js?v=78"></script>
-<script src="js/plateau.js?v=78"></script>
-<script src="js/coach.js?v=78"></script>
-<script src="js/repertoire.js?v=78"></script>
-<script src="js/bilan.js?v=78"></script>
-<script src="js/problemes-data.js?v=78"></script>
-<script src="js/problemes.js?v=78"></script>
-<script src="js/app.js?v=78"></script>
+<script src="js/bots.js?v=79"></script>
+<script src="js/pieces-svg.js?v=79"></script>
+<script src="js/pieces.js?v=79"></script>
+<script src="js/config.js?v=79"></script>
+<script src="js/savoir.js?v=79"></script>
+<script src="js/regles.js?v=79"></script>
+<script src="js/moteur.js?v=79"></script>
+<script src="js/son.js?v=79"></script>
+<script src="js/plateau.js?v=79"></script>
+<script src="js/coach.js?v=79"></script>
+<script src="js/repertoire.js?v=79"></script>
+<script src="js/bilan.js?v=79"></script>
+<script src="js/problemes-data.js?v=79"></script>
+<script src="js/problemes-themes.js?v=79"></script>
+<script src="js/problemes.js?v=79"></script>
+<script src="js/app.js?v=79"></script>
 </body>
 </html>

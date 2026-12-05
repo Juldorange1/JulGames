@@ -743,10 +743,11 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 .panneau-bilan.avec-conseils .bilan-onglet { display: none !important; }
 /* ---------- problèmes ---------- */
 .menu-cartes.trois { grid-template-columns: repeat(3, minmax(0, 260px)); }
+.menu-cartes.quatre { grid-template-columns: repeat(4, minmax(0, 240px)); }
 #ecran-problemes { flex-direction: row; }
 .panneau-probleme { width: 440px; }
 .pb-niveaux { display: flex; gap: 6px; }
-.pb-niveaux button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; font-size: 17px; font-weight: 650; color: var(--texte, #e8e6e3); background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; }
+.pb-niveaux button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; font-size: 17px; font-weight: 650; color: var(--texte, #e8e6e3); background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; white-space: nowrap; }
 .pb-niveaux button.actif { border-color: var(--accent); color: var(--accent); }
 .pb-compte { font-size: 16px; font-weight: 400; color: var(--gris); }
 .pb-titre { font-size: 20px; font-weight: 700; }
@@ -763,3 +764,31 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 .pb-vue.cachee { display: none; }
 .pb-boutons { display: flex; gap: 6px; }
 .pb-boutons .bouton { flex: 1; }
+
+/* problèmes : thèmes et statistiques */
+.pb-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.pb-themes button, .pb-stat { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 17px; color: var(--texte, #e8e6e3); background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; text-align: left; }
+.pb-themes button b { flex: 1; font-weight: 600; }
+.pb-themes button span:last-child { color: var(--gris); font-size: 16px; }
+.pb-themes button.actif { border-color: var(--accent); }
+.pb-themes button:disabled { opacity: .4; cursor: default; }
+.pb-sym { font-size: 20px; width: 26px; text-align: center; }
+.pb-stats { display: grid; grid-template-columns: 1fr; gap: 5px; margin: 10px 0; }
+.pb-stat b { width: 150px; font-weight: 600; }
+.pb-stat span:last-child { margin-left: auto; font-size: 16px; color: var(--gris); }
+.pb-jauge { flex: 1; height: 12px; background: #1b1e23; border-radius: 6px; overflow: hidden; }
+.pb-jauge span { display: block; height: 100%; }
+.pb-stat-tete { display: flex; gap: 10px; }
+.pb-stat-tete div { flex: 1; background: var(--panneau); border-radius: 10px; padding: 8px; text-align: center; display: flex; flex-direction: column; }
+.pb-stat-tete b { font-size: 28px; color: var(--accent); }
+.pb-stat-tete span { font-size: 16px; color: var(--gris); }
+
+/* affrontement */
+.aff-tuiles { display: flex; gap: 10px; margin: 10px 0; }
+.aff-tuiles button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; color: var(--texte, #e8e6e3); cursor: pointer; font: inherit; }
+.aff-tuiles button.actif { border-color: var(--accent); }
+.aff-tuiles b { font-size: 28px; color: var(--accent); }
+.aff-tuiles span { font-size: 16px; color: var(--gris); }
+.aff-info { min-height: 3em; }
+.aff-fin { font-size: 20px; font-weight: 650; color: var(--accent); }
+#btn-menaces.actif { border-color: #e04848; color: #ff8a8a; }
