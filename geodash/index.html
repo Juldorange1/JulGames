@@ -102,7 +102,6 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
 </style>
 </head>
 <body>
-  <a class="back" href="../index.html">&larr; JulGame</a>
   <h1>🚩 GeoDash — Éditeur &amp; Jeu</h1>
 
   <div class="wrap">
@@ -1446,7 +1445,7 @@ function render(){
 
   // HUD
   if(mode==='play' || mode==='dead' || mode==='win'){
-    const pct = Math.min(100, Math.round(player.x/(level.length*CELL)*100));
+    const pct = progressPercentAt(player.x);
     hud.textContent = pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode);
   } else {
     hud.textContent = 'Édition — '+level.length+' cases';
@@ -1494,6 +1493,15 @@ function computeStateAtX(targetX){
   return state;
 }
 function estimateLevelDurationFrames(){
+  return estimateFramesToX(level.length*CELL);
+}
+// pourcentage de progression basé sur le TEMPS (portails de vitesse compris), pas sur la distance
+function progressPercentAt(x){
+  const total = estimateLevelDurationFrames();
+  if(total<=0) return 0;
+  return Math.max(0, Math.min(100, Math.round(estimateFramesToX(Math.min(x, level.length*CELL))/total*100)));
+}
+function estimateFramesToX(endX){
   const speedPortals = [];
   for(const [k,arr] of level.objects.entries()){
     const c = parseInt(k.split(',')[0],10);
@@ -1505,7 +1513,6 @@ function estimateLevelDurationFrames(){
     }
   }
   speedPortals.sort((a,b)=>a.x-b.x);
-  const endX = level.length*CELL;
   let frames = 0, cursor = 0, speedMult = 1;
   for(const p of speedPortals){
     if(p.x >= endX) break;
@@ -1824,7 +1831,7 @@ function hitboxOverlapsCircle(h, cx, cy, r){
 
 function die(){
   mode = 'dead';
-  msgText.textContent = 'Perdu ! ('+Math.min(100,Math.round(player.x/(level.length*CELL)*100))+'%)';
+  msgText.textContent = 'Perdu ! ('+progressPercentAt(player.x)+'%)';
   msgBtn.textContent = 'Réessayer';
   msg.style.display = 'flex';
 }
@@ -2016,7 +2023,8 @@ function physicsStep(held, pe, dt){
     dy = player.vy*dt;
   } else if(player.mode==='ball'){
     player.vy += GRAVITY*dt*player.gravDir;
-    if(act && groundedAtStart){
+    // seul un NOUVEL appui inverse la gravité ; garder le clic enfoncé ne fait rien
+    if(pe && groundedAtStart){
       player.swingT = null;
       player.gravDir = -gravSign();
       player.vy = 2*player.gravDir;
@@ -2047,7 +2055,8 @@ function physicsStep(held, pe, dt){
     dy = player.vy*dt;
   } else if(player.mode==='spider'){
     player.vy += GRAVITY*dt*player.gravDir;
-    if(act && groundedAtStart){
+    // seul un NOUVEL appui inverse la gravité ; garder le clic enfoncé ne fait rien
+    if(pe && groundedAtStart){
       player.swingT = null;
       player.gravDir = -gravSign();
       player.vy = 0;
@@ -2675,7 +2684,7 @@ document.getElementById('analyzeBtn').addEventListener('click', async ()=>{
       '). Le chemin trouvé par l\'IA est affiché en rouge, avec les passages les plus exigeants signalés le long du niveau.';
     analyzeMarkerX = null;
   } else {
-    const pct = Math.max(0, Math.min(100, Math.round(res.blockedX/(level.length*CELL)*100)));
+    const pct = progressPercentAt(res.blockedX);
     banner.className = 'bad';
     textEl.textContent = '⚠️ Blocage détecté vers '+pct+'% du niveau (case ~'+Math.floor(res.blockedX/CELL)+
       ', ligne orange) — après avoir exploré toutes les façons plausibles d\'appuyer, aucune ne passe ce point : '+
