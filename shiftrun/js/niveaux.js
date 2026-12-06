@@ -162,7 +162,8 @@ function aides(r, pan) {
 const ZONES = DEF.map((z, zi) => ({
   id: zi + 1, nom: z.nom, theme: z.theme, phases: [S, L, Z, P],
   niveaux: z.niveaux.map((nom, k) => {
-    const d = 0.1 + zi * 0.12 + k * 0.035;
+    // difficulté qui monte régulièrement d'un niveau au suivant, sans retomber au début d'une zone ; les premiers sont plus doux
+    const d = +(0.06 + 1.055 * Math.pow((zi * 6 + k) / 47, 1.1)).toFixed(3);
     const nb = Math.min(18 + k * 3, 10 + zi * 3 + k * 3);   // les premières zones sont un peu plus courtes
     const etats = etatsDuNiveau(zi, k);
     const pan = etats.map((p, i) => '[' + (i + 1) + '] ' + DESC[p]).concat(z.intro[k] || []);

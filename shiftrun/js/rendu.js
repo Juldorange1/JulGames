@@ -88,7 +88,7 @@ function etendre(n, ancienW) {
 const tuileR = (x, y) => (x < 0 || x >= niv.w || y < 0) ? M.MUR : (y >= niv.h ? M.VIDE : niv.g[y * niv.w + x]);
 const solideR = (k) => M.estDur(k);
 // une case de pics accrochée à rien (aucun bloc autour) : on la montre comme une lame de scie (même forme, même zone mortelle)
-const picFlottant = (x, y) => !solideR(tuileR(x, y + 1)) && !solideR(tuileR(x, y - 1)) && !solideR(tuileR(x - 1, y)) && !solideR(tuileR(x + 1, y));
+const picFlottant = (x, y) => M.picFlottant(niv, x, y);
 function scanner() {
   const n = niv;
   dyn = { fragile: [], cristal: [], feu: [], eau: [], vent: [], ressort: [], but: [], drapeau: [], tapis: [], tp: [], eclat: [],
@@ -559,18 +559,14 @@ function picsCase(g, x, y, px, py) {
   g.restore();
 }
 // lame de scie flottante : exactement les 3 triangles des pics (sa zone mortelle), en acier de scie, avec un reflet qui court sur les dents
-function lameCase(g, x, y, tt) {
-  const dir = M.sensPics(niv, x, y);
-  g.save(); g.translate(x * T + T / 2, y * T + T / 2); g.rotate([0, Math.PI, Math.PI / 2, -Math.PI / 2][dir]);
-  const vibre = Math.sin(tt * 60 + x) * 0.25;
-  for (let i = 0; i < 3; i++) {
-    const bx = -8 + i * 5.33;
-    g.fillStyle = '#c9ced8'; g.beginPath(); g.moveTo(bx, 8); g.lineTo(bx + 2.66, -4); g.lineTo(bx + 5.33, 8); g.closePath(); g.fill();
-    g.fillStyle = '#6a707c'; g.beginPath(); g.moveTo(bx + 1.4, 8); g.lineTo(bx + 2.66, 2 + vibre); g.lineTo(bx + 3.9, 8); g.closePath(); g.fill();
-    const k = ((tt * 3 + x * 0.37 + y * 0.21) % 1.2) * 3 - i;            // reflet qui passe de dent en dent
-    if (k > 0 && k < 1) { g.fillStyle = `rgba(255,255,255,${0.75 * Math.sin(k * Math.PI)})`; g.beginPath(); g.moveTo(bx + 1, 6); g.lineTo(bx + 2.66, -2.5); g.lineTo(bx + 3, 6); g.closePath(); g.fill(); }
-  }
-  g.fillStyle = '#2a2c34'; g.fillRect(-8, 7, 16, 1);                    // le dos de la lame (dans la zone des triangles)
+function lameCase(g, x, y, tt) {                                // scie ronde qui tourne sur place : son disque = sa zone mortelle
+  const r = M.K.scieRayon;
+  g.save(); g.translate(x * T + T / 2, y * T + T / 2); g.rotate(tt * 14 + x);
+  g.fillStyle = '#c9ced8'; g.beginPath();
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; const rr = i % 2 ? r - 2 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  g.closePath(); g.fill();
+  g.fillStyle = '#6a707c'; g.beginPath(); g.arc(0, 0, r - 3.5, 0, 7); g.fill();
+  g.fillStyle = '#2a2c34'; g.beginPath(); g.arc(0, 0, 1.6, 0, 7); g.fill();
   g.restore();
 }
 function tapisCase(g, px, py) {
@@ -805,7 +801,7 @@ function dessiner(e, fantome, hud, dt) {
     const C = { marcheur: ['#ff8a9a', '#c0304a', '#5a0a1a'], sauteur: ['#ffc080', '#d05a20', '#5a2008'], volant: ['#b8ecff', '#3a8ad0', '#0a2a50'], herisse: ['#f0f0f6', '#7a8296', '#2a2e3a'],
       tireur: ['#d4ffa0', '#4aa030', '#14380a'], fonceur: ['#ff8af0', '#a02090', '#40083a'], lourd: ['#e0b88a', '#7a5028', '#2a1808'], diviseur: ['#fff27a', '#c0a010', '#4a3a00'],
       petit: ['#fffac0', '#d0c040', '#4a4000'], fantome: ['#f4f0ff', '#8a7ac8', '#3a2a6a'], bombe: ['#6a6a76', '#202028', '#08080c'],
-      archer: ['#a0ffd8', '#2a9a70', '#0a3a28'], invocateur: ['#d0a0ff', '#6a2aa0', '#24083a'], rebond: ['#ffa0c0', '#e04a7a', '#4a0a20'], boss: ['#ff9a6a', '#b02818', '#3a0804'] }[m.type] || ['#ff8a9a', '#c0304a', '#5a0a1a'];
+      archer: ['#a0ffd8', '#2a9a70', '#0a3a28'], invocateur: ['#d0a0ff', '#6a2aa0', '#24083a'], rebond: ['#ffa0c0', '#e04a7a', '#4a0a20'], rapace: ['#ffd6a0', '#c06a1a', '#3a1a04'], eclateur: ['#ffb0a0', '#e0402a', '#4a0a04'], boss: ['#ff9a6a', '#b02818', '#3a0804'] }[m.type] || ['#ff8a9a', '#c0304a', '#5a0a1a'];
     g.globalAlpha = m.invisible ? 0.15 : 1;
     const ri = m.type === 'herisse' ? r - 2.5 : r;
     if (m.type === 'boss' && m.sorte && m.sorte !== 'geant') C.splice(0, 3, ...({ canon: ['#d8f0b0', '#5a7a30', '#1a2a08'], charge: ['#ff8ab8', '#a01050', '#3a0418'], spectre: ['#ece6ff', '#7060c0', '#201848'], marteau: ['#a8d8ff', '#2a60b0', '#081a3a'] }[m.sorte]));
@@ -820,7 +816,7 @@ function dessiner(e, fantome, hud, dt) {
     g.fillStyle = gr; g.beginPath(); g.arc(cx2, cy2, ri - 0.9, 0, 7); g.fill();
     g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(cx2 - ri * 0.35, cy2 - ri * 0.45, ri * 0.28, ri * 0.16, -0.5, 0, 7); g.fill();   // reflet
     // pattes qui trottinent (dans le rond)
-    if (['marcheur', 'sauteur', 'lourd', 'diviseur', 'petit', 'tireur', 'archer', 'invocateur', 'fonceur', 'bombe'].includes(m.type)) {
+    if (['marcheur', 'sauteur', 'lourd', 'diviseur', 'petit', 'tireur', 'archer', 'invocateur', 'fonceur', 'bombe', 'eclateur'].includes(m.type)) {
       const pas2 = Math.sin(tt * 0.35) * 1.2; g.fillStyle = C[2];
       g.fillRect(cx2 - ri * 0.5 - 1, cy2 + ri - 2.2 + pas2 * 0.3, 2.4, 1.8); g.fillRect(cx2 + ri * 0.5 - 1.4, cy2 + ri - 2.2 - pas2 * 0.3, 2.4, 1.8);
     }
@@ -833,6 +829,17 @@ function dessiner(e, fantome, hud, dt) {
     }
     if (m.type === 'marcheur' || m.type === 'fonceur' || m.type === 'lourd') { g.strokeStyle = C[2]; g.lineWidth = 1; g.beginPath(); g.moveTo(cx2 - ec - er, ey - er - 0.5); g.lineTo(cx2 - ec + er * 0.6, ey - er * 0.4); g.moveTo(cx2 + ec + er, ey - er - 0.5); g.lineTo(cx2 + ec - er * 0.6, ey - er * 0.4); g.stroke(); }  // sourcils méchants
     if (m.type === 'volant') { g.fillStyle = 'rgba(255,255,255,.85)'; const bat = Math.sin(tt * 0.5) * 1.6; g.beginPath(); g.ellipse(cx2 - ri + 1.6, cy2 + bat * 0.4, 1.6, 2.6 + bat * 0.3, 0.4, 0, 7); g.ellipse(cx2 + ri - 1.6, cy2 - bat * 0.4, 1.6, 2.6 - bat * 0.3, -0.4, 0, 7); g.fill(); }
+    if (m.type === 'rapace') {                                   // ailes pointues et bec ; avant de piquer, sa ligne clignote
+      g.fillStyle = C[2]; const bat = Math.sin(tt * 0.6) * 1.4;
+      for (const s2 of [-1, 1]) { g.beginPath(); g.moveTo(cx2 + s2 * ri * 0.35, cy2 + 0.5); g.lineTo(cx2 + s2 * (ri - 0.6), cy2 - ri * 0.35 + bat * s2 * 0.4); g.lineTo(cx2 + s2 * (ri - 1.2), cy2 + ri * 0.35); g.fill(); }
+      g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(cx2 - 1.4, ey + er + 0.4); g.lineTo(cx2 + 1.4, ey + er + 0.4); g.lineTo(cx2, ey + er + 2.6); g.fill();
+      if (m.prep > 0) { g.strokeStyle = `rgba(255,150,40,${0.3 + 0.3 * Math.sin(m.prep)})`; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(cx2, cy2); g.lineTo(cx2 + m.dx * 104, cy2 + m.dy * 104); g.stroke(); g.setLineDash([]); }
+    }
+    if (m.type === 'eclateur') {                                 // fissures lumineuses : il éclate quand on l'écrase
+      g.strokeStyle = '#ffe07a'; g.lineWidth = 1; g.beginPath();
+      for (const a of [0.6, 2.5, 4.0, 5.4]) { g.moveTo(cx2 + Math.cos(a) * ri * 0.35, cy2 + Math.sin(a) * ri * 0.35); g.lineTo(cx2 + Math.cos(a + 0.25) * (ri - 1.2), cy2 + Math.sin(a + 0.25) * (ri - 1.2)); }
+      g.stroke();
+    }
     if (m.type === 'rebond') { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.beginPath(); g.arc(cx2, cy2, ri * 0.6, 0.3, 2.8); g.stroke(); }
     if (m.type === 'archer') { g.strokeStyle = '#6a4a20'; g.lineWidth = 1.2; g.beginPath(); g.arc(cx2 + m.dir * ri * 0.45, cy2 + 1, ri * 0.45, -1.2, 1.2); g.stroke(); }
     if (m.type === 'invocateur') { g.fillStyle = 'rgba(40,10,70,.8)'; g.beginPath(); g.moveTo(cx2 - ri * 0.8, cy2 - ri * 0.3); g.lineTo(cx2, cy2 - ri + 0.5); g.lineTo(cx2 + ri * 0.8, cy2 - ri * 0.3); g.fill(); }

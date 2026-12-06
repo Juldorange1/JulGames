@@ -943,6 +943,7 @@ SALLES.cle = { phases: [S], f(s, rng, d) {
   s.couloir(Lg + 1, Lg + 3);
   return Lg + 4;
 } };
+delete SALLES.cle;                     // plus aucune clé à ramasser, nulle part (demandé le 2026-12-06)
 // Rythme : une fosse à pics qu'on traverse sur des plateformes qui apparaissent et disparaissent en cadence
 SALLES.rythme = { phases: [S], f(s, rng, d) {
   const Lp = 14 + Math.round(d * 6);

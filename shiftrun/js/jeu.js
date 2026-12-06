@@ -478,6 +478,8 @@ const ENNEMIS = {
   marcheur: { r: 6.5, vague: 0 }, sauteur: { r: 6.5, vague: 2 }, volant: { r: 6, vague: 5 }, herisse: { r: 6.5, vague: 8 },
   tireur: { r: 6.5, vague: 10 }, rebond: { r: 5.5, vague: 12 }, fonceur: { r: 6, vague: 14 }, archer: { r: 6.5, vague: 16 }, lourd: { r: 8.5, vague: 18 },
   diviseur: { r: 7, vague: 20 }, invocateur: { r: 7.5, vague: 24 }, petit: { r: 4.5, vague: 999 }, fantome: { r: 6.5, vague: 22 }, bombe: { r: 6, vague: 27 },
+  // après 75 ennemis écrasés, la partie continue de se durcir : deux nouveaux ennemis (débloqués au nombre d'ennemis écrasés)
+  rapace: { r: 6, vague: 999, kills: 85 }, eclateur: { r: 6.5, vague: 999, kills: 110 },
   boss: { r: 14, vague: 999 }
 };
 // bonus du Survivant : ils apparaissent posés sur un sol, restent 10 s, et durent 8 s une fois pris
@@ -503,7 +505,7 @@ function majSurvie() {
   const bossVient = J.kills >= J.prochainBoss && !J.monstres.some(m => m.type === 'boss');
   if (bossVient && !J.prochain) J.spawnT = Math.min(J.spawnT, 72);
   if (!J.prochain && J.spawnT <= 72) {                       // on annonce l'apparition à l'avance
-    const types = J.typesSpe ? J.typesSpe.slice() : Object.keys(ENNEMIS).filter(t => ENNEMIS[t].vague * 1.5 <= J.vague + 1);   // nouveaux ennemis plus espacés
+    const types = J.typesSpe ? J.typesSpe.slice() : Object.keys(ENNEMIS).filter(t => ENNEMIS[t].kills ? J.kills >= ENNEMIS[t].kills : ENNEMIS[t].vague * 1.5 <= J.vague + 1);   // nouveaux ennemis plus espacés
     const xs = [4, 13, 22, 31, 40], type = bossVient ? 'boss' : types[Math.floor(hasardJ() * types.length)], r = ENNEMIS[type].r;
     let sorteBoss = null;
     if (bossVient) {                                          // les boss se suivent sans jamais se ressembler deux fois de suite
@@ -512,7 +514,7 @@ function majSurvie() {
       sorteBoss = BOSS_S[J.bossN++ % BOSS_S.length];
       message = tr('Un boss arrive : {0}', tr(NOMS_BOSS[sorteBoss])); messageT = 150; J.couleurMsg = '#ff6a6a';
     }
-    if (type === 'volant' || type === 'fantome') J.prochain = { type, x: xs[Math.floor(hasardJ() * xs.length)] * T2 + 2, y: 6 * T2 + 2 };
+    if (type === 'volant' || type === 'fantome' || type === 'rapace') J.prochain = { type, x: xs[Math.floor(hasardJ() * xs.length)] * T2 + 2, y: 6 * T2 + 2 };
     else {
       if (!J.sols) {                                         // toutes les cases où un ennemi peut tenir debout
         J.sols = [];
@@ -530,9 +532,13 @@ function majSurvie() {
     const pr2 = J.prochain || { type: 'marcheur', x: 22 * T2, y: 6 * T2 }; J.prochain = null;
     const nm = nouveauMonstre(pr2.type, pr2.x, pr2.y); if (pr2.sol) nm.sol = true;
     if (nm.type === 'boss') nm.sorte = pr2.sorte || 'geant';
-    if (nm.elite) { nm.pv++; nm.vit *= 1.15; }                   // élite : plus résistant, un peu plus vif
+    // au-delà de 75 ennemis écrasés : de plus en plus d'élites (liseré doré : un coup de plus, un peu plus vifs)
+    const audela = J.typesSpe ? 0 : Math.max(0, J.kills - 75);
+    if (audela && nm.type !== 'boss' && nm.type !== 'petit' && hasardJ() < Math.min(0.45, audela * 0.006)) nm.elite = true;
+    if (nm.elite) { nm.pv++; nm.pvMax = nm.pv; nm.vit *= 1.15; }                   // élite : plus résistant, un peu plus vif
     J.monstres.push(nm);
-    J.spawnT = rythmeSurvie(J.vague);
+    // … et ils arrivent de plus en plus souvent (jusqu'à deux fois plus vite vers 150 ennemis écrasés, puis encore un peu)
+    J.spawnT = Math.max(40, Math.round(rythmeSurvie(J.vague) * (audela ? Math.max(0.42, 1 - audela / 150) : 1)));
   }
   J.maxEnnemis = Math.max(J.maxEnnemis, J.monstres.length);
   // bonus à ramasser : un toutes les 20 s environ, posé sur un sol loin du joueur ; il disparaît au bout de 10 s
@@ -580,6 +586,16 @@ function majSurvie() {
       m.vx = dx / dd * 0.36; m.vy = dy / dd * 0.36 + Math.sin(m.t * 0.05) * 0.3;
       m.x += m.vx * fLent; m.y += m.vy * fLent; m.dir = Math.sign(m.vx) || m.dir;
       if (m.t % 220 === 110) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; J.balles.push([cx + Math.cos(a) * m.r, cy + Math.sin(a) * m.r, Math.cos(a) * 1.4, Math.sin(a) * 1.4, 200, 0]); }
+      continue;
+    }
+    if (m.type === 'rapace') {                                     // vole vers le joueur, s'arrête, montre sa ligne, puis pique
+      if (m.prep > 0) { m.prep--; if (m.prep === 0) m.charge = 40; }
+      else if (m.charge > 0) m.charge--;
+      else if (m.t % 200 === 100) { const dx = tcx - cx, dy = tcy - cy, dd = Math.hypot(dx, dy) || 1; m.prep = 40; m.dx = dx / dd; m.dy = dy / dd; }
+      if (m.prep > 0) { m.vx = 0; m.vy = 0; }
+      else if (m.charge > 0) { m.vx = m.dx * 2.6; m.vy = m.dy * 2.6; }
+      else { const dx = tcx - cx, dy = tcy - cy, dd = Math.hypot(dx, dy) || 1; m.vx = dx / dd * 0.55; m.vy = dy / dd * 0.55 + Math.sin(m.t * 0.08) * 0.3; }
+      m.x += m.vx * fLent; m.y += m.vy * fLent; m.dir = Math.sign(m.vx) || m.dir;
       continue;
     }
     if (m.type === 'volant' || m.type === 'fantome') {             // volent droit vers le joueur, à travers les murs
@@ -668,8 +684,9 @@ function majSurvie() {
     if (!foncePlasma && dessus && m.type !== 'herisse') {
       e.vy = -6.6; e.sol = false; e.charges = M.K.charges; e.ev |= M.EV.BOND; e.evX = cx; e.evY = cy;
       if (--m.pv <= 0) {
-        J.monstres.splice(k, 1); J.kills++; if (!J.video) S.cumul.kills++;
+        J.monstres.splice(k, 1); J.kills++; if (!J.video) S.cumul.kills++; cristalEnnemi(m);
         if (m.type === 'boss') { J.bossVaincus = (J.bossVaincus || 0) + 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; J.bonusT = 1; }
+        if (m.type === 'eclateur') eclatement(m);
         if (m.type === 'diviseur') for (const s2 of [-1, 1]) { const p2 = nouveauMonstre('petit', m.x + s2 * 6, m.y); p2.dir = s2; p2.vy = -4; J.monstres.push(p2); }
       }
     } else if (!(e.invT > 0) && J.actifs && J.actifs.bouclier) {      // le bouclier se brise à la place du joueur
@@ -1214,7 +1231,7 @@ function contactAmi(P2) {
     const dessus = piedsAv <= cy - m.r * 0.35 + Math.abs(m.vy) + 3 || (qcy < cy - m.r * 0.4 && P2.vy >= m.vy);
     if (!plasma && dessus && m.type !== 'herisse') {
       EnLigne.envoyer({ t: 'bond' }); P2.vy = -6.6;
-      if (--m.pv <= 0) { J.monstres.splice(k, 1); J.kills++; if (m.type === 'boss') { J.bonusT = 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; } }
+      if (--m.pv <= 0) { J.monstres.splice(k, 1); J.kills++; cristalEnnemi(m); if (m.type === 'eclateur') eclatement(m); if (m.type === 'boss') { J.bonusT = 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; } }
     } else { EnLigne.envoyer({ t: 'tue' }); break; }
   }
 }
@@ -1249,13 +1266,13 @@ function finSurvie() {
   const record = !ancien || k > (ancien.kills || 0) || (k === ancien.kills && t > ancien.t);   // le score : les ennemis écrasés
   if (record && !assiste()) S.survie = Object.assign(S.survie || {}, { t, kills: k });
   S.survie.killsMax = Math.max(S.survie.killsMax || 0, k);
-  const gain = gagnerBonus(gainTemps(t));
+  const gain = J.cristauxS || 0;                             // déjà gagnés pendant la partie, un par ennemi écrasé
   sauver();
   ecran = 'fin';
   SON.attenuer(true);
   montrer(`<div class="fin"><div class="nomniv">${tr('Survivant')} · ${tr(J.arene.nom)}</div><div class="temps">${k} ✖</div>
     <div class="lignes"><div>${tr('Ennemis écrasés : {0}', k)} · ${R.chrono(t)}</div>${record ? '<div class="vert">' + tr('Nouveau record !') + '</div>' : `<div>${tr('Record : {0}', '<b>' + ancien.kills + ' ✖</b>')}</div>`}
-    ${gain ? `<div class="rose">+${gain} ◆ ${tr('pour la boutique')}</div>` : ''}<div class="gris">${tr('Un éclat ◆ par minute et demie de partie')}</div>${verifierSucces({ mode: 'survie' })}</div>${statsHTML()}
+    ${gain ? `<div class="rose">+${gain} ◆ ${tr('pour la boutique')}</div>` : ''}<div class="gris">${tr('Un cristal ◆ par ennemi écrasé, 5 par boss')}</div>${verifierSucces({ mode: 'survie' })}</div>${statsHTML()}
     <div class="menu ligne"><button class="btn" data-a="survie" autofocus>${tr('Rejouer (nouvelle arène)')}</button><button class="btn" data-a="accueil">${tr('Menu')}</button></div></div>`, 'fin');
 }
 /* ---------- Défi du jour : un objectif différent chaque jour ---------- */
@@ -1290,8 +1307,8 @@ function meilleurQue(type, a, b) {          // a meilleur que b ?
 function cleSemaine() { const d = new Date(); const j = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); return 'S' + Math.floor((j + 3) / 7); }
 function cleMois() { const d = new Date(); return 'M' + (d.getFullYear() * 100 + d.getMonth() + 1); }
 const PERIODES = {
-  semaine: { nom: 'Défi de la semaine', but: 'Un très long parcours, le même toute la semaine : fais le meilleur temps.', gain: 8, nb: 40, d: 0.9 },
-  mois: { nom: 'Défi du mois', but: 'Un parcours immense et dur, le même tout le mois : fais le meilleur temps.', gain: 20, nb: 60, d: 1.0 }
+  semaine: { nom: 'Défi de la semaine', but: 'Un très long parcours, le même toute la semaine : fais le meilleur temps.', gain: 8, nb: 30, d: 0.55 },
+  mois: { nom: 'Défi du mois', but: 'Un grand parcours, le même tout le mois : fais le meilleur temps.', gain: 20, nb: 40, d: 0.65 }
 };
 // certaines semaines et certains mois, le défi est vertical (descente, ascension, abîme)
 // Survivant de la semaine : seulement certaines sortes d'ennemis, 2 minutes, une seule vie
@@ -1315,7 +1332,7 @@ function varianteDefi(per, cleImp) {
     if (s === 'survie') return Object.assign({ type: 'survie', score: 'kills', limite: 7200 }, SURVIES_DEFI[Math.floor(k / SORTES_SEMAINE.length) % SURVIES_DEFI.length]);
     return { type: 'course', nom: 'Parcours', but: P.but };
   }
-  if (k % 3 === 1) return { type: 'bas', m: 250, nom: 'Abîme de 250 m', but: 'Une descente vertigineuse de 250 mètres.' };
+  if (k % 3 === 1) return { type: 'bas', m: 150, nom: 'Abîme de 150 m', but: 'Une longue descente de 150 mètres.' };
   return { type: 'course', nom: 'Parcours', but: P.but };
 }
 // ce qui est compté (et sous quel nom le record est rangé) pour le défi de cette période
@@ -1336,16 +1353,14 @@ const TWISTS = {
   rapide: ['⏩', 'Vitesse ×1,5', 'tout va une fois et demie plus vite'],
   unecharge: ['1️⃣', 'Une seule charge', 'une seule transformation entre deux recharges']
 };
+const TWISTS_DOUX = ['quatre', 'rebond', 'sauts', 'lasers'];
 const ORDRE_TWISTS = ['lasers', 'quatre', 'rebond', 'brouillardFort', 'sauts', 'nuit', 'rapide', 'unecharge'];
 function twistsDefi(per, cleImp) {
   const cle = cleImp || (per === 'semaine' ? cleSemaine() : cleMois()), k = parseInt(cle.slice(1), 10), va = varianteDefi(per, cle);
   if (va.type === 'survie') return [];
-  const ok = ORDRE_TWISTS.filter(t => va.type !== 'bas' && va.type !== 'haut' || t !== 'lasers');
-  const a = ok[(k * 5 + (per === 'mois' ? 3 : 0)) % ok.length];
-  if (per === 'semaine') return [a];
-  const vision = ['brouillardFort', 'nuit'], vitesse = ['rapide'];
-  const b = ok.filter(t => t !== a && !(vision.includes(a) && vision.includes(t)) && !(vitesse.includes(a) && vitesse.includes(t)))[(k * 3 + 1) % (ok.length - 2)];
-  return [a, b];
+  // une seule particularité, et jamais les plus punitives (brouillard, nuit, vitesse, une seule charge) : ces défis restent abordables
+  const ok = TWISTS_DOUX.filter(t => va.type !== 'bas' && va.type !== 'haut' || t !== 'lasers');
+  return [ok[(k * 5 + (per === 'mois' ? 3 : 0)) % ok.length]];
 }
 function texteTwists(per, cle) { return twistsDefi(per, cle).map(t => TWISTS[t][0] + ' ' + tr(TWISTS[t][1])).join(' · '); }
 // lasers partout : un balayeur au plafond du couloir partout où il y a la place (loin des autres pièges)
@@ -1677,6 +1692,19 @@ function calerSurFantome() {
 }
 /* ---------- Cristaux ◆ gagnés à chaque nouveau drapeau atteint (pas besoin de finir le niveau) ----------
    1 par drapeau ; en entraînement, 1 tous les 2 drapeaux. Chaque drapeau ne paie qu'une fois par essai. */
+// l'éclateur écrasé lâche quatre éclats au ras de lui, vers les côtés et vers le bas (jamais vers celui qui l'écrase, au-dessus)
+function eclatement(m) {
+  const cx = m.x + m.r, cy = m.y + m.r;
+  for (const [vx, vy] of [[-1.9, 0], [1.9, 0], [-1.35, 1.35], [1.35, 1.35]]) J.balles.push([cx + Math.sign(vx) * (m.r + 3), cy + (vy ? 2 : 0), vx, vy, 110, 0]);
+}
+// Survivant : chaque ennemi écrasé rapporte un cristal rose ◆ (5 pour un boss), gardé même si on perd ensuite
+function cristalEnnemi(m) {
+  if (!J || J.mode !== 'survie' || J.video || J.defiS) return;
+  const n = m.type === 'boss' ? 5 : 1;
+  gagnerBonus(n); J.cristauxS = (J.cristauxS || 0) + n;
+  J.cristalT = 90; J.cristalN = J.cristauxS; J.cristalDer = n;
+  if (!(J.drSauve > 0)) { J.drSauve = 1; setTimeout(() => { if (J) J.drSauve = 0; sauver(); }, 4000); }
+}
 function cristalDrapeau() {
   const e = J.e;
   if (!(e.ev & M.EV.DRAPEAU) || !e.cp || J.mode === 'tuto' || J.duel || J.video) return;
@@ -1685,7 +1713,7 @@ function cristalDrapeau() {
   if (J.drPayes[c]) return;
   J.drPayes[c] = 1;
   if (J.entrainement) { J.demiCristal = (J.demiCristal || 0) + 1; if (J.demiCristal < 2) return; J.demiCristal = 0; }
-  gagnerBonus(1); J.cristalT = 90; J.cristalN = (J.cristalN || 0) + 1;
+  gagnerBonus(1); J.cristalT = 90; J.cristalN = (J.cristalN || 0) + 1; J.cristalDer = 1;
   if (!(J.drSauve > 0)) { J.drSauve = 1; setTimeout(() => { if (J) J.drSauve = 0; sauver(); }, 4000); }
 }
 /* ---------- Temps à chaque drapeau, comparés au record ---------- */
@@ -1980,7 +2008,9 @@ function dessiner(dt) {
     if (p.broy >= 0 && J.e.broy >= 0 && Math.abs(J.e.broyX - p.broyX) < 40) e.broyX = p.broyX + (J.e.broyX - p.broyX) * a;
   }
   const eVrai = J.e, id = J.L.id, il = S.il[id], p = PARF[id];
-  const hud = { meteo: J.L && J.L.def && J.L.def.meteo, brouillard: effet('brouillard') || effet('brouillardFort'), brouillardFort: effet('brouillardFort'), nuit: effet('nuit') ? J.e.temps : -1, zoomNiv: (J.L && J.L.def && J.L.def.zoom) || 1, nomSaut: nomSautHUD(), tactile: tactileVoulu(), titre: J.L.id + '  ' + tr(J.L.def.nom), nomsPhases: M.NOMS_PHASES.map(n => tr(n)), touches: nomsEtatsHUD(), nomsCapas: J.n && J.n.capacites ? M.NOMS_PHASES.map((_, p) => NIV.CAPA[p] ? tr(NIV.CAPA[p][0]) : '') : null, echec, recadrer, tremble: S.reglages.tremble, lignes: [], droite: [],
+  const recadrerIci = recadrer;
+  if (recadrer && J.e.demarre) recadrer = false;          // recadrage d'un seul coup : jamais une caméra figée sans amorti
+  const hud = { meteo: J.L && J.L.def && J.L.def.meteo, brouillard: effet('brouillard') || effet('brouillardFort'), brouillardFort: effet('brouillardFort'), nuit: effet('nuit') ? J.e.temps : -1, zoomNiv: (J.L && J.L.def && J.L.def.zoom) || 1, nomSaut: nomSautHUD(), tactile: tactileVoulu(), titre: J.L.id + '  ' + tr(J.L.def.nom), nomsPhases: M.NOMS_PHASES.map(n => tr(n)), touches: nomsEtatsHUD(), nomsCapas: J.n && J.n.capacites ? M.NOMS_PHASES.map((_, p) => NIV.CAPA[p] ? tr(NIV.CAPA[p][0]) : '') : null, echec, recadrer: recadrerIci, tremble: S.reglages.tremble, lignes: [], droite: [],
     mots: { charges: tr('CHARGES'), recharge: tr('reviennent au sol'), rechargeCristal: tr('reviennent : cristal, ressort') } };
   if (J.mode === 'defi') {
     const ty = J.type, b = S.defis[J.cle] && S.defis[J.cle].type === ty.id ? S.defis[J.cle] : null;
@@ -2087,7 +2117,7 @@ function dessiner(dt) {
     }
     if (J.fantome) hud.lignes.push({ t: tr('Fantôme : {0}', BOTS[S.reglages.fantome] ? tr(NOMS_BOT[S.reglages.fantome]) : tr('record')), c: '#888' });
   }
-  if (J.cristalT > 0) { J.cristalT--; hud.lignes.push({ t: '+1 ◆   ' + tr('Cristaux gagnés : {0}', J.cristalN), c: '#ff9ae6' }); }
+  if (J.cristalT > 0) { J.cristalT--; hud.lignes.push({ t: '+' + (J.cristalDer || 1) + ' ◆   ' + tr('Cristaux gagnés : {0}', J.cristalN), c: '#ff9ae6' }); }
   if (!e.demarre) hud.attente = J.entrainement ? tr('Bouge pour commencer : le robot part avec toi') : tr('Bouge pour lancer le chrono');
   if (S.reglages.entrees) { hud.entrees = J.inp || 0; hud.coulEtats = J.n.emplacements.map(p => R.COUL_PHASE[p]); }
   // entraînement : les touches que le robot appuie en ce moment (pour voir exactement ce qu'il fait)
