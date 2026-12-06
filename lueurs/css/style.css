@@ -1,10 +1,11 @@
 /* Lueurs — style */
 :root {
-  --fond: #0b0d18;
-  --panneau: rgba(255, 255, 255, .045);
-  --ligne: rgba(255, 255, 255, .1);
-  --texte: #eef0f8;
-  --doux: #a9adc4;
+  --fond: #0a0c15;
+  --panneau: rgba(255, 255, 255, .035);
+  --ligne: rgba(255, 255, 255, .085);
+  --texte: #eceef6;
+  --doux: #a3a8bf;
+  --ombre: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 10px 30px rgba(0, 0, 0, .22);
   --or: #ffd36b;
   --or2: #ffb547;
   --rouge: #ff6b70;
@@ -15,7 +16,7 @@ html, body { height: 100%; overflow: hidden; }
 body {
   font: 17px/1.35 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   color: var(--texte);
-  background: radial-gradient(ellipse 80% 60% at 50% 0%, #1b1f3a 0%, #0b0d18 60%, #07080f 100%);
+  background: radial-gradient(ellipse 70% 55% at 30% 0%, #171b31 0%, rgba(10, 12, 21, 0) 70%), radial-gradient(ellipse 60% 50% at 90% 100%, #121527 0%, rgba(10, 12, 21, 0) 70%), var(--fond);
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 input, textarea { -webkit-user-select: text; user-select: text; font: inherit; color: inherit; }
@@ -353,3 +354,58 @@ b { font-weight: 700; }
 .ed-droite .ligne-reglage .btn { max-width: 100%; }
 @media (max-width: 1180px) { .ed2 { grid-template-columns: 270px minmax(0, 1fr) 290px; } }
 @media (max-height: 800px) { .ed-gauche, .ed-droite { gap: 8px; padding: 11px 12px; } .forme { padding: 5px 2px; } }
+
+
+/* ---------- version 4 : apparence soignée et calme ---------- */
+h1, h2, .logo, .t-txt b, .ci-nom, .fin-score b, .hud-bloc b { font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }
+.barre { background: rgba(10, 12, 22, .55); backdrop-filter: blur(8px); border-bottom-color: rgba(255, 255, 255, .06); }
+.logo .ico { filter: none; }
+.btn { border-radius: 11px; background: rgba(255, 255, 255, .055); border-color: rgba(255, 255, 255, .09); }
+.btn.principal { background: linear-gradient(180deg, #ffd978, #f2b246); box-shadow: 0 4px 14px rgba(242, 178, 70, .18); }
+.btn.principal:hover:not(:disabled) { background: linear-gradient(180deg, #ffe39a, #f6bd5a); }
+.btn.actif { border-color: rgba(255, 211, 107, .55); color: var(--or); background: rgba(255, 211, 107, .1); }
+.tuile, .carte-item, .rg-panneau, .ed-gauche, .ed-droite, .hud-bloc { box-shadow: var(--ombre); }
+.tuile { border-radius: 16px; }
+.tuile:hover, .carte-item:hover { transform: translateY(-1px); border-color: rgba(255, 211, 107, .35); }
+.tuile.jouer { background: linear-gradient(135deg, rgba(255, 211, 107, .13), rgba(255, 181, 71, .03) 70%); border-color: rgba(255, 211, 107, .3); }
+.tuile.defi.jour .t-ico { background: rgba(110, 160, 255, .13); color: #9cbcff; }
+.tuile.defi.semaine .t-ico { background: rgba(176, 130, 255, .14); color: #c6a8ff; }
+.tuile.defi.fait .t-txt span { color: #8fe0b0; }
+.fenetre { background: linear-gradient(180deg, #181c30, #131626); border-color: rgba(255, 255, 255, .1); }
+.f-sym { background: rgba(255, 211, 107, .1); }
+
+/* plateau : relief léger, lumière franche mais douce quand une zone s'allume */
+.fond-carte { stroke: rgba(255, 255, 255, .06); stroke-width: 2; }
+.menu-deco .fond-carte { stroke: none; }
+.zone .z-fond { transition: fill .12s ease, filter .12s ease; }
+.zone .z-lustre { pointer-events: none; transition: opacity .12s; }
+.zone.inactive .z-lustre { opacity: .35; }
+.zone.allumee .z-fond, .zone.erreur .z-fond { filter: drop-shadow(0 0 18px var(--lueur)) drop-shadow(0 0 4px var(--lueur)); }
+.zone.allumee .z-lustre { opacity: .6; }
+.zone .z-sym { stroke: rgba(255, 255, 255, .6); }
+.z-txt { font: 650 40px 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; fill: rgba(255, 255, 255, .82); pointer-events: none; transition: fill .12s; letter-spacing: -.01em; }
+.zone.allumee .z-txt { fill: #fff; }
+.zone.inactive .z-txt { fill: rgba(255, 255, 255, .2); }
+.apercu .z-txt { fill: rgba(255, 255, 255, .6); }
+
+/* jeu */
+.hud-bloc { background: rgba(255, 255, 255, .03); border-color: rgba(255, 255, 255, .07); border-radius: 13px; }
+.j-barre { height: 6px; background: rgba(255, 255, 255, .06); }
+.j-barre i { background: linear-gradient(90deg, #5fd3a0, #8be0b9); }
+.j-barre i.urgent { background: linear-gradient(90deg, #ff7a7e, #ffab6b); }
+.j-message { font-weight: 600; letter-spacing: .01em; }
+
+/* éditeur : marques */
+.ed-svg .sel-bord { stroke: var(--or); stroke-width: 4; stroke-dasharray: 10 7; fill: rgba(255, 211, 107, .08); }
+.ed-svg .rect-sel { fill: rgba(255, 211, 107, .07); stroke: var(--or); stroke-width: 2.5; stroke-dasharray: 8 6; pointer-events: none; }
+.marques-auto { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.marques-auto .btn { padding: 8px 4px; min-width: 0; }
+.zone-pastille.multi { background: rgba(255, 255, 255, .08); color: var(--or); }
+.zone-pastille .puce-txt, .seq-p .puce-txt { font-weight: 700; font-size: 16px; line-height: 1; max-width: 100%; overflow-wrap: anywhere; text-align: center; color: rgba(0, 0, 0, .72); }
+.ligne-texte { display: flex; align-items: center; gap: 10px; }
+.ligne-texte .champ { flex: 1; }
+.marque-apercu { width: 64px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--c); color: #fff; font-weight: 700; font-size: 18px; overflow: hidden; padding: 0 4px; text-align: center; line-height: 1; }
+.marque-apercu.vide { color: rgba(255, 255, 255, .4); }
+.coupe { overflow-wrap: anywhere; white-space: normal; text-align: left; }
+.ed-droite .ligne-reglage .btn { white-space: normal; }
+.sym-choix.actif { border-color: rgba(255, 211, 107, .6); color: var(--or); background: rgba(255, 211, 107, .1); }

@@ -158,7 +158,7 @@ function remplirPanneau() {
       const max = 22;
       c.sequence.slice(0, max).forEach((id, i) => {
         const z = carte.zones.find((q) => q.id === id);
-        if (z) puc.append(h('span', { class: 'seq-p', style: `--c:${z.couleur}`, title: (i + 1) + '. ' + nomZone(carte, z) }, symboleSvg(z.symbole)));
+        if (z) puc.append(h('span', { class: 'seq-p', style: `--c:${z.couleur}`, title: (i + 1) + '. ' + nomZone(carte, z) }, marquePuce(z)));
       });
       if (c.sequence.length > max) puc.append(h('span', { class: 'seq-p plus' }, '+' + (c.sequence.length - max)));
       if (!c.sequence.length) puc.append(h('span', { class: 'doux' }, 'Clique les zones du plateau dans l’ordre.'));

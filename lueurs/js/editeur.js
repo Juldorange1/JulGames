@@ -1,12 +1,13 @@
 'use strict';
 /* Lueurs — éditeur de cartes, version simple :
    on choisit une forme de cases (carrés, ronds, hexagones…) et chaque case est directement une zone.
-   Ensuite : cliquer une zone pour régler sa couleur, son symbole et son son ; effacer des cases ; dessiner une zone en plus. */
+   Ensuite : cliquer une zone (ou tracer un rectangle autour de plusieurs) pour régler couleur, marque et son ;
+   effacer des cases ; dessiner une zone en plus. */
 
 const FORMES = ['carres', 'ronds', 'hexa', 'triangles', 'losanges', 'cercle', 'bandes', 'petales', 'mosaique'];
-const Ed = { carte: null, sel: null, outil: 'choisir', retour: null, histo: [], futur: [], sauve: '', dessin: null, rafPrevu: 0 };
+const Ed = { carte: null, sels: [], outil: 'choisir', retour: null, histo: [], futur: [], sauve: '', dessin: null, rafPrevu: 0 };
 const OUTILS = [
-  { v: 'choisir', t: 'Choisir', ico: 'selection', aide: 'Clique une case pour changer sa couleur, son symbole ou son son. Glisse-la pour la déplacer.' },
+  { v: 'choisir', t: 'Choisir', ico: 'selection', aide: 'Clique une case, ou trace un rectangle pour en prendre plusieurs (Maj + clic : ajouter / retirer). Glisse pour déplacer.' },
   { v: 'effacer', t: 'Effacer des cases', ico: 'gomme', aide: 'Clique ou glisse sur des cases pour les retirer : tu fais ainsi la forme de plateau que tu veux.' },
   { v: 'dessiner', t: 'Dessiner une zone', ico: 'pinceau', aide: 'Dessine le contour d’une nouvelle zone en gardant le bouton appuyé : elle se ferme toute seule.' },
 ];
@@ -14,7 +15,7 @@ const OUTILS = [
 function ouvrirEditeur(carte, o = {}) {
   Ed.carte = copie(carte);
   Ed.retour = o.retour || ouvrirCartes;
-  Ed.sel = null; Ed.outil = 'choisir'; Ed.histo = []; Ed.futur = []; Ed.dessin = null;
+  Ed.sels = []; Ed.outil = 'choisir'; Ed.histo = []; Ed.futur = []; Ed.dessin = null;
   if (!Ed.carte.zones.length) {
     Ed.carte.modele = { cle: 'carres', p: paramsDefaut('carres') };
     Ed.carte.zones = generer('carres', Ed.carte.modele.p);
@@ -61,15 +62,20 @@ function majOutils() {
 function rendreEd() {
   Ed.rafPrevu = 0;
   Ed.ref = dessinerCarte(Ed.svg, Ed.carte, { symboles: true });
-  const z = zoneChoisie();
-  if (z) Ed.svg.append(s('path', { class: 'sel-bord', d: geoZone(z).dBord }));
+  for (const z of zonesChoisies()) Ed.svg.append(s('path', { class: 'sel-bord', d: geoZone(z).dFond }));
   const d = Ed.dessin;
   if (d && d.type === 'main' && d.pts.length > 1) Ed.svg.append(s('path', { class: 'trace', d: 'M' + d.pts.map((q) => q.join(' ')).join('L') }));
+  if (d && d.type === 'rect') {
+    const r = rectDe(d);
+    Ed.svg.append(s('rect', { class: 'rect-sel', x: r.x0, y: r.y0, width: r.x1 - r.x0, height: r.y1 - r.y0, rx: 6 }));
+  }
   Ed.btAnnuler.disabled = !Ed.histo.length;
   Ed.btRefaire.disabled = !Ed.futur.length;
 }
 function bientot() { if (!Ed.rafPrevu) Ed.rafPrevu = requestAnimationFrame(rendreEd); }
-const zoneChoisie = () => (Ed.sel ? Ed.carte.zones.find((z) => z.id === Ed.sel) || null : null);
+const zonesChoisies = () => Ed.carte.zones.filter((z) => Ed.sels.includes(z.id));
+function nettoyerSels() { Ed.sels = Ed.sels.filter((id) => Ed.carte.zones.some((z) => z.id === id)); }
+const rectDe = (d) => ({ x0: Math.min(d.p0[0], d.p1[0]), y0: Math.min(d.p0[1], d.p1[1]), x1: Math.max(d.p0[0], d.p1[0]), y1: Math.max(d.p0[1], d.p1[1]) });
 
 /* ---------- historique ---------- */
 const etatEd = () => JSON.stringify({ zones: Ed.carte.zones, modele: Ed.carte.modele || null });
@@ -81,7 +87,7 @@ function memoriser() {
 function restaurer(txt) {
   const o = JSON.parse(txt);
   Ed.carte.zones = o.zones; Ed.carte.modele = o.modele;
-  if (!zoneChoisie()) Ed.sel = null;
+  nettoyerSels();
   rendreEd(); panneauGauche(); panneauDroit();
 }
 function annulerEd() { if (Ed.histo.length) { Ed.futur.push(etatEd()); restaurer(Ed.histo.pop()); } }
@@ -100,8 +106,18 @@ function basEd(ev) {
   try { Ed.svg.setPointerCapture(ev.pointerId); } catch (e) { /* pointeur déjà relâché */ }
   if (Ed.outil === 'choisir') {
     const hit = zoneSous(Ed.carte, p[0], p[1]);
-    Ed.sel = hit ? hit.z.id : null;
-    if (hit) Ed.dessin = { type: 'deplacer', p0: p, orig: copie(hit.z.parts), bouge: false };
+    if (!hit) {
+      /* sur le vide : rectangle de sélection (avec Maj, il s'ajoute à ce qui est déjà choisi) */
+      Ed.dessin = { type: 'rect', p0: p, p1: p, base: ev.shiftKey ? Ed.sels.slice() : [] };
+    } else if (ev.shiftKey) {
+      const i = Ed.sels.indexOf(hit.z.id);
+      if (i >= 0) Ed.sels.splice(i, 1); else Ed.sels.push(hit.z.id);
+    } else {
+      if (!Ed.sels.includes(hit.z.id)) Ed.sels = [hit.z.id];
+      const orig = {};
+      for (const z of zonesChoisies()) orig[z.id] = copie(z.parts);
+      Ed.dessin = { type: 'deplacer', p0: p, orig, bouge: false };
+    }
     rendreEd(); panneauDroit();
   } else if (Ed.outil === 'effacer') {
     memoriser();
@@ -116,12 +132,16 @@ function bougeEd(ev) {
   if (!d) return;
   const p = pointEd(ev);
   if (d.type === 'deplacer') {
-    const z = zoneChoisie();
-    if (!z) return;
     const dx = Math.round(p[0] - d.p0[0]), dy = Math.round(p[1] - d.p0[1]);
     if (!d.bouge && Math.hypot(dx, dy) < 5) return;
     if (!d.bouge) { memoriser(); d.bouge = true; }
-    z.parts = d.orig.map((pp) => pp.map((q) => [q[0] + dx, q[1] + dy]));
+    for (const z of zonesChoisies()) if (d.orig[z.id]) z.parts = d.orig[z.id].map((pp) => pp.map((q) => [q[0] + dx, q[1] + dy]));
+    bientot();
+  } else if (d.type === 'rect') {
+    d.p1 = p;
+    const r = rectDe(d);
+    const dedans = Ed.carte.zones.filter((z) => { const b = geoZone(z).bb; return b.x1 >= r.x0 && b.x0 <= r.x1 && b.y1 >= r.y0 && b.y0 <= r.y1; }).map((z) => z.id);
+    Ed.sels = [...new Set(d.base.concat(dedans))];
     bientot();
   } else if (d.type === 'effacer') effacerSous(p);
   else if (d.type === 'main') {
@@ -134,19 +154,22 @@ function hautEd() {
   Ed.dessin = null;
   if (!d) return;
   if (d.type === 'effacer' && !d.touche) Ed.histo.pop();
+  if (d.type === 'rect') {
+    const r = rectDe(d);
+    if (r.x1 - r.x0 < 4 && r.y1 - r.y0 < 4) Ed.sels = d.base; /* simple clic sur le vide : on lâche la sélection */
+  }
   if (d.type === 'main') {
     const pts = simplifier(d.pts, 2.5).map((q) => [arrondi1(q[0]), arrondi1(q[1])]);
     if (pts.length >= 3 && Math.abs(aire(pts)) > 300) {
       if (Ed.carte.zones.length >= MAX_ZONES) annonce(MAX_ZONES + ' zones au maximum', 'croix');
       else {
         memoriser();
-        const zs = Ed.carte.zones, couleurs = new Set(zs.map((z) => z.couleur)), pris = new Set(zs.map((z) => z.symbole));
+        const zs = Ed.carte.zones, couleurs = new Set(zs.map((z) => z.couleur));
         const z = nouvelleZone([pts], zs.length, Math.max(zs.length + 1, 16));
         z.couleur = PALETTE.find((c) => !couleurs.has(c)) || z.couleur;
-        z.symbole = ORDRE_SYMBOLES.find((q) => !pris.has(q)) || z.symbole;
         z.note = noteGamme(5 + (zs.length % 20));
         zs.push(z);
-        Ed.sel = z.id;
+        Ed.sels = [z.id];
       }
     }
   }
@@ -156,7 +179,7 @@ function effacerSous(p) {
   const hit = zoneSous(Ed.carte, p[0], p[1]);
   if (!hit) return;
   Ed.carte.zones = Ed.carte.zones.filter((q) => q !== hit.z);
-  if (Ed.sel === hit.z.id) Ed.sel = null;
+  nettoyerSels();
   Ed.dessin.touche = true;
   bientot();
 }
@@ -182,69 +205,104 @@ function panneauGauche() {
       else g.append(pas({ libelle: q.nom, valeur: m.p[q.k], min: q.min, max: q.max, pas: q.pas || 1, format: (v) => v + (q.unite || ''), change }));
     }
   }
-  g.append(h('p', { class: 'doux' }, carte.zones.length + ' zones' + (carte.zones.length < 2 ? ' — il en faut au moins 2' : '')));
+  g.append(h('p', { class: 'doux' }, texteNbZones()));
 }
-/* refait toutes les cases ; les réglages des zones (couleur, symbole, son) sont gardés case par case */
+const texteNbZones = () => Ed.carte.zones.length + ' zones' + (Ed.carte.zones.length < 2 ? ' — il en faut au moins 2' : '');
+/* refait toutes les cases ; les réglages des zones (couleur, marque, son) sont gardés case par case */
 function refaireCases(panneau = true) {
   const m = Ed.carte.modele, anciennes = Ed.carte.zones;
   const nv = generer(m.cle, m.p);
   nv.forEach((z, i) => {
     const a = anciennes[i];
-    if (a) { z.id = a.id; z.couleur = a.couleur; z.symbole = a.symbole; z.son = a.son; z.note = a.note; z.nom = a.nom; }
+    if (a) for (const k of ['id', 'couleur', 'symbole', 'texte', 'son', 'note', 'nom']) z[k] = a[k];
   });
   Ed.carte.zones = nv;
-  if (!zoneChoisie()) Ed.sel = null;
+  nettoyerSels();
   rendreEd();
   if (panneau) panneauGauche();
-  else Ed.gauche.lastChild.textContent = nv.length + ' zones' + (nv.length < 2 ? ' — il en faut au moins 2' : '');
+  else Ed.gauche.lastChild.textContent = texteNbZones();
   panneauDroit();
 }
 
-/* ---------- panneau de droite : la zone choisie, ou toute la carte ---------- */
+/* ---------- panneau de droite : les zones choisies, ou toute la carte ---------- */
 function panneauDroit() {
-  const p = Ed.droite, carte = Ed.carte, z = zoneChoisie();
+  const p = Ed.droite, carte = Ed.carte, zs = zonesChoisies();
   p.textContent = '';
   const modif = (f) => { memoriser(); f(); rendreEd(); panneauDroit(); };
-  if (z) {
-    const nom = h('input', { class: 'champ', type: 'text', maxlength: 24, value: z.nom, placeholder: nomZone(carte, z) });
-    nom.addEventListener('change', () => { memoriser(); z.nom = nom.value.trim(); });
-    const coul = h('div', { class: 'nuancier' }, PALETTE.map((c) => h('button', { class: 'nuance' + (c === z.couleur ? ' actif' : ''), style: `--c:${c}`, title: c, onclick: () => modif(() => { z.couleur = c; }) })));
+  if (zs.length) {
+    const z = zs[0], une = zs.length === 1;
+    let tete;
+    if (une) {
+      const nom = h('input', { class: 'champ', type: 'text', maxlength: 24, value: z.nom, placeholder: nomZone(carte, z) });
+      nom.addEventListener('change', () => { memoriser(); z.nom = nom.value.trim(); });
+      tete = h('div', { class: 'zone-tete' }, h('span', { class: 'zone-pastille', style: `--c:${z.couleur}` }, marquePuce(z)), nom);
+    } else {
+      tete = h('div', { class: 'zone-tete' }, h('span', { class: 'zone-pastille multi' }, icone('zones')), h('b', null, zs.length + ' zones choisies'));
+    }
+    const coul = h('div', { class: 'nuancier' }, PALETTE.map((c) => h('button', { class: 'nuance' + (une && c === z.couleur ? ' actif' : ''), style: `--c:${c}`, title: c, onclick: () => modif(() => { zs.forEach((q) => { q.couleur = c; }); }) })));
     const libre = h('input', { type: 'color', class: 'nuance-libre', value: z.couleur, title: 'Autre couleur' });
-    libre.addEventListener('change', () => modif(() => { z.couleur = libre.value; }));
+    libre.addEventListener('change', () => modif(() => { zs.forEach((q) => { q.couleur = libre.value; }); }));
     coul.append(libre);
-    p.append(
-      h('div', { class: 'zone-tete' }, h('span', { class: 'zone-pastille', style: `--c:${z.couleur}` }, symboleSvg(z.symbole)), nom),
+    const memeMarque = zs.every((q) => q.symbole === z.symbole && (q.texte || '') === (z.texte || ''));
+    const marqueTxt = !memeMarque ? 'Différentes' : z.texte ? '« ' + z.texte + ' »' : z.symbole ? SYMBOLES[z.symbole]?.[0] : 'Aucune';
+    const memeSon = zs.every((q) => sonZone(q) === sonZone(z) && q.note === z.note);
+    p.append(tete,
       h('span', { class: 'lib' }, 'Couleur'), coul,
-      h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Symbole'),
-        h('button', { class: 'btn', onclick: () => choisirSymbole(z, (v) => modif(() => { z.symbole = v; })) }, symboleSvg(z.symbole), SYMBOLES[z.symbole]?.[0] || '')),
+      h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Marque'),
+        h('button', { class: 'btn', onclick: () => choisirMarque(z, (o) => modif(() => { zs.forEach((q) => { q.symbole = o.symbole; q.texte = o.texte; }); })) },
+          memeMarque && !z.texte && z.symbole ? symboleSvg(z.symbole) : icone(z.texte && memeMarque ? 'modifier' : 'etoile'), h('span', { class: 'coupe' }, marqueTxt))),
       h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Son'),
-        h('button', { class: 'btn', onclick: () => choisirSon(z, (son, note) => modif(() => { z.son = son; z.note = note; })) }, icone('son'), INSTRUMENTS[sonZone(z)] + ' · ' + nomNote(z.note))),
+        h('button', { class: 'btn', onclick: () => choisirSon(z, (son, note) => modif(() => { zs.forEach((q) => { q.son = son; if (une || note !== null) q.note = note; }); }), !une) },
+          icone('son'), memeSon ? INSTRUMENTS[sonZone(z)] + ' · ' + nomNote(z.note) : INSTRUMENTS[sonZone(z)] + '…')),
       h('div', { class: 'rangee' },
-        h('button', { class: 'btn', onclick: () => { Ed.sel = null; rendreEd(); panneauDroit(); } }, icone('vrai'), 'Terminé'),
-        h('button', { class: 'btn danger', onclick: () => modif(() => { carte.zones = carte.zones.filter((q) => q !== z); Ed.sel = null; panneauGauche(); }) }, icone('corbeille'), 'Supprimer')));
+        h('button', { class: 'btn', onclick: () => { Ed.sels = []; rendreEd(); panneauDroit(); } }, icone('vrai'), 'Terminé'),
+        h('button', { class: 'btn danger', onclick: () => modif(() => { carte.zones = carte.zones.filter((q) => !zs.includes(q)); Ed.sels = []; panneauGauche(); }) }, icone('corbeille'), 'Supprimer')));
     return;
   }
   const fonds = h('div', { class: 'nuancier' }, FONDS.map((c) => h('button', { class: 'nuance' + (c === carte.fond ? ' actif' : ''), style: `--c:${c}`, onclick: () => { carte.fond = c; rendreEd(); panneauDroit(); } })));
   const groupe = (f) => { memoriser(); f(carte); rendreEd(); panneauDroit(); };
   p.append(
-    h('p', { class: 'astuce' }, icone('info'), h('span', null, 'Clique une case pour régler sa couleur, son symbole et son son.')),
+    h('p', { class: 'astuce' }, icone('info'), h('span', null, 'Clique une case, ou trace un rectangle autour de plusieurs, pour régler couleur, marque et son.')),
     h('span', { class: 'lib' }, 'Fond'), fonds,
+    h('span', { class: 'lib' }, 'Marques sur toutes les zones'),
+    h('div', { class: 'marques-auto' }, [['aucune', 'Aucune'], ['symboles', 'Symboles'], ['numeros', '1 2 3'], ['lettres', 'A B C']].map(([v, t]) =>
+      h('button', { class: 'btn' + (sorteMarques(carte) === v ? ' actif' : ''), onclick: () => groupe((k) => marquesAuto(k, v)) }, t))),
     h('div', { class: 'rangee col' },
-      h('button', { class: 'btn', disabled: !carte.zones.length, onclick: () => choisirSon(carte.zones[0], (son) => groupe((k) => { k.zones.forEach((q) => { q.son = son; }); })) }, icone('son'), 'Même son pour toutes'),
+      h('button', { class: 'btn', onclick: () => { Ed.sels = carte.zones.map((z) => z.id); rendreEd(); panneauDroit(); } }, icone('selection'), 'Choisir toutes les zones'),
       h('button', { class: 'btn', onclick: () => groupe(notesAuto) }, icone('note'), 'Notes en gamme'),
-      h('button', { class: 'btn', onclick: () => groupe(recolorerAuto) }, icone('soleil'), 'Couleurs automatiques'),
-      h('button', { class: 'btn', onclick: () => groupe(symbolesAuto) }, icone('etoile'), 'Symboles automatiques')));
+      h('button', { class: 'btn', onclick: () => groupe(recolorerAuto) }, icone('soleil'), 'Couleurs automatiques')));
+}
+function sorteMarques(carte) {
+  const zs = carte.zones;
+  if (zs.every((z) => !z.symbole && !z.texte)) return 'aucune';
+  if (zs.every((z, i) => z.texte === String(i + 1))) return 'numeros';
+  if (zs.every((z, i) => z.texte === lettreRang(i))) return 'lettres';
+  if (zs.every((z) => z.symbole && !z.texte)) return 'symboles';
+  return null;
 }
 
 /* ---------- fenêtres de choix ---------- */
-function choisirSymbole(z, f) {
+/* marque d'une ou plusieurs zones : rien, un texte écrit au clavier, ou un symbole */
+function choisirMarque(z, f) {
+  const champ = h('input', { class: 'champ', type: 'text', maxlength: TEXTE_MAX, value: z.texte || '', placeholder: 'Un mot, une lettre, un chiffre…' });
+  const apercuTxt = h('span', { class: 'marque-apercu', style: `--c:${z.couleur}` });
+  const majApercu = () => { apercuTxt.textContent = champ.value.trim() || 'Aa'; apercuTxt.classList.toggle('vide', !champ.value.trim()); };
+  majApercu();
+  champ.addEventListener('input', majApercu);
+  const valider = () => { const t = champ.value.trim(); fen.fermer(); f(t ? { symbole: '', texte: t } : { symbole: z.symbole, texte: '' }); };
+  champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); valider(); } });
   const g = h('div', { class: 'grille-symboles' });
-  const fen = fenetre({ titre: 'Symbole', symbole: 'etoile', corps: g, boutons: [{ t: 'Fermer' }] });
-  for (const k of ORDRE_SYMBOLES) g.append(h('button', { class: 'sym-choix' + (k === z.symbole ? ' actif' : ''), title: SYMBOLES[k][0], onclick: () => { fen.fermer(); f(k); } }, symboleSvg(k), h('span', null, SYMBOLES[k][0])));
+  for (const k of ORDRE_SYMBOLES) g.append(h('button', { class: 'sym-choix' + (k === z.symbole && !z.texte ? ' actif' : ''), title: SYMBOLES[k][0], onclick: () => { fen.fermer(); f({ symbole: k, texte: '' }); } }, symboleSvg(k), h('span', null, SYMBOLES[k][0])));
+  const fen = fenetre({ titre: 'Marque de la zone', symbole: 'etoile', large: true, corps: h('div', { class: 'pile' },
+    h('span', { class: 'lib' }, 'Écrire dans la zone'),
+    h('div', { class: 'ligne-texte' }, apercuTxt, champ, h('button', { class: 'btn principal', onclick: valider }, icone('vrai'), 'Mettre ce texte')),
+    h('span', { class: 'lib' }, 'Ou un symbole'), g),
+  boutons: [{ t: 'Aucune marque', ico: 'croix', f: () => f({ symbole: '', texte: '' }) }, { t: 'Fermer' }] });
+  setTimeout(() => champ.focus(), 50);
 }
-/* son d'une zone : instrument + hauteur, avec écoute */
-function choisirSon(z, f) {
-  let son = sonZone(z), note = z.note;
+/* son d'une zone : instrument + hauteur, avec écoute ; pour plusieurs zones, garder leurs hauteurs est possible */
+function choisirSon(z, f, plusieurs = false) {
+  let son = sonZone(z), note = z.note, garderNotes = plusieurs;
   const ecouter = () => Son.note(note, 0.45, son);
   const instr = h('div', { class: 'grille-sons' });
   const majInstr = () => {
@@ -255,25 +313,25 @@ function choisirSon(z, f) {
   const val = h('span', { class: 'pas-val cliquable', onclick: ecouter });
   const clavier = h('div', { class: 'clavier' });
   const majNote = () => {
-    val.textContent = nomNote(note);
-    clavier.querySelectorAll('button').forEach((b) => b.classList.toggle('actif', +b.dataset.m === note));
+    val.textContent = garderNotes ? 'Gardées' : nomNote(note);
+    clavier.querySelectorAll('button').forEach((b) => b.classList.toggle('actif', !garderNotes && +b.dataset.m === note));
   };
-  const bouger = (d) => { note = borner(note + d, 36, 96); majNote(); ecouter(); };
+  const bouger = (d) => { garderNotes = false; note = borner(note + d, 36, 96); majNote(); ecouter(); };
   for (let m = 48; m <= 84; m++) {
     if ([1, 3, 6, 8, 10].includes(m % 12)) continue;
-    clavier.append(h('button', { class: 'touche-blanche', 'data-m': m, title: nomNote(m), onclick: () => { note = m; majNote(); ecouter(); } }, m % 12 === 0 ? String(Math.floor(m / 12) - 1) : ''));
+    clavier.append(h('button', { class: 'touche-blanche', 'data-m': m, title: nomNote(m), onclick: () => { garderNotes = false; note = m; majNote(); ecouter(); } }, m % 12 === 0 ? String(Math.floor(m / 12) - 1) : ''));
   }
   majNote();
-  fenetre({ titre: 'Son de la zone', symbole: 'son', large: true, corps: h('div', { class: 'pile' },
+  fenetre({ titre: plusieurs ? 'Son des zones choisies' : 'Son de la zone', symbole: 'son', large: true, corps: h('div', { class: 'pile' },
     h('span', { class: 'lib' }, 'Instrument'), instr,
-    h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Hauteur (clique pour écouter)'),
+    h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, plusieurs ? 'Hauteur (clique une touche pour la même partout)' : 'Hauteur (clique pour écouter)'),
       h('div', { class: 'pas' },
         h('button', { class: 'btn', onclick: () => bouger(-12) }, '− octave'),
         h('button', { class: 'btn rond petit', onclick: () => bouger(-1) }, '−'), val,
         h('button', { class: 'btn rond petit', onclick: () => bouger(1) }, '+'),
         h('button', { class: 'btn', onclick: () => bouger(12) }, '+ octave'))),
     clavier),
-  boutons: [{ t: 'Annuler' }, { t: 'Écouter', ico: 'jouer', garder: true, f: ecouter }, { t: 'Valider', ico: 'vrai', principal: true, f: () => f(son, note) }] });
+  boutons: [{ t: 'Annuler' }, { t: 'Écouter', ico: 'jouer', garder: true, f: ecouter }, { t: 'Valider', ico: 'vrai', principal: true, f: () => f(son, garderNotes ? null : note) }] });
 }
 
 /* ---------- enregistrer / quitter ---------- */
@@ -299,18 +357,20 @@ function quitterEditeur() {
     { t: 'Enregistrer', ico: 'sauver', principal: true, f: () => sauverCarteEd() }] });
 }
 
-/* clavier dans l'éditeur : annuler, refaire, supprimer la zone choisie */
+/* clavier dans l'éditeur : annuler, refaire, tout choisir, supprimer les zones choisies */
 document.addEventListener('keydown', (e) => {
   if (!$('e-editeur').classList.contains('actif') || pileFenetres.length) return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { e.preventDefault(); annulerEd(); return; }
   if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); refaireEd(); return; }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && zoneChoisie()) {
+  if ((e.ctrlKey || e.metaKey) && k === 'a') { e.preventDefault(); Ed.sels = Ed.carte.zones.map((z) => z.id); rendreEd(); panneauDroit(); return; }
+  if (e.key === 'Escape' && Ed.sels.length) { Ed.sels = []; rendreEd(); panneauDroit(); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && Ed.sels.length) {
     e.preventDefault();
     memoriser();
-    Ed.carte.zones = Ed.carte.zones.filter((q) => q.id !== Ed.sel);
-    Ed.sel = null;
+    Ed.carte.zones = Ed.carte.zones.filter((q) => !Ed.sels.includes(q.id));
+    Ed.sels = [];
     rendreEd(); panneauGauche(); panneauDroit();
   }
 });

@@ -1,6 +1,7 @@
 'use strict';
 /* Lueurs — cartes : modèles (générateurs), géométrie des zones, dessin SVG.
-   Une carte = { id, nom, fond, zones:[{ id, nom, parts:[polygone…], couleur, symbole, note, son }] } (son = instrument de la zone).
+   Une carte = { id, nom, fond, zones:[{ id, nom, parts:[polygone…], couleur, symbole, texte, note, son }] } (son = instrument de la zone).
+   Marque d'une zone : son texte s'il y en a un, sinon son symbole, sinon rien (symbole = '' : aucun).
    Tout est en polygones : la zone cliquable est exactement la forme dessinée. */
 
 const CARTE_L = 1000, CARTE_H = 700;
@@ -17,7 +18,7 @@ function couleurAuto(i, n) {
   return hsl((i * 137.508) % 360, 72, 60);
 }
 function nouvelleZone(parts, i, n) {
-  return { id: 'z' + Math.random().toString(36).slice(2, 8), nom: '', parts: parts.map(nettoyerPoly), couleur: couleurAuto(i, n), symbole: ORDRE_SYMBOLES[i % ORDRE_SYMBOLES.length], note: 60, son: 'doux' };
+  return { id: 'z' + Math.random().toString(36).slice(2, 8), nom: '', parts: parts.map(nettoyerPoly), couleur: couleurAuto(i, n), symbole: '', texte: '', note: 60, son: 'doux' };
 }
 function zonesDepuisPolys(listes) {
   const n = listes.length, notes = notesEnGamme(n);
@@ -179,7 +180,8 @@ function geoZone(z) {
   }
   const bord = aretes.filter((e) => comptes.get(e[2]) === 1);
   const f = (v) => v.toFixed(1);
-  const dFond = z.parts.map((p) => 'M' + p.map((q) => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z').join('');
+  /* une zone d'un seul morceau a des coins adoucis ; le chemin dessiné est aussi la zone cliquable */
+  const dFond = z.parts.length === 1 ? cheminAdouci(z.parts[0]) : z.parts.map((p) => 'M' + p.map((q) => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z').join('');
   const dBord = bord.map(([a, b]) => `M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`).join('');
   const bb = boite(z.parts);
   const dedans = (x, y) => z.parts.some((p) => dansPoly(x, y, p));
@@ -217,6 +219,49 @@ function geoZone(z) {
   return g;
 }
 
+/* ---------- marque d'une zone : texte écrit au clavier, symbole, ou rien ---------- */
+const TEXTE_MAX = 12;
+function dessinerMarque(z, g) {
+  const r = g.pole.r;
+  if (r < 10) return null;
+  const texte = (z.texte || '').trim();
+  if (texte) {
+    /* taille : le texte tient dans le plus grand cercle de la zone */
+    const n = [...texte].length;
+    const fs = Math.max(14, Math.min(r * 0.78, 3.1 * r / Math.max(1, n), 76));
+    return s('text', { class: 'z-txt', x: g.pole.x.toFixed(1), y: (g.pole.y + fs * 0.04).toFixed(1), 'font-size': fs.toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, texte);
+  }
+  if (!z.symbole || !SYMBOLES[z.symbole]) return null;
+  const demi = Math.min(r * 0.62, 46), k = demi / 10;
+  return s('g', { class: 'z-sym', transform: `translate(${(g.pole.x - 12 * k).toFixed(1)} ${(g.pole.y - 12 * k).toFixed(1)}) scale(${k.toFixed(3)})`, 'stroke-width': (2.2 / Math.max(1, k / 2.2)).toFixed(2), html: SYMBOLES[z.symbole][1] });
+}
+/* petite pastille (listes, éditeur) : même marque que sur le plateau */
+function marquePuce(z) {
+  const texte = (z.texte || '').trim();
+  if (texte) return h('span', { class: 'puce-txt' }, texte);
+  return z.symbole && SYMBOLES[z.symbole] ? symboleSvg(z.symbole) : null;
+}
+/* contour d'un polygone avec des coins arrondis (rayon limité par la longueur des côtés) */
+function cheminAdouci(p, rayon = 13) {
+  const n = p.length, f = (v) => v.toFixed(1);
+  if (n < 3) return '';
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = p[(i - 1 + n) % n], b = p[i], c = p[(i + 1) % n];
+    const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const r = Math.min(rayon, l1 * 0.35, l2 * 0.35);
+    if (r < 0.6 || !l1 || !l2) { pts.push([b, b, b]); continue; }
+    pts.push([[b[0] + (a[0] - b[0]) * r / l1, b[1] + (a[1] - b[1]) * r / l1], b, [b[0] + (c[0] - b[0]) * r / l2, b[1] + (c[1] - b[1]) * r / l2]]);
+  }
+  let d = 'M' + f(pts[0][2][0]) + ' ' + f(pts[0][2][1]);
+  for (let i = 1; i <= n; i++) {
+    const [e, b, s2] = pts[i % n];
+    d += 'L' + f(e[0]) + ' ' + f(e[1]) + 'Q' + f(b[0]) + ' ' + f(b[1]) + ' ' + f(s2[0]) + ' ' + f(s2[1]);
+  }
+  return d + 'Z';
+}
+let compteLustre = 0;
+
 /* couleurs d'une zone selon son état */
 function teintes(couleur, fond) {
   return {
@@ -224,6 +269,7 @@ function teintes(couleur, fond) {
     allume: melange(couleur, '#ffffff', 0.32),
     inactif: melange(melange(couleur, '#808080', 0.6), fond, 0.78),
     sombre: melange(couleur, fond, 0.7),
+    lueur: melange(couleur, '#ffffff', 0.15),
   };
 }
 
@@ -233,6 +279,9 @@ function dessinerCarte(svg, carte, o = {}) {
   svg.setAttribute('viewBox', `0 0 ${CARTE_L} ${CARTE_H}`);
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.textContent = '';
+  /* reflet doux en haut de chaque zone (un dégradé par dessin : un id unique évite les conflits entre écrans) */
+  const idLustre = 'lustre' + (++compteLustre);
+  svg.append(s('defs', { html: `<linearGradient id="${idLustre}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>` }));
   svg.append(s('rect', { class: 'fond-carte', x: 0, y: 0, width: CARTE_L, height: CARTE_H, rx: 26, fill: carte.fond }));
   const groupe = s('g', { class: 'plateau-g' });
   svg.append(groupe);
@@ -242,18 +291,15 @@ function dessinerCarte(svg, carte, o = {}) {
     const g = geoZone(z);
     const t = teintes(z.couleur, carte.fond);
     const actif = !o.actives || o.actives.has(z.id);
-    const zg = s('g', { class: 'zone' + (actif ? '' : ' inactive'), 'data-id': z.id });
+    const zg = s('g', { class: 'zone' + (actif ? '' : ' inactive'), 'data-id': z.id, style: `--lueur:${t.lueur}` });
     const fond = s('path', { class: 'z-fond', d: g.dFond, fill: actif ? t.repos : t.inactif });
-    const bord = s('path', { class: 'z-bord', d: g.dBord, stroke: carte.fond, 'stroke-width': epBord, fill: 'none', 'stroke-linecap': 'round' });
-    zg.append(fond, bord);
-    let sym = null;
-    if (o.symboles !== false && g.pole.r >= 10) {
-      const demi = Math.min(g.pole.r * 0.62, 46), k = demi / 10;
-      sym = s('g', { class: 'z-sym', transform: `translate(${(g.pole.x - 12 * k).toFixed(1)} ${(g.pole.y - 12 * k).toFixed(1)}) scale(${k.toFixed(3)})`, 'stroke-width': (2.2 / Math.max(1, k / 2.2)).toFixed(2), html: SYMBOLES[z.symbole]?.[1] || '' });
-      zg.append(sym);
-    }
+    const lustre = s('path', { class: 'z-lustre', d: g.dFond, fill: `url(#${idLustre})` });
+    const bord = s('path', { class: 'z-bord', d: g.dBord, stroke: carte.fond, 'stroke-width': epBord, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    zg.append(fond, lustre, bord);
+    const marque = o.symboles !== false ? dessinerMarque(z, g) : null;
+    if (marque) zg.append(marque);
     groupe.append(zg);
-    zones[z.id] = { z, zg, fond, bord, sym, t, actif };
+    zones[z.id] = { z, zg, fond, bord, sym: marque, t, actif, g, montrer: o.symboles !== false };
   });
   return { svg, groupe, zones, carte };
 }
@@ -271,7 +317,10 @@ function habillerZone(ref, id, peau) {
   if (!r) return;
   r.t = teintes(peau.couleur, ref.carte.fond);
   r.fond.setAttribute('fill', r.actif ? r.t.repos : r.t.inactif);
-  if (r.sym) r.sym.innerHTML = SYMBOLES[peau.symbole]?.[1] || '';
+  r.zg.style.setProperty('--lueur', r.t.lueur);
+  if (r.sym) r.sym.remove();
+  r.sym = r.montrer ? dessinerMarque(peau, r.g) : null;
+  if (r.sym) r.zg.append(r.sym);
 }
 function apercu(carte, o = {}) {
   const svg = s('svg', { class: 'apercu' });
@@ -288,7 +337,16 @@ function zoneSous(carte, x, y) {
 }
 function recolorerAuto(carte) { carte.zones.forEach((z, i) => { z.couleur = couleurAuto(i, carte.zones.length); }); }
 function notesAuto(carte) { const n = notesEnGamme(carte.zones.length); carte.zones.forEach((z, i) => { z.note = n[i]; }); }
-function symbolesAuto(carte) { carte.zones.forEach((z, i) => { z.symbole = ORDRE_SYMBOLES[i % ORDRE_SYMBOLES.length]; }); }
+function symbolesAuto(carte) { carte.zones.forEach((z, i) => { z.symbole = ORDRE_SYMBOLES[i % ORDRE_SYMBOLES.length]; z.texte = ''; }); }
+/* marques de toutes les zones d'un coup : aucune, symboles, numéros ou lettres */
+function marquesAuto(carte, sorte) {
+  if (sorte === 'symboles') { symbolesAuto(carte); return; }
+  carte.zones.forEach((z, i) => {
+    z.symbole = '';
+    z.texte = sorte === 'numeros' ? String(i + 1) : sorte === 'lettres' ? lettreRang(i) : '';
+  });
+}
+const lettreRang = (i) => (i < 26 ? '' : String.fromCharCode(64 + Math.floor(i / 26))) + String.fromCharCode(65 + (i % 26));
 function nomZone(carte, z) {
-  return z.nom || (SYMBOLES[z.symbole]?.[0] || 'Zone') + ' ' + (carte.zones.indexOf(z) + 1);
+  return z.nom || (z.texte ? '« ' + z.texte + ' »' : (SYMBOLES[z.symbole]?.[0] || 'Zone') + ' ' + (carte.zones.indexOf(z) + 1));
 }

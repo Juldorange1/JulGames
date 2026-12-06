@@ -44,8 +44,12 @@ function construireMenu() {
     setTimeout(() => etatZone(ref, z.id, 'repos'), 380);
   }, 900);
 
-  const tuile = (ico, titre, sous, f) => h('button', { class: 'tuile', onclick: f },
+  const tuile = (ico, titre, sous, f, cls = '') => h('button', { class: 'tuile ' + cls, onclick: f },
     h('span', { class: 't-ico' }, icone(ico)), h('span', { class: 't-txt' }, h('b', null, titre), sous ? h('span', null, sous) : null));
+  const tuileDefi = (sorte) => {
+    const d = defi(sorte), rec = D.defis[d.cle];
+    return tuile(d.ico, d.titre, rec != null ? 'Ton meilleur : ' + rec : 'Pas encore joué', () => ouvrirDefi(sorte), 'defi ' + sorte + (rec != null ? ' fait' : ''));
+  };
   const rec = carte && D.records[carte.id];
   const jouer = cfg && carte
     ? h('button', { class: 'tuile jouer', onclick: () => lancerConfig(cfg) },
@@ -65,6 +69,8 @@ function construireMenu() {
       h('div', { class: 'menu-d' },
         jouer,
         h('div', { class: 'tuiles' },
+          tuileDefi('jour'),
+          tuileDefi('semaine'),
           tuile('liste', 'Configurations', D.configs.length ? D.configs.length + ' enregistrée' + (D.configs.length > 1 ? 's' : '') : 'Aucune pour l’instant', ouvrirConfigs),
           tuile('carte', 'Cartes', D.cartes.length ? D.cartes.length + ' enregistrée' + (D.cartes.length > 1 ? 's' : '') : 'Aucune pour l’instant', ouvrirCartes)))));
 }
@@ -140,13 +146,85 @@ function rangeePuces(cfg, max = 99) {
   if (p.length > max) r.append(h('span', { class: 'puce' }, '+' + (p.length - max)));
   return r;
 }
-function resumeRegles(cfg, carte) {
+function resumeRegles(cfg, carte, rec = { lib: 'Record sur cette carte', v: D.records[carte.id] }) {
   return h('div', { class: 'resume' },
     h('div', { class: 'resume-g' }, apercu(carte, { actives: cfg.zonesActives && cfg.zonesActives.length ? new Set(cfg.zonesActives) : null }),
       h('p', { class: 'doux' }, carte.nom + ' — ' + zonesActivesDe(cfg, carte).length + ' zones')),
     h('div', { class: 'resume-d' },
       rangeePuces(cfg, 10),
-      h('p', null, 'Record sur cette carte : ', h('b', null, D.records[carte.id] ? String(D.records[carte.id]) : 'aucun'))));
+      h('p', null, rec.lib + ' : ', h('b', null, rec.v ? String(rec.v) : 'aucun'))));
+}
+
+/* ---------- défis du jour et de la semaine : même plateau, mêmes règles et même suite de lumières pour tout le monde ---------- */
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const dateCle = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dateTxt = (d) => d.getDate() + (d.getDate() === 1 ? 'er' : '') + ' ' + MOIS[d.getMonth()];
+const cacheDefis = {};
+/* variantes possibles : un défi du jour en tire une, un défi de la semaine deux (et va un peu plus vite) */
+const VARIANTES_DEFI = [
+  (c) => { c.chronoAppui = 3; }, (c) => { c.ordre = 'inverse'; }, (c) => { c.brouillage = true; },
+  (c) => { c.vitesse += 0.4; }, (c) => { c.rotation = 1; }, (c) => { c.generation = 'nouvelle'; c.pv += 1; },
+  (c) => { c.depart = 3; }, (c) => { c.acceleration = 4; }, (c) => { c.son = false; },
+];
+function tirerPlateau(r, grand) {
+  const ent = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const formes = {
+    carres: () => ({ cols: ent(2, grand ? 5 : 4), rangs: ent(2, grand ? 4 : 3), ecart: 14 }),
+    ronds: () => ({ cols: ent(2, grand ? 5 : 4), rangs: ent(2, grand ? 4 : 3), ecart: 14 }),
+    hexa: () => ({ cols: ent(3, grand ? 5 : 4), rangs: ent(2, 3), ecart: 10 }),
+    triangles: () => ({ cols: ent(4, grand ? 8 : 6), rangs: 2, ecart: 10 }),
+    losanges: () => ({ cols: ent(2, grand ? 5 : 4), rangs: ent(2, 3), ecart: 10 }),
+    cercle: () => ({ parts: ent(4, 8), anneaux: grand ? 2 : 1, ecart: 14 }),
+    bandes: () => ({ nombre: ent(4, grand ? 9 : 6), sens: ent(0, 1), ecart: 10 }),
+    petales: () => ({ petales: ent(5, grand ? 10 : 8), largeur: 70, coeur: ent(0, 1) }),
+    mosaique: () => ({ nombre: ent(grand ? 9 : 5, grand ? 14 : 9), graine: ent(1, 999), ecart: 10 }),
+  };
+  const [min, max] = grand ? [9, 16] : [4, 9];
+  let zones = null, cle = 'carres';
+  for (let essai = 0; essai < 30; essai++) {
+    cle = choisir(r, Object.keys(formes));
+    const p = Object.assign(paramsDefaut(cle), formes[cle]());
+    zones = generer(cle, p);
+    if (zones.length >= min && zones.length <= max) break;
+  }
+  return zones;
+}
+function defi(sorte) {
+  const auj = new Date();
+  const debut = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() - (sorte === 'semaine' ? (auj.getDay() + 6) % 7 : 0));
+  const cle = sorte + '-' + dateCle(debut);
+  if (cacheDefis[sorte] && cacheDefis[sorte].cle === cle) return cacheDefis[sorte];
+  const fin = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() + (sorte === 'semaine' ? 7 : 1));
+  const r = alea(hacher('lueurs-defi-' + cle));
+  const grand = sorte === 'semaine';
+  const titre = grand ? 'Défi de la semaine' : 'Défi du jour';
+  const periode = grand ? 'Du ' + dateTxt(debut) + ' au ' + dateTxt(new Date(fin.getTime() - 864e5)) : 'Le ' + dateTxt(debut);
+  const carte = { id: 'defi-' + cle, nom: titre, fond: choisir(r, FONDS), zones: tirerPlateau(r, grand) };
+  const instrument = choisir(r, Object.keys(INSTRUMENTS));
+  carte.zones.forEach((z) => { z.son = instrument; });
+  symbolesAuto(carte);
+  const cfg = completerConfig({ id: 'defi-' + cle, nom: titre, carte: carte.id, pv: grand ? 3 : 2 });
+  melanger(VARIANTES_DEFI.slice(), r).slice(0, grand ? 2 : 1).forEach((f) => f(cfg));
+  if (grand) cfg.vitesse += 0.25;
+  cfg.vitesse = Math.round(cfg.vitesse * 100) / 100;
+  cacheDefis[sorte] = { sorte, cle, titre, periode, fin, carte, cfg, graine: hacher('seq-' + cle), ico: grand ? 'couronne' : 'calendrier' };
+  return cacheDefis[sorte];
+}
+function ouvrirDefi(sorte) {
+  const d = defi(sorte);
+  const reste = Math.max(0, d.fin - new Date()), heures = Math.floor(reste / 36e5), min = Math.floor(reste / 6e4) % 60;
+  const delai = heures >= 24 ? Math.floor(heures / 24) + ' j ' + (heures % 24) + ' h' : heures + ' h ' + String(min).padStart(2, '0');
+  fenetre({ titre: d.titre, symbole: d.ico, large: true, corps: h('div', { class: 'pile' },
+    h('p', { class: 'doux' }, d.periode + ' — même plateau, mêmes règles et même suite de lumières pour tout le monde. Prochain défi dans ' + delai + '.'),
+    resumeRegles(d.cfg, d.carte, { lib: 'Ton meilleur score à ce défi', v: D.defis[d.cle] })),
+  boutons: [{ t: 'Fermer' }, { t: 'Jouer le défi', ico: 'jouer', principal: true, f: () => Partie.lancer(d.cfg, d.carte, { defi: d.cle, graine: d.graine, titre: d.titre }) }] });
+}
+function enregistrerDefi(cle, score) {
+  const deja = D.defis[cle];
+  const nouveauRecord = deja != null && score > deja;
+  if (deja == null || score > deja) D.defis[cle] = score;
+  sauverDonnees();
+  return { record: deja || 0, nouveauRecord, defi: true };
 }
 
 /* ---------- écran des configurations ---------- */

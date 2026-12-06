@@ -348,7 +348,7 @@ const Partie = {
     this.fenetreEnPause({ titre: 'Chronos', symbole: 'chrono', corps: h('div', { class: 'pile' }, lignes), boutons: [{ t: 'Reprendre', principal: true }] });
   },
   infoConfig() {
-    this.fenetreEnPause({ titre: this.cfg.nom, symbole: 'liste', corps: resumeRegles(this.cfg, this.carte), large: true, boutons: [{ t: 'Reprendre', principal: true }] });
+    this.fenetreEnPause({ titre: this.cfg.nom, symbole: 'liste', corps: this.opts.defi ? resumeRegles(this.cfg, this.carte, { lib: 'Ton meilleur score à ce défi', v: D.defis[this.opts.defi] }) : resumeRegles(this.cfg, this.carte), large: true, boutons: [{ t: 'Reprendre', principal: true }] });
   },
 
   /* ---------- fin ---------- */
@@ -357,7 +357,7 @@ const Partie = {
     this.phase = 'fin';
     this.evts = [];
     this.message(raison === 'victoire' ? 'Victoire !' : raison === 'temps' ? 'Temps écoulé' : 'Fin de la partie', raison === 'victoire' ? 'bravo' : 'rate');
-    const bilan = enregistrerRecord(this.carte.id, this.score);
+    const bilan = this.opts.defi ? enregistrerDefi(this.opts.defi, this.score) : enregistrerRecord(this.carte.id, this.score);
     const jeton = this.jeton = {};
     setTimeout(() => { if (this.jeton === jeton && this.phase === 'fin' && $('e-jeu').classList.contains('actif')) this.ecranFin(raison, bilan); }, 700);
   },
@@ -365,9 +365,9 @@ const Partie = {
     const titre = raison === 'victoire' ? 'Victoire !' : raison === 'temps' ? 'Temps écoulé' : 'Partie terminée';
     const corps = h('div', { class: 'fin' },
       h('div', { class: 'fin-score' }, h('span', null, 'Enchaînement réussi'), h('b', null, String(this.score)),
-        b.nouveauRecord ? h('span', { class: 'badge or' }, icone('etoile'), 'Nouveau record !') : h('span', { class: 'doux' }, b.record ? 'Record sur cette carte : ' + b.record : '')));
+        b.nouveauRecord ? h('span', { class: 'badge or' }, icone('etoile'), 'Nouveau record !') : h('span', { class: 'doux' }, b.record ? (b.defi ? 'Ton meilleur à ce défi : ' : 'Record sur cette carte : ') + b.record : '')));
     const boutons = [{ t: 'Menu', ico: 'retour', f: () => allerMenu() }];
-    boutons.push({ t: 'Modifier', ico: 'modifier', f: () => ouvrirReglage(this.cfg) });
+    if (!this.opts.defi) boutons.push({ t: 'Modifier', ico: 'modifier', f: () => ouvrirReglage(this.cfg) });
     boutons.push({ t: 'Rejouer', ico: 'revoir', principal: true, f: () => this.lancer(this.cfg, this.carte, this.opts) });
     fenetre({ titre, symbole: raison === 'victoire' ? 'succes' : 'ampoule', corps, boutons, surFermer: () => setTimeout(() => { if (this.phase === 'fin' && $('e-jeu').classList.contains('actif')) allerMenu(); }, 0) });
   },

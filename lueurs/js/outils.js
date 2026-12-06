@@ -321,7 +321,8 @@ function symboleSvg(nom, cls = 'ico') {
 const CLE_SAUVEGARDE = 'lueurs.v1';
 function donneesVides() {
   /* records : meilleur enchaînement par carte (clé = id de la carte) */
-  return { cartes: [], configs: [], records: {}, reglages: { volume: 0.35 }, derniere: null };
+  /* defis : meilleur score à chaque défi du jour / de la semaine (clé = « jour-AAAA-MM-JJ » ou « semaine-AAAA-MM-JJ ») */
+  return { cartes: [], configs: [], records: {}, defis: {}, reglages: { volume: 0.35 }, derniere: null };
 }
 let D = donneesVides();
 function chargerDonnees() {
@@ -329,7 +330,7 @@ function chargerDonnees() {
     const o = JSON.parse(localStorage.getItem(CLE_SAUVEGARDE) || 'null');
     if (o && typeof o === 'object') {
       const v = donneesVides();
-      D = { cartes: o.cartes || [], configs: o.configs || [], records: o.records || {}, reglages: Object.assign(v.reglages, o.reglages || {}), derniere: o.derniere || null };
+      D = { cartes: o.cartes || [], configs: o.configs || [], records: o.records || {}, defis: o.defis || {}, reglages: Object.assign(v.reglages, o.reglages || {}), derniere: o.derniere || null };
     }
   } catch (e) { /* sauvegarde illisible : on repart de zéro */ }
 }
