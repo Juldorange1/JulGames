@@ -27,93 +27,111 @@ function nouvelleCarte(nom = 'Nouvelle carte') {
   return { id: uid('k'), nom, fond: FONDS[0], zones: [] };
 }
 
-/* ---------- générateurs ---------- */
+/* ---------- formes de cases : chaque case dessinée est directement une zone ---------- */
+const COLS = { k: 'cols', nom: 'Colonnes', min: 1, max: 12, def: 3 };
+const RANGS = { k: 'rangs', nom: 'Rangées', min: 1, max: 8, def: 3 };
+const ECART = { k: 'ecart', nom: 'Écart', min: 0, max: 40, pas: 2, def: 14 };
+function caseCarree(p, f) {
+  /* place des cases carrées de côté c, centrées dans l'aire de jeu */
+  const c = Math.min(AIRE_JEU.w / p.cols, AIRE_JEU.h / p.rangs);
+  const x0 = 500 - c * p.cols / 2, y0 = 350 - c * p.rangs / 2, res = [];
+  for (let j = 0; j < p.rangs; j++) for (let i = 0; i < p.cols; i++) res.push([f(x0 + i * c, y0 + j * c, c)]);
+  return res;
+}
 const GENERATEURS = {
-  cercle: {
-    nom: 'Cercle', ico: 'cible',
-    params: [
-      { k: 'parts', nom: 'Parts', min: 2, max: 24, def: 4 },
-      { k: 'anneaux', nom: 'Anneaux', min: 1, max: 4, def: 1 },
-      { k: 'trou', nom: 'Trou central', min: 0, max: 80, pas: 5, def: 30, unite: ' %' },
-      { k: 'ecart', nom: 'Écart', min: 0, max: 40, pas: 2, def: 12 },
-    ],
-    f(p) {
-      const cx = 500, cy = 350, R = 325, r0 = R * p.trou / 100, ep = (R - r0) / p.anneaux, res = [];
-      for (let a = 0; a < p.anneaux; a++) {
-        const ri = r0 + a * ep + (a > 0 || r0 > 1 ? p.ecart / 2 : 0), ro = r0 + (a + 1) * ep - (a < p.anneaux - 1 ? p.ecart / 2 : 0);
-        const n = p.parts, dec = -Math.PI / 2 - (n % 2 ? Math.PI / n : 0) + (a % 2 ? Math.PI / n : 0);
-        for (let i = 0; i < n; i++) {
-          const rm = Math.max(30, (ri + ro) / 2), g = p.ecart / rm / 2;
-          const a0 = dec + (i / n) * Math.PI * 2 + g, a1 = dec + ((i + 1) / n) * Math.PI * 2 - g;
-          res.push([polySecteur(cx, cy, ri > 1 ? ri : 0, ro, a0, a1, p.ecart)]);
-        }
-      }
-      return res;
-    },
+  carres: {
+    nom: 'Carrés', ico: 'carre', params: [COLS, RANGS, ECART],
+    f: (p) => caseCarree(p, (x, y, c) => polyArrondi(x + p.ecart / 2, y + p.ecart / 2, c - p.ecart, c - p.ecart, Math.min(14, c * 0.08))),
   },
-  grille: {
-    nom: 'Grille', ico: 'zones',
-    params: [
-      { k: 'cols', nom: 'Colonnes', min: 1, max: 12, def: 3 },
-      { k: 'rangs', nom: 'Rangées', min: 1, max: 8, def: 3 },
-      { k: 'ecart', nom: 'Écart', min: 0, max: 40, pas: 2, def: 14 },
-      { k: 'arrondi', nom: 'Arrondi', min: 0, max: 60, pas: 4, def: 16 },
-      { k: 'carre', nom: 'Cases carrées', min: 0, max: 1, def: 1, choix: ['Non', 'Oui'] },
-    ],
-    f(p) {
-      let w = AIRE_JEU.w / p.cols, hh = AIRE_JEU.h / p.rangs, x0 = AIRE_JEU.x, y0 = AIRE_JEU.y;
-      if (p.carre) { const c = Math.min(w, hh); x0 += (AIRE_JEU.w - c * p.cols) / 2; y0 += (AIRE_JEU.h - c * p.rangs) / 2; w = hh = c; }
-      const res = [], e = p.ecart / 2;
-      for (let j = 0; j < p.rangs; j++) for (let i = 0; i < p.cols; i++)
-        res.push([polyArrondi(x0 + i * w + e, y0 + j * hh + e, w - 2 * e, hh - 2 * e, p.arrondi)]);
-      return res;
-    },
+  ronds: {
+    nom: 'Ronds', ico: 'rond', params: [COLS, RANGS, ECART],
+    f: (p) => caseCarree(p, (x, y, c) => polyEllipse(x + c / 2, y + c / 2, Math.max(6, (c - p.ecart) / 2), Math.max(6, (c - p.ecart) / 2), 48)),
   },
   hexa: {
-    nom: 'Ruche', ico: 'hexagone',
-    params: [
-      { k: 'cols', nom: 'Colonnes', min: 1, max: 10, def: 4 },
-      { k: 'rangs', nom: 'Rangées', min: 1, max: 8, def: 3 },
-      { k: 'ecart', nom: 'Écart', min: 0, max: 30, pas: 2, def: 10 },
-    ],
+    nom: 'Hexagones', ico: 'hexagone', params: [Object.assign({}, COLS, { max: 10, def: 4 }), RANGS, Object.assign({}, ECART, { max: 30, def: 10 })],
     f(p) {
       const s3 = Math.sqrt(3), dec = p.rangs > 1 ? 0.5 : 0;
       const R = Math.min(AIRE_JEU.w / (s3 * (p.cols + dec)), AIRE_JEU.h / (1.5 * p.rangs + 0.5));
       const W = s3 * R * (p.cols + dec), H = R * (1.5 * p.rangs + 0.5);
       const x0 = 500 - W / 2 + s3 * R / 2, y0 = 350 - H / 2 + R, res = [];
-      for (let j = 0; j < p.rangs; j++) for (let i = 0; i < p.cols; i++) {
-        const cx = x0 + i * s3 * R + (j % 2) * s3 * R / 2, cy = y0 + j * 1.5 * R;
-        res.push([retrait(polyRegulier(cx, cy, R, 6, -Math.PI / 2), p.ecart / 2)]);
-      }
+      for (let j = 0; j < p.rangs; j++) for (let i = 0; i < p.cols; i++)
+        res.push([retrait(polyRegulier(x0 + i * s3 * R + (j % 2) * s3 * R / 2, y0 + j * 1.5 * R, R, 6, -Math.PI / 2), p.ecart / 2)]);
       return res;
     },
   },
   triangles: {
-    nom: 'Triangles', ico: 'triangle',
-    params: [
-      { k: 'cols', nom: 'Par rangée', min: 2, max: 14, def: 5 },
-      { k: 'rangs', nom: 'Rangées', min: 1, max: 6, def: 2 },
-      { k: 'ecart', nom: 'Écart', min: 0, max: 30, pas: 2, def: 10 },
-    ],
+    nom: 'Triangles', ico: 'triangle', params: [Object.assign({}, COLS, { min: 2, max: 14, def: 5 }), Object.assign({}, RANGS, { max: 6, def: 2 }), Object.assign({}, ECART, { max: 30, def: 10 })],
     f(p) {
       const k = Math.sqrt(3) / 2;
       const c = Math.min(AIRE_JEU.w * 2 / (p.cols + 1), AIRE_JEU.h / (p.rangs * k)), th = c * k;
-      const W = c * (p.cols + 1) / 2, x0 = 500 - W / 2, y0 = 350 - th * p.rangs / 2, res = [];
+      const x0 = 500 - c * (p.cols + 1) / 4, y0 = 350 - th * p.rangs / 2, res = [];
       for (let j = 0; j < p.rangs; j++) for (let i = 0; i < p.cols; i++) {
         const x = x0 + i * c / 2, y = y0 + j * th, haut = (i + j) % 2 === 0;
-        const t = haut ? [[x, y + th], [x + c / 2, y], [x + c, y + th]] : [[x, y], [x + c, y], [x + c / 2, y + th]];
-        res.push([retrait(t, p.ecart / 2)]);
+        res.push([retrait(haut ? [[x, y + th], [x + c / 2, y], [x + c, y + th]] : [[x, y], [x + c, y], [x + c / 2, y + th]], p.ecart / 2)]);
+      }
+      return res;
+    },
+  },
+  losanges: {
+    nom: 'Losanges', ico: 'losange', params: [Object.assign({}, COLS, { max: 10, def: 4 }), Object.assign({}, RANGS, { def: 3 }), Object.assign({}, ECART, { max: 30, def: 10 })],
+    f(p) {
+      const dec = p.rangs > 1 ? 0.5 : 0;
+      const w = Math.min(AIRE_JEU.w / (p.cols + dec), AIRE_JEU.h * 2 / (p.rangs + 1)), hh = w;
+      const W = w * (p.cols + dec), H = hh * (p.rangs + 1) / 2;
+      const x0 = 500 - W / 2 + w / 2, y0 = 350 - H / 2 + hh / 2, res = [];
+      for (let j = 0; j < p.rangs; j++) for (let i = 0; i < p.cols; i++) {
+        const cx = x0 + i * w + (j % 2) * w / 2, cy = y0 + j * hh / 2;
+        res.push([retrait([[cx, cy - hh / 2], [cx + w / 2, cy], [cx, cy + hh / 2], [cx - w / 2, cy]], p.ecart / 2)]);
+      }
+      return res;
+    },
+  },
+  cercle: {
+    nom: 'Parts de cercle', ico: 'cible',
+    params: [{ k: 'parts', nom: 'Parts', min: 2, max: 24, def: 4 }, { k: 'anneaux', nom: 'Anneaux', min: 1, max: 4, def: 1 }, Object.assign({}, ECART, { def: 14 })],
+    f(p) {
+      const cx = 500, cy = 350, R = 325, r0 = R * 0.25, ep = (R - r0) / p.anneaux, res = [];
+      for (let a = 0; a < p.anneaux; a++) {
+        const ri = r0 + a * ep + p.ecart / 2, ro = r0 + (a + 1) * ep - (a < p.anneaux - 1 ? p.ecart / 2 : 0);
+        const n = p.parts, dec = -Math.PI / 2 - (n % 2 ? Math.PI / n : 0) + (a % 2 ? Math.PI / n : 0);
+        for (let i = 0; i < n; i++) {
+          const g = p.ecart / Math.max(30, (ri + ro) / 2) / 2;
+          res.push([polySecteur(cx, cy, ri, ro, dec + (i / n) * Math.PI * 2 + g, dec + ((i + 1) / n) * Math.PI * 2 - g)]);
+        }
+      }
+      return res;
+    },
+  },
+  bandes: {
+    nom: 'Bandes', ico: 'vague',
+    params: [{ k: 'nombre', nom: 'Bandes', min: 2, max: 12, def: 5 }, { k: 'sens', nom: 'Sens', min: 0, max: 1, def: 0, choix: ['Debout', 'Couchées'] }, Object.assign({}, ECART, { max: 30, def: 10 })],
+    f(p) {
+      const res = [], e = p.ecart / 2;
+      for (let k = 0; k < p.nombre; k++) {
+        if (!p.sens) { const w = AIRE_JEU.w / p.nombre; res.push([polyArrondi(AIRE_JEU.x + k * w + e, AIRE_JEU.y, w - 2 * e, AIRE_JEU.h, 10)]); }
+        else { const hh = AIRE_JEU.h / p.nombre; res.push([polyArrondi(AIRE_JEU.x, AIRE_JEU.y + k * hh + e, AIRE_JEU.w, hh - 2 * e, 10)]); }
+      }
+      return res;
+    },
+  },
+  petales: {
+    nom: 'Pétales', ico: 'soleil',
+    params: [{ k: 'petales', nom: 'Pétales', min: 3, max: 12, def: 6 }, { k: 'largeur', nom: 'Largeur', min: 20, max: 100, pas: 5, def: 70, unite: ' %' }, { k: 'coeur', nom: 'Cœur', min: 0, max: 1, def: 1, choix: ['Non', 'Oui'] }],
+    f(p) {
+      const cx = 500, cy = 350, R = 330, rc = p.coeur ? 78 : 26, res = [];
+      if (p.coeur) res.push([polyEllipse(cx, cy, rc - 12, rc - 12, 40)]);
+      const a = (R - rc) / 2, maxB = Math.max(12, Math.sin(Math.PI / p.petales) * (rc + a) - 8);
+      const b = Math.min(a, maxB) * p.largeur / 100;
+      for (let i = 0; i < p.petales; i++) {
+        const t = -Math.PI / 2 + (i / p.petales) * Math.PI * 2, d = rc + a;
+        res.push([polyEllipse(cx + d * Math.cos(t), cy + d * Math.sin(t), a - 4, Math.max(10, b), 44, t)]);
       }
       return res;
     },
   },
   mosaique: {
     nom: 'Mosaïque', ico: 'polygone',
-    params: [
-      { k: 'nombre', nom: 'Zones', min: 3, max: 30, def: 8 },
-      { k: 'graine', nom: 'Tirage', min: 1, max: 999, def: 7 },
-      { k: 'ecart', nom: 'Écart', min: 0, max: 30, pas: 2, def: 10 },
-    ],
+    params: [{ k: 'nombre', nom: 'Zones', min: 3, max: 30, def: 8 }, { k: 'graine', nom: 'Tirage', min: 1, max: 999, def: 7 }, Object.assign({}, ECART, { max: 30, def: 10 })],
     f(p) {
       const r = alea(p.graine * 7919 + p.nombre);
       let g = [];
@@ -132,46 +150,6 @@ const GENERATEURS = {
       return cellules(g).filter((c) => c.length >= 3).map((c) => [retrait(c, p.ecart / 2)]).filter((z) => z[0].length >= 3);
     },
   },
-  fleur: {
-    nom: 'Fleur', ico: 'soleil',
-    params: [
-      { k: 'petales', nom: 'Pétales', min: 3, max: 12, def: 6 },
-      { k: 'largeur', nom: 'Largeur', min: 20, max: 100, pas: 5, def: 70, unite: ' %' },
-      { k: 'coeur', nom: 'Cœur', min: 0, max: 1, def: 1, choix: ['Non', 'Oui'] },
-    ],
-    f(p) {
-      const cx = 500, cy = 350, R = 330, rc = p.coeur ? 78 : 26, res = [];
-      if (p.coeur) res.push([polyEllipse(cx, cy, rc - 12, rc - 12, 40)]);
-      const a = (R - rc) / 2, maxB = Math.max(12, Math.sin(Math.PI / p.petales) * (rc + a) - 8);
-      const b = Math.min(a, maxB) * p.largeur / 100;
-      for (let i = 0; i < p.petales; i++) {
-        const t = -Math.PI / 2 + (i / p.petales) * Math.PI * 2, d = rc + a;
-        res.push([polyEllipse(cx + d * Math.cos(t), cy + d * Math.sin(t), a - 4, Math.max(10, b), 44, t)]);
-      }
-      return res;
-    },
-  },
-  bandes: {
-    nom: 'Bandes', ico: 'vague',
-    params: [
-      { k: 'nombre', nom: 'Bandes', min: 2, max: 12, def: 5 },
-      { k: 'sens', nom: 'Sens', min: 0, max: 1, def: 0, choix: ['Debout', 'Couchées'] },
-      { k: 'vagues', nom: 'Vagues', min: 0, max: 60, pas: 5, def: 30 },
-      { k: 'ecart', nom: 'Écart', min: 0, max: 30, pas: 2, def: 10 },
-    ],
-    f(p) {
-      const debout = !p.sens, L = debout ? AIRE_JEU.w : AIRE_JEU.h, Lo = debout ? AIRE_JEU.h : AIRE_JEU.w;
-      const o0 = debout ? AIRE_JEU.x : AIRE_JEU.y, t0 = debout ? AIRE_JEU.y : AIRE_JEU.x, N = 30, res = [];
-      const bord = (k, t) => o0 + k * L / p.nombre + (k > 0 && k < p.nombre ? p.vagues * Math.sin((t - t0) / Lo * Math.PI * 2 + k * 1.7) : 0);
-      for (let k = 0; k < p.nombre; k++) {
-        const pts = [], e1 = k > 0 ? p.ecart / 2 : 0, e2 = k < p.nombre - 1 ? p.ecart / 2 : 0;
-        for (let i = 0; i <= N; i++) { const t = t0 + Lo * i / N; pts.push([bord(k, t) + e1, t]); }
-        for (let i = N; i >= 0; i--) { const t = t0 + Lo * i / N; pts.push([bord(k + 1, t) - e2, t]); }
-        res.push([debout ? pts : pts.map((q) => [q[1], q[0]])]);
-      }
-      return res;
-    },
-  },
 };
 function paramsDefaut(cle) {
   const o = {};
@@ -179,27 +157,9 @@ function paramsDefaut(cle) {
   return o;
 }
 function generer(cle, p) { return zonesDepuisPolys(GENERATEURS[cle].f(p)); }
-function parametresSurprise(r) {
-  const cle = choisir(r, Object.keys(GENERATEURS));
-  const p = {};
-  for (const q of GENERATEURS[cle].params) {
-    const pasq = q.pas || 1, nb = Math.floor((q.max - q.min) / pasq);
-    p[q.k] = q.min + pasq * entre(r, 0, nb);
-  }
-  /* garder un nombre de zones raisonnable */
-  if (cle === 'grille') { p.cols = entre(r, 2, 5); p.rangs = entre(r, 1, 4); }
-  if (cle === 'hexa') { p.cols = entre(r, 2, 5); p.rangs = entre(r, 1, 3); }
-  if (cle === 'triangles') { p.cols = entre(r, 3, 7); p.rangs = entre(r, 1, 3); }
-  if (cle === 'cercle') { p.parts = entre(r, 3, 8); p.anneaux = entre(r, 1, 2); p.trou = 5 * entre(r, 2, 8); }
-  if (cle === 'mosaique') p.nombre = entre(r, 4, 12);
-  if (cle === 'bandes') p.nombre = entre(r, 3, 7);
-  if (cle === 'fleur') p.petales = entre(r, 4, 9);
-  p.ecart = Math.max(p.ecart || 0, 8);
-  return { cle, p };
-}
 
 /* décor du menu (pas une carte jouable) */
-const DECOR_MENU = { id: 'decor', nom: '', fond: FONDS[0], zones: generer('cercle', Object.assign(paramsDefaut('cercle'), { parts: 4, trou: 30, ecart: 16 })) };
+const DECOR_MENU = { id: 'decor', nom: '', fond: FONDS[0], zones: generer('cercle', { parts: 4, anneaux: 1, ecart: 16 }) };
 function trouverCarte(id) { return D.cartes.find((c) => c.id === id) || null; }
 
 /* ---------- géométrie d'une zone (mise en cache) ---------- */

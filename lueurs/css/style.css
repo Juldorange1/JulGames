@@ -337,3 +337,19 @@ b { font-weight: 700; }
 .touche-blanche.actif { background: var(--or); }
 .rg-plateau.vide { flex-direction: column; gap: 16px; border-radius: 18px; border: 2px dashed rgba(255, 255, 255, .15); color: var(--doux); font-size: 19px; }
 .vide-msg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+
+/* ---------- version 3 : éditeur simple (forme des cases à gauche, zone à droite) ---------- */
+.ed2 { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr) 310px; gap: 14px; padding: 12px 16px; }
+.ed-gauche, .ed-droite { min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--panneau); border: 1px solid var(--ligne); overflow: hidden; }
+.ed-gauche .pas-val, .ed-droite .pas-val { min-width: 56px; }
+.ed-outils2 { display: flex; gap: 8px; flex: none; }
+.ed-outils2 .outil { flex: 1; justify-content: center; }
+.formes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.forme { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px; border-radius: 11px; border: 1px solid var(--ligne); background: rgba(255, 255, 255, .04); font-size: 16px; line-height: 1.1; text-align: center; }
+.forme:hover { background: rgba(255, 255, 255, .09); }
+.forme.actif { border-color: rgba(255, 211, 107, .55); color: var(--or); background: rgba(255, 211, 107, .1); font-weight: 650; }
+.ed-svg .sel-bord { fill: none; stroke: var(--or); stroke-width: 4; stroke-dasharray: 12 8; pointer-events: none; }
+.ed-svg .trace { fill: rgba(255, 211, 107, .15); stroke: var(--or); stroke-width: 3; stroke-dasharray: 10 6; pointer-events: none; }
+.ed-droite .ligne-reglage .btn { max-width: 100%; }
+@media (max-width: 1180px) { .ed2 { grid-template-columns: 270px minmax(0, 1fr) 290px; } }
+@media (max-height: 800px) { .ed-gauche, .ed-droite { gap: 8px; padding: 11px 12px; } .forme { padding: 5px 2px; } }
