@@ -1663,5 +1663,17 @@
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Home' || e.key === 'End') { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
 
-  window.Coach = { ouvrir, fermer, ouvert, _idees: idees, _lire: lire, _nettoyer: nettoyer, _diag: diagnostic, _chg: changements };
+  // pièces du camp c mal protégées : « en prise » (l'adversaire gagne du matériel en la prenant) ou sans aucun défenseur
+  function malProteges(fen, c) {
+    const P = lire(fen), b = P.b, O = autre(c), out = [];
+    for (let s = 0; s < 64; s++) {
+      if (!b[s] || coul(b[s]) !== c || typ(b[s]) === 'k') continue;
+      const att = moinsCher(b, s, O), defs = attaquants(b, s, c).length;
+      if (att >= 0 && see(b, att, s) > 0) out.push({ c: nomCase(s), piece: LE[typ(b[s])], prise: true });
+      // sans défenseur : seulement les pièces sorties (sur leur première rangée, c'est normal au début)
+      else if (!defs && typ(b[s]) !== 'p' && rg(s) !== (c === 'w' ? 0 : 7)) out.push({ c: nomCase(s), piece: LE[typ(b[s])], prise: false, attaquee: att >= 0 });
+    }
+    return out;
+  }
+  window.Coach = { ouvrir, fermer, ouvert, _idees: idees, _mal: malProteges, _lire: lire, _nettoyer: nettoyer, _diag: diagnostic, _chg: changements };
 })();

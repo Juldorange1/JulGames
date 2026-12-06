@@ -216,6 +216,43 @@
     rangs[1] += 100 - rangs.reduce((t, x) => t + x, 0);
     return { nom: 'Rival', detail, elo: null, rangs };
   }
+  // Ouvertures du bot : il garde la même tant que tu ne l'as pas battu 3 fois avec (une pour les blancs, une pour les noirs).
+  // Chaque ouverture = quelques suites de la théorie ; le bot suit celle qui correspond à la partie, puis joue normalement.
+  const VICTOIRES_OUV = 3;
+  const STD_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const OUV_BOT = {
+    w: [
+      { sym: '🍝', nom: 'Partie italienne', l: ['e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3', 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c2c3', 'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3', 'e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 c1g5', 'e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4'] },
+      { sym: '👑', nom: 'Gambit dame', l: ['d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7 e2e3', 'd2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4 a2a4', 'd2d4 d7d5 c2c4 d5c4 g1f3 g8f6 e2e3 e7e6 f1c4', 'd2d4 g8f6 c2c4 e7e6 g1f3 d7d5 b1c3', 'd2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3'] },
+      { sym: '🏰', nom: 'Système de Londres', l: ['d2d4 d7d5 c1f4 g8f6 e2e3 e7e6 g1f3 c7c5 c2c3', 'd2d4 g8f6 c1f4 e7e6 e2e3 d7d5 g1f3 f8d6 f4g3', 'd2d4 g8f6 c1f4 g7g6 g1f3 f8g7 e2e3 d7d6 h2h3', 'd2d4 e7e6 c1f4 d7d5 e2e3 g8f6 g1f3'] },
+      { sym: '💃', nom: 'Partie espagnole', l: ['e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 d2d3', 'e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 d2d3 f8c5 c2c3', 'e2e4 c7c5 g1f3 b8c6 f1b5 g7g6 b5c6 d7c6 d2d3', 'e2e4 e7e6 d2d4 d7d5 b1d2 g8f6 e4e5 f6d7 f1d3'] },
+      { sym: '☕', nom: 'Partie anglaise', l: ['c2c4 e7e5 b1c3 g8f6 g2g3 d7d5 c4d5 f6d5 f1g2', 'c2c4 g8f6 b1c3 e7e6 g1f3 d7d5 d2d4', 'c2c4 c7c5 b1c3 b8c6 g2g3 g7g6 f1g2 f8g7 g1f3', 'c2c4 e7e6 b1c3 d7d5 d2d4 g8f6 c1g5'] }
+    ],
+    b: [
+      { sym: '🐉', nom: 'Défense sicilienne', l: ['e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6', 'e2e4 c7c5 b1c3 b8c6 g2g3 g7g6 f1g2 f8g7', 'e2e4 c7c5 c2c3 g8f6 e4e5 f6d5 d2d4 c5d4', 'd2d4 g8f6 c2c4 c7c5 d4d5 e7e6 b1c3 e6d5 c4d5 d7d6', 'd2d4 g8f6 g1f3 c7c5 e2e3 e7e6'] },
+      { sym: '🥖', nom: 'Défense française', l: ['e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 c1g5 f8e7', 'e2e4 e7e6 d2d4 d7d5 e4e5 c7c5 c2c3 b8c6 g1f3 d8b6', 'e2e4 e7e6 d2d4 d7d5 e4d5 e6d5 g1f3 g8f6', 'e2e4 e7e6 d2d4 d7d5 b1d2 g8f6 e4e5 f6d7', 'd2d4 e7e6 c2c4 d7d5 b1c3 g8f6 c1g5 f8e7', 'd2d4 e7e6 g1f3 d7d5 c2c4 g8f6'] },
+      { sym: '🧱', nom: 'Défense Caro-Kann', l: ['e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5 e4g3 f5g6', 'e2e4 c7c6 d2d4 d7d5 e4e5 c8f5 g1f3 e7e6', 'e2e4 c7c6 d2d4 d7d5 e4d5 c6d5 c2c4 g8f6', 'd2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4', 'd2d4 d7d5 g1f3 g8f6 c2c4 c7c6'] },
+      { sym: '♔', nom: 'Défense est-indienne', l: ['d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3', 'd2d4 g8f6 g1f3 g7g6 c2c4 f8g7 b1c3 d7d6', 'd2d4 g8f6 c1f4 g7g6 e2e3 f8g7 g1f3 d7d6', 'e2e4 d7d6 d2d4 g8f6 b1c3 g7g6 g1f3 f8g7', 'c2c4 g8f6 b1c3 g7g6 g2g3 f8g7 f1g2'] },
+      { sym: '⚡', nom: 'Défense scandinave', l: ['e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 d2d4 g8f6 g1f3 c8f5', 'e2e4 d7d5 e4d5 g8f6 d2d4 f6d5 g1f3 g7g6', 'e2e4 d7d5 e4e5 c8f5 d2d4 e7e6', 'd2d4 d7d5 c2c4 e7e6 b1c3 g8f6', 'd2d4 d7d5 g1f3 g8f6 c1f4 c8f5'] }
+    ]
+  };
+  function ouvBot(a, c) { const o = (a.ouv && a.ouv[c]) || { i: 0, v: 0 }; return { i: o.i % OUV_BOT[c].length, v: o.v || 0 }; }
+  // le coup d'ouverture du bot, si la partie suit encore une de ses suites
+  function coupOuverture(p) {
+    const r = jeu.reglages;
+    if (!r || !r.affront || p.fen0 !== STD_FEN || p.coups.length > 12) return null;
+    const c = p.trait();
+    const o = OUV_BOT[c][ouvBot(lireAffront(), c).i];
+    const fait = p.coups.join(' ');
+    for (const ligne of o.l) {
+      const l = ligne.split(' ');
+      if (l.length > p.coups.length && l.slice(0, p.coups.length).join(' ') === fait && p.legaux().includes(l[p.coups.length])) {
+        r.ouvJouee = c;
+        return l[p.coups.length];
+      }
+    }
+    return null;
+  }
   function lancerAffront() {
     const a = lireAffront();
     // le bot est tiré un peu autour de ta cote (± 60) : chaque partie est différente
@@ -236,19 +273,32 @@
     a[cle]++;
     a.max = Math.max(a.max, a.elo);
     r.compte = cle;
+    // ouverture du bot : battue 3 fois → il en change
+    let ouv = null;
+    if (r.ouvJouee) {
+      const c = r.ouvJouee, o = ouvBot(a, c);
+      if (r.ouvGagnee) o.v = Math.max(0, o.v - 1);
+      if (S === 1) o.v++;
+      r.ouvGagnee = S === 1;
+      const nom = OUV_BOT[c][o.i];
+      ouv = { sym: nom.sym, nom: nom.nom, v: o.v, change: o.v >= VICTOIRES_OUV };
+      if (o.v >= VICTOIRES_OUV) { o.i = (o.i + 1) % OUV_BOT[c].length; o.v = 0; r.ouvGagnee = false; r.ouvJouee = null; ouv.nouvelle = OUV_BOT[c][o.i]; }
+      a.ouv = Object.assign({}, a.ouv, { [c]: o });
+    }
     ecrire(CLE_AFFRONT, a);
-    return { avant: r.eloAvant, apres: a.elo };
+    return { avant: r.eloAvant, apres: a.elo, ouv };
   }
   function ouvrirAffront() {
     const a = lireAffront(), r = rangAffront(a.elo), nb = a.v + a.n + a.d;
     const infos = {
       cote: r.sym + ' Ta cote : ' + a.elo + ' (' + r.nom + '). ' + (r.suivant ? 'Rang suivant, ' + r.nomSuivant + ', à ' + r.suivant + '.' : 'C’est le plus haut rang !') + ' Le bot joue à ta cote, à 60 près.',
       record: '⭐ Ta meilleure cote jamais atteinte : ' + a.max + '.',
+      ouv: '📖 Le bot garde ses ouvertures tant que tu ne les as pas battues ' + VICTOIRES_OUV + ' fois. Avec les blancs : ' + ['w', 'b'].map((c) => { const o = ouvBot(a, c), x = OUV_BOT[c][o.i]; return x.sym + ' ' + x.nom + ' (' + o.v + ' / ' + VICTOIRES_OUV + ')'; }).join('. Avec les noirs : ') + '.',
       bilan: '⚔ ' + nb + ' partie' + (nb > 1 ? 's' : '') + ' : ' + a.v + ' gagnée' + (a.v > 1 ? 's' : '') + ', ' + a.n + ' nulle' + (a.n > 1 ? 's' : '') + ', ' + a.d + ' perdue' + (a.d > 1 ? 's' : '') + '. Tes 20 premières parties font bouger ta cote plus vite.'
     };
     const tuile = (id, val, txt) => '<button data-i="' + id + '"' + (id === 'cote' ? ' class="actif"' : '') + '><b>' + val + '</b><span>' + txt + '</span></button>';
     const m = modale('<h2>⚔ Affrontement</h2><p>Un bot à ta cote : gagne et elle monte, perds et elle baisse. Meilleurs coups, coach et retour en arrière restent permis.</p>' +
-      '<div class="aff-tuiles">' + tuile('cote', r.sym + ' ' + a.elo, 'cote · ' + r.nom) + tuile('record', '⭐ ' + a.max, 'record') + tuile('bilan', a.v + ' / ' + a.n + ' / ' + a.d, 'gagnées / nulles / perdues') + '</div>' +
+      '<div class="aff-tuiles">' + tuile('cote', r.sym + ' ' + a.elo, 'cote · ' + r.nom) + tuile('record', '⭐ ' + a.max, 'record') + tuile('ouv', OUV_BOT.w[ouvBot(a, 'w').i].sym + ' ' + OUV_BOT.b[ouvBot(a, 'b').i].sym, 'ses ouvertures') + tuile('bilan', a.v + ' / ' + a.n + ' / ' + a.d, 'gagnées / nulles / perdues') + '</div>' +
       '<p class="aff-info" id="aff-info">' + infos.cote + '</p>', [
       { texte: '▶ Lancer un affrontement', classe: 'principal', action: lancerAffront },
       { texte: 'Fermer' }
@@ -600,7 +650,10 @@
     const kTire = jeu.kTire || 0;
     const pleineForce = botParfait();
     let r = null;
-    if (pleineForce) {
+    // affrontement : tant que la partie suit son ouverture, le bot la joue
+    const uOuv = coupOuverture(p);
+    if (uOuv) r = { coup: uOuv, lignes: [] };
+    if (!r && pleineForce) {
       // Le meilleur coup = EXACTEMENT le n° 1 des conseils (même calcul, partagé) : jamais de contradiction.
       // 1) finale de 7 pièces ou moins : le coup parfait des tables de finales
       const fin = await window.Savoir.finale(cle);
@@ -920,7 +973,7 @@
   const cacheMenace = {};
   function afficherFleches(fl) {
     const m = menacesOn && jeu && cacheMenace[jeu.partie.fens[indexVue()]];
-    const tout = m && m.fleche ? fl.concat([m.fleche]) : fl;
+    const tout = m ? fl.concat(m.fleche ? [m.fleche] : [], m.cercles || []) : fl;
     if (tout.length) plateau.flechesAfficher(tout); else plateau.effacerFleches();
   }
   const sansBalises = (t) => String(t).replace(/<[^>]+>/g, '');
@@ -970,6 +1023,15 @@
           if (d) m.fleche = { de: d.de, vers: d.vers, couleur: m.fort ? C_MENACE : 'rgba(160,160,160,0.75)', etiquette: '!' };
         }
       }
+      // tes pièces mal protégées : cercle rouge = en prise, jaune = sans défenseur
+      try {
+        const toi = jeu.humain || fen.split(/\s+/)[1];
+        const mal = window.Coach._mal(fen, toi);
+        m.cercles = mal.map((x) => ({ de: x.c, vers: x.c, couleur: x.prise ? 'rgba(230,60,60,0.9)' : 'rgba(240,197,65,0.85)' }));
+        const prises = mal.filter((x) => x.prise), seules = mal.filter((x) => !x.prise);
+        if (prises.length) { m.texte += ' 🔴 En prise : ' + prises.map((x) => x.piece + ' ' + x.c).join(', ') + '.'; m.fort = true; }
+        if (seules.length) m.texte += ' 🟡 Sans défenseur : ' + seules.map((x) => x.piece + ' ' + x.c).join(', ') + '.';
+      } catch (e) { /* variante non classique */ }
       cacheMenace[fen] = m;
     }
     if (mon !== jetonMenace) return;
@@ -1367,7 +1429,9 @@
     if (aff) {
       const ecart = aff.apres - aff.avant, r0 = rangAffront(aff.avant), r1 = rangAffront(aff.apres);
       ligneAff = '<p class="aff-fin">' + r1.sym + ' Cote : ' + aff.avant + ' → ' + aff.apres + ' (' + (ecart >= 0 ? '+' : '') + ecart + ')' +
-        (r1.nom !== r0.nom ? (aff.apres > aff.avant ? ' · nouveau rang : ' : ' · rang : ') + r1.nom : '') + '</p>';
+        (r1.nom !== r0.nom ? (aff.apres > aff.avant ? ' · nouveau rang : ' : ' · rang : ') + r1.nom : '') + '</p>' +
+        (aff.ouv ? '<p>' + aff.ouv.sym + ' ' + (aff.ouv.change ? 'Tu as battu sa <b>' + aff.ouv.nom + '</b> 3 fois : le bot change d’ouverture, place à la <b>' + aff.ouv.nouvelle.sym + ' ' + aff.ouv.nouvelle.nom + '</b>.'
+          : 'Son ouverture : <b>' + aff.ouv.nom + '</b>, battue ' + aff.ouv.v + ' / ' + VICTOIRES_OUV + ' fois.') + '</p>' : '');
     }
     modale('<h2>' + titre + '</h2><p>' + raison + '</p>' + ligneAff, [
       { texte: '📊 Bilan de la partie', classe: 'principal', action: () => window.Bilan.ouvrir(rec) },

@@ -1,7 +1,7 @@
 /* Problèmes : des positions tirées de vraies erreurs, où il faut trouver toute la suite gagnante (3 à 7 coups).
    Chaque coup à trouver est le SEUL qui gagne (vérifié par Stockfish, voir outils/generer-problemes.js).
-   Le jeu connaît la solution : chaque coup est jugé tout de suite. On joue toujours les blancs (les problèmes
-   « aux noirs » sont retournés en miroir, couleurs échangées : c'est exactement la même idée).
+   Le jeu connaît la solution : chaque coup est jugé tout de suite. On joue le camp qui doit résoudre : les blancs
+   ou les noirs (plateau retourné). Le nombre de coups à trouver n'est jamais dit : ce serait un indice.
    Données : window.PROBLEMES = [{ id, niveau, f: fen avant l'erreur, e: erreur, s: 'solution', n, m: mat }] */
 (function () {
   'use strict';
@@ -35,6 +35,21 @@
     { id: 'materiel', sym: '💰', nom: 'Gain de matériel', info: 'Une suite précise qui gagne du matériel, sans motif particulier.' }
   ];
   const THEME = Object.fromEntries(THEMES.map((t) => [t.id, t]));
+  // tutoriel : comment repérer chaque thème
+  const ASTUCES = {
+    fourchette: 'Cherche deux pièces adverses non protégées (ou le roi et une pièce) qu’une seule de tes pièces peut attaquer d’un coup. Le cavalier est le roi des fourchettes.',
+    clouage: 'Une pièce adverse est alignée devant son roi ou sa dame : attaque-la avec un fou, une tour ou la dame. Clouée, elle ne peut plus bouger ; attaque-la encore avec un pion.',
+    enfilade: 'Le contraire du clouage : la pièce la plus précieuse est DEVANT. Échec ou attaque sur la ligne : elle doit s’en aller et tu prends celle de derrière.',
+    decouverte: 'Une de tes pièces cache la ligne d’une autre (fou, tour, dame). Fais-la bouger avec une menace : ça fait deux attaques en un coup.',
+    defenseur: 'Regarde ce qui protège la pièce que tu veux gagner. Prends ce défenseur, chasse-le ou donne-lui deux choses à défendre en même temps.',
+    sacrifice: 'Ose donner une pièce si le roi adverse se retrouve nu, ou si tu gagnes plus ensuite. Calcule toute la suite avant de lâcher la pièce.',
+    mat: 'Commence par les échecs, puis les prises, puis les menaces. Compte les cases de fuite du roi : il faut toutes les couvrir.',
+    couloir: 'Le roi adverse est derrière ses pions, sur sa dernière rangée, et plus rien ne la défend : une tour ou la dame qui y arrive fait mat.',
+    promotion: 'Un pion proche de sa dernière rangée vaut presque une dame. Écarte ou détourne ce qui le bloque, parfois en sacrifiant.',
+    calme: 'Pas d’échec, pas de prise : un coup qui prépare une menace imparable. Demande-toi ce que tu jouerais si c’était encore à toi.',
+    defense: 'Avant de jouer, demande-toi toujours : que menace l’adversaire ? Puis cherche le seul coup qui pare tout (le bouton ⚠ Menaces de la partie aide à s’entraîner).',
+    materiel: 'Compte les attaquants et les défenseurs de chaque pièce. Une pièce attaquée plus de fois qu’elle n’est défendue peut tomber.'
+  };
   // cote d'un problème (comme un classement Elo) et révisions espacées (1, 3, 7, 21, 60 jours)
   const COTE = { difficile: 1400, tres: 1700, extreme: 2000 };
   const BOITES = [1, 3, 7, 21, 60];
@@ -52,23 +67,8 @@
     return Object.assign({ elo: 1200, max: 1200, th: {}, hist: {}, jours: [], theme: '', jour: null }, d);
   }
   function ecrire(d) { try { localStorage.setItem(CLE, JSON.stringify(d)); } catch (e) { /* plein */ } }
-
-  // ---------- miroir : le camp noir devient le camp blanc ----------
-  const miroirCase = (c) => c[0] + (9 - Number(c[1]));
-  const miroirCoup = (u) => miroirCase(u.slice(0, 2)) + miroirCase(u.slice(2, 4)) + u.slice(4);
-  const casse = (t) => t.replace(/[a-zA-Z]/g, (c) => (c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()));
-  function miroirFen(fen) {
-    const c = fen.split(' ');
-    const plac = c[0].split('/').reverse().map(casse).join('/');
-    let roque = c[2] === '-' ? '-' : casse(c[2]).split('').sort((a, b) => 'KQkq'.indexOf(a) - 'KQkq'.indexOf(b)).join('');
-    const ep = c[3] === '-' ? '-' : miroirCase(c[3]);
-    return [plac, c[1] === 'w' ? 'b' : 'w', roque, ep, c[4] || '0', c[5] || '1'].join(' ');
-  }
-  function normaliser(x) {
-    // fen avant l'erreur : si ce sont les blancs qui se trompent, c'est aux noirs de résoudre → miroir
-    if (x.f.split(' ')[1] !== 'w') return x;
-    return Object.assign({}, x, { f: miroirFen(x.f), e: miroirCoup(x.e), s: x.s.split(' ').map(miroirCoup).join(' ') });
-  }
+  // fen avant l'erreur : celui qui se trompe a le trait, l'autre camp résout (blancs ou noirs)
+  function normaliser(x) { return Object.assign({}, x, { joueur: x.f.split(' ')[1] === 'w' ? 'b' : 'w' }); }
 
   const P = {
     plateau: null,
@@ -154,12 +154,12 @@
       this.pb = pb;
       this.sol = pb.s.split(' ');
       this.k = 0;
-      if (!garder) { this.aide = 0; this.rate = false; this.compte = false; }
+      if (!garder) { this.aide = 0; this.rate = false; this.compte = false; this.exempleEnCours = false; }
       this.indiceK = -1; this.indiceN = 0; this.vue = null;
       this.premove = null; this.plateau.marquerPremove(null);
       const d = lire(); d.actuel[this.mode || pb.phase] = pb.id; ecrire(d);
       this.partie = new window.Regles.Partie(window.Config.variante(), pb.f, []);
-      this.plateau.retourner(false);
+      this.plateau.retourner(pb.joueur === 'b');
       this.plateau.effacerFleches();
       this.plateau.effacerReperes();
       this.dessiner(false);
@@ -236,9 +236,9 @@
     autoriser() {
       if (window.Coach && window.Coach.ouvert()) return;
       if (this.vue != null) { this.plateau.bloquer(); return; }
-      if (this.etat === 'joue') this.plateau.autoriser(this.partie.legaux(), 'w');
+      if (this.etat === 'joue') this.plateau.autoriser(this.partie.legaux(), this.pb.joueur);
       // pendant que les noirs vont jouer : pré-move
-      else if (this.etat === 'reponse') this.plateau.autoriser(window.Regles.premoves(this.partie.v, this.partie.fen), 'w');
+      else if (this.etat === 'reponse') this.plateau.autoriser(window.Regles.premoves(this.partie.v, this.partie.fen), this.pb.joueur);
       else this.plateau.bloquer();
     },
 
@@ -390,15 +390,15 @@
       }
       this.premove = null; this.plateau.marquerPremove(null);
       this.aide = Math.max(this.aide, 3);
-      if (!this.rate) this.noter('aide');
+      if (!this.rate && !this.exempleEnCours) this.noter('aide');
       this.etat = 'solution';
       this.plateau.bloquer();
       this.plateau.effacerFleches();
-      this.message('👁 Voici la solution…', '');
+      this.message(this.exempleEnCours ? '📘 Exemple de ' + this.pb.themes.map((t) => THEME[t].sym + ' ' + THEME[t].nom).join(', ') + ' : regarde bien…' : '👁 Voici la solution…', '');
       const pas = () => {
         if (this.k >= this.sol.length) {
           this.etat = 'fini';
-          this.message('👁 Solution : ' + this.texteSolution() + '. Ce problème reste à réussir sans aide.', '');
+          this.message(this.exempleEnCours ? '📘 Exemple : ' + this.texteSolution() + '. ← / → pour revoir chaque coup.' : '👁 Solution : ' + this.texteSolution() + '. Ce problème reste à réussir sans aide.', '');
           this.majTextes();
           return;
         }
@@ -414,9 +414,13 @@
       const p = new window.Regles.Partie(window.Config.variante(), this.pb.f, [this.pb.e]);
       const san = p.suiteSan(1, this.sol, this.sol.length);
       p.detruire();
-      let n = Number(this.pb.f.split(' ')[5] || 1) + 1;
+      // numéros des coups : 12. … pour les noirs
+      let n = Number(this.pb.f.split(' ')[5] || 1) + (this.pb.joueur === 'w' ? 1 : 0);
       const out = [];
-      san.forEach((s, i) => { if (i % 2 === 0) out.push(n + '. ' + s); else { out.push(s); n++; } });
+      san.forEach((s, i) => {
+        const blanc = (i % 2 === 0) === (this.pb.joueur === 'w');
+        if (blanc) out.push(n + '. ' + s); else { out.push(i === 0 ? n + '… ' + s : s); n++; }
+      });
       return out.join(' ');
     },
 
@@ -483,12 +487,38 @@
       const html = '<h2>🏷 Thème des problèmes</h2><p>Choisis ce que tu veux travailler' + (ph ? ' (' + PHASES.find((x) => x.id === ph).nom.toLowerCase() + ')' : '') + '.</p><div class="pb-themes">' +
         '<button data-t="" class="' + (!d.theme ? 'actif' : '') + '"><span class="pb-sym">✳</span><b>Tous</b><span>' + nb('') + '</span></button>' +
         THEMES.map((t) => '<button data-t="' + t.id + '" title="' + t.info + '" class="' + (d.theme === t.id ? 'actif' : '') + '"' + (nb(t.id) ? '' : ' disabled') + '><span class="pb-sym">' + t.sym + '</span><b>' + t.nom + '</b><span>' + nb(t.id) + '</span></button>').join('') + '</div>';
-      const m = window.App.modale(html, [{ texte: 'Fermer' }]);
+      const m = window.App.modale(html, [{ texte: '📘 Apprendre les thèmes', action: () => this.tutoriel() }, { texte: 'Fermer' }]);
       m.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
         const x = lire(); x.theme = b.dataset.t; if (x.phase === 'jour') x.phase = this.pb ? this.pb.phase : 'debut'; ecrire(x);
         window.App.fermerModale();
         this.ouvrir();
       }));
+    },
+    // ---------- tutoriel des thèmes : un onglet par thème, avec un exemple joué sous tes yeux ----------
+    tutoriel(id) {
+      const t = THEME[id] || THEMES[0];
+      const html = '<h2>📘 Les thèmes</h2><div class="pb-tuto-onglets">' +
+        THEMES.map((x) => '<button data-o="' + x.id + '" title="' + x.nom + '" class="' + (x.id === t.id ? 'actif' : '') + '">' + x.sym + '</button>').join('') + '</div>' +
+        '<h3>' + t.sym + ' ' + t.nom + '</h3><p>' + t.info + '</p><p>💡 ' + ASTUCES[t.id] + '</p>';
+      const nb = (window.PROBLEMES || []).filter((x) => x.themes.includes(t.id)).length;
+      const m = window.App.modale(html, [
+        { texte: '▶ Voir un exemple', classe: 'principal', action: () => this.exemple(t.id) },
+        { texte: '🧩 M’entraîner (' + nb + ')', action: () => { const x = lire(); x.theme = t.id; if (x.phase === 'jour') x.phase = 'debut'; ecrire(x); this.ouvrir(); } },
+        { texte: 'Fermer' }
+      ]);
+      m.querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => { window.App.fermerModale(); this.tutoriel(b.dataset.o); }));
+    },
+    // exemple : le problème le plus simple du thème, solution jouée lentement (ne compte pas dans tes statistiques)
+    exemple(id) {
+      const d = lire();
+      const l = (window.PROBLEMES || []).filter((x) => x.themes.includes(id)).sort((a, b) => (d.res[b.id] === 'ok') - (d.res[a.id] === 'ok') || a.cote - b.cote);
+      if (!l.length) return;
+      const pb = l[0];
+      d.theme = id; d.phase = pb.phase; ecrire(d);
+      this.ouvrir(pb);
+      if (this.pb !== pb) return;
+      this.exempleEnCours = true;
+      this.solution();
     },
     // ---------- tes statistiques ----------
     stats() {
@@ -540,13 +570,17 @@
       const r = d.res[pb.id];
       $('#pb-titre').textContent = (mode === 'jour' ? '🎯 Du jour' : '🧩 ' + PHASES.find((x) => x.id === pb.phase).nom) + ' · ' + (l.indexOf(pb) + 1) + ' / ' + l.length + ' · niveau ' + nom + (r === 'ok' ? ' · ✔ réussi' : '');
       const erreur = this.partie.coups.length ? this.partie.sans[0] : null;
-      $('#pb-consigne').innerHTML = (erreur ? 'Les noirs viennent de jouer <b>' + erreur + '</b>. ' : 'Les noirs jouent… ')
-        + (pb.d ? 'Ils menacent quelque chose : <b>défends-toi</b> avec le seul coup qui tient' + (pb.n > 1 ? ' (<b>' + pb.n + ' coups</b> à trouver)' : '') + '.'
-          : 'Tu as les <b>blancs</b> : ' + (pb.m ? '<b>mat en ' + pb.n + '</b>.' : 'trouve la suite gagnante en <b>' + pb.n + ' coups</b>.'));
+      // le nombre de coups n'est jamais dit (ce serait un indice) : seulement ceux déjà trouvés
+      const eux = pb.joueur === 'w' ? 'Les noirs' : 'Les blancs';
+      const toi = pb.joueur === 'w' ? '♔ Tu as les <b>blancs</b>' : '♚ Tu as les <b>noirs</b>';
+      $('#pb-consigne').innerHTML = (erreur ? eux + ' viennent de jouer <b>' + erreur + '</b>. ' : eux + ' jouent… ')
+        + toi + ' : ' + (pb.d ? 'ils menacent quelque chose, <b>défends-toi</b> avec le seul coup qui tient, jusqu’à ce que la position soit sauvée.'
+          : 'trouve toute la suite gagnante.');
       const et = $('#pb-etapes');
       et.innerHTML = '';
       const faits = Math.ceil(this.k / 2);
-      for (let i = 0; i < pb.n; i++) {
+      const montres = this.etat === 'fini' ? pb.n : faits + 1;
+      for (let i = 0; i < montres; i++) {
         const s = document.createElement('span');
         s.className = 'pb-etape' + (i < faits ? ' fait' : i === faits && this.etat !== 'fini' ? ' maintenant' : '');
         et.appendChild(s);

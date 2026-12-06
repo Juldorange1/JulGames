@@ -769,6 +769,9 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 .pb-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
 .pb-themes button, .pb-stat { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 17px; color: var(--texte, #e8e6e3); background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; text-align: left; }
 .pb-themes button b { flex: 1; font-weight: 600; }
+.pb-tuto-onglets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0 4px; }
+.pb-tuto-onglets button { font-size: 26px; padding: 6px 0; background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; }
+.pb-tuto-onglets button.actif { border-color: var(--accent); background: rgba(240,197,65,0.12); }
 .pb-themes button span:last-child { color: var(--gris); font-size: 16px; }
 .pb-themes button.actif { border-color: var(--accent); }
 .pb-themes button:disabled { opacity: .4; cursor: default; }
