@@ -16,6 +16,21 @@
   function lire() { try { const l = JSON.parse(localStorage.getItem(CLE) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
   function ecrire(l) { localStorage.setItem(CLE, JSON.stringify(l)); }
   const rangTexte = (i) => (i === 0 ? '1er meilleur coup' : (i + 1) + 'e meilleur coup');
+  // Elo → réglages (estimation) : plus l'Elo est haut, plus le bot joue le 1er coup, sur moins de coups,
+  // et moins il a le droit de perdre en un coup.
+  function reglagesElo(elo) {
+    elo = Math.max(300, Math.min(3000, elo));
+    const f = (elo - 300) / 2700;
+    const meilleur = Math.round(25 + 72 * Math.pow(f, 0.9));
+    const n = elo >= 2600 ? 2 : elo >= 2200 ? 3 : elo >= 1800 ? 4 : elo >= 1400 ? 6 : elo >= 1000 ? 8 : 10;
+    const reste = 100 - meilleur, poids = [];
+    for (let i = 1; i < n; i++) poids.push(n - i);
+    const tot = poids.reduce((a, b) => a + b, 0) || 1;
+    const rangs = [meilleur].concat(poids.map((x) => Math.round(reste * x / tot)));
+    rangs[n > 1 ? 1 : 0] += 100 - rangs.reduce((a, b) => a + b, 0);
+    const perte = elo >= 2600 ? 0.3 : elo >= 2200 ? 0.5 : elo >= 1800 ? 1 : elo >= 1400 ? 2 : elo >= 1000 ? 3.5 : null;
+    return { rangs, perte };
+  }
 
   const Bots = {
     MAX_RANGS,
@@ -28,9 +43,13 @@
       ecrire(l);
     },
     supprimer(id) { ecrire(lire().filter((x) => x.id !== id)); },
+    reglagesElo,
     total(b) { return b.rangs.reduce((t, x) => t + (+x || 0), 0); },
-    // résumé court, ex. « 70 % / 20 % / 10 % »
-    resume(b) { return b.rangs.filter((x) => x > 0).length ? b.rangs.map((x) => x + ' %').join(' / ') : 'aucun coup'; },
+    // résumé court, ex. « ≈ 1500 Elo · 70 % / 20 % / 10 % · perte max 2 pions »
+    resume(b) {
+      return (b.elo ? '≈ ' + b.elo + ' Elo · ' : '') + (b.rangs.filter((x) => x > 0).length ? b.rangs.map((x) => x + ' %').join(' / ') : 'aucun coup') +
+        (b.perte != null ? ' · perte max ' + String(b.perte).replace('.', ',') + ' pion' + (b.perte >= 2 ? 's' : '') : '');
+    },
     // choisit un rang (0 = meilleur) selon les pourcentages, parmi les « n » coups disponibles
     tirer(rangs, n) {
       const poids = rangs.slice(0, n).map((x) => Math.max(0, +x || 0));
@@ -50,6 +69,23 @@
     init() {
       $('#bo-nouveau').addEventListener('click', () => this.nouveau());
       $('#bo-nom').addEventListener('input', () => { if (!this.bot) return; this.bot.nom = $('#bo-nom').value.trim() || 'Sans nom'; this.sauver(); this.liste(); $('#bo-titre').textContent = this.bot.nom; });
+      $('#bo-elo').addEventListener('change', () => {
+        const b = this.bot; if (!b) return;
+        const n = parseInt($('#bo-elo').value.replace(/[^\d]/g, ''), 10);
+        if (isNaN(n)) { b.elo = null; this.sauver(); return; }
+        b.elo = Math.max(300, Math.min(3000, n));
+        const r = reglagesElo(b.elo);
+        b.rangs = r.rangs; b.perte = r.perte;
+        this.sauver(); this.remplir();
+        window.App.bulle('Pourcentages et perte max réglés pour ≈ ' + b.elo + ' Elo. Tu peux encore tout modifier.');
+      });
+      $('#bo-perte').addEventListener('change', () => {
+        const b = this.bot; if (!b) return;
+        const n = parseFloat($('#bo-perte').value.replace(',', '.'));
+        b.perte = isNaN(n) || n < 0 ? null : Math.min(50, Math.round(n * 10) / 10);
+        b.elo = null; // réglé à la main : ce n'est plus l'Elo calculé
+        this.sauver(); this.remplir();
+      });
       $('#bo-ajouter').addEventListener('click', () => {
         if (!this.bot || this.bot.rangs.length >= MAX_RANGS) return;
         this.bot.rangs.push(0); this.sauver(); this.remplir();
@@ -110,6 +146,8 @@
       if (!b) return;
       $('#bo-titre').textContent = b.nom;
       $('#bo-nom').value = b.nom;
+      $('#bo-elo').value = b.elo || '';
+      $('#bo-perte').value = b.perte != null ? String(b.perte).replace('.', ',') : '';
       const box = $('#bo-rangs');
       box.innerHTML = '';
       b.rangs.forEach((v, i) => {
@@ -119,6 +157,7 @@
         input.addEventListener('input', () => {
           const n = parseInt(input.value.replace(/[^\d]/g, ''), 10);
           b.rangs[i] = isNaN(n) ? 0 : Math.min(100, n);
+          if (b.elo) { b.elo = null; $('#bo-elo').value = ''; }
           this.sauver(); this.majTotal();
         });
         input.addEventListener('change', () => { input.value = b.rangs[i]; });

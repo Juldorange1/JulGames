@@ -795,3 +795,19 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 .aff-info { min-height: 3em; }
 .aff-fin { font-size: 20px; font-weight: 650; color: var(--accent); }
 #btn-menaces.actif { border-color: #e04848; color: #ff8a8a; }
+/* barre d'avantage cachée : un œil, un clic l'affiche */
+#barre-partie { cursor: pointer; }
+.barre-eval.masquee > * { visibility: hidden; }
+.barre-eval.masquee { background: #2c2c2c; }
+.barre-eval.masquee::after { content: '👁'; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 24px; opacity: .8; }
+.barre-eval.masquee:hover::after { opacity: 1; }
+/* création de bots : nom, Elo et perte maximale sur une ligne */
+.bo-reglages { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; align-items: end; }
+.bo-reglages .champ:first-child { grid-column: 1 / -1; }
+.bo-reglages input { width: 100%; box-sizing: border-box; }
+.bo-perte { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.bo-perte input { width: 70px; }
+/* Rival dans la liste des adversaires */
+.bot-rival { display: flex; flex-direction: column; align-items: flex-start; }
+.bot-rival span { font-size: 16px; color: var(--gris); }
+.avantage-cache #pronostic { display: none; }

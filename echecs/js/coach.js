@@ -9,7 +9,11 @@
   //  PETIT ÉCHIQUIER CLASSIQUE (pour reconnaître les idées)
   // =====================================================================
   const FI = 'abcdefgh';
-  const V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 50 };
+  const V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 50 }; // pour les calculs (seuils robustes)
+  // valeurs AFFICHÉES : celles estimées par AlphaZero (Tomašev, Paquet, Hassabis, Kramnik, 2020)
+  const VA = { p: 1, n: 3.05, b: 3.33, r: 5.63, q: 9.5, k: 50 };
+  const pt = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+  const pts = (x) => pt(x) + ' point' + (Math.abs(x) >= 2 ? 's' : '');
   const NOM = { p: 'pion', n: 'cavalier', b: 'fou', r: 'tour', q: 'dame', k: 'roi' };
   const LE = { p: 'le pion', n: 'le cavalier', b: 'le fou', r: 'la tour', q: 'la dame', k: 'le roi' };
   const UN = { p: 'un pion', n: 'un cavalier', b: 'un fou', r: 'une tour', q: 'la dame', k: 'le roi' };
@@ -79,9 +83,10 @@
   const enEchec = (b, c) => { const k = roiDe(b, c); return k >= 0 && attaquants(b, k, autre(c)).length > 0; };
 
   // échange sur la case « vers » commencé par la pièce en « de » : gain en pions pour celui qui commence
-  function see(b0, de, vers) {
+  function see(b0, de, vers, T) {
+    T = T || V;
     const b = b0.slice();
-    const gain = [b[vers] ? V[typ(b[vers])] : 0];
+    const gain = [b[vers] ? T[typ(b[vers])] : 0];
     let sur = b[de];
     b[vers] = sur; b[de] = null;
     let cote = autre(coul(sur));
@@ -91,7 +96,7 @@
       if (a < 0) break;
       if (typ(b[a]) === 'k' && moinsCher(b, vers, autre(cote)) >= 0) break;
       d++;
-      gain[d] = V[typ(sur)] - gain[d - 1];
+      gain[d] = T[typ(sur)] - gain[d - 1];
       sur = b[a]; b[vers] = sur; b[a] = null;
       cote = autre(cote);
     }
@@ -111,7 +116,7 @@
         const g = see(b, a, s);
         if (g > best) { best = g; par = a; }
       }
-      if (best > 0) out.push({ s, gain: best, par });
+      if (best > 0) out.push({ s, gain: best, par, gainA: see(b, par, s, VA) });
     }
     return out;
   }
@@ -172,9 +177,10 @@
     return { b, t: autre(P.t), coup: P.coup + (P.t === 'b' ? 1 : 0), prise, priseCase, roque, de, vers, piece: typ(p), promo: promo || null };
   }
 
-  function materiel(b) {
+  function materiel(b, T) {
+    T = T || V;
     const m = { w: 0, b: 0 };
-    for (const p of b) if (p && typ(p) !== 'k') m[coul(p)] += V[typ(p)];
+    for (const p of b) if (p && typ(p) !== 'k') m[coul(p)] += T[typ(p)];
     return m;
   }
   function comptes(b) {
@@ -223,7 +229,7 @@
   //  NOTIONS (le petit dictionnaire du coach)
   // =====================================================================
   const NOTIONS = {
-    valeur: ['Valeur des pièces', 'Pion = 1, cavalier = 3, fou = 3, tour = 5, dame = 9. Une évaluation de +1,0 veut dire environ un pion d’avance.'],
+    valeur: ['Valeur des pièces', 'Selon AlphaZero : pion = 1, cavalier = 3,05, fou = 3,33, tour = 5,63, dame = 9,5. Une évaluation de +1,0 veut dire environ un pion d’avance.'],
     'en-prise': ['Pièce en prise', 'Une pièce attaquée qui n’est pas assez défendue : l’adversaire peut la prendre sans rien perdre. Avant chaque coup, regarde ce qui est attaqué !'],
     echange: ['Échange', 'On prend une pièce et l’adversaire reprend une pièce de même valeur. Compte toujours les attaquants et les défenseurs de la case.'],
     sacrifice: ['Sacrifice', 'Donner du matériel exprès, pour gagner plus ensuite (mat, attaque, pièce plus grosse).'],
@@ -298,17 +304,17 @@
       const pc = P1.priseCase;
       const defendue = attaquants(b0, pc, O).length > 0;
       const g = P1.priseCase === d ? see(b0, P1.de, d) : V.p;
-      if (!defendue) ajouter(50 + V[P1.prise], piece[0].toUpperCase() + piece.slice(1) + ' prend <b>' + UN[P1.prise] + ' qui n’était pas défendu' + (['r', 'q'].includes(P1.prise) ? 'e' : '') + '</b> : une pièce <b>en prise</b>, gagnée gratuitement (+' + V[P1.prise] + ').', 'en-prise',
+      if (!defendue) ajouter(50 + V[P1.prise], piece[0].toUpperCase() + piece.slice(1) + ' prend <b>' + UN[P1.prise] + ' qui n’était pas défendu' + (['r', 'q'].includes(P1.prise) ? 'e' : '') + '</b> : une pièce <b>en prise</b>, gagnée gratuitement (+' + pt(VA[P1.prise]) + ').', 'en-prise',
         [fleche, { de: null, vers: nomCase(pc), couleur: C_MENACE }]);
       else if (g >= V[P1.prise]) ajouter(45 + g, piece[0].toUpperCase() + piece.slice(1) + ' <b>gagne ' + UN[P1.prise] + '</b> : ' + campNom(O) + ' ne peuvent pas reprendre sans perdre plus.', 'valeur',
         [fleche, ...attaquants(b0, pc, O).map((a) => ({ de: nomCase(a), vers: nomCase(pc), couleur: C_ADV }))]);
-      else if (g > 0) ajouter(45 + g, 'La prise gagne du matériel : ' + UN[P1.prise] + ' (' + V[P1.prise] + ') contre ' + piece.replace(/^(le|la) /, '') + ' (' + V[t] + ') si ' + campNom(O) + ' reprennent. Compte : <b>+' + g + '</b> au bout des échanges.', 'valeur',
+      else if (g > 0) ajouter(45 + g, 'La prise gagne du matériel : ' + UN[P1.prise] + ' (' + pt(VA[P1.prise]) + ') contre ' + piece.replace(/^(le|la) /, '') + ' (' + pt(VA[t]) + ') si ' + campNom(O) + ' reprennent. Compte : <b>+' + pt(P1.priseCase === d ? see(b0, P1.de, d, VA) : VA.p) + '</b> au bout des échanges.', 'valeur',
         [fleche, ...attaquants(b0, pc, O).map((a) => ({ de: nomCase(a), vers: nomCase(pc), couleur: C_ADV }))]);
       else if (g === 0) {
-        const m = materiel(b0), devant = m[S] - m[O];
-        if (devant >= 2) ajouter(30, 'C’est un <b>échange</b> ' + UN[P1.prise] + ' contre ' + UN[t] + '. ' + CampNom(S) + ' ont déjà plus de matériel (+' + devant + ') : <b>simplifier</b> rapproche de la victoire.', 'simplification', [fleche]);
-        else ajouter(25, 'C’est un <b>échange</b> : ' + UN[P1.prise] + ' contre ' + UN[t] + ' (même valeur).', 'echange', [fleche]);
-      } else ajouter(40, 'C’est un <b>sacrifice</b> : ' + piece + ' (' + V[t] + ') prend ' + UN[P1.prise] + ' (' + V[P1.prise] + ') et peut être repris. La suite montre pourquoi ça vaut le coup.', 'sacrifice', [fleche]);
+        const m = materiel(b0), devant = m[S] - m[O], mA = materiel(b0, VA);
+        if (devant >= 2) ajouter(30, 'C’est un <b>échange</b> ' + UN[P1.prise] + ' contre ' + UN[t] + '. ' + CampNom(S) + ' ont déjà plus de matériel (+' + pt(mA[S] - mA[O]) + ') : <b>simplifier</b> rapproche de la victoire.', 'simplification', [fleche]);
+        else ajouter(25, 'C’est un <b>échange</b> : ' + UN[P1.prise] + ' contre ' + UN[t] + (P1.prise === t ? ' (même valeur).' : ' (presque la même valeur : ' + pt(VA[P1.prise]) + ' contre ' + pt(VA[t]) + ').'), 'echange', [fleche]);
+      } else ajouter(40, 'C’est un <b>sacrifice</b> : ' + piece + ' (' + pt(VA[t]) + ') prend ' + UN[P1.prise] + ' (' + pt(VA[P1.prise]) + ') et peut être repris. La suite montre pourquoi ça vaut le coup.', 'sacrifice', [fleche]);
     }
     if (P1.promo) ajouter(70, 'Le pion arrive au bout : <b>promotion</b> en ' + NOM[P1.promo] + ' !', 'promotion', [fleche]);
 
@@ -349,7 +355,7 @@
         else {
           const tc = typ(b1[x.s]), ta = typ(b1[x.par]), e = fem(tc) ? 'e' : '';
           const pourquoi = !attaquants(b1, x.s, O).length ? ', qui n’est pas défendu' + e
-            : V[tc] > V[ta] ? ' : ' + LE[tc] + ' (' + V[tc] + ') vaut plus que ' + LE[ta] + ' (' + V[ta] + '), même défendu' + e + ' ' + (fem(tc) ? 'elle' : 'il') + ' doit partir'
+            : V[tc] > V[ta] ? ' : ' + LE[tc] + ' (' + pt(VA[tc]) + ') vaut plus que ' + LE[ta] + ' (' + pt(VA[ta]) + '), même défendu' + e + ' ' + (fem(tc) ? 'elle' : 'il') + ' doit partir'
             : ', qui n’est pas assez défendu' + e;
           ajouter(30 + x.gain, '<b>Menace</b> : ' + pieceEn(b1, x.par) + ' attaque ' + pieceEn(b1, x.s) + pourquoi + '. ' + CampNom(O) + ' doivent réagir : c’est un <b>gain de temps</b>.', 'tempo',
           [fleche, { de: nomCase(x.par), vers: nomCase(x.s), couleur: C_MENACE }]);
@@ -497,8 +503,8 @@
       }
       return out;
     };
-    const m0 = materiel(b0), m1 = materiel(b1);
-    return { perdS: liste(S), perdO: liste(autre(S)), net: (m1[S] - m1[autre(S)]) - (m0[S] - m0[autre(S)]) };
+    const m0 = materiel(b0), m1 = materiel(b1), a0 = materiel(b0, VA), a1 = materiel(b1, VA);
+    return { perdS: liste(S), perdO: liste(autre(S)), net: (m1[S] - m1[autre(S)]) - (m0[S] - m0[autre(S)]), netA: (a1[S] - a1[autre(S)]) - (a0[S] - a0[autre(S)]) };
   }
 
   // =====================================================================
@@ -603,7 +609,7 @@
     const ajout = (poids, texte, dessin) => out.push({ poids, texte, dessin: dessin || [] });
     const fin = finale(b);
     // matériel
-    const m = materiel(b), d = m.w - m.b;
+    const m = materiel(b), d = m.w - m.b, mA = materiel(b, VA), dA = mA.w - mA.b;
     if (d) {
       const g = d > 0 ? 'w' : 'b', c = comptes(b), plus = [], moins = [];
       for (const t of ['q', 'r', 'b', 'n', 'p']) {
@@ -611,7 +617,7 @@
         if (x > 0) plus.push(x === 1 ? UN[t] : x + ' ' + NOM[t] + 's');
         if (x < 0) moins.push(-x === 1 ? UN[t] : -x + ' ' + NOM[t] + 's');
       }
-      ajout(9, '<b>Matériel</b> : ' + campNom(g) + ' ont <b>' + Math.abs(d) + ' point' + (Math.abs(d) > 1 ? 's' : '') + ' de plus</b>' +
+      ajout(9, '<b>Matériel</b> : ' + campNom(g) + ' ont <b>' + pts(Math.abs(dA)) + ' de plus</b>' +
         (plus.length ? ' (' + listeEt(plus) + ' en plus' + (moins.length ? ', ' + listeEt(moins) + ' en moins' : '') + ')' : '') +
         (ra && ra.repriseCase != null && g === O && attaquants(b, ra.repriseCase, S).length ? ', mais l’échange n’est pas fini : tu peux reprendre en ' + nomCase(ra.repriseCase) : '') + '.');
     }
@@ -689,8 +695,8 @@
     const O = autre(S), out = [];
     // au milieu d'un échange, le matériel se compte depuis AVANT la prise adverse (reprendre n'est pas gagner)
     const bp = bilanPieces(bMat || b0, b1, S);
-    if (bp.net > 0) out.push('<b>Matériel</b> : ' + campNom(S) + ' gagnent <b>' + bp.net + ' point' + (bp.net > 1 ? 's' : '') + '</b>' + (bp.perdO.length ? ' (' + listeEt(bp.perdO) + ' pris' + (bp.perdS.length ? ', contre ' + listeEt(bp.perdS) : '') + ')' : '') + '.');
-    else if (bp.net < 0) out.push('<b>Matériel</b> : ' + campNom(S) + ' donnent <b>' + (-bp.net) + ' point' + (bp.net < -1 ? 's' : '') + '</b> exprès : c’est un <b>sacrifice</b>, payé par ce qui suit.');
+    if (bp.net > 0) out.push('<b>Matériel</b> : ' + campNom(S) + ' gagnent <b>' + pts(bp.netA) + '</b>' + (bp.perdO.length ? ' (' + listeEt(bp.perdO) + ' pris' + (bp.perdS.length ? ', contre ' + listeEt(bp.perdS) : '') + ')' : '') + '.');
+    else if (bp.net < 0) out.push('<b>Matériel</b> : ' + campNom(S) + ' donnent <b>' + pts(-bp.netA) + '</b> exprès : c’est un <b>sacrifice</b>, payé par ce qui suit.');
     else if (bp.perdO.length) out.push('<b>Échanges</b> : ' + listeEt(bp.perdS) + ' contre ' + listeEt(bp.perdO) + ', le matériel reste égal.');
     const memeMat = !bp.perdO.length && !bp.perdS.length;
     const a0 = activiteTotale(b0, S), a1 = activiteTotale(b1, S);
@@ -1275,7 +1281,7 @@
           const bb = bilanPieces(P0.b, finB, S), bp = bilanPieces(P0.b, finL, S);
           const aB = activiteTotale(finB, S), aL = activiteTotale(finL, S);
           const cmp = [];
-          if (bp.net < bb.net) cmp.push('<b>' + (bb.net - bp.net) + ' point' + (bb.net - bp.net > 1 ? 's' : '') + ' de matériel en moins</b>');
+          if (bp.net < bb.net) cmp.push('<b>' + pts(bb.netA - bp.netA) + ' de matériel en moins</b>');
           if (bp.net === bb.net && aL <= aB - 4) cmp.push('des pièces <b>moins actives</b> (' + aL + ' cases contrôlées au lieu de ' + aB + ')');
           // le verdict
           const verdict = (g <= 0.004 ? '<b>Verdict</b> : les deux se valent, c’est une question de goût.' : g <= 0.15 ? '<b>Verdict</b> : presque aussi bon, la différence (' + nb(g) + ') est minuscule. Tu peux le jouer sans crainte.' : g <= 0.5 ? '<b>Verdict</b> : un peu moins précis, sans faute grave.' : g <= 1.5 ? '<b>Verdict</b> : une <b>imprécision</b> qui donne quelque chose à l’adversaire.' : '<b>Verdict</b> : une <b>erreur</b> sérieuse.');
@@ -1442,7 +1448,7 @@
       const raisons = [];
       const ajout = (t, v) => raisons.push(li(t, v));
       // a. il laisse une pièce en prise (le meilleur, non)
-      if (mL && mL.gain >= 1 && (!mB || mB.gain < mL.gain)) ajout('⚠ <b>Il laisse ' + pieceEn(P1.b, mL.s) + ' en prise</b> : ' + court2(P1.b, mL.par) + ' peut ' + (typ(P1.b[mL.s]) === 'r' || typ(P1.b[mL.s]) === 'q' ? 'la' : 'le') + ' prendre (environ <b>' + mL.gain + ' point' + (mL.gain > 1 ? 's' : '') + '</b>)' + (mB ? '.' : '. Avec ' + sanBest + ', rien n’est en prise.'), vueMenace(mL, P1, s2[0] && s2[0].fen, dernierL));
+      if (mL && mL.gain >= 1 && (!mB || mB.gain < mL.gain)) ajout('⚠ <b>Il laisse ' + pieceEn(P1.b, mL.s) + ' en prise</b> : ' + court2(P1.b, mL.par) + ' peut ' + (typ(P1.b[mL.s]) === 'r' || typ(P1.b[mL.s]) === 'q' ? 'la' : 'le') + ' prendre (environ <b>' + pts(mL.gainA) + '</b>)' + (mB ? '.' : '. Avec ' + sanBest + ', rien n’est en prise.'), vueMenace(mL, P1, s2[0] && s2[0].fen, dernierL));
       // b. il ne pare pas la menace (le meilleur, si)
       if (menaceAv && !pare(P1) && pare(PB)) ajout('⚠ <b>Il ne pare pas la menace</b> : ' + court2(P0.b, menaceAv.de) + ' peut toujours prendre en ' + nomCase(menaceAv.vers) + '. ' + sanBest + ', lui, la pare.', vueDe({ dessin: [{ de: nomCase(menaceAv.de), vers: nomCase(menaceAv.vers), couleur: C_MENACE }] }));
       // c. la réponse qu'il permet à l'adversaire
@@ -1455,7 +1461,7 @@
       const idB = ideesDe(best.pv[0], best.score, 3).filter((x) => !id1.some((y) => y.notion === x.notion));
       if (idB.length) ajout('✘ <b>Ce que ton coup ne fait pas</b> : avec ' + sanBest + ', ' + listeEt(idB.slice(0, 2).map((x) => court(x.texte))) + '.', vueDe({ dessin: [fBest].concat(idB[0].dessin).filter(Boolean) }));
       // e. le matériel au bout des deux suites
-      if (bl.net < bb.net) ajout('⚖ <b>Matériel</b> : au bout des suites calculées, tu as <b>' + (bb.net - bl.net) + ' point' + (bb.net - bl.net > 1 ? 's' : '') + ' de moins</b> qu’avec ' + sanBest + '.', vueDe({ fen: s2[s2.length - 1] && s2[s2.length - 1].fen, dessin: [] }));
+      if (bl.net < bb.net) ajout('⚖ <b>Matériel</b> : au bout des suites calculées, tu as <b>' + pts(bb.netA - bl.netA) + ' de moins</b> qu’avec ' + sanBest + '.', vueDe({ fen: s2[s2.length - 1] && s2[s2.length - 1].fen, dessin: [] }));
       // f. la position : atouts que le meilleur obtient, défauts que ton coup crée
       if (P1 && PB) {
         const defaut = (x) => /mauvais|moins active|moins de matériel|L’adversaire <b>contrôle|plus loin du centre|plus passive/.test(x.moi);
@@ -1485,7 +1491,7 @@
       if (fauxSacrifice) items.push(li('✘ Ce n’est <b>pas un vrai sacrifice</b> : la suite ne rapporte rien, le matériel est simplement perdu.', vueDe({ dessin: [fCoup].filter(Boolean) })));
       if (id1.length) id1.forEach((x) => items.push(li('✔ ' + x.texte, vueDe({ dessin: [fCoup].concat(x.dessin).filter(Boolean) }))));
       else items.push(li('Pas d’effet tactique immédiat : ni prise, ni menace, ni échec. C’est un <b>coup de placement</b>.', vueDe({ dessin: [fCoup].filter(Boolean) })));
-      if (P1 && mL && mL.gain >= 1) items.push(li('⚠ Après ce coup, <b>' + pieceEn(P1.b, mL.s) + '</b> peut être ' + accord(typ(P1.b[mL.s]), 'pris') + ' (environ <b>' + mL.gain + ' point' + (mL.gain > 1 ? 's' : '') + '</b>).', vueMenace(mL, P1, s2[0] && s2[0].fen, dernierL)));
+      if (P1 && mL && mL.gain >= 1) items.push(li('⚠ Après ce coup, <b>' + pieceEn(P1.b, mL.s) + '</b> peut être ' + accord(typ(P1.b[mL.s]), 'pris') + ' (environ <b>' + pts(mL.gainA) + '</b>).', vueMenace(mL, P1, s2[0] && s2[0].fen, dernierL)));
       if (P1 && menaceAv) items.push(li(pare(P1) ? '🛡 Il <b>pare la menace</b> adverse (' + court2(P0.b, menaceAv.de) + ' sur ' + nomCase(menaceAv.vers) + ').' : '⚠ Il <b>ne pare pas la menace</b> adverse : ' + court2(P0.b, menaceAv.de) + ' peut toujours prendre en ' + nomCase(menaceAv.vers) + '.', vueDe({ dessin: [{ de: nomCase(menaceAv.de), vers: nomCase(menaceAv.vers), couleur: pare(P1) ? C_DEF : C_MENACE }] })));
       if (s2[1]) {
         const rep = P1 ? nettoyer(idees(P1, l.pv[1], { mat1: l.score.mate === -1, repriseCase: P1.prise ? P1.priseCase : null, repriseValeur: P1.prise ? V[P1.prise] : 0 }).idees, 1)[0] : null;
@@ -1574,7 +1580,7 @@
             tx += ' : ' + campNom(autre(S)) + ' répondent <b>' + s2[1].san + '</b>' + (rep ? ' — ' + court(rep.texte).split(/\. /)[0] : '');
             if (rep) dessin.push(...recolorer(rep.dessin, C_MENACE)); else { const f = flecheUci(t.pv[1], C_MENACE); if (f) dessin.push(f); }
             const fin = lire(finCalme(s2).fen).b, bp = bilanPieces(P0.b, fin, S);
-            if (bp.net < 0) tx += '. Au bout, <b>' + (-bp.net) + ' de matériel perdu</b>';
+            if (bp.net < 0) tx += '. Au bout, <b>' + pt(-bp.netA) + ' de matériel perdu</b>';
           }
           tx += '. ' + (g >= 99 ? '' : 'Soit <b>−' + nb(g) + '</b> par rapport à ' + sanBest + '.');
         }
