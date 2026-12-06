@@ -1,6 +1,6 @@
 'use strict';
 /* Lueurs — cartes : modèles (générateurs), géométrie des zones, dessin SVG.
-   Une carte = { id, nom, fond, instrument, zones:[{ id, nom, parts:[polygone…], couleur, symbole, note }] }.
+   Une carte = { id, nom, fond, zones:[{ id, nom, parts:[polygone…], couleur, symbole, note, son }] } (son = instrument de la zone).
    Tout est en polygones : la zone cliquable est exactement la forme dessinée. */
 
 const CARTE_L = 1000, CARTE_H = 700;
@@ -8,8 +8,8 @@ const AIRE_JEU = { x: 30, y: 30, w: 940, h: 640 };
 const PALETTE = ['#3ddc84', '#ff5a5f', '#ffd23f', '#4f8bff', '#b06bff', '#ff9f43', '#35d0e0', '#ff6bc1',
   '#a3e048', '#e8e3d6', '#8a7dff', '#ff8a6b', '#2fbf9b', '#ffb3c7', '#c98a5a', '#9aa4b8'];
 const FONDS = ['#10121f', '#0b1a24', '#1a1020', '#141a10', '#1d1712', '#0a0a0a', '#1b1f2e', '#24112a'];
-const INSTRUMENTS = { doux: 'Doux', cloche: 'Cloche', orgue: 'Orgue', pince: 'Pincé' };
-const TOUCHES = '1234567890azertyuiopqsdfghjklmwxcvbn';
+const INSTRUMENTS = { doux: 'Doux', cloche: 'Cloche', orgue: 'Orgue', pince: 'Pincé', marimba: 'Marimba', flute: 'Flûte', synthe: 'Synthé', goutte: 'Goutte', bois: 'Bois' };
+const sonZone = (z) => (z.son && INSTRUMENTS[z.son] ? z.son : 'doux');
 const MAX_ZONES = 48;
 
 function couleurAuto(i, n) {
@@ -17,14 +17,14 @@ function couleurAuto(i, n) {
   return hsl((i * 137.508) % 360, 72, 60);
 }
 function nouvelleZone(parts, i, n) {
-  return { id: 'z' + Math.random().toString(36).slice(2, 8), nom: '', parts: parts.map(nettoyerPoly), couleur: couleurAuto(i, n), symbole: ORDRE_SYMBOLES[i % ORDRE_SYMBOLES.length], note: 60 };
+  return { id: 'z' + Math.random().toString(36).slice(2, 8), nom: '', parts: parts.map(nettoyerPoly), couleur: couleurAuto(i, n), symbole: ORDRE_SYMBOLES[i % ORDRE_SYMBOLES.length], note: 60, son: 'doux' };
 }
 function zonesDepuisPolys(listes) {
   const n = listes.length, notes = notesEnGamme(n);
   return listes.map((parts, i) => { const z = nouvelleZone(parts, i, n); z.note = notes[i]; return z; });
 }
 function nouvelleCarte(nom = 'Nouvelle carte') {
-  return { id: uid('k'), nom, fond: FONDS[0], instrument: 'doux', zones: [] };
+  return { id: uid('k'), nom, fond: FONDS[0], zones: [] };
 }
 
 /* ---------- générateurs ---------- */
@@ -198,25 +198,9 @@ function parametresSurprise(r) {
   return { cle, p };
 }
 
-/* ---------- cartes intégrées (toujours là, recréées à chaque lancement) ---------- */
-function carteIntegree(id, nom, cle, p, fond = FONDS[0], instrument = 'doux') {
-  return { id, nom, fond, instrument, integre: true, zones: generer(cle, Object.assign(paramsDefaut(cle), p)) };
-}
-const CARTES_INTEGREES = [
-  carteIntegree('b-classique', 'Classique', 'cercle', { parts: 4, trou: 30, ecart: 16 }),
-  carteIntegree('b-grille3', 'Grille 3 × 3', 'grille', { cols: 3, rangs: 3 }, FONDS[1]),
-  carteIntegree('b-cercle8', 'Roue de 8', 'cercle', { parts: 8, trou: 25, ecart: 10 }, FONDS[2], 'cloche'),
-  carteIntegree('b-ruche', 'Ruche', 'hexa', { cols: 4, rangs: 3 }, FONDS[4], 'orgue'),
-  carteIntegree('b-mosaique', 'Vitrail', 'mosaique', { nombre: 9, graine: 12 }, FONDS[6]),
-  carteIntegree('b-cible', 'Cible', 'cercle', { parts: 6, anneaux: 2, trou: 15, ecart: 10 }, FONDS[3], 'pince'),
-  carteIntegree('b-fleur', 'Fleur', 'fleur', { petales: 6 }, FONDS[7], 'cloche'),
-  carteIntegree('b-grille4', 'Grande grille', 'grille', { cols: 4, rangs: 4, arrondi: 10 }, FONDS[1]),
-  carteIntegree('b-bandes', 'Vagues', 'bandes', { nombre: 5 }, FONDS[1], 'pince'),
-  carteIntegree('b-tri', 'Prismes', 'triangles', { cols: 7, rangs: 2 }, FONDS[5], 'orgue'),
-];
-
-function toutesCartes() { return CARTES_INTEGREES.concat(D.cartes); }
-function trouverCarte(id) { return toutesCartes().find((c) => c.id === id) || null; }
+/* décor du menu (pas une carte jouable) */
+const DECOR_MENU = { id: 'decor', nom: '', fond: FONDS[0], zones: generer('cercle', Object.assign(paramsDefaut('cercle'), { parts: 4, trou: 30, ecart: 16 })) };
+function trouverCarte(id) { return D.cartes.find((c) => c.id === id) || null; }
 
 /* ---------- géométrie d'une zone (mise en cache) ---------- */
 const cacheGeo = new Map();
@@ -284,7 +268,7 @@ function teintes(couleur, fond) {
 }
 
 /* ---------- dessin SVG d'une carte ----------
-   options : symboles (bool), touches (bool), apercu (bool), actives (Set|null) */
+   options : symboles (bool), apercu (bool), actives (Set|null) */
 function dessinerCarte(svg, carte, o = {}) {
   svg.setAttribute('viewBox', `0 0 ${CARTE_L} ${CARTE_H}`);
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
@@ -307,10 +291,6 @@ function dessinerCarte(svg, carte, o = {}) {
       const demi = Math.min(g.pole.r * 0.62, 46), k = demi / 10;
       sym = s('g', { class: 'z-sym', transform: `translate(${(g.pole.x - 12 * k).toFixed(1)} ${(g.pole.y - 12 * k).toFixed(1)}) scale(${k.toFixed(3)})`, 'stroke-width': (2.2 / Math.max(1, k / 2.2)).toFixed(2), html: SYMBOLES[z.symbole]?.[1] || '' });
       zg.append(sym);
-    }
-    if (o.touches && i < TOUCHES.length && g.pole.r >= 16) {
-      const y = sym ? g.pole.y + Math.min(g.pole.r * 0.62, 46) + 6 : g.pole.y;
-      if (y + 18 < g.bb.y1 + 2 || !sym) zg.append(s('text', { class: 'z-touche', x: g.pole.x, y: sym ? y + 18 : g.pole.y + 9, 'text-anchor': 'middle' }, TOUCHES[i].toUpperCase()));
     }
     groupe.append(zg);
     zones[z.id] = { z, zg, fond, bord, sym, t, actif };

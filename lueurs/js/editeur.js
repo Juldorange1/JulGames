@@ -19,12 +19,11 @@ const OUTILS = [
 
 function ouvrirEditeur(carte, o = {}) {
   Ed.carte = copie(carte);
-  if (carte.integre) { Ed.carte.id = uid('k'); Ed.carte.nom = carte.nom + ' (copie)'; delete Ed.carte.integre; }
   Ed.estNouvelle = !D.cartes.some((k) => k.id === Ed.carte.id);
   Ed.retour = o.retour || ouvrirCartes;
   Ed.sel = null; Ed.outil = 'selection'; Ed.histo = []; Ed.futur = []; Ed.dessin = null; Ed.poly = null; Ed.vivant = false;
   Ed.onglet = o.modeles || !carte.zones.length ? 'modeles' : 'zone';
-  Ed.sauve = carte.integre || !carte.zones.length ? '' : JSON.stringify(Ed.carte);
+  Ed.sauve = !carte.zones.length ? '' : JSON.stringify(Ed.carte);
   if (!Ed.params[Ed.modele]) Ed.params[Ed.modele] = paramsDefaut(Ed.modele);
   construireEditeur();
   montrerEcran('e-editeur');
@@ -398,12 +397,8 @@ function panneauZone(p) {
     coul,
     h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Symbole'),
       h('button', { class: 'btn', onclick: () => choisirSymbole(z, (v) => modif(() => { z.symbole = v; })) }, symboleSvg(z.symbole), SYMBOLES[z.symbole]?.[0] || '')),
-    h('div', { class: 'ligne-reglage' },
-      h('span', { class: 'lib' }, 'Note'),
-      h('div', { class: 'pas' },
-        h('button', { class: 'btn rond petit', onclick: () => modif(() => { z.note = Math.max(36, z.note - 1); Son.note(z.note, 0.3, carte.instrument); }) }, '−'),
-        h('span', { class: 'pas-val cliquable', onclick: () => Son.note(z.note, 0.4, carte.instrument) }, nomNote(z.note)),
-        h('button', { class: 'btn rond petit', onclick: () => modif(() => { z.note = Math.min(96, z.note + 1); Son.note(z.note, 0.3, carte.instrument); }) }, '+'))),
+    h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Son'),
+      h('button', { class: 'btn', onclick: () => choisirSon(z, (son, note) => modif(() => { z.son = son; z.note = note; })) }, icone('son'), INSTRUMENTS[sonZone(z)] + ' · ' + nomNote(z.note))),
     h('div', { class: 'nums' },
       num('X', bb.x0, (v) => transfo((q) => [q[0] + v - bb.x0, q[1]])),
       num('Y', bb.y0, (v) => transfo((q) => [q[0], q[1] + v - bb.y0])),
@@ -434,7 +429,7 @@ function dupliquerZoneEd() {
   memoriser();
   const d = Ed.aimant || 20;
   const n = creerZoneEd(z.parts.map((pp) => pp.map((q) => [q[0] + d, q[1] + d])));
-  if (n) { n.couleur = z.couleur; n.note = z.note; }
+  if (n) { n.couleur = z.couleur; n.note = z.note; n.son = z.son; }
   rendreEd(); panneauEd();
 }
 function supprimerZoneEd() {
@@ -450,6 +445,37 @@ function choisirSymbole(z, f) {
   const fen = fenetre({ titre: 'Symbole', symbole: 'etoile', corps: g, boutons: [{ t: 'Fermer' }] });
   for (const k of ORDRE_SYMBOLES) g.append(h('button', { class: 'sym-choix' + (k === z.symbole ? ' actif' : ''), title: SYMBOLES[k][0], onclick: () => { fen.fermer(); f(k); } }, symboleSvg(k), h('span', null, SYMBOLES[k][0])));
 }
+/* fenêtre de choix du son d'une zone : instrument + hauteur, avec écoute */
+function choisirSon(z, f) {
+  let son = sonZone(z), note = z.note;
+  const ecouter = () => Son.note(note, 0.45, son);
+  const instr = h('div', { class: 'grille-sons' });
+  const majInstr = () => {
+    instr.textContent = '';
+    for (const k in INSTRUMENTS) instr.append(h('button', { class: 'sym-choix' + (k === son ? ' actif' : ''), onclick: () => { son = k; majInstr(); ecouter(); } }, icone('son'), h('span', null, INSTRUMENTS[k])));
+  };
+  majInstr();
+  const val = h('span', { class: 'pas-val cliquable', onclick: ecouter });
+  const majNote = () => { val.textContent = nomNote(note); };
+  const bouger = (d) => { note = borner(note + d, 36, 96); majNote(); ecouter(); };
+  majNote();
+  const clavier = h('div', { class: 'clavier' });
+  for (let m = 48; m <= 84; m++) {
+    const noir = [1, 3, 6, 8, 10].includes(m % 12);
+    if (noir) continue;
+    clavier.append(h('button', { class: 'touche-blanche' + (m === note ? ' actif' : ''), title: nomNote(m), onclick: (e) => { note = m; majNote(); ecouter(); clavier.querySelectorAll('button').forEach((b) => b.classList.remove('actif')); e.currentTarget.classList.add('actif'); } }, m % 12 === 0 ? String(Math.floor(m / 12) - 1) : ''));
+  }
+  fenetre({ titre: 'Son de la zone', symbole: 'son', large: true, corps: h('div', { class: 'pile' },
+    h('span', { class: 'lib' }, 'Instrument'), instr,
+    h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Hauteur (clique pour écouter)'),
+      h('div', { class: 'pas' },
+        h('button', { class: 'btn', onclick: () => bouger(-12) }, '− octave'),
+        h('button', { class: 'btn rond petit', onclick: () => bouger(-1) }, '−'), val,
+        h('button', { class: 'btn rond petit', onclick: () => bouger(1) }, '+'),
+        h('button', { class: 'btn', onclick: () => bouger(12) }, '+ octave'))),
+    clavier),
+  boutons: [{ t: 'Annuler' }, { t: 'Écouter', ico: 'jouer', garder: true, f: ecouter }, { t: 'Valider', ico: 'vrai', principal: true, f: () => f(son, note) }] });
+}
 function panneauCarte(p) {
   const carte = Ed.carte;
   const nom = h('input', { class: 'champ', type: 'text', maxlength: 30, value: carte.nom, placeholder: 'Nom de la carte' });
@@ -459,8 +485,11 @@ function panneauCarte(p) {
   p.append(
     h('label', { class: 'pile-l' }, h('span', { class: 'lib' }, 'Nom'), nom),
     h('div', { class: 'pile-l' }, h('span', { class: 'lib' }, 'Fond'), fonds),
-    choix({ libelle: 'Instrument', valeur: carte.instrument, options: Object.keys(INSTRUMENTS).map((k) => ({ v: k, t: INSTRUMENTS[k] })), change: (v) => { carte.instrument = v; Son.note(64, 0.35, v); },
-      info: 'Le timbre des sons de toutes les zones de cette carte.' }),
+    h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Même son partout'),
+      h('button', { class: 'btn', disabled: !carte.zones.length, onclick: () => {
+        const z0 = carte.zones[0];
+        choisirSon(z0, (son) => groupe((k) => { k.zones.forEach((z) => { z.son = son; }); }));
+      } }, icone('son'), 'Choisir')),
     h('div', { class: 'rangee col' },
       h('button', { class: 'btn', onclick: () => groupe(recolorerAuto) }, icone('soleil'), 'Couleurs automatiques'),
       h('button', { class: 'btn', onclick: () => groupe(notesAuto) }, icone('note'), 'Notes en gamme'),
@@ -481,8 +510,6 @@ function sauverCarteEd() {
   Ed.estNouvelle = false;
   Ed.sauve = JSON.stringify(k);
   sauverDonnees();
-  debloquer('carto');
-  if (k.zones.length >= 20) debloquer('archi');
   annonce('Carte enregistrée');
   const retour = Ed.retour;
   retour(enreg);

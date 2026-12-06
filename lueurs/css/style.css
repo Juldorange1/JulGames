@@ -327,3 +327,13 @@ b { font-weight: 700; }
   .rg-panneau { gap: 10px; padding: 12px 14px; }
   .ed-panneau-corps { gap: 9px; padding: 12px; }
 }
+
+/* ---------- version 2 : sons par zone, écrans vides ---------- */
+.grille-sons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.grille-sons .sym-choix .ico { width: 24px; height: 24px; }
+.clavier { display: flex; gap: 3px; height: 92px; }
+.touche-blanche { flex: 1; min-width: 0; border: 1px solid rgba(255, 255, 255, .25); border-radius: 0 0 8px 8px; background: #e8e6df; color: #333; font-size: 16px; font-weight: 700; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
+.touche-blanche:hover { background: #fff; }
+.touche-blanche.actif { background: var(--or); }
+.rg-plateau.vide { flex-direction: column; gap: 16px; border-radius: 18px; border: 2px dashed rgba(255, 255, 255, .15); color: var(--doux); font-size: 19px; }
+.vide-msg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }

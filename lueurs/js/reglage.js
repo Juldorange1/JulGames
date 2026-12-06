@@ -7,13 +7,13 @@ function ouvrirReglage(cfg, o = {}) {
   let c;
   if (cfg) {
     c = completerConfig(copie(cfg));
-    if (cfg.integre) { delete c.integre; c.id = uid('c'); c.nom = cfg.nom + ' (copie)'; Reglage.original = null; }
-    else Reglage.original = cfg;
+    Reglage.original = cfg;
   } else {
-    c = completerConfig({ id: uid('c'), nom: 'Ma configuration', carte: o.carte || 'b-classique' });
+    const derniere = D.cartes[D.cartes.length - 1];
+    c = completerConfig({ id: uid('c'), nom: 'Ma configuration', carte: o.carte || (derniere ? derniere.id : null) });
     Reglage.original = null;
   }
-  if (!trouverCarte(c.carte)) c.carte = 'b-classique';
+  if (!trouverCarte(c.carte)) c.carte = null;
   Reglage.cfg = c;
   Reglage.onglet = 'manches';
   Reglage.retour = o.retour || ouvrirConfigs;
@@ -28,7 +28,6 @@ function afficherReglage() {
   const nom = h('input', { class: 'champ-nom', type: 'text', maxlength: 40, value: c.nom, placeholder: 'Nom de la configuration' });
   nom.addEventListener('input', () => { c.nom = nom.value; });
   R.svg = s('svg', { class: 'rg-svg' });
-  R.robot = h('button', { class: 'rg-robot', onclick: infoRobot });
   R.panneau = h('div', { class: 'rg-panneau' });
   e.append(
     barreHaut('Configuration', quitterReglage,
@@ -37,12 +36,15 @@ function afficherReglage() {
     h('main', { class: 'rg' },
       h('div', { class: 'rg-g' },
         nom,
-        h('div', { class: 'rg-plateau' }, R.svg),
-        h('div', { class: 'rg-carte' },
+        carte ? h('div', { class: 'rg-plateau' }, R.svg) : h('div', { class: 'rg-plateau vide' },
+          h('p', null, 'Cette configuration n’a pas encore de carte.'),
+          h('div', { class: 'rangee' },
+            h('button', { class: 'btn principal', onclick: nouvelleCarteReglage }, icone('plus'), 'Créer une carte'),
+            D.cartes.length ? h('button', { class: 'btn', onclick: choisirCarte }, icone('liste'), 'Choisir une carte') : null)),
+        carte ? h('div', { class: 'rg-carte' },
           h('span', { class: 'rg-carte-nom cliquable', onclick: () => detailCarte(carte) }, icone('carte'), carte.nom, h('span', { class: 'doux' }, ' — ' + carte.zones.length + ' zones')),
           h('button', { class: 'btn', onclick: choisirCarte }, icone('liste'), 'Changer'),
-          h('button', { class: 'btn', onclick: modifierCarteReglage }, icone('modifier'), 'Modifier la carte')),
-        R.robot),
+          h('button', { class: 'btn', onclick: modifierCarteReglage }, icone('modifier'), 'Modifier la carte')) : null),
       h('div', { class: 'rg-d' },
         onglets([
           { v: 'manches', t: 'Manches', ico: 'ampoule' }, { v: 'vies', t: 'Vies', ico: 'coeur' }, { v: 'chronos', t: 'Chronos', ico: 'chrono' },
@@ -52,39 +54,19 @@ function afficherReglage() {
   R.svg.addEventListener('pointerdown', clicPlateauReglage);
   remplirPanneau();
   majPlateauReglage();
-  majRobot();
+ 
   montrerEcran('e-reglage');
 }
 
 function changer(k, v, plateau = false) {
   Reglage.cfg[k] = v;
-  majRobot();
+ 
   if (plateau) majPlateauReglage();
 }
-function majRobot() {
-  clearTimeout(Reglage.minuteur);
-  Reglage.minuteur = setTimeout(() => {
-    const c = Reglage.cfg, carte = trouverCarte(c.carte);
-    const est = Robot.estimer(c, carte);
-    Reglage.est = est;
-    Reglage.robot.textContent = '';
-    Reglage.robot.append(icone('robot'), h('span', null, 'Le robot fait ', h('b', null, est.moyenne.toFixed(1).replace('.', ',')), ' en moyenne'), etoiles(est.etoiles),
-      h('span', { class: 'doux' }, '×' + est.mult.toFixed(1).replace('.', ',') + ' XP'));
-  }, 120);
-}
-function infoRobot() {
-  const est = Reglage.est;
-  if (!est) return;
-  infoBulle('Estimation du robot', h('div', { class: 'pile' },
-    h('p', null, 'Le robot joue 400 parties avec ces règles comme un joueur moyen : sa mémoire baisse quand il y a plus de zones, quand ça va vite, à l’envers, en brouillage ou sans lumière ; il peut être trop lent quand il y a un chrono.'),
-    h('p', null, 'Score moyen : ', h('b', null, est.moyenne.toFixed(1).replace('.', ',')), ' lumières. Difficulté : ', h('b', null, est.etoiles + ' / 5'), '.'),
-    est.objectif ? h('p', null, 'Il gagne ', h('b', null, Math.round(est.victoires * 100) + ' %'), ' des parties.') : null,
-    h('p', null, 'Expérience : ×', h('b', null, est.mult.toFixed(2).replace('.', ',')), ' — plus c’est dur, plus chaque lumière rapporte (moitié moins en entraînement).')), 'robot');
-}
-
 /* ---------- plateau d'aperçu (cliquable) ---------- */
 function majPlateauReglage() {
   const R = Reglage, c = R.cfg, carte = trouverCarte(c.carte);
+  if (!carte) return;
   const actives = c.zonesActives && c.zonesActives.length ? new Set(zonesActivesDe(c, carte)) : null;
   R.ref = dessinerCarte(R.svg, carte, { actives, symboles: c.symboles });
   if (c.sequence && c.sequence.length) {
@@ -100,7 +82,7 @@ function majPlateauReglage() {
 }
 function clicPlateauReglage(ev) {
   const R = Reglage, c = R.cfg, carte = trouverCarte(c.carte);
-  if (ev.target.classList.contains('z-bord')) return;
+  if (!carte || ev.target.classList.contains('z-bord')) return;
   const zg = ev.target.closest('.zone');
   if (!zg) return;
   const id = zg.dataset.id, z = carte.zones.find((q) => q.id === id);
@@ -110,17 +92,17 @@ function clicPlateauReglage(ev) {
       const set = new Set(c.zonesActives);
       if (set.has(id)) set.delete(id); else set.add(id);
       c.zonesActives = carte.zones.map((q) => q.id).filter((q) => set.has(q));
-      majPlateauReglage(); remplirPanneau(); majRobot();
+      majPlateauReglage(); remplirPanneau();
       return;
     }
     if (mode === 'sequence') {
       if (c.sequence.length >= 60) { annonce('60 lumières au maximum', 'croix'); return; }
       c.sequence.push(id);
-      majPlateauReglage(); remplirPanneau(); majRobot();
+      majPlateauReglage(); remplirPanneau();
     }
   }
   etatZone(R.ref, id, 'allume');
-  Son.note(z.note, 0.28, carte.instrument);
+  Son.note(z.note, 0.28, sonZone(z));
   setTimeout(() => { if (R.ref.zones[id]) etatZone(R.ref, id, 'repos'); }, 260);
 }
 
@@ -153,22 +135,23 @@ function remplirPanneau() {
     p.append(
       pas({ libelle: 'Vitesse', valeur: c.vitesse, valeurs: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3], format: (v) => '×' + String(v).replace('.', ','), change: (v) => changer('vitesse', v), info: 'Vitesse à laquelle les lumières s’allument pendant la démonstration. ×1 : environ une demi-seconde par lumière.' }),
       pas({ libelle: 'Accélération', valeur: c.acceleration, min: 0, max: 10, format: (v) => (v ? v + ' % par manche' : 'Aucune'), change: (v) => changer('acceleration', v), info: 'La démonstration devient un peu plus rapide à chaque manche.' }),
-      choix({ libelle: 'Pendant la démonstration', valeur: montrer, options: [{ v: 'tout', t: 'Lumière + son' }, { v: 'lumiere', t: 'Lumière' }, { v: 'son', t: 'Son seul' }], change: (v) => { c.lumiere = v !== 'son'; c.son = v !== 'lumiere'; majRobot(); }, info: 'Son seul : les zones ne s’allument pas, il faut reconnaître les notes. Tes propres appuis s’allument toujours.' }),
+      choix({ libelle: 'Pendant la démonstration', valeur: montrer, options: [{ v: 'tout', t: 'Lumière + son' }, { v: 'lumiere', t: 'Lumière' }, { v: 'son', t: 'Son seul' }], change: (v) => { c.lumiere = v !== 'son'; c.son = v !== 'lumiere'; }, info: 'Son seul : les zones ne s’allument pas, il faut reconnaître les notes. Tes propres appuis s’allument toujours.' }),
       choix({ libelle: 'Symboles sur les zones', valeur: c.symboles, options: [{ v: true, t: 'Affichés' }, { v: false, t: 'Cachés' }], change: (v) => changer('symboles', v, true), info: 'Les symboles aident à reconnaître les zones sans se fier aux couleurs.' }));
   } else if (o === 'zones') {
+    if (!carte) { p.append(h('p', { class: 'astuce' }, icone('info'), h('span', null, 'Choisis ou crée d’abord une carte : tu pourras ensuite choisir ses zones et l’ordre des lumières.'))); return; }
     const ids = carte.zones.map((z) => z.id);
     p.append(choix({ libelle: 'Zones qui s’allument', valeur: c.zonesActives ? 'choix' : 'toutes', options: [{ v: 'toutes', t: 'Toutes' }, { v: 'choix', t: 'Choisies' }],
-      change: (v) => { c.zonesActives = v === 'choix' ? ids.slice() : null; R.clic = 'actives'; majPlateauReglage(); remplirPanneau(); majRobot(); },
+      change: (v) => { c.zonesActives = v === 'choix' ? ids.slice() : null; R.clic = 'actives'; majPlateauReglage(); remplirPanneau(); },
       info: 'Choisies : seules les zones que tu sélectionnes sur le plateau s’allument et répondent ; les autres restent éteintes en décor.' }));
     if (c.zonesActives) {
       const n = zonesActivesDe(c, carte).length;
       p.append(h('div', { class: 'astuce' }, icone('info'), h('span', null, n + ' / ' + ids.length + ' zones actives. Clique sur le plateau pour en ajouter ou en retirer (2 au minimum).')),
         h('div', { class: 'rangee' },
-          h('button', { class: 'btn', onclick: () => { c.zonesActives = ids.slice(); majPlateauReglage(); remplirPanneau(); majRobot(); } }, 'Toutes'),
-          h('button', { class: 'btn', onclick: () => { c.zonesActives = ids.filter((id) => !c.zonesActives.includes(id)); majPlateauReglage(); remplirPanneau(); majRobot(); } }, 'Inverser')));
+          h('button', { class: 'btn', onclick: () => { c.zonesActives = ids.slice(); majPlateauReglage(); remplirPanneau(); } }, 'Toutes'),
+          h('button', { class: 'btn', onclick: () => { c.zonesActives = ids.filter((id) => !c.zonesActives.includes(id)); majPlateauReglage(); remplirPanneau(); } }, 'Inverser')));
     }
     p.append(choix({ libelle: 'Ordre des lumières', valeur: c.sequence ? 'fixe' : 'hasard', options: [{ v: 'hasard', t: 'Au hasard' }, { v: 'fixe', t: 'Fixé par toi' }],
-      change: (v) => { c.sequence = v === 'fixe' ? [] : null; R.clic = 'sequence'; majPlateauReglage(); remplirPanneau(); majRobot(); },
+      change: (v) => { c.sequence = v === 'fixe' ? [] : null; R.clic = 'sequence'; majPlateauReglage(); remplirPanneau(); },
       info: 'Au hasard : chaque partie tire une nouvelle séquence. Fixé : tu choisis l’ordre exact en cliquant les zones ; la manche 1 montre la 1re lumière, la manche 2 les deux premières, etc.' }));
     if (c.sequence) {
       const puc = h('div', { class: 'seq' });
@@ -180,8 +163,8 @@ function remplirPanneau() {
       if (c.sequence.length > max) puc.append(h('span', { class: 'seq-p plus' }, '+' + (c.sequence.length - max)));
       if (!c.sequence.length) puc.append(h('span', { class: 'doux' }, 'Clique les zones du plateau dans l’ordre.'));
       p.append(puc, h('div', { class: 'rangee' },
-        h('button', { class: 'btn', disabled: !c.sequence.length, onclick: () => { c.sequence.pop(); majPlateauReglage(); remplirPanneau(); majRobot(); } }, icone('annuler'), 'Retirer'),
-        h('button', { class: 'btn', disabled: !c.sequence.length, onclick: () => { c.sequence = []; majPlateauReglage(); remplirPanneau(); majRobot(); } }, icone('corbeille'), 'Vider'),
+        h('button', { class: 'btn', disabled: !c.sequence.length, onclick: () => { c.sequence.pop(); majPlateauReglage(); remplirPanneau(); } }, icone('annuler'), 'Retirer'),
+        h('button', { class: 'btn', disabled: !c.sequence.length, onclick: () => { c.sequence = []; majPlateauReglage(); remplirPanneau(); } }, icone('corbeille'), 'Vider'),
         h('button', { class: 'btn', disabled: !c.sequence.length, onclick: ecouterSequence }, icone('jouer'), 'Écouter')),
       choix({ libelle: 'Une fois l’ordre fini', valeur: c.apresSequence, options: [{ v: 'aleatoire', t: 'Suite au hasard' }, { v: 'victoire', t: 'Victoire' }], change: (v) => changer('apresSequence', v),
         info: 'Suite au hasard : la partie continue avec des lumières tirées au sort. Victoire : réussir tout ton ordre gagne la partie.' }));
@@ -199,7 +182,7 @@ function ecouterSequence() {
   c.sequence.forEach((id, i) => setTimeout(() => {
     const z = carte.zones.find((q) => q.id === id);
     if (!z || !R.ref.zones[id] || !$('e-reglage').classList.contains('actif')) return;
-    etatZone(R.ref, id, 'allume'); Son.note(z.note, 0.35, carte.instrument);
+    etatZone(R.ref, id, 'allume'); Son.note(z.note, 0.35, sonZone(z));
     setTimeout(() => etatZone(R.ref, id, 'repos'), 380);
   }, i * 560));
 }
@@ -209,10 +192,13 @@ function choisirCarte() {
   const c = Reglage.cfg;
   const zone = h('div', { class: 'choix-cartes' });
   const f = fenetre({ titre: 'Choisir une carte', symbole: 'carte', large: true, corps: zone, boutons: [
-    { t: 'Nouvelle carte', ico: 'plus', f: () => ouvrirEditeur(nouvelleCarte(), { modeles: true, retour: (k) => { if (k) appliquerCarte(k.id); afficherReglage(); } }) },
+    { t: 'Nouvelle carte', ico: 'plus', f: nouvelleCarteReglage },
     { t: 'Fermer' }] });
-  paginer(zone, D.cartes.slice().reverse().concat(CARTES_INTEGREES), 6, (carte) => h('button', { class: 'carte-item' + (carte.id === c.carte ? ' choisie' : ''), onclick: () => { f.fermer(); appliquerCarte(carte.id); afficherReglage(); } },
+  paginer(zone, D.cartes.slice().reverse(), 6, (carte) => h('button', { class: 'carte-item' + (carte.id === c.carte ? ' choisie' : ''), onclick: () => { f.fermer(); appliquerCarte(carte.id); afficherReglage(); } },
     apercu(carte, { symboles: false }), h('div', { class: 'ci-nom' }, carte.nom), h('div', { class: 'ci-bas' }, h('span', null, carte.zones.length + ' zones'))));
+}
+function nouvelleCarteReglage() {
+  ouvrirEditeur(nouvelleCarte(), { modeles: true, retour: (k) => { if (k) appliquerCarte(k.id); afficherReglage(); } });
 }
 function appliquerCarte(id) {
   const c = Reglage.cfg;
@@ -228,13 +214,14 @@ function appliquerCarte(id) {
 }
 function modifierCarteReglage() {
   const carte = trouverCarte(Reglage.cfg.carte);
-  ouvrirEditeur(carte, { retour: (k) => { if (k) { Reglage.cfg.carte = k.id === carte.id ? carte.id : k.id; appliquerCarte(k.id); } afficherReglage(); }, gardeIds: true });
+  ouvrirEditeur(carte, { retour: (k) => { if (k) appliquerCarte(k.id); afficherReglage(); } });
 }
 
 /* ---------- enregistrer / quitter ---------- */
 function sauverReglage() {
   const R = Reglage, c = R.cfg, carte = trouverCarte(c.carte);
   c.nom = (c.nom || '').trim() || 'Ma configuration';
+  if (!carte || carte.zones.length < 2) { infoBulle('Pas de carte', 'Choisis ou crée une carte d’au moins 2 zones avant d’enregistrer.'); return false; }
   if (c.zonesActives && zonesActivesDe(c, carte).length < 2) { infoBulle('Pas assez de zones', 'Il faut au moins 2 zones actives.'); return false; }
   if (c.zonesActives && c.zonesActives.length >= carte.zones.length) c.zonesActives = null;
   if (c.sequence && !c.sequence.length) c.sequence = null;
@@ -245,7 +232,6 @@ function sauverReglage() {
   R.sauve = JSON.stringify(c);
   D.derniere = c.id;
   sauverDonnees();
-  debloquer('mesure');
   annonce('Configuration enregistrée');
   remplirPanneau();
   return true;

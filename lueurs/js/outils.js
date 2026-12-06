@@ -320,12 +320,8 @@ function symboleSvg(nom, cls = 'ico') {
 /* ---------- sauvegarde ---------- */
 const CLE_SAUVEGARDE = 'lueurs.v1';
 function donneesVides() {
-  return {
-    cartes: [], configs: [], records: {}, defis: {}, xp: 0, succes: {},
-    stats: { parties: 0, lumieres: 0, meilleur: 0, temps: 0, sansFaute: 0, configsJouees: {}, victoires: 0 },
-    reglages: { volume: 0.35, touches: false, calme: false },
-    derniere: 'c-classique', tutoVu: false,
-  };
+  /* records : meilleur enchaînement par carte (clé = id de la carte) */
+  return { cartes: [], configs: [], records: {}, reglages: { volume: 0.35 }, derniere: null };
 }
 let D = donneesVides();
 function chargerDonnees() {
@@ -333,9 +329,7 @@ function chargerDonnees() {
     const o = JSON.parse(localStorage.getItem(CLE_SAUVEGARDE) || 'null');
     if (o && typeof o === 'object') {
       const v = donneesVides();
-      D = Object.assign(v, o);
-      D.stats = Object.assign(v.stats, o.stats || {});
-      D.reglages = Object.assign(v.reglages, o.reglages || {});
+      D = { cartes: o.cartes || [], configs: o.configs || [], records: o.records || {}, reglages: Object.assign(v.reglages, o.reglages || {}), derniere: o.derniere || null };
     }
   } catch (e) { /* sauvegarde illisible : on repart de zéro */ }
 }

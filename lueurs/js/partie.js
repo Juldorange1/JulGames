@@ -12,7 +12,6 @@ const Partie = {
     this.opts = opts;
     this.actives = zonesActivesDe(this.cfg, carte);
     this.activesSet = new Set(this.actives);
-    this.estimation = Robot.estimer(this.cfg, carte);
     this.t = 0; this.evts = []; this.pause = false; this.phase = 'attente';
     this.L = this.cfg.depart; this.score = 0; this.manche = 0; this.seq = null;
     this.pv = this.cfg.pv; this.rappels = this.cfg.rappels; this.erreurs = 0; this.lumieres = 0;
@@ -91,7 +90,7 @@ const Partie = {
       h('div', { class: 'hud-d' }, this.el.revoir));
     const plateau = h('div', { class: 'j-plateau' }, this.svg);
     e.append(hud, this.el.barre, plateau, this.el.msg);
-    this.ref = dessinerCarte(this.svg, this.carte, { symboles: this.cfg.symboles, touches: D.reglages.touches, actives: this.activesSet });
+    this.ref = dessinerCarte(this.svg, this.carte, { symboles: this.cfg.symboles, actives: this.activesSet });
     this.svg.addEventListener('pointerdown', (ev) => {
       if (ev.button !== 0) return;
       if (ev.target.classList && ev.target.classList.contains('z-bord')) return;
@@ -223,7 +222,7 @@ const Partie = {
       etatZone(this.ref, id, 'allume');
       this.planifier(dur, () => { if (this.phase !== 'fin') etatZone(this.ref, id, this.indice === id ? 'indice' : 'repos'); });
     }
-    if (son) Son.note(this.zoneParId[this.peau[id]].note, dur / 1000, this.carte.instrument);
+    if (son) { const pz = this.zoneParId[this.peau[id]]; Son.note(pz.note, dur / 1000, sonZone(pz)); }
   },
   aToi() {
     const c = this.cfg;
@@ -326,11 +325,11 @@ const Partie = {
     });
   },
   infoScore() {
-    const rec = this.opts.defi ? D.defis[this.opts.defi] : D.records[this.cfg.id];
+    const rec = D.records[this.carte.id];
     this.fenetreEnPause({ titre: 'Lumières', symbole: 'ampoule', corps: h('div', { class: 'pile' },
       h('p', null, `Manche ${Math.max(1, this.manche)} : la séquence fait ${this.L} lumière${this.L > 1 ? 's' : ''}. Chaque manche réussie en ajoute ${this.cfg.ajout}.`),
       h('p', null, 'Meilleur enchaînement de cette partie : ', h('b', null, String(this.score))),
-      h('p', null, 'Record de cette configuration : ', h('b', null, rec ? String(rec) : 'aucun')),
+      h('p', null, 'Record sur cette carte : ', h('b', null, rec ? String(rec) : 'aucun')),
       this.cfg.objectif ? h('p', null, 'Objectif : réussir ' + this.cfg.objectif + ' lumières.') : null),
       boutons: [{ t: 'Reprendre', principal: true }] });
   },
@@ -349,7 +348,7 @@ const Partie = {
     this.fenetreEnPause({ titre: 'Chronos', symbole: 'chrono', corps: h('div', { class: 'pile' }, lignes), boutons: [{ t: 'Reprendre', principal: true }] });
   },
   infoConfig() {
-    this.fenetreEnPause({ titre: this.cfg.nom, symbole: 'liste', corps: resumeRegles(this.cfg, this.carte, this.estimation), large: true, boutons: [{ t: 'Reprendre', principal: true }] });
+    this.fenetreEnPause({ titre: this.cfg.nom, symbole: 'liste', corps: resumeRegles(this.cfg, this.carte), large: true, boutons: [{ t: 'Reprendre', principal: true }] });
   },
 
   /* ---------- fin ---------- */
@@ -358,11 +357,7 @@ const Partie = {
     this.phase = 'fin';
     this.evts = [];
     this.message(raison === 'victoire' ? 'Victoire !' : raison === 'temps' ? 'Temps écoulé' : 'Fin de la partie', raison === 'victoire' ? 'bravo' : 'rate');
-    const bilan = enregistrerPartie({
-      cfg: this.cfg, carte: this.carte, score: this.score, erreurs: this.erreurs, lumieres: this.lumieres,
-      victoire: raison === 'victoire', estimation: this.estimation, defi: this.opts.defi, tuto: this.opts.tuto,
-      nZ: this.actives.length, duree: this.tPartie(),
-    });
+    const bilan = enregistrerRecord(this.carte.id, this.score);
     const jeton = this.jeton = {};
     setTimeout(() => { if (this.jeton === jeton && this.phase === 'fin' && $('e-jeu').classList.contains('actif')) this.ecranFin(raison, bilan); }, 700);
   },
@@ -370,29 +365,19 @@ const Partie = {
     const titre = raison === 'victoire' ? 'Victoire !' : raison === 'temps' ? 'Temps écoulé' : 'Partie terminée';
     const corps = h('div', { class: 'fin' },
       h('div', { class: 'fin-score' }, h('span', null, 'Enchaînement réussi'), h('b', null, String(this.score)),
-        b.nouveauRecord ? h('span', { class: 'badge or' }, icone('etoile'), 'Nouveau record !') : h('span', { class: 'doux' }, b.record ? 'Record : ' + b.record : '')),
-      h('div', { class: 'fin-lignes' },
-        h('div', { class: 'fin-ligne cliquable', onclick: () => infoBulle('Robot', 'Le robot a joué des centaines de parties avec cette configuration comme un joueur moyen (mémoire, réflexes, fatigue). Il sert à régler la difficulté et l’expérience gagnée.', 'robot') },
-          icone('robot'), 'Le robot fait ', h('b', null, this.estimation.moyenne.toFixed(1).replace('.', ',')), ' en moyenne'),
-        h('div', { class: 'fin-ligne cliquable', onclick: () => ouvrirProgression('niveau') },
-          icone('etoile'), h('span', null, '+', h('b', null, String(b.xp)), ' XP — niveau ', h('b', null, String(b.niveau.n))),
-          h('span', { class: 'jauge' }, h('i', { style: `width:${(b.niveau.f * 100).toFixed(0)}%` })),
-          b.montee ? h('span', { class: 'badge or' }, 'Niveau supérieur !') : null),
-        b.succes.length ? h('div', { class: 'fin-succes' }, b.succes.map((sx) => h('div', { class: 'succes-mini cliquable', onclick: () => infoSucces(sx) }, icone(sx.sym), sx.nom))) : null));
+        b.nouveauRecord ? h('span', { class: 'badge or' }, icone('etoile'), 'Nouveau record !') : h('span', { class: 'doux' }, b.record ? 'Record sur cette carte : ' + b.record : '')));
     const boutons = [{ t: 'Menu', ico: 'retour', f: () => allerMenu() }];
-    if (!this.opts.defi && !this.opts.tuto) boutons.push({ t: 'Modifier', ico: 'modifier', f: () => ouvrirReglage(this.cfg) });
+    boutons.push({ t: 'Modifier', ico: 'modifier', f: () => ouvrirReglage(this.cfg) });
     boutons.push({ t: 'Rejouer', ico: 'revoir', principal: true, f: () => this.lancer(this.cfg, this.carte, this.opts) });
     fenetre({ titre, symbole: raison === 'victoire' ? 'succes' : 'ampoule', corps, boutons, surFermer: () => setTimeout(() => { if (this.phase === 'fin' && $('e-jeu').classList.contains('actif')) allerMenu(); }, 0) });
   },
 };
 
-/* clavier en jeu : touches des zones, Espace = revoir, Échap = pause */
+/* clavier en jeu : Espace = revoir, Échap = pause (pas de touche par zone) */
 document.addEventListener('keydown', (e) => {
   if (!$('e-jeu').classList.contains('actif') || pileFenetres.length || e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.key === 'Escape') { Partie.mettrePause(); return; }
   if (e.key === ' ') { e.preventDefault(); Partie.revoir(); return; }
-  const i = TOUCHES.indexOf(e.key.toLowerCase());
-  if (i >= 0 && Partie.carte && Partie.carte.zones[i] && !e.repeat) Partie.appuyer(Partie.carte.zones[i].id);
 });
 function formatDuree(sec) {
   if (sec < 60) return sec + ' s';

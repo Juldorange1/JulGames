@@ -40,6 +40,34 @@ const Son = {
     } else if (instrument === 'pince') {
       this.osc('triangle', f, t, 0.02, 0.3, 0.004, 0.16);
       this.osc('sine', f * 2, t, 0.02, 0.06, 0.004, 0.08);
+    } else if (instrument === 'marimba') {
+      this.osc('sine', f, t, 0.01, 0.34, 0.004, 0.22);
+      this.osc('sine', f * 4, t, 0.01, 0.06, 0.003, 0.04);
+      this.osc('sine', f * 9.9, t, 0.01, 0.02, 0.002, 0.02);
+    } else if (instrument === 'flute') {
+      const c = this.ctx, o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      lfo.frequency.value = 5.2; lg.gain.value = f * 0.004; lfo.connect(lg); lg.connect(o.frequency);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.28, t + 0.07); g.gain.setTargetAtTime(0, t + dur, 0.08);
+      o.connect(g); g.connect(this.maitre); o.start(t); lfo.start(t); o.stop(t + dur + 0.6); lfo.stop(t + dur + 0.6);
+      this.osc('triangle', f * 2, t, dur, 0.03, 0.07, 0.08);
+    } else if (instrument === 'synthe') {
+      const c = this.ctx, o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.value = f;
+      fl.type = 'lowpass'; fl.Q.value = 4; fl.frequency.setValueAtTime(2600, t); fl.frequency.exponentialRampToValueAtTime(700, t + dur + 0.2);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.015); g.gain.setTargetAtTime(0, t + dur, 0.07);
+      o.connect(fl); fl.connect(g); g.connect(this.maitre); o.start(t); o.stop(t + dur + 0.6);
+    } else if (instrument === 'goutte') {
+      const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f * 0.6, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.09);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.32, t + 0.01); g.gain.setTargetAtTime(0, t + 0.06, 0.06);
+      o.connect(g); g.connect(this.maitre); o.start(t); o.stop(t + 0.6);
+    } else if (instrument === 'bois') {
+      const c = this.ctx, o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'square'; o.frequency.value = f;
+      fl.type = 'bandpass'; fl.frequency.value = f * 2; fl.Q.value = 3;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.4, t + 0.003); g.gain.setTargetAtTime(0, t + 0.01, 0.035);
+      o.connect(fl); fl.connect(g); g.connect(this.maitre); o.start(t); o.stop(t + 0.4);
     } else {
       this.osc('sine', f, t, dur, 0.3, 0.02, 0.09);
       this.osc('sine', f * 2, t, dur, 0.04, 0.02, 0.07);
