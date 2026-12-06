@@ -1197,7 +1197,7 @@
     "L’adversaire a déjà perdu un garde": "The opponent has already lost a guard",
     "Jusqu’à 3 sortes de tes gardes sont maîtres : leur mort ne compte pas pour la défaite": "Up to 3 kinds of your guards are masters: their deaths don’t count toward defeat",
     "Tu as déjà recruté 2 gardes et un dieu, et posé un soldat": "You have already recruited 2 guards and a god, and placed a soldier",
-    "Tu as déjà posé 2 gardes et 2 soldats, et recruté un garde": "You have already placed 2 guards and 2 soldiers, and recruited a guard",
+    "Tu as déjà posé 2 gardes et 2 soldats": "You have already placed 2 guards and 2 soldiers",
     "Affrontement facile": "Easy battle",
     "Un bonus pour toi. Une victoire = 1 point, mais une défaite ne rapporte rien.": "A bonus for you. A win = 1 point, but a loss gives nothing.",
     "Avant chaque affrontement, tu choisis : <b>normal</b> ou <b>facile</b> (un bonus pour toi, tiré au hasard).": "Before each battle, you choose: <b>normal</b> or <b>easy</b> (a random bonus for you).",
@@ -1297,6 +1297,13 @@
     "Précisions : celui qui commence est tiré au sort, l’autre recrute un perso de plus à son premier tour. Les trous de la carte sont infranchissables ; un perso poussé dedans meurt. Partie trop longue (200 coups, ou 150 sans aucune mort) : le plus de persos vivants gagne, puis le plus de mana, sinon toi.": "Details: who starts is drawn at random; the other recruits one extra character on their first turn. Holes in the map cannot be crossed; a character pushed into one dies. Game too long (200 moves, or 150 without any death): the side with the most living characters wins, then the most mana, otherwise you.",
     "Partie trop longue, égalité parfaite : tu gagnes.": "Game too long, perfect tie: you win.",
     "7 gardes tués.": "7 guards killed.",
+  });
+  Object.assign(D.ui, {
+    "Après une victoire, un boss est proposé une fois sur 4 au lieu d’une fois sur 6": "After a win, a boss is offered 1 time in 4 instead of 1 in 6",
+    "Proposé seulement pour ce combat.": "Offered for this battle only.",
+    "Après une victoire, un boss peut t’être proposé (une fois sur 6), à la place d’un affrontement normal. Il t’attend avec son armée. Personne ne recrute : tu choisis ton équipe avant le combat. Chaque coup lui retire un point de vie ; tue-le pour gagner.": "After a win, a boss may be offered to you (1 time in 6) instead of a normal battle. It awaits with its army. Nobody recruits: you pick your team before the battle. Each hit removes one life point; kill it to win.",
+    "après une victoire, une fois sur 6 (une fois sur 4 à partir du Cercle 9). Tu choisis ton équipe, et il faut le tuer. Récompense : un perso à découvrir.": "after a win, 1 time in 6 (1 in 4 from Circle 9). You pick your team, and you must kill it. Reward: a character to discover.",
+    "Avant chaque affrontement, choisis <b>normal</b> ou <b>facile</b>. Après chaque victoire, tu choisis ce qui avance : un nouveau garde ou un nouveau dieu, puis une carte plus sauvage ou plus d’événements. Et parfois, un boss t’est proposé !": "Before each battle, choose <b>normal</b> or <b>easy</b>. After each win, you choose what advances: a new guard or a new god, then a wilder map or more events. And sometimes, a boss is offered to you!",
   });
 })();
 // équilibrage du 2026-10-24

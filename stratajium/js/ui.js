@@ -262,10 +262,10 @@ const isSh = id => !!T[E.TI[id]].fac;
   // affrontement facile (2026-11-01, à la place du difficile) : UN bonus pour toi, tiré au hasard ; victoire = 1 point, défaite = rien
   // Mesurés avec le vrai bot stratège des deux côtés (mêmes parties pour chaque bonus) :
   // sans bonus le camp du joueur gagne 40 à 49 % ; avec : coup d'avance 65 %, élite 65 %, élan 65 %, renforts 62 %, faveur divine 64 %, garnison 62 %, avant-garde 60 % (144 parties chacun),
-  // disette 61 %, dieux sages 57 % (+11 points sur les mêmes parties), pillage 60 mana 57 % et ténacité seule 54 % (72 parties) : ces deux-là renforcés (80 mana ; +40 mana)
+  // (2026-11-29, inv3+mg5, base 55-59 %) : +7 à +17 points ; renfort +20 → sans le garde recruté ; disette +2 → +2 gardes recrutés. Avant : disette 61 %, dieux sages 57 % (+11 points sur les mêmes parties), pillage 60 mana 57 % et ténacité seule 54 % (72 parties) : ces deux-là renforcés (80 mana ; +40 mana)
   const EASY = ['coup', 'elite', 'elan', 'renfort', 'faveur', 'garnison', 'avantgarde', 'pillage', 'disette', 'tenace', 'sages'];
   const easyTitle = id => ({ coup: '🩸 ' + L('Coup d’avance'), elite: '🎖️ ' + L('Tes gardes d’élite'), elan: '🏃 ' + L('Élan'), renfort: '🛡️ ' + L('Renforts'), faveur: '✨ ' + L('Faveur divine'), garnison: '🏰 ' + L('Garnison'), avantgarde: '⚔️ ' + L('Avant-garde'), pillage: '🏴 ' + L('Pillage'), disette: '🥀 ' + L('Disette'), tenace: '🪨 ' + L('Ténacité'), sages: '📿 ' + L('Dieux sages') })[id];
-  const easyName = id => ({ coup: L('L’adversaire a déjà perdu un garde'), elite: L('Jusqu’à 3 sortes de tes gardes sont maîtres : leur mort ne compte pas pour la défaite'), elan: L('Tu as déjà recruté 2 gardes et un dieu, et posé un soldat'), renfort: L('Tu as déjà posé 2 gardes et 2 soldats, et recruté un garde'), faveur: L('Tu as déjà recruté un dieu, et tu as {n} mana de plus', { n: 30 }), garnison: L('Tu as déjà recruté {n} gardes', { n: 3 }), avantgarde: L('{n} de tes soldats sont déjà posés juste devant ta zone', { n: 3 }), pillage: L('Tu prends {n} mana à l’adversaire', { n: 80 }), disette: L('L’adversaire commence avec {n} mana de moins', { n: 100 }), tenace: L('Il faut tuer {n} gardes de plus que d’habitude pour te battre', { n: 2 }) + ' · ' + L('tu as {n} mana de plus', { n: 40 }), sages: L('Tous tes dieux sont maîtres : leur sort coûte 15 mana de moins') + ' · ' + L('tu as {n} mana de plus', { n: 60 }) })[id];
+  const easyName = id => ({ coup: L('L’adversaire a déjà perdu un garde'), elite: L('Jusqu’à 3 sortes de tes gardes sont maîtres : leur mort ne compte pas pour la défaite'), elan: L('Tu as déjà recruté 2 gardes et un dieu, et posé un soldat'), renfort: L('Tu as déjà posé 2 gardes et 2 soldats'), faveur: L('Tu as déjà recruté un dieu, et tu as {n} mana de plus', { n: 30 }), garnison: L('Tu as déjà recruté {n} gardes', { n: 3 }), avantgarde: L('{n} de tes soldats sont déjà posés juste devant ta zone', { n: 3 }), pillage: L('Tu prends {n} mana à l’adversaire', { n: 80 }), disette: L('L’adversaire commence avec {n} mana de moins', { n: 100 }) + ' · ' + L('Tu as déjà recruté {n} gardes', { n: 2 }), tenace: L('Il faut tuer {n} gardes de plus que d’habitude pour te battre', { n: 2 }) + ' · ' + L('tu as {n} mana de plus', { n: 40 }), sages: L('Tous tes dieux sont maîtres : leur sort coûte 15 mana de moins') + ' · ' + L('tu as {n} mana de plus', { n: 60 }) })[id];
   const easyLine = id => `<strong>${easyTitle(id)}</strong> : ${easyName(id)}`;
   // un bonus au hasard, jamais deux fois de suite le même
   const rollEasy = r => [pick(EASY.filter(x => !r.easy || x !== r.easy[0]))];
@@ -346,7 +346,7 @@ const isSh = id => !!T[E.TI[id]].fac;
   const aideText = a => [a.g < 4 ? L('Tu gagnes en tuant {n} gardes adverses (au lieu de 4)', { n: a.g }) : '', a.i < 4 ? L('Invasion : {n} de tes persos dans la zone adverse suffisent (au lieu de 4)', { n: a.i }) : '', a.k > 4 ? L('Il faut tuer {n} de tes gardes pour te battre (au lieu de 4)', { n: a.k }) : ''].filter(Boolean);
   const hasF = (r, f) => fardeaux(r.cercle).includes(f);
   const fardeauText = f => ({
-    carte: L('Les cartes sont au moins de niveau 2'), event: L('Un événement à chaque affrontement'), boss7: L('Un boss tous les 7 affrontements au lieu de 10'),
+    carte: L('Les cartes sont au moins de niveau 2'), event: L('Un événement à chaque affrontement'), boss7: L('Après une victoire, un boss est proposé une fois sur 4 au lieu d’une fois sur 6'),
   })[f];
   const cercleLabel = c => L('Cercle {n}', { n: c });
   const cercleMax = () => lsGet('cercleMax', 0);
@@ -354,9 +354,12 @@ const isSh = id => !!T[E.TI[id]].fac;
   const cercleNew = c => [FARDEAUX[c] ? fardeauText(FARDEAUX[c]) : '', JSON.stringify(aideOf(c)) !== JSON.stringify(aideOf(c - 1)) ? L('un peu moins d’aide') : '',
     ...E.DEEP_SPECS.filter(([k]) => k === c).map(([, k]) => L('nouvelle case spéciale : {x}', { x: I18N.specName(k) })),
     c === 9 ? L('2 cases spéciales des hauts Cercles par combat') : ''].filter(Boolean).join(' ; ') || L('une nouvelle réserve tirée au hasard (les fardeaux sont déjà au maximum)');
-  const bossEvery = r => hasF(r, 'boss7') ? 7 : 10;
-  const isBossBattle = r => r.n % bossEvery(r) === 0;
-  const bossOf = r => { const seq = r.bossSeq && r.bossSeq.length ? r.bossSeq : BOSS_ORDER; return seq[(Math.floor(r.n / bossEvery(r)) - 1) % seq.length]; };
+  // un boss n'est proposé qu'après une victoire, au hasard (une fois sur 6, ou sur 4 avec le fardeau) ; on peut faire un autre affrontement à la place
+  const bossChance = r => hasF(r, 'boss7') ? 1 / 4 : 1 / 6;
+  const isBossBattle = r => !!r.bossNext;
+  const bossK = r => r.bossK !== undefined ? r.bossK : Math.max(0, Math.floor((r.n || 0) / 10) - 1); // anciennes parties : un boss tous les 10
+  const bossOf = r => { const seq = r.bossSeq && r.bossSeq.length ? r.bossSeq : BOSS_ORDER; return seq[bossK(r) % seq.length]; };
+  const afterFight = (r, mode, won) => { if (mode === 'boss') r.bossK = bossK(r) + 1; r.bossNext = won && mode !== 'boss' && Math.random() < bossChance(r) ? 1 : 0; };
   // poids de chaque handicap du « Défi choisi » (plus c'est dur, plus la victoire rapporte)
   const HARD_W = { mana: 2, premier: 1, sauvage: 1, evenement: 1, pauvre: 1, silence: 1, geole: 1, ronces: 1, blesse: 4, aube: 2, invasion4: 1, sansombre: 2, veilleurs: 1 };
   // avancement du Cercle (0 à 100 %) : les points de réserve gagnés et les pas de terrain faits (carte, événements) depuis le début du Cercle
@@ -524,17 +527,18 @@ const isSh = id => !!T[E.TI[id]].fac;
         ${r.fac ? '' : `<h4>${L('Exploits')} <small class="muted">· ${L('chacun fait gagner un perso rare')}</small></h4>`}<div class="exps"${r.fac ? ' hidden' : ''}>${EXPLOITS.map(x => { const done = r.exploits.includes(x.id) || r.gods.includes(x.piece) || r.gards.includes(x.piece); const gd = ['colline', 'percee', 'massacre', 'chasse', 'endurance'].includes(x.id) ? L('Objectif mystère') + ' : ' + I18N.goalDesc(x.id) : ''; return `<span class="exp ${done ? 'done' : ''}" title="${esc(exploitText(x.id) + (gd ? ' — ' + gd : ''))}">${token(E.TI[x.piece], done ? 0 : -1)}<span>${done ? '✓ ' : ''}${exploitText(x.id)}</span></span>`; }).join('')}</div>
       </div></div>`;
     if (r.match) h += `<div class="choices one"><button class="choice" id="btnResume"><span class="ic">▶</span><b>${L('Reprendre l’affrontement')}</b></button></div><div class="menu-actions"><button class="ghost danger sm" id="btnForfeit">${L('Abandonner l’affrontement')}</button>`;
-    else if (isBossBattle(r)) { const b = E.TI[bossOf(r)]; h += `<div class="choices one"><button class="choice boss" id="btnStart"><span class="bossic">${token(b, 1)}</span><b>${L('Affrontement de boss : {b}', { b: tn(b) })}</b><small>${td(b)}</small><small class="gold">${L('Tue le boss pour gagner. Récompense : un perso tiré au hasard parmi tous ceux à découvrir.')}</small></button></div><div class="menu-actions">`; }
-    else h += `<div class="choices${allUnlocked(r) ? ' three' : ''}">
+    else { const boss = isBossBattle(r), nc = 2 + (boss ? 1 : 0) + (allUnlocked(r) ? 1 : 0), b = boss ? E.TI[bossOf(r)] : 0; h += `<div class="choices${nc === 3 ? ' three' : nc === 4 ? ' four' : ''}">
+        ${boss ? `<button class="choice boss" id="btnBoss"><span class="bossic">${token(b, 1)}</span><b>${L('Affrontement de boss : {b}', { b: tn(b) })}</b><small>${td(b)}</small><small class="gold">${L('Tue le boss pour gagner. Récompense : un perso tiré au hasard parmi tous ceux à découvrir.')} ${L('Proposé seulement pour ce combat.')}</small></button>` : ''}
         <button class="choice" id="btnStart"><span class="ic">⚔️</span><b>${L('Affrontement normal')}</b><small>${L('Une victoire = 2 points de progression, que tu places où tu veux.')}</small></button>
         <button class="choice easy" id="btnEasy"><span class="ic">🍀</span><b>${L('Affrontement facile')}</b><small>${r.easy.map(easyLine).join(' · ')}</small><small class="gold">${L('Un bonus pour toi. Une victoire = 1 point, mais une défaite ne rapporte rien.')}</small></button>
         ${allUnlocked(r) ? `<button class="choice asc" id="btnAsc"><span class="ic">🔁</span><b>${L('🔁 Monter au Cercle {n}', { n: r.cercle + 1 }).replace(/^🔁\s*/, '')}</b><small>${L('Tu as tout débloqué ! Tu recommences avec la réserve de départ, contre un adversaire plus coriace. Tes victoires restent comptées.')}</small><small class="gold">${L('Nouveau : {x}', { x: cercleNew(r.cercle + 1) })}</small></button>` : ''}
-      </div><div class="menu-actions">`;
+      </div><div class="menu-actions">`; }
     h += `<button class="ghost sm" id="btnRunCodex">${L('📖 Codex')}</button><button class="ghost sm" id="btnRunMenu">${L('← Menu')}</button></div>`;
     $('runBox').innerHTML = h;
     $('runBox').querySelectorAll('[data-info]').forEach(c => c.onclick = () => { const id = T[+c.dataset.info].id, n = stars(r.pp && r.pp[id]); toast(`<b>${tn(+c.dataset.info)}</b> : ${td(+c.dataset.info)}<br>⭐ ${L('Maîtrise')} : ${n} · ${L('{p} points', { p: (r.pp && r.pp[id]) || 0 })}`, 5000); });
     $('runBox').querySelectorAll('[data-gem]').forEach(b => b.onclick = () => { r.gem = +b.dataset.gem; saveRuns(); sfx('choix'); renderRun(); });
-    if ($('btnStart')) $('btnStart').onclick = () => startMatch(isBossBattle(r) ? 'boss' : 'normal');
+    if ($('btnStart')) $('btnStart').onclick = () => startMatch('normal');
+    if ($('btnBoss')) $('btnBoss').onclick = () => startMatch('boss');
     if ($('btnEasy')) $('btnEasy').onclick = () => startMatch('easy');
     if ($('btnResume')) $('btnResume').onclick = resumeMatch;
     if ($('btnAsc')) $('btnAsc').onclick = e => {
@@ -545,7 +549,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     if ($('btnForfeit')) $('btnForfeit').onclick = e => {
       const b = e.currentTarget;
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = L('Sûr ? Ça compte comme une défaite'); return; }
-      r.match = null; r.losses++; lossProgress(r); r.n++; r.easy = rollEasy(r); saveRuns(); sfx('annule'); renderRun();
+      afterFight(r, r.matchMode || 'normal', false); r.match = null; r.matchMode = null; r.losses++; lossProgress(r); r.n++; r.easy = rollEasy(r); saveRuns(); sfx('annule'); renderRun();
     };
     $('btnRunCodex').onclick = () => openCodex('regles', 'progression');
     $('btnRunMenu').onclick = () => { renderMenu(); show('menu'); };
@@ -951,8 +955,8 @@ const isSh = id => !!T[E.TI[id]].fac;
     if (es.includes('coup')) s.lost[1][1] = 1;
     if (es.includes('elite')) { const have = s.mast ? s.mast[0] : [], add = shuffle(myG.map(id => E.TI[id]).filter(i => !have.includes(i))).slice(0, Math.min(3, Math.ceil(myG.length / 2))); s.mast = [have.concat(add), s.mast ? s.mast[1] : []]; }
     if (es.includes('elan')) { myRec(myG, 2); myRec(myM, 1); myPose(() => SOLD0, 1); }
-    if (es.includes('renfort')) { myPose(() => pick(myG), 2); myPose(() => SOLD0, 2); myRec(myG, 1); }
-    if (es.includes('disette')) s.mana[1] = Math.max(0, s.mana[1] - 100);
+    if (es.includes('renfort')) { myPose(() => pick(myG), 2); myPose(() => SOLD0, 2); } // +1 garde recruté : 79 %, trop fort (2026-11-29)
+    if (es.includes('disette')) { s.mana[1] = Math.max(0, s.mana[1] - 100); myRec(myG, 2); } // −100 mana seul : +2 points, presque rien ; avec 2 gardes : +10 (2026-11-29)
     if (es.includes('faveur')) { myRec(myM, 1); s.mana[0] += 30; }
     if (es.includes('garnison')) myRec(myG, 3);
     if (es.includes('sages')) { s.mast = [(s.mast ? s.mast[0] : []).concat(myM.map(id => E.TI[id])), s.mast ? s.mast[1] : []]; s.mana[0] += 60; }
@@ -1014,7 +1018,7 @@ const isSh = id => !!T[E.TI[id]].fac;
   }
   function saveMatch() {
     if (!G || G.mode === 'daily' || G.mode === 'tuto' || cur < 0 || G.committed) return;
-    run().match = ser({ s: G.s, log: $('log').innerHTML, seed: G.seed, lastA: G.lastA, mode: G.mode, perso: G.perso, hard: G.hard, easy: G.easy, st: G.st });
+    run().matchMode = G.mode; run().match = ser({ s: G.s, log: $('log').innerHTML, seed: G.seed, lastA: G.lastA, mode: G.mode, perso: G.perso, hard: G.hard, easy: G.easy, st: G.st });
     saveRuns();
   }
   // les règles spéciales de l'affrontement, toujours visibles (pour ne pas les oublier)
@@ -1383,7 +1387,8 @@ const isSh = id => !!T[E.TI[id]].fac;
     if (G && G.st) for (const id in G.st.pts) { const a = stars(r.pp[id]); r.pp[id] = (r.pp[id] || 0) + G.st.pts[id]; const b = stars(r.pp[id]); if (b > a && ms++ < 2) r.news.push(L('⭐ Maîtrise : {x} passe à {n} étoile(s)', { x: tn(E.TI[id]), n: b })); }
     if (w === 0) { r.wins++; grantWin(r, mode, s); }
     else if (w === 1) { r.losses++; if (mode !== 'easy') lossProgress(r); } // en facile, une défaite ne rapporte rien
-    r.n++; r.match = null; r.easy = rollEasy(r);
+    afterFight(r, mode, w === 0);
+    r.n++; r.match = null; r.matchMode = null; r.easy = rollEasy(r);
   }
   function recordStats() {
     const d = statsData(), st = G.st, s = G.s, w = s.winner, me = G.me, duo = G.ctl[0] === 'me' && G.ctl[1] === 'me';
@@ -1701,11 +1706,11 @@ const isSh = id => !!T[E.TI[id]].fac;
     sfx('annule'); render(); saveMatch(); maybeBot();
   }
   $('btnUndo').onclick = undo;
-  // abandonner : compte comme une défaite (2 appuis pour éviter les erreurs)
+  // abandonner : compte comme une défaite (2 appuis pour éviter les erreurs : le bouton devient rouge, sans message)
   function giveUp() {
     if (!G || G.over) return;
     const b = $('btnGiveUp');
-    if (!b.dataset.sure) { b.dataset.sure = 1; b.classList.add('danger'); toast('🏳️ ' + L('Touche encore 🏳️ pour abandonner : ça compte comme une défaite.'), 3000); setTimeout(() => { delete b.dataset.sure; b.classList.remove('danger'); }, 3000); return; }
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.classList.add('danger'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('danger'); }, 3000); return; }
     delete b.dataset.sure; b.classList.remove('danger');
     const loser = G.humans[0] && G.humans[1] ? G.s.turn : G.me;
     if (G.net) netSend({ t: 'bye' });
@@ -2397,7 +2402,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     const army = (ic, M, Gd, sol, tM, tG, tS) => [head(ic, tM, M)].concat(pieceCards(M), [head(ic, tG, Gd)], pieceCards(Gd), [head(ic, tS)], pieceCards([sol]));
     if (tab === 'lumiere') return army('☀️', allM(), allG(), 's', L('Dieux de la Lumière'), L('Gardes de la Lumière'), L('Soldat de la Lumière'));
     if (tab === 'ombres') return army('🌑', E.SH_M, E.SH_G, 'os', L('Dieux des Ombres'), L('Gardes des Ombres'), L('Soldat des Ombres'));
-    if (tab === 'boss') return [textBlock(`<p>${L('Tous les 10 affrontements, un boss t’attend avec son armée. Personne ne recrute : tu choisis ton équipe avant le combat. Chaque coup lui retire un point de vie ; tue-le pour gagner.')}</p>`)]
+    if (tab === 'boss') return [textBlock(`<p>${L('Après une victoire, un boss peut t’être proposé (une fois sur 6), à la place d’un affrontement normal. Il t’attend avec son armée. Personne ne recrute : tu choisis ton équipe avant le combat. Chaque coup lui retire un point de vie ; tue-le pour gagner.')}</p>`)]
       .concat(pieceCards(bossList().concat(dlcOn('abysses') ? ['bx'] : [], ['mi', 'ab'])), [textBlock(`<h3>☀️ ${L('Les boss de la Lumière')}</h3><p>${L('Dans une partie des Ombres, ce sont eux que tu affrontes en premier, à la place des boss habituels.')}</p>`)], pieceCards(E.SH_BOSSES));
     if (tab === 'evenements') return E.EVENTS.map(e => seenCard('ev:' + e.id, card('🎲', I18N.evName(e.id), I18N.evDesc(e.id), e.weight ? ` <span class="tag2 on">${L('plus fréquent')}</span>` : '')))
       .concat([textBlock(`<h3>${L('Objectifs mystère')}</h3><p class="muted">${L('Pour tous les objectifs : au bout de 60 tours chacun (30 pour l’Endurance), celui qui a perdu le moins de persos gagne.')}</p>`)])
@@ -2410,7 +2415,7 @@ const isSh = id => !!T[E.TI[id]].fac;
       textBlock(`<h3>⚔️ ${L('Les affrontements')}</h3><ul>
         <li><b>${L('Affrontement normal')}</b> : ${L('victoire = 2 points de progression ; défaite = ½ point.')}</li>
         <li><b>🍀 ${L('Affrontement facile')}</b> : ${L('un bonus pour toi, tiré au hasard ; victoire = 1 point ; défaite = rien.')}</li>
-        <li><b>👹 ${L('Boss')}</b> : ${L('tous les 10 affrontements (tous les 7 à partir du Cercle 9). Tu choisis ton équipe, et il faut le tuer. Récompense : un perso à découvrir.')}</li></ul>`),
+        <li><b>👹 ${L('Boss')}</b> : ${L('après une victoire, une fois sur 6 (une fois sur 4 à partir du Cercle 9). Tu choisis ton équipe, et il faut le tuer. Récompense : un perso à découvrir.')}</li></ul>`),
       ...listBlocks(`<h3>🍀 ${L('Bonus des affrontements faciles')}</h3>`, EASY.map(h => `<li>${easyLine(h)}</li>`), 4),
       textBlock(`<h3>📈 ${L('Progression')}</h3><p>${L('Après une victoire, tu places tes points : un garde ou un dieu, puis la carte ou les événements.')}</p><ul>
         <li>🛡️ ${L('Nouveau garde')} : ${L('{a} points', { a: need('gard') })} · 👑 ${L('Nouveau dieu')} : ${L('{a} points', { a: need('god') })}</li>
@@ -2948,7 +2953,7 @@ const isSh = id => !!T[E.TI[id]].fac;
         <div class="tutodiags">${['g2', 'g3'].map(id => `<div>${moveDiagram(id)}<b>${tn(E.TI[id])}</b><small>${td(E.TI[id])}</small></div>`).join('')}</div>` },
     { t: L('Dieux et mana'), b: `<div class="tutoic">${token(E.TI.ma, 0)}${token(E.TI.mc, 0)}${token(E.TI.md, 0)}</div><p>${L('Les dieux ne bougent jamais. Une fois posés, active-les pour lancer leur sort, qui coûte du mana 💎 (tu en as 100 au départ, et il revient très peu : seules les sources de mana de la carte en redonnent).')}</p><p>${L('Un dieu posé sur la carte peut être tué. Dans ta réserve, il est à l’abri… mais il ne sert à rien.')}</p>` },
     { t: L('Les gardes et les soldats'), b: `<div class="tutoic">${token(E.TI.g2, 0)}${token(E.TI.g3, 0)}${token(E.TI.g5, 0)}${token(E.TI.s, 0)}</div><p>${L('Chaque garde a sa façon de bouger. La plupart tuent un ennemi en arrivant sur sa case ; d’autres tirent de loin sans bouger. Si tu perds 4 gardes, tu as perdu !')}</p><p>${L('Les soldats sont faibles mais nombreux : ils avancent seulement vers l’adversaire, comme des pions aux échecs.')}</p>` },
-    { t: L('Ta partie évolue'), b: `<p>${L('Avant chaque affrontement, choisis <b>normal</b> ou <b>difficile</b>. Après chaque victoire, tu choisis ce qui avance : un nouveau garde ou un nouveau dieu, puis une carte plus sauvage ou plus d’événements. Tous les 10 affrontements, un boss t’attend !')}</p><p class="muted">${L('Astuce : touche un perso pour lire ce qu’il fait. Le bouton ↶ annule ton dernier coup, et le Codex explique tout.')}</p>` },
+    { t: L('Ta partie évolue'), b: `<p>${L('Avant chaque affrontement, choisis <b>normal</b> ou <b>facile</b>. Après chaque victoire, tu choisis ce qui avance : un nouveau garde ou un nouveau dieu, puis une carte plus sauvage ou plus d’événements. Et parfois, un boss t’est proposé !')}</p><p class="muted">${L('Astuce : touche un perso pour lire ce qu’il fait. Le bouton ↶ annule ton dernier coup, et le Codex explique tout.')}</p>` },
   ];
   function renderTuto() {
     const S = TUTO(), st = S[tutoI];

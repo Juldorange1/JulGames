@@ -1142,7 +1142,7 @@ I18N.KEYS = [
   "L’adversaire a déjà perdu un garde",
   "Jusqu’à 3 sortes de tes gardes sont maîtres : leur mort ne compte pas pour la défaite",
   "Tu as déjà recruté 2 gardes et un dieu, et posé un soldat",
-  "Tu as déjà posé 2 gardes et 2 soldats, et recruté un garde",
+  "Tu as déjà posé 2 gardes et 2 soldats",
   "Affrontement facile",
   "Un bonus pour toi. Une victoire = 1 point, mais une défaite ne rapporte rien.",
   "Avant chaque affrontement, tu choisis : <b>normal</b> ou <b>facile</b> (un bonus pour toi, tiré au hasard).",
@@ -1234,4 +1234,10 @@ I18N.KEYS = [
   "Précisions : celui qui commence est tiré au sort, l’autre recrute un perso de plus à son premier tour. Les trous de la carte sont infranchissables ; un perso poussé dedans meurt. Partie trop longue (200 coups, ou 150 sans aucune mort) : le plus de persos vivants gagne, puis le plus de mana, sinon toi.",
   "Partie trop longue, égalité parfaite : tu gagnes.",
   "7 gardes tués.",
+  // boss proposés après une victoire (2026-11-28)
+  "Après une victoire, un boss est proposé une fois sur 4 au lieu d’une fois sur 6",
+  "Proposé seulement pour ce combat.",
+  "Après une victoire, un boss peut t’être proposé (une fois sur 6), à la place d’un affrontement normal. Il t’attend avec son armée. Personne ne recrute : tu choisis ton équipe avant le combat. Chaque coup lui retire un point de vie ; tue-le pour gagner.",
+  "après une victoire, une fois sur 6 (une fois sur 4 à partir du Cercle 9). Tu choisis ton équipe, et il faut le tuer. Récompense : un perso à découvrir.",
+  "Avant chaque affrontement, choisis <b>normal</b> ou <b>facile</b>. Après chaque victoire, tu choisis ce qui avance : un nouveau garde ou un nouveau dieu, puis une carte plus sauvage ou plus d’événements. Et parfois, un boss t’est proposé !",
 ];
