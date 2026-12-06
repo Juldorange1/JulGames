@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script>/* ?muet dans l'adresse : aucun son (tests automatiques) */if(/[?&]muet\b/.test(location.search)){(function(){var A=window.AudioContext||window.webkitAudioContext;if(A){var M=function(o){var c=new A(o);var g=c.createGain();try{Object.defineProperty(c,'destination',{value:g})}catch(e){}try{c.suspend()}catch(e){}c.resume=function(){return Promise.resolve()};return c};M.prototype=A.prototype;window.AudioContext=window.webkitAudioContext=M;}var P=HTMLMediaElement.prototype;P.play=function(){this.muted=true;return Promise.resolve()};})()}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lueurs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 12V2a10 10 0 0 1 10 10z' fill='%233ddc84'/%3E%3Cpath d='M12 12h10a10 10 0 0 1-10 10z' fill='%23ff5a5f'/%3E%3Cpath d='M12 12v10A10 10 0 0 1 2 12z' fill='%23ffd23f'/%3E%3Cpath d='M12 12H2A10 10 0 0 1 12 2z' fill='%234f8bff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<section id="e-menu" class="ecran"></section>
+<section id="e-configs" class="ecran"></section>
+<section id="e-cartes" class="ecran"></section>
+<section id="e-reglage" class="ecran"></section>
+<section id="e-editeur" class="ecran"></section>
+<section id="e-progres" class="ecran"></section>
+<section id="e-jeu" class="ecran"></section>
+<script src="js/outils.js"></script>
+<script src="js/cartes.js"></script>
+<script src="js/son.js"></script>
+<script src="js/robot.js"></script>
+<script src="js/partie.js"></script>
+<script src="js/reglage.js"></script>
+<script src="js/editeur.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
