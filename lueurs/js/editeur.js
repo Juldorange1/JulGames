@@ -251,8 +251,8 @@ function panneauDroit() {
       h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Marque'),
         h('button', { class: 'btn', onclick: () => choisirMarque(z, (o) => modif(() => { zs.forEach((q) => { q.symbole = o.symbole; q.texte = o.texte; }); })) },
           memeMarque && !z.texte && z.symbole ? symboleSvg(z.symbole) : icone(z.texte && memeMarque ? 'modifier' : 'etoile'), h('span', { class: 'coupe' }, marqueTxt))),
-      h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Son'),
-        h('button', { class: 'btn', onclick: () => choisirSon(z, (son, note) => modif(() => { zs.forEach((q) => { q.son = son; if (une || note !== null) q.note = note; }); }), !une) },
+      une ? sonDirect(z, modif) : h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Son'),
+        h('button', { class: 'btn', onclick: () => choisirSon(z, (son, note) => modif(() => { zs.forEach((q) => { q.son = son; if (note !== null) q.note = note; }); }), true) },
           icone('son'), memeSon ? INSTRUMENTS[sonZone(z)] + ' · ' + nomNote(z.note) : INSTRUMENTS[sonZone(z)] + '…')),
       h('div', { class: 'rangee' },
         h('button', { class: 'btn', onclick: () => { Ed.sels = []; rendreEd(); panneauDroit(); } }, icone('vrai'), 'Terminé'),
@@ -271,6 +271,20 @@ function panneauDroit() {
       h('button', { class: 'btn', onclick: () => { Ed.sels = carte.zones.map((z) => z.id); rendreEd(); panneauDroit(); } }, icone('selection'), 'Choisir toutes les zones'),
       h('button', { class: 'btn', onclick: () => groupe(notesAuto) }, icone('note'), 'Notes en gamme'),
       h('button', { class: 'btn', onclick: () => groupe(recolorerAuto) }, icone('soleil'), 'Couleurs automatiques')));
+}
+/* son d'une seule zone, réglé directement dans le panneau : instrument + hauteur (chaque zone a le sien) */
+function sonDirect(z, modif) {
+  const ecouter = () => Son.note(z.note, 0.45, sonZone(z));
+  const grille = h('div', { class: 'sons-direct' });
+  for (const k in INSTRUMENTS) grille.append(h('button', { class: 'btn' + (k === sonZone(z) ? ' actif' : ''), onclick: () => { modif(() => { z.son = k; }); ecouter(); } }, INSTRUMENTS[k]));
+  const note = (d) => { modif(() => { z.note = borner(z.note + d, 36, 96); }); ecouter(); };
+  return h('div', { class: 'pile-l' },
+    h('span', { class: 'lib' }, 'Son de cette zone'), grille,
+    h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Hauteur'),
+      h('div', { class: 'pas' },
+        h('button', { class: 'btn rond petit', title: 'Plus grave', onclick: () => note(-1) }, '−'),
+        h('button', { class: 'btn note-val', title: 'Écouter / choisir sur le clavier', onclick: () => choisirSon(z, (son, n) => modif(() => { z.son = son; z.note = n; })) }, nomNote(z.note)),
+        h('button', { class: 'btn rond petit', title: 'Plus aigu', onclick: () => note(1) }, '+'))));
 }
 function sorteMarques(carte) {
   const zs = carte.zones;

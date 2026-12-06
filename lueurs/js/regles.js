@@ -10,7 +10,8 @@ const CONFIG_DEFAUT = {
   zonesActives: null, sequence: null, apresSequence: 'aleatoire',
   ordre: 'normal', brouillage: false, rotation: 0,
 };
-function completerConfig(c) { return Object.assign(copie(CONFIG_DEFAUT), c); }
+/* l'objectif est toujours « sans fin » : on joue jusqu'à l'erreur fatale */
+function completerConfig(c) { const r = Object.assign(copie(CONFIG_DEFAUT), c); r.objectif = 0; return r; }
 function zonesActivesDe(cfg, carte) {
   const ids = carte.zones.map((z) => z.id);
   if (!cfg.zonesActives || !cfg.zonesActives.length) return ids;
@@ -18,7 +19,8 @@ function zonesActivesDe(cfg, carte) {
   const f = ids.filter((id) => cfg.zonesActives.includes(id) || seq.includes(id));
   return f.length >= 2 ? f : ids;
 }
-const DUREE_ALLUME = 480, DUREE_PAUSE = 170;
+/* rythme de base volontairement lent : bien voir chaque lumière */
+const DUREE_ALLUME = 820, DUREE_PAUSE = 320;
 function dureesManche(cfg, manche) {
   const k = Math.pow(1 - cfg.acceleration / 100, Math.max(0, manche - 1));
   return { allume: Math.max(120, DUREE_ALLUME / cfg.vitesse * k), pause: Math.max(70, DUREE_PAUSE / cfg.vitesse * k) };

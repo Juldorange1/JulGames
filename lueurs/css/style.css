@@ -90,7 +90,7 @@ b { font-weight: 700; }
 .zone.allumee .z-sym { stroke: #fff; }
 .zone.inactive .z-sym { stroke: rgba(255, 255, 255, .18); }
 .zone.indice .z-fond { animation: indice 1s ease-in-out infinite; }
-@keyframes indice { 50% { filter: brightness(1.7) saturate(1.2); } }
+@keyframes indice { 50% { filter: brightness(2.3) saturate(1.1) drop-shadow(0 0 12px var(--lueur)); } }
 .z-touche { font: 700 26px 'Segoe UI', system-ui, sans-serif; fill: rgba(255, 255, 255, .75); pointer-events: none; }
 .num-seq { font: 800 32px 'Segoe UI', system-ui, sans-serif; fill: #fff; stroke: rgba(0, 0, 0, .75); stroke-width: 6px; paint-order: stroke; pointer-events: none; }
 .apercu { display: block; width: 100%; aspect-ratio: 10 / 7; }
@@ -384,7 +384,11 @@ h1, h2, .logo, .t-txt b, .ci-nom, .fin-score b, .hud-bloc b { font-family: 'Sego
 .zone.allumee .z-lustre { opacity: .6; }
 .zone .z-sym { stroke: rgba(255, 255, 255, .6); }
 .z-txt { font: 650 40px 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; fill: rgba(255, 255, 255, .82); pointer-events: none; transition: fill .12s; letter-spacing: -.01em; }
-.zone.allumee .z-txt { fill: #fff; }
+.zone.allumee .z-txt, .zone.erreur .z-txt { fill: rgba(0, 0, 0, .72); }
+.zone.allumee .z-sym, .zone.erreur .z-sym { stroke: rgba(0, 0, 0, .62); }
+.pas input.pas-val { background: transparent; border: 1px solid transparent; border-radius: 9px; padding: 5px 4px; color: inherit; outline: none; width: 0; flex: 1 1 auto; cursor: text; }
+.pas input.pas-val:hover { border-color: rgba(255, 255, 255, .14); }
+.pas input.pas-val:focus { border-color: rgba(255, 211, 107, .6); background: rgba(0, 0, 0, .3); }
 .zone.inactive .z-txt { fill: rgba(255, 255, 255, .2); }
 .apercu .z-txt { fill: rgba(255, 255, 255, .6); }
 
@@ -409,3 +413,8 @@ h1, h2, .logo, .t-txt b, .ci-nom, .fin-score b, .hud-bloc b { font-family: 'Sego
 .coupe { overflow-wrap: anywhere; white-space: normal; text-align: left; }
 .ed-droite .ligne-reglage .btn { white-space: normal; }
 .sym-choix.actif { border-color: rgba(255, 211, 107, .6); color: var(--or); background: rgba(255, 211, 107, .1); }
+
+/* version 5 : son de chaque zone dans le panneau de l'éditeur */
+.sons-direct { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.sons-direct .btn { min-height: 38px; padding: 6px 4px; font-size: 16px; }
+.note-val { min-width: 92px; }

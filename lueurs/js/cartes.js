@@ -263,10 +263,25 @@ function cheminAdouci(p, rayon = 13) {
 let compteLustre = 0;
 
 /* couleurs d'une zone selon son état */
+/* l'allumage doit sauter aux yeux quelle que soit la couleur : la zone au repos reste sombre (luminance ≤ 0,14)
+   et la zone allumée devient claire (luminance ≥ 0,55), le texte ou symbole passant alors en foncé */
+function luminance(hex) {
+  const c = rgb(hex).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function versLuminance(c, vers, cible) {
+  let a = 0, b = 1;
+  for (let i = 0; i < 18; i++) { const m = (a + b) / 2, l = luminance(melange(c, vers, m)); if ((l > cible) === (luminance(vers) > cible)) b = m; else a = m; }
+  return melange(c, vers, b);
+}
 function teintes(couleur, fond) {
+  let repos = melange(couleur, fond, 0.45);
+  if (luminance(repos) > 0.14) repos = versLuminance(repos, fond, 0.14);
+  let allume = melange(couleur, '#ffffff', 0.32);
+  if (luminance(allume) < 0.55) allume = versLuminance(allume, '#ffffff', 0.55);
   return {
-    repos: melange(couleur, fond, 0.45),
-    allume: melange(couleur, '#ffffff', 0.32),
+    repos,
+    allume,
     inactif: melange(melange(couleur, '#808080', 0.6), fond, 0.78),
     sombre: melange(couleur, fond, 0.7),
     lueur: melange(couleur, '#ffffff', 0.15),
@@ -276,13 +291,22 @@ function teintes(couleur, fond) {
 /* ---------- dessin SVG d'une carte ----------
    options : symboles (bool), apercu (bool), actives (Set|null) */
 function dessinerCarte(svg, carte, o = {}) {
-  svg.setAttribute('viewBox', `0 0 ${CARTE_L} ${CARTE_H}`);
+  /* plateau tournant : cadre rond qui contient toutes les zones quelle que soit la rotation */
+  let centre = [CARTE_L / 2, CARTE_H / 2], rayon = 0;
+  if (o.tournant && carte.zones.length) {
+    const b = boite(carte.zones.flatMap((z) => z.parts));
+    centre = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+    for (const z of carte.zones) for (const p of z.parts) for (const q of p) rayon = Math.max(rayon, Math.hypot(q[0] - centre[0], q[1] - centre[1]));
+    rayon += 24;
+    svg.setAttribute('viewBox', `${(centre[0] - rayon).toFixed(1)} ${(centre[1] - rayon).toFixed(1)} ${(2 * rayon).toFixed(1)} ${(2 * rayon).toFixed(1)}`);
+  } else svg.setAttribute('viewBox', `0 0 ${CARTE_L} ${CARTE_H}`);
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.textContent = '';
   /* reflet doux en haut de chaque zone (un dégradé par dessin : un id unique évite les conflits entre écrans) */
   const idLustre = 'lustre' + (++compteLustre);
   svg.append(s('defs', { html: `<linearGradient id="${idLustre}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>` }));
-  svg.append(s('rect', { class: 'fond-carte', x: 0, y: 0, width: CARTE_L, height: CARTE_H, rx: 26, fill: carte.fond }));
+  svg.append(rayon ? s('circle', { class: 'fond-carte', cx: centre[0], cy: centre[1], r: rayon - 2, fill: carte.fond })
+    : s('rect', { class: 'fond-carte', x: 0, y: 0, width: CARTE_L, height: CARTE_H, rx: 26, fill: carte.fond }));
   const groupe = s('g', { class: 'plateau-g' });
   svg.append(groupe);
   const zones = {};
@@ -301,7 +325,7 @@ function dessinerCarte(svg, carte, o = {}) {
     groupe.append(zg);
     zones[z.id] = { z, zg, fond, bord, sym: marque, t, actif, g, montrer: o.symboles !== false };
   });
-  return { svg, groupe, zones, carte };
+  return { svg, groupe, zones, carte, centre };
 }
 function etatZone(ref, id, etat) {
   const r = ref.zones[id];

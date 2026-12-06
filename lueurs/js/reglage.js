@@ -68,7 +68,7 @@ function majPlateauReglage() {
   const R = Reglage, c = R.cfg, carte = trouverCarte(c.carte);
   if (!carte) return;
   const actives = c.zonesActives && c.zonesActives.length ? new Set(zonesActivesDe(c, carte)) : null;
-  R.ref = dessinerCarte(R.svg, carte, { actives, symboles: c.symboles });
+  R.ref = dessinerCarte(R.svg, carte, { actives, symboles: c.symboles, tournant: !!c.rotation });
   if (c.sequence && c.sequence.length) {
     const pos = {};
     c.sequence.forEach((id, i) => { (pos[id] = pos[id] || []).push(i + 1); });
@@ -116,7 +116,6 @@ function remplirPanneau() {
     p.append(
       pas({ libelle: 'Lumières au départ', valeur: c.depart, min: 1, max: 30, change: (v) => changer('depart', v), info: 'Longueur de la toute première séquence. 1 = on commence avec une seule lumière.' }),
       pas({ libelle: 'Ajout par manche', valeur: c.ajout, min: 1, max: 5, format: (v) => '+' + v, change: (v) => changer('ajout', v), info: 'Nombre de lumières ajoutées à chaque manche réussie.' }),
-      pas({ libelle: 'Objectif', valeur: c.objectif, valeurs: [0, 5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100], format: (v) => (v ? v + ' lumières' : 'Sans fin'), change: (v) => changer('objectif', v), info: 'Sans fin : on joue jusqu’à l’erreur fatale. Sinon, la partie est gagnée dès qu’une séquence de cette longueur est réussie.' }),
       choix({ libelle: 'Séquence', valeur: c.generation, options: [{ v: 'ajout', t: 'On ajoute à la fin' }, { v: 'nouvelle', t: 'Toute neuve' }], change: (v) => changer('generation', v), info: 'On ajoute à la fin : la séquence garde ses lumières et en gagne une (classique). Toute neuve : une séquence complètement nouvelle est tirée à chaque manche (bien plus dur).' }),
       choix({ libelle: 'Même zone deux fois de suite', valeur: c.repetition, options: [{ v: 'oui', t: 'Permis' }, { v: 'non', t: 'Interdit' }], change: (v) => changer('repetition', v), info: 'Interdit : une zone ne s’allume jamais deux fois d’affilée.' }));
   } else if (o === 'vies') {
@@ -133,7 +132,7 @@ function remplirPanneau() {
   } else if (o === 'lumieres') {
     const montrer = c.lumiere && c.son ? 'tout' : c.lumiere ? 'lumiere' : 'son';
     p.append(
-      pas({ libelle: 'Vitesse', valeur: c.vitesse, valeurs: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3], format: (v) => '×' + String(v).replace('.', ','), change: (v) => changer('vitesse', v), info: 'Vitesse à laquelle les lumières s’allument pendant la démonstration. ×1 : environ une demi-seconde par lumière.' }),
+      pas({ libelle: 'Vitesse', valeur: c.vitesse, valeurs: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4], format: (v) => '×' + String(v).replace('.', ','), change: (v) => changer('vitesse', v), info: 'Vitesse à laquelle les lumières s’allument pendant la démonstration. ×1 : un peu moins d’une seconde par lumière, calme. Tu peux taper une valeur précise (ex. 1,3).' }),
       pas({ libelle: 'Accélération', valeur: c.acceleration, min: 0, max: 10, format: (v) => (v ? v + ' % par manche' : 'Aucune'), change: (v) => changer('acceleration', v), info: 'La démonstration devient un peu plus rapide à chaque manche.' }),
       choix({ libelle: 'Pendant la démonstration', valeur: montrer, options: [{ v: 'tout', t: 'Lumière + son' }, { v: 'lumiere', t: 'Lumière' }, { v: 'son', t: 'Son seul' }], change: (v) => { c.lumiere = v !== 'son'; c.son = v !== 'lumiere'; }, info: 'Son seul : les zones ne s’allument pas, il faut reconnaître les notes. Tes propres appuis s’allument toujours.' }),
       choix({ libelle: 'Symboles sur les zones', valeur: c.symboles, options: [{ v: true, t: 'Affichés' }, { v: false, t: 'Cachés' }], change: (v) => changer('symboles', v, true), info: 'Les symboles aident à reconnaître les zones sans se fier aux couleurs.' }));
@@ -174,7 +173,7 @@ function remplirPanneau() {
     p.append(
       choix({ libelle: 'Ordre à reproduire', valeur: c.ordre, options: [{ v: 'normal', t: 'Normal' }, { v: 'inverse', t: 'À l’envers' }], change: (v) => changer('ordre', v), info: 'À l’envers : il faut refaire la séquence de la dernière lumière à la première.' }),
       choix({ libelle: 'Brouillage', valeur: c.brouillage, options: [{ v: false, t: 'Non' }, { v: true, t: 'Oui' }], change: (v) => changer('brouillage', v), info: 'Avant chaque manche, les couleurs, symboles et sons changent de place. La séquence suit les couleurs : retiens les couleurs, pas les positions.' }),
-      choix({ libelle: 'Plateau tournant', valeur: c.rotation, options: [{ v: 0, t: 'Non' }, { v: 1, t: 'Lent' }, { v: 2, t: 'Rapide' }], change: (v) => changer('rotation', v), info: 'Le plateau tourne pendant toute la partie : les zones se déplacent, leur forme cliquable aussi.' }));
+      choix({ libelle: 'Plateau tournant', valeur: c.rotation, options: [{ v: 0, t: 'Non' }, { v: 1, t: 'Lent' }, { v: 2, t: 'Rapide' }], change: (v) => changer('rotation', v, true), info: 'Le plateau tourne pendant toute la partie : les zones se déplacent, leur forme cliquable aussi.' }));
   }
 }
 function ecouterSequence() {

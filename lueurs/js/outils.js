@@ -389,19 +389,37 @@ function annonce(texte, sym = 'vrai') {
 }
 
 /* composants de réglage */
+/* réglage numérique : boutons − / + ou valeur tapée au clavier (clic sur la valeur, puis Entrée) */
 function pas({ libelle, valeur, min, max, pas: p = 1, format = (v) => v, change, info, valeurs }) {
   let v = valeur;
-  const aff = h('span', { class: 'pas-val' });
   const liste = valeurs;
-  const maj = () => { aff.textContent = format(v); moins.disabled = liste ? liste.indexOf(v) <= 0 : v <= min; plus.disabled = liste ? liste.indexOf(v) >= liste.length - 1 : v >= max; };
+  if (liste) { min = liste[0]; max = liste[liste.length - 1]; }
+  const entier = liste ? liste.every((q) => Number.isInteger(q)) : Number.isInteger(p);
+  const aff = h('input', { class: 'pas-val', type: 'text', inputmode: 'decimal', title: 'Clique pour taper une valeur' });
+  const maj = () => { if (document.activeElement !== aff) aff.value = format(v); moins.disabled = v <= min; plus.disabled = v >= max; };
   const bouger = (d) => {
-    if (liste) { const i = borner(liste.indexOf(v) + d, 0, liste.length - 1); v = liste[i]; }
+    if (liste) v = d > 0 ? (liste.find((q) => q > v) ?? max) : ([...liste].reverse().find((q) => q < v) ?? min);
     else v = borner(Math.round((v + d * p) * 1000) / 1000, min, max);
     maj(); change(v);
   };
+  aff.addEventListener('focus', () => { aff.value = String(v).replace('.', ','); setTimeout(() => aff.select(), 0); });
+  const valider = () => {
+    const n = parseFloat(aff.value.replace(',', '.').replace(/[^0-9.\-]/g, ''));
+    if (Number.isFinite(n)) {
+      const nv = borner(entier ? Math.round(n) : Math.round(n * 100) / 100, min, max);
+      if (nv !== v) { v = nv; change(v); }
+    }
+    aff.blur(); maj();
+  };
+  aff.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); valider(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); aff.blur(); maj(); }
+  });
+  aff.addEventListener('blur', () => { if (aff.value !== format(v)) valider(); });
   const moins = h('button', { class: 'btn rond petit', onclick: () => bouger(-1) }, '−');
   const plus = h('button', { class: 'btn rond petit', onclick: () => bouger(1) }, '+');
   maj();
+  aff.value = format(v);
   return h('div', { class: 'ligne-reglage' },
     h('span', { class: 'lib' + (info ? ' cliquable' : ''), onclick: info ? () => infoBulle(libelle, info) : null }, libelle, info ? icone('info', 'ico mini') : null),
     h('div', { class: 'pas' }, moins, aff, plus));

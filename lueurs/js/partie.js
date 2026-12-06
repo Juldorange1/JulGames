@@ -50,7 +50,7 @@ const Partie = {
     const c = this.cfg;
     if (c.rotation) {
       const a = (c.rotation === 2 ? 16 : 6) * this.t / 1000;
-      this.ref.groupe.setAttribute('transform', `rotate(${(a % 360).toFixed(2)} 500 350)`);
+      this.ref.groupe.setAttribute('transform', `rotate(${(a % 360).toFixed(2)} ${this.ref.centre[0].toFixed(1)} ${this.ref.centre[1].toFixed(1)})`);
     }
     if (c.chronoPartie && this.manche > 0) {
       const reste = c.chronoPartie * 1000 - this.tPartie();
@@ -90,7 +90,7 @@ const Partie = {
       h('div', { class: 'hud-d' }, this.el.revoir));
     const plateau = h('div', { class: 'j-plateau' }, this.svg);
     e.append(hud, this.el.barre, plateau, this.el.msg);
-    this.ref = dessinerCarte(this.svg, this.carte, { symboles: this.cfg.symboles, actives: this.activesSet });
+    this.ref = dessinerCarte(this.svg, this.carte, { symboles: this.cfg.symboles, actives: this.activesSet, tournant: !!this.cfg.rotation });
     this.svg.addEventListener('pointerdown', (ev) => {
       if (ev.button !== 0) return;
       if (ev.target.classList && ev.target.classList.contains('z-bord')) return;
