@@ -1031,13 +1031,13 @@
     const legaux = partie.legaux();
     partie.detruire();
     if (!legaux.length) throw new Error('fin');
-    const cle = v.uci + '|' + fen + '|' + (ctx.joue || '') + '|' + (ctx.source || '');
-    if (cache[cle]) return construire(ctx, cache[cle]);
-
     attente('Le coach cherche les meilleurs coups…');
     const lignes = (await ctx.lignes()).filter((l) => l && l.pv && l.pv.length);
     if (!etat || etat.id !== id) throw new Error('fermé');
     if (!lignes.length) throw new Error('rien');
+    // le cache dépend aussi des chiffres reçus : jamais une ancienne explication avec d'autres chiffres
+    const cle = v.uci + '|' + fen + '|' + (ctx.joue || '') + '|' + (ctx.source || '') + '|' + lignes.map((l) => l.pv[0] + ':' + JSON.stringify(l.score)).join(',');
+    if (cache[cle]) return construire(ctx, cache[cle]);
     // la menace : que ferait l'adversaire si c'était encore à lui de jouer ?
     let menace = null;
     if (!enEchecMaintenant && v.moteur !== 'maison') {
@@ -1045,10 +1045,9 @@
       const ch = fen.split(/\s+/);
       ch[1] = S === 'w' ? 'b' : 'w'; if (ch.length > 3) ch[3] = '-';
       try {
-        const rm = await window.Moteurs.pourVariante(v, 'coach').chercher({
-          variante: v, fen0: ch.join(' '), coups: [], elo: null, profondeur: PROF_MENACE[tm], temps: 2500, multipv: 1, deterministe: true
-        });
-        if (rm && !rm.annulee && rm.lignes[0] && rm.lignes[0].pv && rm.lignes[0].pv.length) menace = { score: rm.lignes[0].score, pv: rm.lignes[0].pv.slice(0, 6) };
+        // la même analyse que le bouton ⚠ Menaces (mêmes chiffres)
+        const rm = await window.App.analyser(v, ch.join(' '), [], 3, { role: 'coach' });
+        if (rm && rm.lignes[0] && rm.lignes[0].pv && rm.lignes[0].pv.length) menace = { score: rm.lignes[0].score, pv: rm.lignes[0].pv.slice(0, 6) };
       } catch (e) { menace = null; }
       if (!etat || etat.id !== id) throw new Error('fermé');
     }
@@ -1069,19 +1068,20 @@
       const choix = cands.slice(0, 4).map((c) => c.u);
       if (choix.length) {
         attente('Le coach vérifie les coups tentants (échecs et prises)…');
-        try {
-          const rt = await window.Moteurs.pourVariante(v, 'coach').chercher({
-            variante: v, fen0: ctx.fen0, coups: ctx.coups, elo: null, profondeur: PROF_MENACE[tm], temps: 1500, multipv: choix.length, deterministe: true, coupsLimites: choix
-          });
-          if (rt && !rt.annulee) tentants = rt.lignes.filter((l) => l && l.pv && l.pv.length && choix.includes(l.pv[0])).map((l) => ({ score: l.score, pv: l.pv.slice(0, 6) }));
-        } catch (e) { tentants = []; }
+        // chaque coup tentant est chiffré au même réglage que les meilleurs coups (et gardé : mêmes chiffres partout)
+        for (const u of choix) {
+          let l = null;
+          try { l = await window.App.evalCoup(v, ctx.fen0, ctx.coups, u, { role: 'coach' }); } catch (e) { l = null; }
+          if (!etat || etat.id !== id) throw new Error('fermé');
+          if (l && l.pv && l.pv.length) tentants.push({ score: l.score, pv: l.pv.slice(0, 6) });
+        }
         if (!etat || etat.id !== id) throw new Error('fermé');
       }
       // le nombre total d'échecs et de prises possibles (méthode des coups forçants)
       tentants.nbEchecs = 0; tentants.nbPrises = 0;
       for (const u of legaux) { if (u.length > 4 && u[4] !== 'q') continue; const P1 = jouer(P0, u); if (!P1) continue; if (enEchec(P1.b, O)) tentants.nbEchecs++; if (P1.prise) tentants.nbPrises++; }
     }
-    const donnees = { fen, S, lignes: lignes.map((l) => ({ score: l.score, pv: l.pv.slice(0, 10), joue: !!l.joue })), menace, tentants, nbEchecs: tentants.nbEchecs || 0, nbPrises: tentants.nbPrises || 0 };
+    const donnees = { fen, S, lignes: lignes.map((l) => ({ score: l.score, pv: l.pv.slice(0, 10), joue: !!l.joue, hors: !!l.hors })), menace, tentants, nbEchecs: tentants.nbEchecs || 0, nbPrises: tentants.nbPrises || 0 };
     cache[cle] = donnees;
     return construire(ctx, donnees);
   }
@@ -1128,8 +1128,10 @@
     const autresVrais = D.lignes.slice(1).filter((l) => !l.joue);
     if (best.score.mate != null && best.score.mate > 0) h += ' <b>Mat forcé</b> : chaque coup compte.';
     else if (egaux.length) {
-      const noms = egaux.map((l) => (fensSuite(ctx, [l.pv[0]])[0] || {}).san || l.pv[0]);
-      h += ' ' + (noms.length === 1 ? noms[0] + ' est' : noms.join(' et ') + ' sont') + ' aussi bon' + (noms.length > 1 ? 's' : '') + '.';
+      // toujours le chiffre exact : « aussi bon » seulement s'il n'y a vraiment aucune différence
+      const noms = egaux.map((l) => { const san = (fensSuite(ctx, [l.pv[0]])[0] || {}).san || l.pv[0]; const g = ecart(best.score, l.score); return g <= 0.004 ? san + ' (exactement aussi bon)' : san + ' (−' + nb(g) + ')'; });
+      const tousEgaux = egaux.every((l) => ecart(best.score, l.score) <= 0.004);
+      h += ' ' + (tousEgaux ? 'Aussi bon' : 'Presque aussi bon') + (noms.length > 1 ? 's' : '') + ' : ' + listeEt(tousEgaux ? noms.map((x) => x.replace(' (exactement aussi bon)', '')) : noms) + '.';
     } else if (autresVrais.length && ecart(best.score, autresVrais[0].score) >= 1.5) h += ' C’est <b>le seul bon coup</b> : tous les autres perdent beaucoup.';
     else if (autresVrais.length) {
       const z = autresVrais[0];
@@ -1250,7 +1252,7 @@
         const s2 = fensSuite(ctx, l.pv.slice(0, 8));
         if (!s2.length) return;
         const g = ecart(best.score, l.score);
-        const rang = D.lignes.indexOf(l);
+        const rang = l.hors ? -1 : D.lignes.indexOf(l); // coup chiffré à part : pas un « choix du moteur »
         const etiq = (rang === 1 ? '2e meilleur coup' : rang > 1 ? (rang + 1) + 'e coup du moteur' : '') + (l.joue ? (rang >= 1 ? ', ' : '') + 'joué' : '');
         let tete = '<b>' + s2[0].san + '</b>' + (etiq ? ' (' + etiq + ')' : '') + ' : ' + phraseScore(l.score, S) + (g >= 99 ? '' : g > 0.004 ? ', soit <b>−' + nb(g) + '</b> par rapport à ' + sanBest : ', <b>exactement aussi bon</b> que ' + sanBest) + '.';
         const det = [];
@@ -1358,19 +1360,11 @@
         const intro = corps.querySelector('.coach-ton-coup > p'); if (intro) intro.classList.add('coach-masque');
         res.innerHTML = '<p class="coach-attente">Le coach calcule ' + c.san + '…</p>';
         const id = etat && etat.id;
-        let ligne = D.lignes.find((l) => l.pv[0] === c.uci), bestL = best;
+        let ligne = D.lignes.find((l) => l.pv[0] === c.uci);
+        const bestL = best;
         if (!ligne) {
-          // même calcul pour ce coup et pour le meilleur, pour une comparaison juste
-          try {
-            const r = await window.Moteurs.pourVariante(ctx.variante, 'coach').chercher({
-              variante: ctx.variante, fen0: ctx.fen0, coups: ctx.coups, elo: null, profondeur: 20, temps: 12000, multipv: 2, deterministe: true, coupsLimites: [c.uci, best.pv[0]]
-            });
-            if (!etat || etat.id !== id) return;
-            const ls = (r && !r.annulee ? r.lignes : []).filter((l) => l && l.pv && l.pv.length);
-            ligne = ls.find((l) => l.pv[0] === c.uci);
-            const b2 = ls.find((l) => l.pv[0] === best.pv[0]);
-            if (b2) bestL = b2;
-          } catch (e) { ligne = null; }
+          // ce coup est chiffré au MÊME réglage que les meilleurs coups, et gardé : le même chiffre partout
+          try { ligne = await window.App.evalCoup(ctx.variante, ctx.fen0, ctx.coups, c.uci, { role: 'coach' }); } catch (e) { ligne = null; }
         }
         if (!etat || etat.id !== id) return;
         if (!ligne) { res.innerHTML = '<p class="coach-menace">Le moteur n’a pas pu calculer ce coup.</p>'; return; }
@@ -1528,7 +1522,7 @@
       const vB = vueDe({ fen: finS(sb) && finS(sb).fen, dernier: finS(sb) && window.App.dernierCoupCases(finS(sb).uci), dessin: [] });
       items.push(li('✍ <b>Ta suite</b> : ' + s2.slice(0, 6).map((x) => x.san).join(' ') + ' → ' + phraseScore(l.score, S) + '.', vL));
       items.push(li('★ <b>La meilleure</b> : ' + sb.slice(0, 6).map((x) => x.san).join(' ') + ' → ' + phraseScore(best.score, S) + '.', vB));
-      const rang = D.lignes.findIndex((x) => x.pv[0] === c.uci);
+      const rang = D.lignes.findIndex((x) => x.pv[0] === c.uci && !x.hors);
       items.push(li(niv[2] + (rang > 0 ? ' C’est le <b>' + (rang + 1) + 'e choix</b> du moteur.' : '')));
       items.push(li('💡 <b>À retenir</b> : ' + (g >= 1.5 ? 'avant de jouer, vérifie toujours ce que l’adversaire peut prendre ou menacer après ton coup.' : g >= 0.3 ? 'cherche le coup qui fait le plus de choses à la fois (développer, menacer, améliorer la pire pièce).' : 'les deux coups se valent presque : choisis celui dont tu comprends le mieux le plan.')));
       secs.push({ nom: '4. Les deux suites', html: '<ul class="coach-liste">' + items.join('') + '</ul>', vue: vB });
@@ -1570,7 +1564,7 @@
         const genre = s2[0].echec && s2[0].prise ? 'prise avec échec' : s2[0].echec ? 'échec' : 'prise';
         let tx;
         const dessin = [];
-        if (g <= 0.15) tx = '<b>' + s2[0].san + '</b> (' + genre + ') : se joue aussi, presque aussi bon (' + (g > 0.04 ? '−' + nb(g) : 'pareil') + ').';
+        if (g <= 0.15) tx = '<b>' + s2[0].san + '</b> (' + genre + ') : se joue aussi, presque aussi bon (' + (g > 0.004 ? '−' + nb(g) : 'exactement pareil') + ').';
         else if (g <= 0.6) tx = '<b>' + s2[0].san + '</b> (' + genre + ') : jouable, mais un peu moins bon que ' + sanBest + ' (−' + nb(g) + ').';
         else {
           tx = '<b>' + s2[0].san + ' ?</b> (' + genre + ') ne marche pas';

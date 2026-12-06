@@ -252,6 +252,9 @@
     }
     return null;
   }
+  // contre Rival : AUCUNE aide tant que la partie n'est pas finie (ni barre, ni meilleurs coups, ni coach, ni retour, ni menaces)
+  const sansAide = () => !!(jeu && jeu.reglages && jeu.reglages.affront && !jeu.fin);
+  function refusAide() { bulle('🎚 Contre Rival, aucune aide pendant la partie : tout se débloque à la fin (bilan, coach…).'); }
   function lancerAffront(base) {
     const a = lireAffront();
     base = base || reglagesActuels();
@@ -445,6 +448,7 @@
   function lancerPartie(v, reglages, depuis) {
     arreterTout();
     barreVue = false;
+    if (reglages.affront && menacesOn) { menacesOn = false; jetonMenace++; }
     if (jeu && jeu.partie) jeu.partie.detruire();
     let humain = reglages.couleur;
     if (humain === 'hasard') humain = Math.random() < 0.5 ? 'w' : 'b';
@@ -554,7 +558,9 @@
     }
     majPendules();
     remplirListeCoups($('#coups-partie'), p, n, null, (k) => allerVue(k));
-    $('#btn-annuler').disabled = !!jeu.fin || !p.coups.length;
+    $('#btn-annuler').disabled = !!jeu.fin || !p.coups.length || sansAide();
+    for (const id of ['#btn-conseils', '#btn-touche', '#btn-plus-coups', '#btn-coach', '#btn-menaces', '#btn-vue-reprendre']) { const b = $(id); if (b) b.classList.toggle('sans-aide', sansAide()); }
+    $('#barre-partie').classList.toggle('sans-aide', sansAide());
     $('#btn-abandonner').disabled = !!jeu.fin;
     $('#nav-partie [data-nav=prec]').disabled = n === 0;
     $('#nav-partie [data-nav=debut]').disabled = n === 0;
@@ -705,9 +711,6 @@
       if (pleineForce && r.lignes.length) {
         // avec pendule : ce calcul devient les conseils de la position (le coup joué est leur n° 1)
         r.coup = await departage(p, cle, r.lignes);
-        jeu.cache = jeu.cache || {};
-        jeu.cache[cle] = { n: n0, cle, trait: trait0, lignes: copieLignes(r.lignes), fini: true };
-        if (jeu.vue == null) { jeu.analyse = jeu.cache[cle]; majAnalyseAffichage(); }
       } else if (bot.rangs && r.lignes.length) {
         // bot créé : il joue le 2e, 3e… meilleur coup selon le rang tiré
         const dispo = r.lignes.filter((l) => l && l.pv && l.pv[0] && p.legaux().includes(l.pv[0]));
@@ -758,35 +761,114 @@
     return livre[0] || egaux[0];
   }
 
-  // Les 3 meilleurs coups d'une position : UNE seule source pour les conseils, la barre, le coach et le bot parfait.
-  // Analyse de Lichess si elle est plus profonde que la nôtre, sinon Stockfish (profondeur 24, 28 avec le moteur
-  // Windows, 10 s au plus). Un seul calcul par position, même si plusieurs le demandent en même temps.
-  function conseilsPour(p, n, role, surInfo) {
-    const cle = p.fens[n];
-    jeu.cache = jeu.cache || {};
-    jeu.calculs = jeu.calculs || {};
-    if (jeu.cache[cle]) return Promise.resolve(jeu.cache[cle]);
-    if (jeu.calculs[cle]) return jeu.calculs[cle];
-    const j = jeu;
-    const trait = window.Regles.lireFen(cle).trait;
-    const nbLegaux = n === p.coups.length ? p.legaux().length : 3;
+  // =====================================================================
+  //  UNE SEULE ANALYSE PAR POSITION, pour tout le jeu
+  // =====================================================================
+  // Meilleurs coups, 4e-6e coups, barre, coach, bilan, problèmes et menaces lisent TOUS ici : une position est
+  // calculée une seule fois (même profondeur, même réglage), puis ses chiffres ne bougent plus, même d'une partie
+  // à l'autre. Un coup qui n'est pas dans les lignes est chiffré à part, au même réglage, et rangé avec elles
+  // (jamais mieux qu'un coup classé devant lui). Le calcul à 6 coups remplace celui à 3 : ses 3 premiers coups
+  // deviennent les 3 meilleurs coups, pour que tout reste d'accord.
+  const CLE_EVALS = 'echecs.evals';
+  const EVALS_MAX = 1500;
+  let evals = null;
+  const evalsEnCours = {};
+  let minuteurEvals = null;
+  function lireEvals() {
+    if (!evals) { evals = lire(CLE_EVALS, {}); if (!evals || typeof evals !== 'object' || Array.isArray(evals)) evals = {}; }
+    return evals;
+  }
+  function sauverEvals() {
+    clearTimeout(minuteurEvals);
+    minuteurEvals = setTimeout(() => {
+      const e = lireEvals();
+      const vieux = () => Object.keys(e).sort((a, b) => (e[a].t || 0) - (e[b].t || 0));
+      let cles = vieux();
+      if (cles.length > EVALS_MAX) for (const c of cles.slice(0, cles.length - EVALS_MAX)) delete e[c];
+      for (let essai = 0; essai < 4; essai++) {
+        try { localStorage.setItem(CLE_EVALS, JSON.stringify(e)); return; } catch (err) { cles = vieux(); for (const c of cles.slice(0, Math.ceil(cles.length / 3))) delete e[c]; }
+      }
+    }, 800);
+  }
+  const copieL = (l) => ({ score: l.score, pv: l.pv.slice(0, 10), profondeur: l.profondeur });
+  function vueEval(fen, e) {
+    return { fen, trait: fen.split(/\s+/)[1] === 'b' ? 'b' : 'w', lignes: e.lignes.map(copieL), coups: e.coups || {}, source: e.source || null, k: e.k, fini: true };
+  }
+  // l'analyse déjà faite de cette position (ou null)
+  function evalPrete(fen, k) {
+    const e = lireEvals()[fen];
+    if (!e || e.but < profConseils() || (k && e.k < k && e.lignes.length >= e.k)) return null;
+    return vueEval(fen, e);
+  }
+  // les k meilleurs coups d'une position (k = 3 ou 6)
+  function analyser(v, fen0, coups, k, opt) {
+    opt = opt || {};
+    let fen, nbLegaux;
+    try { const p = new window.Regles.Partie(v, fen0, coups); fen = p.fen; nbLegaux = p.legaux().length; p.detruire(); } catch (e) { return Promise.resolve(null); }
+    if (!nbLegaux) return Promise.resolve({ fen, trait: fen.split(/\s+/)[1] === 'b' ? 'b' : 'w', lignes: [], coups: {}, fini: true });
+    const kk = Math.min(k, nbLegaux);
+    const pret = evalPrete(fen, kk);
+    if (pret) { lireEvals()[fen].t = Date.now(); return Promise.resolve(pret); }
+    const ec = evalsEnCours[fen];
+    if (ec && ec.k >= kk) return ec.pr;
     const pr = (async () => {
-      const nu = await lignesProfondes(cle, 3, nbLegaux);
-      if (nu) return { n, cle, trait, lignes: copieLignes(nu.lignes), fini: true, source: 'lichess' };
-      const r = await window.Moteurs.pourVariante(j.variante, role).chercher({
-        variante: j.variante, fen0: p.fen0, coups: p.coups.slice(0, n), elo: null,
-        profondeur: profConseils(), temps: MAX_CONSEILS, multipv: 3, deterministe: true, stable: stableConseils(), surInfo
-      });
-      if (r.annulee || !r.lignes.length) return null;
-      return { n, cle, trait, lignes: copieLignes(r.lignes), fini: true };
+      let lignes = null, source = null;
+      const nu = await lignesProfondes(fen, kk, nbLegaux);
+      if (nu) { lignes = nu.lignes; source = 'lichess'; }
+      else {
+        const r = await window.Moteurs.pourVariante(v, opt.role || 'analyse').chercher({
+          variante: v, fen0, coups, elo: null, profondeur: profConseils(), temps: MAX_CONSEILS + (kk > 3 ? 4000 : 0),
+          multipv: kk, deterministe: true, stable: stableConseils(), surInfo: opt.surInfo
+        });
+        if (!r || r.annulee || !r.lignes.length) return null;
+        lignes = r.lignes;
+      }
+      const E = lireEvals(), ancien = E[fen];
+      // un calcul plus large est déjà rangé : il fait foi
+      if (ancien && ancien.but >= profConseils() && ancien.k > kk) return vueEval(fen, ancien);
+      const ent = { k: kk, but: profConseils(), lignes: lignes.filter((l) => l && l.pv && l.pv.length).slice(0, kk).map(copieL), source, coups: (ancien && ancien.coups) || {}, t: Date.now() };
+      for (const l of ent.lignes) delete ent.coups[l.pv[0]];
+      E[fen] = ent;
+      sauverEvals();
+      return vueEval(fen, ent);
     })().catch(() => null).then((res) => {
-      if (j.calculs && j.calculs[cle] === pr) delete j.calculs[cle];
-      if (res) j.cache[cle] = res;
+      if (evalsEnCours[fen] && evalsEnCours[fen].pr === pr) delete evalsEnCours[fen];
       return res;
     });
-    pr.role = role;
-    jeu.calculs[cle] = pr;
+    pr.role = opt.role || 'analyse';
+    evalsEnCours[fen] = { k: kk, pr, role: pr.role };
     return pr;
+  }
+  // la ligne d'UN coup précis (dans les lignes de la position, sinon chiffrée à part au même réglage)
+  async function evalCoup(v, fen0, coups, uci, opt) {
+    const base = await analyser(v, fen0, coups, 3, opt);
+    if (!base) return null;
+    const dans = base.lignes.find((l) => l.pv[0] === uci);
+    if (dans) return dans;
+    if (base.coups[uci]) return copieL(base.coups[uci]);
+    let r;
+    try {
+      r = await window.Moteurs.pourVariante(v, (opt && opt.role) || 'coach').chercher({
+        variante: v, fen0, coups, elo: null, profondeur: profConseils(), temps: MAX_CONSEILS, multipv: 1,
+        deterministe: true, stable: stableConseils(), coupsLimites: [uci]
+      });
+    } catch (e) { return null; }
+    if (!r || r.annulee || !r.lignes.length || !r.lignes[0].pv || r.lignes[0].pv[0] !== uci) return null;
+    const l = copieL(r.lignes[0]);
+    const e = lireEvals()[base.fen];
+    const lignes = e ? e.lignes : base.lignes;
+    const der = lignes[lignes.length - 1];
+    if (der && valeurScore(l.score) > valeurScore(der.score)) l.score = der.score;
+    if (e) { e.coups = e.coups || {}; e.coups[uci] = l; sauverEvals(); }
+    return l;
+  }
+
+  // Les 3 meilleurs coups d'une position, pour la partie en cours (lus dans l'analyse unique)
+  function conseilsPour(p, n, role, surInfo) {
+    const cle = p.fens[n];
+    const trait = window.Regles.lireFen(cle).trait;
+    return analyser(jeu.variante, p.fen0, p.coups.slice(0, n), 3, { role, surInfo }).then((res) =>
+      res && res.lignes.length ? { n, cle, trait, lignes: res.lignes.slice(0, 3), fini: true, source: res.source } : null);
   }
 
   // ---------- analyse en direct (barre + meilleurs coups) ----------
@@ -794,7 +876,7 @@
     jetonAnalyse++;
     for (const m of window.Moteurs.tous()) if (m.role === 'analyse' && m.pret) m.arreter();
     // les calculs arrêtés ne doivent plus être attendus (un nouveau sera lancé si besoin)
-    if (jeu && jeu.calculs) for (const k in jeu.calculs) if (jeu.calculs[k].role === 'analyse') delete jeu.calculs[k];
+    for (const k in evalsEnCours) if (evalsEnCours[k].role === 'analyse') delete evalsEnCours[k];
   }
   function copieLignes(lignes) {
     return lignes.filter(Boolean).map((l) => ({ score: l.score, pv: l.pv.slice(0, 8), profondeur: l.profondeur }));
@@ -838,6 +920,8 @@
 
   function relancerAnalyse() {
     if (!jeu || App.ecranActuel !== 'partie') return;
+    // contre Rival, rien n'est calculé pour toi pendant la partie
+    if (sansAide()) { arreterAnalyse(); jeu.analyse = null; afficherFleches([]); return; }
     const p = jeu.partie;
     const n = indexVue();
     const cle = p.fens[n];
@@ -845,8 +929,8 @@
     if (plus && plus.cle !== cle) fermerPlus();
     tablesFinales(cle);
     // déjà calculée jusqu'au bout pour cette position : on garde le résultat (il ne change plus)
-    jeu.cache = jeu.cache || {};
-    if (jeu.cache[cle]) { arreterAnalyse(); jeu.analyse = Object.assign({}, jeu.cache[cle], { n }); majAnalyseAffichage(); return; }
+    const pret = evalPrete(cle, 3);
+    if (pret && pret.lignes.length) { arreterAnalyse(); jeu.analyse = { n, cle, trait, lignes: pret.lignes.slice(0, 3), fini: true, source: pret.source }; majAnalyseAffichage(); return; }
     if (jeu.analyse && jeu.analyse.cle === cle && jeu.analyse.n === n && jeu.analyse.fin) { majAnalyseAffichage(); return; }
     arreterAnalyse();
     const jet = jetonAnalyse;
@@ -914,6 +998,7 @@
   let barreVue = false;
   function majBarreVue() {
     const b = $('#barre-partie');
+    if (sansAide()) barreVue = false;
     b.classList.toggle('masquee', !barreVue);
     $('#ecran-partie').classList.toggle('avantage-cache', !barreVue); // le pronostic aussi dévoile l'avantage
     b.title = barreVue ? 'Barre d’avantage (clique pour la cacher)' : 'Barre d’avantage cachée : clique pour l’afficher';
@@ -1018,17 +1103,16 @@
         if (dire) bulle('Recherche de la menace…');
         ch[1] = O; ch[3] = '-';
         const fenM = ch.join(' ');
-        const moteur = window.Moteurs.pourVariante(jeu.variante, 'coach');
+        // les deux calculs viennent de l'analyse unique (mêmes chiffres que les meilleurs coups et le coach)
         let rm = null, rc = null;
         try {
-          rm = await moteur.chercher({ variante: jeu.variante, fen0: fenM, coups: [], elo: null, temps: 1500, multipv: 1, deterministe: true });
+          rm = await analyser(jeu.variante, fenM, [], 3, { role: 'coach' });
           if (mon !== jetonMenace) return;
-          const a = jeu.analyse && jeu.analyse.cle === fen && jeu.analyse.lignes && jeu.analyse.lignes[0];
-          rc = a ? { score: a.score } : null;
-          if (!rc) { const r2 = await moteur.chercher({ variante: jeu.variante, fen0: fen, coups: [], elo: null, temps: 1000, multipv: 1, deterministe: true }); rc = r2.lignes[0]; }
+          const r2 = await analyser(jeu.variante, p.fen0, p.coups.slice(0, n), 3, { role: 'coach' });
+          rc = r2 && r2.lignes[0];
         } catch (e) { rm = null; }
         if (mon !== jetonMenace || !jeu) return;
-        const l = rm && !rm.annulee && rm.lignes[0];
+        const l = rm && rm.lignes[0];
         if (!l || !l.pv || !l.pv.length || !rc) m = { texte: 'Pas de menace trouvée.' };
         else {
           const u = l.pv[0], d = window.Regles.decouper(u);
@@ -1064,6 +1148,7 @@
     if (dire || m.fort) bulle(m.texte);
   }
   function basculerMenaces() {
+    if (sansAide()) { refusAide(); return; }
     menacesOn = !menacesOn;
     if (!menacesOn) { jetonMenace++; bulle('Menaces cachées.'); }
     majMenaces(true);
@@ -1072,6 +1157,7 @@
   // ---------- coach : pourquoi le meilleur coup est le meilleur ----------
   function ouvrirCoach() {
     if (!jeu) return;
+    if (sansAide()) { refusAide(); return; }
     const p = jeu.partie;
     const n = indexVue();
     if (n === p.coups.length && p.finie()) { bulle('La partie est finie : plus de coup à expliquer.'); return; }
@@ -1121,6 +1207,7 @@
   }
   function chercherPlus() {
     if (!jeu) return;
+    if (sansAide()) { refusAide(); return; }
     const p = jeu.partie;
     const n = indexVue();
     const cle = p.fens[n];
@@ -1129,27 +1216,27 @@
     if (n === p.coups.length && p.finie()) return;
     const jet = jetonPlus;
     const trait = window.Regles.lireFen(cle).trait;
-    jeu.cachePlus = jeu.cachePlus || {};
-    plus = jeu.cachePlus[cle] ? Object.assign({}, jeu.cachePlus[cle]) : { cle, trait, lignes: [], fini: false };
+    const pret6 = evalPrete(cle, 6);
+    plus = pret6 ? { cle, trait, lignes: pret6.lignes, fini: true } : { cle, trait, lignes: [], fini: false };
     majSerre();
     $('#btn-plus-coups').classList.add('actif');
     $('#btn-plus-texte').textContent = 'Cacher 4e, 5e, 6e';
     $('#plus-coups').style.display = '';
     if (!plus.fini) {
-      // même profondeur que les 3 meilleurs coups, 6 coups à la fois
-      window.Moteurs.pourVariante(jeu.variante, 'plus').chercher({
-        variante: jeu.variante, fen0: p.fen0, coups: p.coups.slice(0, n), elo: null,
-        profondeur: profConseils(), temps: MAX_CONSEILS + 4000, multipv: 6, deterministe: true, stable: stableConseils(),
+      // même réglage que les 3 meilleurs coups, 6 coups à la fois ; ce calcul devient LA référence de la position
+      // (ses 3 premiers coups deviennent les 3 meilleurs coups : tout reste d'accord)
+      analyser(jeu.variante, p.fen0, p.coups.slice(0, n), 6, {
+        role: 'plus',
         surInfo: (l) => {
           if (jet !== jetonPlus || !plus || plus.fini) return;
           plus.lignes = copieLignes(l);
           majAnalyseAffichage();
         }
       }).then((r) => {
-        if (jet !== jetonPlus || !plus || r.annulee) return;
-        plus.lignes = copieLignes(r.lignes);
+        if (jet !== jetonPlus || !plus || !r) return;
+        plus.lignes = r.lignes;
         plus.fini = true;
-        jeu.cachePlus[cle] = Object.assign({}, plus);
+        if (jeu && jeu.analyse && jeu.analyse.cle === cle) jeu.analyse = Object.assign({}, jeu.analyse, { lignes: r.lignes.slice(0, 3), fini: true });
         majAnalyseAffichage();
       }).catch(() => {});
     }
@@ -1168,9 +1255,8 @@
       box.appendChild(t);
       return [];
     }
-    // les 3 coups qui suivent les 3 meilleurs : tous ceux de la recherche à 6 qui ne sont pas déjà dans les 3 meilleurs
-    // (les deux recherches peuvent ranger un peu différemment : on prend toujours les 3 suivants, jamais moins)
-    const trois = a.fini ? lignes3 : l6.slice(0, 3);
+    // les 3 coups qui suivent les 3 meilleurs, dans le MÊME calcul (les 3 meilleurs en sont les 3 premiers)
+    const trois = l6.slice(0, 3);
     const deja = new Set(trois.map((l) => l.pv[0]));
     const suivants = l6.filter((l) => !deja.has(l.pv[0])).slice(0, 3);
     // rangs 4, 5, 6 ; des coups exactement aussi bons gardent le même rang (aussi avec le 3e)
@@ -1211,6 +1297,7 @@
 
   // Tenir la touche choisie (ou le bouton) pour voir les 3 meilleurs coups.
   function tenirConseils(oui) {
+    if (oui && sansAide()) { refusAide(); return; }
     if (conseilsTenus === oui) return;
     conseilsTenus = oui;
     $('#btn-conseils').classList.toggle('actif', oui);
@@ -1289,6 +1376,7 @@
     relancerAnalyse();
   }
   function reprendreIci() {
+    if (sansAide()) { refusAide(); return; }
     if (!jeu || jeu.vue == null) return;
     const n = jeu.vue;
     arreterTout();
@@ -1304,6 +1392,7 @@
   }
 
   function annulerCoup() {
+    if (sansAide()) { refusAide(); return; }
     if (!jeu || jeu.fin) return;
     const p = jeu.partie;
     const auBot = estAuBot();
@@ -1488,13 +1577,14 @@
     const positions = new Array(N + 1).fill(null);
     let n = 0;
     for (let k = 0; k < N; k++) {
-      const c = jeu.cache && jeu.cache[p.fens[k]];
-      if (!c || !c.lignes || !c.lignes.length) continue;
+      const c = evalPrete(p.fens[k], 3);
+      if (!c || !c.lignes.length) continue;
       const vb = (sc) => (c.trait === 'w' ? sc : inverser(sc));
-      positions[k] = { s: vb(c.lignes[0].score), m: c.lignes[0].pv[0], pv: c.lignes[0].pv.slice(0, 12), s2: c.lignes[1] ? vb(c.lignes[1].score) : null, p: c.lignes[0].profondeur };
+      const lj = c.lignes.find((l) => l.pv[0] === p.coups[k]) || c.coups[p.coups[k]];
+      positions[k] = { s: vb(c.lignes[0].score), m: c.lignes[0].pv[0], pv: c.lignes[0].pv.slice(0, 12), s2: c.lignes[1] ? vb(c.lignes[1].score) : null, p: c.lignes[0].profondeur, sj: lj ? vb(lj.score) : null, pvj: lj ? lj.pv.slice(0, 10) : null };
       n++;
     }
-    return n ? { niveau: 'normal', positions, marques: [], precision: null } : null;
+    return n ? { niveau: 'normal', v: 2, positions, marques: [], precision: null } : null;
   }
 
   // fiche d'une partie pas encore finie (pour la ranger dans « Mes parties »)
@@ -1618,7 +1708,7 @@
     window.Problemes.init();
     $('#btn-problemes').addEventListener('click', () => window.Problemes.ouvrir());
     $('#btn-menaces').addEventListener('click', basculerMenaces);
-    $('#barre-partie').addEventListener('click', () => { barreVue = !barreVue; majBarreVue(); });
+    $('#barre-partie').addEventListener('click', () => { if (sansAide()) { refusAide(); return; } barreVue = !barreVue; majBarreVue(); });
     window.EditeurBots.init();
 
     $$('[data-aller]').forEach((b) => b.addEventListener('click', () => ecran(b.dataset.aller)));
@@ -1697,7 +1787,6 @@
   }
 
   // Les 3 meilleurs coups d'une position quelconque (bilan, parties revues) : même calcul que les conseils de la partie.
-  const cacheTrois = {};
   // tempsMax : plus court quand on connaît déjà le bon coup (problèmes vérifiés à l'avance)
   async function troisMeilleurs(variante, fen0, coups, surInfo, tempsMax) {
     let p;
@@ -1705,19 +1794,8 @@
     const fen = p.fen, trait = p.trait(), nbLegaux = p.legaux().length;
     p.detruire();
     if (!nbLegaux) return { fen, trait, lignes: [] };
-    if (cacheTrois[fen]) return cacheTrois[fen];
-    if (jeu && jeu.cache && jeu.cache[fen] && jeu.cache[fen].lignes.length) return (cacheTrois[fen] = { fen, trait, lignes: jeu.cache[fen].lignes });
-    const nu = await lignesProfondes(fen, 3, nbLegaux);
-    let lignes;
-    if (nu) lignes = copieLignes(nu.lignes);
-    else {
-      const r = await window.Moteurs.pourVariante(variante, 'coach').chercher({
-        variante, fen0, coups, elo: null, profondeur: profConseils(), temps: tempsMax || MAX_CONSEILS, multipv: 3, deterministe: true, stable: stableConseils(), surInfo
-      });
-      if (!r || r.annulee || !r.lignes.length) return null;
-      lignes = copieLignes(r.lignes);
-    }
-    return (cacheTrois[fen] = { fen, trait, lignes });
+    const res = await analyser(variante, fen0, coups, 3, { role: 'coach', surInfo });
+    return res && res.lignes.length ? { fen, trait, lignes: res.lignes.slice(0, 3) } : null;
   }
 
   const App = {
@@ -1725,7 +1803,7 @@
     ecran, modale, fermerModale, bulle, copier, pgn, montrerRegles, redimensionner,
     chances, texteScore, inverser, majBarre, remplirListeCoups, dernierCoupCases, caseRoiEnEchec,
     sauverPartie, parties, options, commencer, jouerContre,
-    arreterAnalyse, troisMeilleurs, rangsEgaux, couleursConseils: COULEURS_CONSEILS, profConseils,
+    arreterAnalyse, troisMeilleurs, rangsEgaux, analyser, evalCoup, couleursConseils: COULEURS_CONSEILS, profConseils,
     // Rejouer depuis une position du bilan
     rejouerDepuis(rec, n) {
       const reglages = Object.assign({ adversaire: 'expert', pendule: '0', reflexion: options.reflexion }, rec.reglages || {});

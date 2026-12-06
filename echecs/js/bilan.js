@@ -17,7 +17,7 @@
   const ORDRE = ['unique', 'meilleur', 'excellent', 'bon', 'imprecision', 'erreur', 'gaffe'];
 
   const NIVEAUX = {
-    normal: { nom: 'normale', profondeur: 20, temps: 1800 },
+    normal: { nom: 'complète', profondeur: 20, temps: 1800 },
     profond: { nom: 'profonde', profondeur: 26, temps: 6000 }
   };
 
@@ -76,12 +76,13 @@
       $('#bilan-titre').textContent = v.nom + ' · ' + rec.blancs + ' contre ' + rec.noirs + ' · ' + res + ' (' + rec.raison + ')';
       this.choisirOnglet('resume');
       const a = rec.analyse;
-      if (a && a.positions && a.positions.length === rec.coups.length + 1 && a.positions.every(Boolean)) {
+      // v: 2 = analyse unique (les mêmes chiffres que les meilleurs coups et le coach) ; une ancienne est refaite
+      if (a && a.v === 2 && a.positions && a.positions.length === rec.coups.length + 1 && a.positions.every(Boolean)) {
         this.calculer();
         this.majProgression();
         this.afficher();
       } else {
-        this.lancer(a && a.niveau || 'normal', true);
+        this.lancer('normal', !!(a && a.v === 2));
       }
     },
 
@@ -112,8 +113,8 @@
       const ancien = rec.analyse;
       const N = rec.coups.length;
       rec.analyse = {
-        niveau,
-        positions: garder && ancien && ancien.niveau === niveau && ancien.positions ? ancien.positions.slice(0, N + 1) : new Array(N + 1).fill(null),
+        niveau, v: 2,
+        positions: garder && ancien && ancien.v === 2 && ancien.positions ? ancien.positions.slice(0, N + 1) : new Array(N + 1).fill(null),
         marques: [], precision: null
       };
       while (rec.analyse.positions.length < N + 1) rec.analyse.positions.push(null);
@@ -135,27 +136,24 @@
             pos = { s: { cp: r === '1-0' ? 10000 : r === '0-1' ? -10000 : 0 }, fin: r };
           } else {
             const trait = marche.trait();
-            // début de partie : souvent déjà analysé très profondément par Lichess (plus fort et plus rapide)
-            let r = null;
-            if (k < 24) {
-              const nu = await window.Savoir.nuage(marche.fen, 2);
-              if (nu && nu.profondeur >= reglage.profondeur && nu.lignes.length >= Math.min(2, marche.legaux().length)) r = { lignes: nu.lignes, coup: nu.lignes[0].pv[0] };
-            }
-            if (!r) r = await moteur.chercher({
-              variante: v, fen0: rec.fen0, coups: rec.coups.slice(0, k), elo: null,
-              profondeur: reglage.profondeur, temps: reglage.temps, multipv: 2
-            });
+            // l'analyse unique de la position (la même que les meilleurs coups et le coach), puis le coup joué
+            const A = window.App, cs = rec.coups.slice(0, k);
+            const r = await A.analyser(v, rec.fen0, cs, 3, { role: 'analyse' });
             if (ses !== this.session) return;
-            if (r.annulee) { pos = null; }
-            else if (!r.lignes.length) { pos = { s: { cp: 0 }, m: r.coup }; }
+            if (!r) { pos = null; }
+            else if (!r.lignes.length) { pos = { s: { cp: 0 }, m: null }; }
             else {
-              const versBlanc = (s) => (trait === 'w' ? s : window.App.inverser(s));
+              const versBlanc = (s) => (trait === 'w' ? s : A.inverser(s));
+              let lj = null;
+              if (k < N) { lj = await A.evalCoup(v, rec.fen0, cs, rec.coups[k], { role: 'analyse' }); if (ses !== this.session) return; }
               pos = {
                 s: versBlanc(r.lignes[0].score),
-                m: r.coup,
+                m: r.lignes[0].pv[0],
                 pv: (r.lignes[0].pv || []).slice(0, 12),
                 s2: r.lignes[1] ? versBlanc(r.lignes[1].score) : null,
-                p: r.lignes[0].profondeur
+                p: r.lignes[0].profondeur,
+                sj: lj ? versBlanc(lj.score) : null,
+                pvj: lj ? lj.pv.slice(0, 10) : null
               };
             }
           }
@@ -192,7 +190,8 @@
         if (!av || !ap) { a.marques.push(null); continue; }
         const camp = ((i - 1) % 2 === 0) !== premierNoir ? 'w' : 'b';
         const vu = (s) => (camp === 'w' ? ch(s) : 100 - ch(s));
-        const wAvant = vu(av.s), wApres = vu(ap.s);
+        // le coup joué est chiffré dans la position d'avant (même calcul que les meilleurs coups et le coach)
+        const wAvant = vu(av.s), wApres = vu(av.sj != null && !ap.fin ? av.sj : ap.s);
         const perte = Math.max(0, wAvant - wApres);
         const joue = this.rec.coups[i - 1];
         let classe;
@@ -229,7 +228,7 @@
         ? 'Analyse ' + niv + ' par ' + moteurNom + ' : ' + faits + ' / ' + total + ' positions…'
         : 'Analyse ' + niv + ' par ' + moteurNom + ' terminée.';
       el.classList.toggle('finie', faits >= total);
-      $('#btn-bilan-profond').style.display = a.niveau === 'profond' ? 'none' : '';
+      $('#btn-bilan-profond').style.display = 'none'; // une seule analyse, déjà la plus précise
     },
 
     // ---------- affichage ----------
@@ -250,7 +249,19 @@
       else if (joue) lignes[0].joue = true;
       window.Coach.ouvrir({
         variante: this.v, fen0: this.rec.fen0, coups: this.rec.coups.slice(0, k), joue, source: 'bilan' + (this.rec.analyse.niveau || ''),
-        lignes: async () => lignes,
+        // l'analyse unique de la position + le coup joué chiffré au même réglage : mêmes chiffres que le bilan
+        lignes: async () => {
+          const A = window.App, cs = this.rec.coups.slice(0, k);
+          const r = await A.analyser(this.v, this.rec.fen0, cs, 3, { role: 'coach' });
+          if (!r || !r.lignes.length) return lignes;
+          const ls = r.lignes.map((l) => Object.assign({}, l));
+          if (joue) {
+            const i = ls.findIndex((l) => l.pv[0] === joue);
+            if (i >= 0) ls[i].joue = true;
+            else { const lj = await A.evalCoup(this.v, this.rec.fen0, cs, joue, { role: 'coach' }); if (lj) ls.push(Object.assign({}, lj, { joue: true, hors: true })); }
+          }
+          return ls;
+        },
         conteneur: $('#ecran-bilan .panneau-bilan'), plateau: this.plateau,
         restaurer: () => { this.afficher(); }
       });

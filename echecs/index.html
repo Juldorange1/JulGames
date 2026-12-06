@@ -11,7 +11,7 @@
    Vérifié au chargement, quand on revient sur la fenêtre (raccourci du Bureau) et toutes les 10 minutes ;
    pendant une partie ou un problème, on attend le retour au menu pour ne rien couper. */
 (function () {
-  var ICI = 81;
+  var ICI = 82;
   if (location.protocol === 'file:') return;
   function recharger(v) {
     var p = new URLSearchParams(location.search);
@@ -36,8 +36,8 @@
   setInterval(function () { verifier(false); }, 600000);
 })();</script>
 <script src="coi-serviceworker.js"></script>
-<link rel="stylesheet" href="css/jeu.css?v=81">
-<link rel="stylesheet" href="css/mobile.css?v=81">
+<link rel="stylesheet" href="css/jeu.css?v=82">
+<link rel="stylesheet" href="css/mobile.css?v=82">
 </head>
 <body>
 <div id="chargement" class="chargement">
@@ -58,7 +58,7 @@
     </div>
     <div class="ligne-boutons centre"><button class="bouton" id="btn-reprendre">Reprendre la partie en cours</button><button class="bouton" id="btn-quitter" title="Fermer Custom Chess">⏻ Quitter</button></div>
     <div class="note-moteur centre" id="note-moteur"></div>
-    <div class="note-moteur centre">Version 81</div>
+    <div class="note-moteur centre">Version 82</div>
   </div>
 </section>
 
@@ -298,21 +298,21 @@
 <div id="modale" class="modale cachee"><div class="modale-boite" id="modale-boite"></div></div>
 <div id="bulle" class="bulle cachee"></div>
 
-<script src="js/bots.js?v=81"></script>
-<script src="js/pieces-svg.js?v=81"></script>
-<script src="js/pieces.js?v=81"></script>
-<script src="js/config.js?v=81"></script>
-<script src="js/savoir.js?v=81"></script>
-<script src="js/regles.js?v=81"></script>
-<script src="js/moteur.js?v=81"></script>
-<script src="js/son.js?v=81"></script>
-<script src="js/plateau.js?v=81"></script>
-<script src="js/coach.js?v=81"></script>
-<script src="js/repertoire.js?v=81"></script>
-<script src="js/bilan.js?v=81"></script>
-<script src="js/problemes-data.js?v=81"></script>
-<script src="js/problemes-themes.js?v=81"></script>
-<script src="js/problemes.js?v=81"></script>
-<script src="js/app.js?v=81"></script>
+<script src="js/bots.js?v=82"></script>
+<script src="js/pieces-svg.js?v=82"></script>
+<script src="js/pieces.js?v=82"></script>
+<script src="js/config.js?v=82"></script>
+<script src="js/savoir.js?v=82"></script>
+<script src="js/regles.js?v=82"></script>
+<script src="js/moteur.js?v=82"></script>
+<script src="js/son.js?v=82"></script>
+<script src="js/plateau.js?v=82"></script>
+<script src="js/coach.js?v=82"></script>
+<script src="js/repertoire.js?v=82"></script>
+<script src="js/bilan.js?v=82"></script>
+<script src="js/problemes-data.js?v=82"></script>
+<script src="js/problemes-themes.js?v=82"></script>
+<script src="js/problemes.js?v=82"></script>
+<script src="js/app.js?v=82"></script>
 </body>
 </html>
