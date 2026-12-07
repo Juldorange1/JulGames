@@ -1179,3 +1179,24 @@ body.anim-off .celeb { display: none; }
 #board.tri .sq.tup:is(.spec7, .spec8, .spec9, .spec10, .spec11, .spec12):not(:has(.pc)) .specic { width: 40%; height: 40%; top: 62%; }
 #board.tri .sq.tdn:is(.spec7, .spec8, .spec9, .spec10, .spec11, .spec12):not(:has(.pc)) .specic { width: 40%; height: 40%; top: 38%; }
 #board .sq.spec10 { background-image: radial-gradient(circle at 50% 55%, rgba(255, 120, 30, .55), rgba(140, 30, 10, .35) 70%); }
+
+/* grand écran : tour, aide et boutons d'action à gauche entre les deux joueurs ; le plateau prend toute la hauteur */
+#actBox { display: none; }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 561px) {
+  #actBox { display: flex; flex-direction: column; justify-content: center; gap: 8px; flex: 1 1 0; min-height: 0; }
+  #actBox { min-width: 0; }
+  #actBox .turnline { font-size: 17px; min-height: 0; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; width: 100%; }
+  #actBox .hint { font-size: 16px; max-width: none; margin: 0; }
+  #actBox .opts { flex-direction: column; flex-wrap: nowrap; align-items: stretch; max-width: none; margin: 0; min-height: 0; }
+  #actBox .opts button { justify-content: center; }
+  .mid { gap: 0; }
+}
+
+/* barres de défilement (le moins possible) : fines, dorées, arrondies, sans flèches, dans le style du jeu */
+* { scrollbar-width: thin; scrollbar-color: rgba(242, 193, 78, .55) rgba(255, 255, 255, .05); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: rgba(255, 255, 255, .04); border-radius: 99px; margin: 6px; }
+::-webkit-scrollbar-thumb { background: linear-gradient(180deg, rgba(242, 193, 78, .75), rgba(180, 130, 40, .75)); border-radius: 99px; border: 2px solid rgba(12, 18, 14, .9); }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #f2c14e, #c8962e); }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; width: 0; height: 0; }
+.pp .nm { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }

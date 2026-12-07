@@ -1951,6 +1951,7 @@ function StratEngine() {
   // think(état, niveau, options) — options : { budget (ms), maxMs, maxNodes, perso, canExtend, exact, force }
   function think(s0, level, opt) {
     opt = opt || {};
+    if (opt.seed) return withSeed(opt.seed, () => think(s0, level, Object.assign({}, opt, { seed: 0 }))); // défis : tirages fixés
     W8 = { wG: 1, wM: 1, opp: null };
     X = level === 'impossible' ? 1 : 0;
     setPerso(opt.perso, level === 'impossible' ? .3 : level === 'normal' ? 1 : 1.3);
@@ -2164,13 +2165,13 @@ function StratEngine() {
     }
     return bestA;
   }
-  const BOT_NODES = 16000; // la réflexion du bot stratège dans une partie (le bilan regarde 3 fois plus loin)
-  // bilan : la valeur du coup joué et celle du meilleur, d'après une recherche 3 fois plus profonde que celle du bot (sans caractère)
+  const BOT_NODES = 16000; // la réflexion du bot stratège dans une partie (le bilan regarde 8 fois plus loin)
+  // bilan : la valeur du coup joué et celle du meilleur, d'après une recherche 8 fois plus profonde que celle du bot (sans caractère) ; mesuré sur 126 coups contre une référence à 500 000 nœuds : même verdict 75 % à 48 000 nœuds, 86 % à 150 000
   function analyseDeep(s0, played, nodesMax) {
     if (!s0 || s0.phase !== 'play' || s0.winner !== null) return null;
     const n = gen(clone(s0), false).length;
     if (n <= 1) return { best: 0, played: 0, second: 0, bestA: played, n };
-    const r = think(s0, 'impossible', { exact: true, force: played, maxNodes: nodesMax || BOT_NODES * 3, budget: 1e9, canExtend: false });
+    const r = think(s0, 'impossible', { exact: true, force: played, maxNodes: nodesMax || BOT_NODES * 8, budget: 1e9, canExtend: false });
     if (r.played === null) return null;
     return { best: r.best, played: r.played, second: r.second, bestA: r.a, n };
   }

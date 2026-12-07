@@ -1305,6 +1305,13 @@
     "après une victoire, une fois sur 6 (une fois sur 4 à partir du Cercle 9). Tu choisis ton équipe, et il faut le tuer. Récompense : un perso à découvrir.": "after a win, 1 time in 6 (1 in 4 from Circle 9). You pick your team, and you must kill it. Reward: a character to discover.",
     "Avant chaque affrontement, choisis <b>normal</b> ou <b>facile</b>. Après chaque victoire, tu choisis ce qui avance : un nouveau garde ou un nouveau dieu, puis une carte plus sauvage ou plus d’événements. Et parfois, un boss t’est proposé !": "Before each battle, choose <b>normal</b> or <b>easy</b>. After each win, you choose what advances: a new guard or a new god, then a wilder map or more events. And sometimes, a boss is offered to you!",
   });
+  Object.assign(D.ui, {
+    "Trésor": "Treasure",
+    "Tu as déjà recruté un garde": "You have already recruited a guard",
+    "Tu as {n} mana de plus": "You have {n} more mana",
+    "Il faut tuer un garde de plus que d’habitude pour te battre": "One more of your guards than usual must be killed to beat you",
+    "Tu as déjà posé un garde et un soldat": "You have already placed a guard and a soldier",
+  });
 })();
 // équilibrage du 2026-10-24
 I18N.DICT.en.T.g3[1] = "Shoots diagonally: kills the first enemy on the diagonal without moving. Or takes 1 step in any direction.";

@@ -260,12 +260,13 @@ const isSh = id => !!T[E.TI[id]].fac;
     : k === 'map' ? (r.mapLv % 1 ? L('Niveau {n} à chaque fois : {d}', { n: Math.ceil(r.mapLv), d: I18N.mapLevel(Math.ceil(r.mapLv)) }) : L('Une fois sur deux, niveau {n} : {d}', { n: r.mapLv + 1, d: I18N.mapLevel(r.mapLv + 1) }))
     : L('+10 % de chance d’un événement à chaque affrontement.');
   // affrontement facile (2026-11-01, à la place du difficile) : UN bonus pour toi, tiré au hasard ; victoire = 1 point, défaite = rien
-  // Mesurés avec le vrai bot stratège des deux côtés (mêmes parties pour chaque bonus) :
-  // sans bonus le camp du joueur gagne 40 à 49 % ; avec : coup d'avance 65 %, élite 65 %, élan 65 %, renforts 62 %, faveur divine 64 %, garnison 62 %, avant-garde 60 % (144 parties chacun),
-  // (2026-11-29, inv3+mg5, base 55-59 %) : +7 à +17 points ; renfort +20 → sans le garde recruté ; disette +2 → +2 gardes recrutés. Avant : disette 61 %, dieux sages 57 % (+11 points sur les mêmes parties), pillage 60 mana 57 % et ténacité seule 54 % (72 parties) : ces deux-là renforcés (80 mana ; +40 mana)
-  const EASY = ['coup', 'elite', 'elan', 'renfort', 'faveur', 'garnison', 'avantgarde', 'pillage', 'disette', 'tenace', 'sages'];
-  const easyTitle = id => ({ coup: '🩸 ' + L('Coup d’avance'), elite: '🎖️ ' + L('Tes gardes d’élite'), elan: '🏃 ' + L('Élan'), renfort: '🛡️ ' + L('Renforts'), faveur: '✨ ' + L('Faveur divine'), garnison: '🏰 ' + L('Garnison'), avantgarde: '⚔️ ' + L('Avant-garde'), pillage: '🏴 ' + L('Pillage'), disette: '🥀 ' + L('Disette'), tenace: '🪨 ' + L('Ténacité'), sages: '📿 ' + L('Dieux sages') })[id];
-  const easyName = id => ({ coup: L('L’adversaire a déjà perdu un garde'), elite: L('Jusqu’à 3 sortes de tes gardes sont maîtres : leur mort ne compte pas pour la défaite'), elan: L('Tu as déjà recruté 2 gardes et un dieu, et posé un soldat'), renfort: L('Tu as déjà posé 2 gardes et 2 soldats'), faveur: L('Tu as déjà recruté un dieu, et tu as {n} mana de plus', { n: 30 }), garnison: L('Tu as déjà recruté {n} gardes', { n: 3 }), avantgarde: L('{n} de tes soldats sont déjà posés juste devant ta zone', { n: 3 }), pillage: L('Tu prends {n} mana à l’adversaire', { n: 80 }), disette: L('L’adversaire commence avec {n} mana de moins', { n: 100 }) + ' · ' + L('Tu as déjà recruté {n} gardes', { n: 2 }), tenace: L('Il faut tuer {n} gardes de plus que d’habitude pour te battre', { n: 2 }) + ' · ' + L('tu as {n} mana de plus', { n: 40 }), sages: L('Tous tes dieux sont maîtres : leur sort coûte 15 mana de moins') + ' · ' + L('tu as {n} mana de plus', { n: 60 }) })[id];
+  // Bonus simples et modestes. Mesurés avec le vrai bot stratège des deux côtés (120 parties chacun, mêmes parties, ±9) :
+  // sans bonus 55 % ; trésor 62 % ; ténacité 63 % ; dieux sages 63 % ; disette 58 % ; renforts 54 % ; garnison à 2 gardes 68 % (donc 1 seul garde) ;
+  // un dieu déjà recruté 75 % : trop fort, retiré.
+  const EASY = ['garnison', 'tresor', 'tenace', 'sages', 'disette', 'renfort'];
+  const easyTitle = id => ({ garnison: '🏰 ' + L('Garnison'), tresor: '💰 ' + L('Trésor'), tenace: '🪨 ' + L('Ténacité'), sages: '📿 ' + L('Dieux sages'), disette: '🥀 ' + L('Disette'), renfort: '🛡️ ' + L('Renforts') })[id] || '🍀';
+  const easyName = id => ({ garnison: L('Tu as déjà recruté un garde'), tresor: L('Tu as {n} mana de plus', { n: 60 }), tenace: L('Il faut tuer un garde de plus que d’habitude pour te battre'),
+    sages: L('Tous tes dieux sont maîtres : leur sort coûte 15 mana de moins'), disette: L('L’adversaire commence avec {n} mana de moins', { n: 100 }), renfort: L('Tu as déjà posé un garde et un soldat') })[id] || '';
   const easyLine = id => `<strong>${easyTitle(id)}</strong> : ${easyName(id)}`;
   // un bonus au hasard, jamais deux fois de suite le même
   const rollEasy = r => [pick(EASY.filter(x => !r.easy || x !== r.easy[0]))];
@@ -696,7 +697,7 @@ const isSh = id => !!T[E.TI[id]].fac;
       const level = goal === 'survie' ? 'impossible' : (Math.random() < .5 ? 'normal' : 'impossible');
       const army = randomArmy();
       const evs = E.EVENTS.filter(e => e.id !== 'objectif' && e.id !== 'pari' && !(army.fac && ['cache', 'inverse'].includes(e.id))); // pas de draft avec les Ombres
-      return Object.assign({ date, seed, goal, level, perso: pick(Object.keys(E.PERSOS)), mapLv: 2 + rnd(3), ev: Math.random() < .4 ? pick(evs).id : null, mapSeed: 1 + rnd(1e9) }, army);
+      return Object.assign({ date, seed, goal, level, perso: pick(Object.keys(E.PERSOS)), mapLv: 2 + rnd(3), ev: Math.random() < .4 ? pick(evs).id : null, mapSeed: 1 + rnd(1e9), first: rnd(2) }, army);
     });
   }
   function renderDaily() {
@@ -724,7 +725,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     const c = dailyCfg();
     cur = -1; myCercle = 0;
     const map = E.withSeed(c.mapSeed, () => { const m = E.makeMap('aleatoire', c.mapLv); if (c.fac) E.addShadowSpecs(m); return m; });
-    pre = { ev: c.ev, map, first: rnd(2), bet: [null, null], level: c.level, mode: 'daily', daily: c, chal: c.goal, hard: [], perso: c.perso, gods: c.gods, gards: c.gards,
+    pre = { ev: c.ev, map, first: c.first, bet: [null, null], level: c.level, mode: 'daily', daily: c, chal: c.goal, hard: [], perso: c.perso, gods: c.gods, gards: c.gards,
       fac: c.fac || null, shM: c.shM || null, shG: c.shG || null, theme: c.fac && c.fac[0] === 1 ? 'nuit' : null };
     showPre(true);
   }
@@ -850,14 +851,14 @@ const isSh = id => !!T[E.TI[id]].fac;
   //  Affrontement
   // =====================================================================
   let G = null, gid = 0;
-  // ---------- analyse du bilan : en fond pendant la partie, coup par coup, par une réflexion 3 fois plus profonde que celle du bot ----------
-  // (sinon le bot, jugé par sa propre réflexion, aurait toujours 100 %) ; 2 analyses à la fois si l'ordinateur a assez de cœurs
+  // ---------- analyse du bilan : en fond pendant la partie, coup par coup, par une réflexion 8 fois plus profonde que celle du bot ----------
+  // (sinon le bot, jugé par sa propre réflexion, aurait toujours 100 %) ; jusqu'à 4 analyses à la fois selon les cœurs de l'ordinateur
   const AW = [];
   const ajobs = [];
   try {
     const src = 'var E=(' + StratEngine.toString() + ')();onmessage=function(e){var r=null;try{r=E.analyseDeep(e.data.s,e.data.a)}catch(x){}postMessage(r);};';
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-    for (let k = 0; k < ((navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1); k++) {
+    for (let k = 0; k < Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) >> 1)); k++) {
       const w = { w: new Worker(url), job: null };
       w.w.onmessage = e => { const j = w.job; w.job = null; if (j) j.cb(e.data); nextJob(); };
       w.w.onerror = () => { const j = w.job; w.job = null; AW.splice(AW.indexOf(w), 1); if (j) ajobs.unshift(j); nextJob(); };
@@ -933,7 +934,10 @@ const isSh = id => !!T[E.TI[id]].fac;
       st.moments.push({ i: st.forces.length - 1, o: before.boss.owner, txt: L('Tour {n}', { n: turnN }) + ' · ' + L('{a} frappe le boss ({h} PV restants)', { a: actor >= 0 ? pieceLabel(p, actor) : esc(PN[p]), h: Math.max(0, s.boss.hp) }) });
     }
   }
-  function beginMatch() {
+  // défi du jour et de la semaine : aucun hasard (mise en place et coups du bot fixés par la date), le même défi pour tout le monde
+  const fixedSeed = () => pre && pre.mode === 'daily' && pre.daily ? hashStr('fixe-' + pre.daily.seed) : pre && pre.mode === 'season' && pre.season ? hashStr('fixe-semaine-' + pre.season.wk) : 0;
+  function beginMatch() { const fs = fixedSeed(); if (fs) E.withSeed(fs, beginMatch0); else beginMatch0(); if (G) G.fix = fs; }
+  function beginMatch0() {
     stopStoryScene();
     const hs = pre.hard || [];
     const of1 = pre.fac ? pre.fac[1] : 0, oGards = of1 === 1 ? pre.shG : of1 === 2 ? (pre.gards || []).concat(pre.shG || []) : pre.gards; // persos de l'adversaire
@@ -952,21 +956,11 @@ const isSh = id => !!T[E.TI[id]].fac;
     const es = pre.mode === 'easy' ? pre.easy || [] : [], SOLD0 = pre.fac && pre.fac[0] === 1 ? 'os' : 's', myG = of1 === 1 ? pre.shG || [] : pre.gards || [], myM = of1 === 1 ? pre.shM || [] : pre.gods || [];
     const myRec = (ids, n) => { for (let k = 0; k < n; k++) { const av = ids.filter(id => s.pool[E.TI[id]] > 0); if (av.length) { const i = E.TI[pick(av)]; s.pool[i]--; s.res[0][i]++; } } };
     const myPose = (f, n) => { for (const q of shuffle(s.g.zl[0].filter(q => s.b[q] === 0)).slice(0, n)) s.b[q] = E.enc(E.TI[f()], 0); };
-    if (es.includes('coup')) s.lost[1][1] = 1;
-    if (es.includes('elite')) { const have = s.mast ? s.mast[0] : [], add = shuffle(myG.map(id => E.TI[id]).filter(i => !have.includes(i))).slice(0, Math.min(3, Math.ceil(myG.length / 2))); s.mast = [have.concat(add), s.mast ? s.mast[1] : []]; }
-    if (es.includes('elan')) { myRec(myG, 2); myRec(myM, 1); myPose(() => SOLD0, 1); }
-    if (es.includes('renfort')) { myPose(() => pick(myG), 2); myPose(() => SOLD0, 2); } // +1 garde recruté : 79 %, trop fort (2026-11-29)
-    if (es.includes('disette')) { s.mana[1] = Math.max(0, s.mana[1] - 100); myRec(myG, 2); } // −100 mana seul : +2 points, presque rien ; avec 2 gardes : +10 (2026-11-29)
-    if (es.includes('faveur')) { myRec(myM, 1); s.mana[0] += 30; }
-    if (es.includes('garnison')) myRec(myG, 3);
-    if (es.includes('sages')) { s.mast = [(s.mast ? s.mast[0] : []).concat(myM.map(id => E.TI[id])), s.mast ? s.mast[1] : []]; s.mana[0] += 60; }
-    const front = n => { // des soldats sur la rangée juste devant ta zone
-      const g = s.g, row = q => (q / g.W) | 0, rows = g.zl[0].map(row), r0 = rows.includes(0) ? Math.max(...rows) + 1 : Math.min(...rows) - 1;
-      for (const q of shuffle([...Array(g.N).keys()].filter(q => row(q) === r0 && g.ex[q] && s.b[q] === 0 && !g.spec[q])).slice(0, n)) s.b[q] = E.enc(E.TI[SOLD0], 0);
-    };
-    if (es.includes('avantgarde')) front(3);
-    if (es.includes('tenace')) s.mana[0] += 40;
-    if (es.includes('pillage')) { s.mana[0] += 80; s.mana[1] = Math.max(0, s.mana[1] - 80); }
+    if (es.includes('garnison')) myRec(myG, 1);
+    if (es.includes('tresor')) s.mana[0] += 60;
+    if (es.includes('sages')) s.mast = [(s.mast ? s.mast[0] : []).concat(myM.map(id => E.TI[id])), s.mast ? s.mast[1] : []];
+    if (es.includes('disette')) s.mana[1] = Math.max(0, s.mana[1] - 100);
+    if (es.includes('renfort')) { myPose(() => pick(myG), 1); myPose(() => SOLD0, 1); }
     if (hs.includes('aube')) s.dawn = 80; // 60 tours : 34 % de victoires seulement (mesuré), 80 : 41 %
     if (hs.includes('invasion4')) s.invN = 5;
     if (hs.includes('sansombre')) s.pool[E.TI.os] = 0;
@@ -978,8 +972,8 @@ const isSh = id => !!T[E.TI[id]].fac;
     // aide du Cercle (pas contre un boss : il faut le tuer)
     const aid = ['normal', 'easy'].includes(pre.mode) ? aideOf(pre.cercle) : null;
     if (aid && !s.boss) { s.gN = [aid.k, aid.g]; s.inv = [aid.i, 4]; }
-    if (es.includes('tenace') && !s.boss) // il faut te tuer 2 gardes de plus
-      s.gN = [E.gNeed(s, 0) + 2, E.gNeed(s, 1)];
+    if (es.includes('tenace') && !s.boss) // il faut te tuer 1 garde de plus
+      s.gN = [E.gNeed(s, 0) + 1, E.gNeed(s, 1)];
     if (pre.mode === 'normal' || pre.mode === 'easy' || pre.mode === 'boss') { s.mana[0] = Math.max(60, s.mana[0]); } // jamais moins de 60 mana au départ
     // talents du défi du jour (pas pendant le défi lui-même, ni en duel)
     if (pre.myMana) s.mana[0] = pre.myMana;
@@ -1082,6 +1076,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     if (G.level === 'impossible') {
       opt.maxNodes = E.BOT_NODES; opt.budget = 8000; // toujours à pleine force, à tous les Cercles (en nœuds : le bilan juge ses coups avec la même réflexion)
     }
+    if (G.fix) { opt.seed = hashStr('bot-' + G.fix + '-' + G.s.ply + '-' + G.s.turn); opt.budget = 60000; if (G.level !== 'impossible') opt.maxNodes = 4000; } // défi : aucun hasard, même réponse sur toutes les machines
     renderPlayers();
     askBot(G.s, G.level, opt, a => {
       const wait = Math.max(0, (SET.anim === 'normal' ? 900 : SET.anim === 'rapide' ? 450 : 250) - (performance.now() - t0));
@@ -1519,7 +1514,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     analyseLater(before, a, an => {
       const res = an ? judgeMove(an, before, a, dead, p, missed, hum) : { cls: null, acc: null, ev: 0 };
       res.pend = 0; (g0.anc || (g0.anc = {}))[key] = res; Object.assign(m, res);
-      if (G === g0 && G.over && !ajobs.length && !aBusy()) renderBilan(); // tout est analysé : le bilan se met à jour
+      if (G === g0 && G.over && (!$('endModal').hidden || (!ajobs.length && !aBusy()))) renderBilan(); // le bilan se met à jour à chaque coup analysé
     });
   }
   function judgeMove(an, before, a, dead, p, missed, hum) {
@@ -1849,8 +1844,8 @@ const isSh = id => !!T[E.TI[id]].fac;
     const g = G.s.g, box = $('boardBox');
     const availW = Math.max(200, box.clientWidth), availH = Math.max(200, box.clientHeight);
     const BW = boardW(g), BH = boardH(g);
-    const sq = Math.max(24, Math.floor(Math.min(availW / (BW + .8 + (g.hex ? .5 : 0)), availH / (BH + .8), 170))); // les petites cartes (rivière, îles…) prennent toute la place
-    const m = Math.round(sq * .4);
+    const sq = Math.max(24, Math.floor(Math.min(availW / (BW + .5 + (g.hex ? .5 : 0)), availH / (BH + .5), 190))); // les petites cartes (rivière, îles…) prennent toute la place
+    const m = Math.round(sq * .25);
     const key = `${g.W}x${g.H}:${sq}:${G.seed}:${theme}`;
     G.sq = sq; G.m = m;
     const root = document.documentElement.style;
@@ -1939,7 +1934,14 @@ const isSh = id => !!T[E.TI[id]].fac;
   // grand écran : la fiche du perso touché va à gauche, entre les deux joueurs (la réserve garde toute sa place à droite)
   const DESK = window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 561px)');
   function placeInfo() { const ic = $('infoCard'); if (ic.previousElementSibling !== $('rulesCard')) $('rulesCard').after(ic); }
-  if (DESK.addEventListener) DESK.addEventListener('change', () => { placeInfo(); fitSide(); });
+  // grand écran : le tour, l'aide et les boutons d'action vont à gauche entre les deux joueurs, pour que le plateau prenne toute la hauteur
+  function placeActs() {
+    const box = $('actBox'), mid = document.querySelector('#game .col.mid'), tl = $('turnline'), hi = $('hint'), op = $('opts');
+    if (DESK.matches) { if (tl.parentNode !== box) { box.appendChild(tl); box.appendChild(hi); box.appendChild(op); } }
+    else if (tl.parentNode !== mid) { mid.insertBefore(tl, mid.firstChild); mid.appendChild(hi); mid.appendChild(op); }
+  }
+  placeActs();
+  if (DESK.addEventListener) DESK.addEventListener('change', () => { placeInfo(); placeActs(); fitSide(); });
   placeInfo();
   for (const id of ['pool', 'board', 'pp0', 'pp1']) $(id).addEventListener('mouseleave', () => { const ic = $('infoCard'); if (ic.classList.contains('float')) { ic.innerHTML = ''; ic.classList.remove('float'); } });
   // la fiche rapetisse son texte (puis lâche son schéma) jusqu'à tenir ; les règles qui ne tiennent pas passent dans « ▾ n autres règles »
@@ -2805,7 +2807,7 @@ const isSh = id => !!T[E.TI[id]].fac;
       : R === 'guerre' ? { gods: [], gards: [], shM: c.sh10[0], shG: c.sh10[1], fac: [1, 1] }
       : R === 'ombres' || R === 'lumiere' ? { gods: c.li10[0], gards: c.li10[1], shM: c.sh10[0], shG: c.sh10[1], fac: [1, 0] } : A;
     if (!fixed && army.fac) E.addShadowSpecs(map);
-    pre = { mode: 'season', season: c, chal: c.goal, hard: [], level: R === 'toutourien' || c.goal === 'survie' ? 'impossible' : 'normal', perso: c.perso, first: rnd(2), bet: [null, null], map,
+    pre = { mode: 'season', season: c, chal: c.goal, hard: [], level: R === 'toutourien' || c.goal === 'survie' ? 'impossible' : 'normal', perso: c.perso, first: hashStr('premier-' + c.wk) % 2, bet: [null, null], map,
       ev: R === 'brulee' ? 'fragile' : R === 'maree' ? 'maree' : R === 'cimetiere' ? 'murs' : null,
       gods: army.gods, gards: army.gards, shM: army.fac ? army.shM : null, shG: army.fac ? army.shG : null, fac: army.fac,
       boss: R === 'invasion' ? c.boss : R === 'lumiere' ? c.light : null, mana: R === 'tempete' ? 250 : null, myMana: R === 'invasion' ? 150 : null,
