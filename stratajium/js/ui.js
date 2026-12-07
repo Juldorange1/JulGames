@@ -204,6 +204,30 @@ const isSh = id => !!T[E.TI[id]].fac;
   if (window.MutationObserver) document.querySelectorAll('.screen').forEach(sc => { if (sc.id !== 'game') new MutationObserver(() => { if (sc.classList.contains('on')) fitSoon(); }).observe(sc, { childList: true, subtree: true }); });
   let toastT = 0;
   function toast(txt, ms) { const t = $('toast'); t.innerHTML = txt; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms || 3200); }
+  // ---------- clics fiables ----------
+  // 1) un clic dont la souris a un peu glissé (appui sur une chose, relâché juste à côté) compte quand même pour la chose visée ;
+  // 2) un double clic involontaire (rebond de souris : 2 clics en moins de 0,2 s au même endroit) ne compte qu'une fois ;
+  // 3) rien ne se « tire » à la souris (un début de glisser-déposer annulait le clic).
+  {
+    const CLK = 'button, .sq, [data-pool], [data-km], [data-kall], [data-o], .chip.click, .lvl, .evo, .choice, .achip, .scline';
+    let dn = null, last = null, synth = false;
+    document.addEventListener('dragstart', e => { if (!e.target.closest || !e.target.closest('input, textarea')) e.preventDefault(); }, true);
+    document.addEventListener('pointerdown', e => { dn = e.button === 0 && e.target.closest ? { x: e.clientX, y: e.clientY, el: e.target.closest(CLK), t: performance.now() } : null; }, true);
+    document.addEventListener('pointerup', e => {
+      const d = dn; dn = null;
+      if (!d || !d.el || e.button !== 0 || !d.el.isConnected || d.el.disabled) return;
+      const up = document.elementFromPoint(e.clientX, e.clientY);
+      if (up && d.el.contains(up)) return; // clic normal : le navigateur s'en charge
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 22 || performance.now() - d.t > 700) return; // un vrai glissement : pas un clic
+      synth = true; try { d.el.click(); } finally { synth = false; }
+    }, true);
+    document.addEventListener('click', e => {
+      if (synth || !e.isTrusted) return;
+      const now = performance.now();
+      if (last && now - last.t < 200 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 8) { e.preventDefault(); e.stopPropagation(); return; }
+      last = { t: now, x: e.clientX, y: e.clientY };
+    }, true);
+  }
   document.addEventListener('click', e => { if (e.target.closest('button, .chip.click, .lvl, .evo, .choice')) sfx('clic', .7); }, true);
   function translateStatic() {
     document.documentElement.lang = I18N.lang;
@@ -679,10 +703,11 @@ const isSh = id => !!T[E.TI[id]].fac;
   // live : le score que tu aurais en gagnant maintenant (affiché pendant la partie)
   function recInfo(G, goal, live) {
     const d = scoreData(G, live), raw = scoreOf(goal, d);
-    const txt = ({ vite: L('{n} tours', { n: d.t }), econome: L('{n} mana dépensée', { n: d.m }), sobre: L('{n} activations', { n: d.a }), propre: L('{n} perdu(s)', { n: d.l }), carnage: L('{k} ennemi(s) tué(s)', { k: d.k }), survie: L('{n} tours', { n: d.t }), defi: L('difficulté {n}', { n: d.hd }) })[goal] || '';
+    const txt = goalTxt(goal, d);
     return { v: 0, txt, raw, score: Math.round(raw / 25) };
   }
-  const scoreHelp = goal => (goal === 'carnage' || goal === 'survie' ? L('Ton score en ce moment, sur 1000.') : L('Ton score si tu gagnes maintenant, sur 1000.')) + ' ' + L('Chaque tour, chaque mana dépensée, chaque activation et chaque perso perdu te coûtent des points ; le critère du défi compte triple. Atteindre 1000 est impossible.');
+  const scoreHelp = () => L('Tes points de défi dépendent surtout de cette valeur, mais aussi de tes tours, de ta mana dépensée, de tes activations et de tes persos perdus : le maximum est impossible à atteindre.');
+  const goalTxt = (goal, d) => ({ vite: L('{n} tours', { n: d.t }), econome: L('{n} mana dépensée', { n: d.m }), sobre: L('{n} activations', { n: d.a }), propre: L('{n} perdu(s)', { n: d.l }), carnage: L('{k} ennemi(s) tué(s)', { k: d.k }), survie: L('{n} tours', { n: d.t }), defi: L('difficulté {n}', { n: d.hd }) })[goal] || '';
   // persos des défis : totalement au hasard (nombre, sortes), la Lumière et les Ombres peuvent se mélanger
   // toujours 7 sortes de persos recrutables (2 ou 3 dieux + des gardes ; les soldats en plus) : assez pour varier,
   // et il reste des persos à découvrir dans tes parties
@@ -713,9 +738,9 @@ const isSh = id => !!T[E.TI[id]].fac;
     const got = TALENTS.filter(t => d.total >= t.pts).length;
     // le menu reste simple : les règles du défi s'affichent quand on l'ouvre
     $('dailyBox').innerHTML = `<div class="dleft"><h2>📅 ${L('Défi du jour')}</h2><b class="dgoal">🏆 ${dailyName(c.goal)}</b>
-        <small>${best ? (best.sc !== undefined ? L('Ton meilleur score : {n} / 1000', { n: best.sc }) : L('Aujourd’hui : {p} pts', { p: best.best })) + (best.m ? ` · ${best.m}` : '') : L('Pas encore joué aujourd’hui.')}</small><small>${robotTxt(c)}</small></div>
+        <small>${best ? L('Aujourd’hui : {p} pts', { p: best.best }) + (best.m ? ` · ${best.m}` : '') : L('Pas encore joué aujourd’hui.')}</small><small>${robotTxt(c)}</small></div>
       <div class="dmid"><div class="pts">${d.total}</div><small>${L('points de défi')}</small><small class="tal" title="${esc(L('Tes points de défi débloquent des talents : des petits bonus pour tes parties.'))}">🎁 ${L('Talents : {n}/{t}', { n: got, t: TALENTS.length })}</small></div>
-      <div class="dright"><button class="big" id="btnDaily">${best ? L('Rejouer') : L('Jouer le défi')}</button>${dlcOn('ombres') ? `<button class="ghost" id="btnWeekly">🗓️ ${L('Défi de la semaine')}</button>` : ''}<button class="ghost" id="btnDailyLb" hidden>🌐 ${L('Classement mondial')}</button></div>`;
+      <div class="dright"><button class="big" id="btnDaily">${best ? L('Défi du jour') : L('Jouer le défi')}</button>${dlcOn('ombres') ? `<button class="ghost" id="btnWeekly">🗓️ ${L('Défi de la semaine')}</button>` : ''}<button class="ghost" id="btnDailyLb" hidden>🌐 ${L('Classement mondial')}</button></div>`;
     $('btnDaily').onclick = startDaily;
     // version Steam : le classement mondial du défi du jour (caché sans Steam)
     if (window.pantheaSteam) window.pantheaSteam.ready().then(ok => { if (!ok || !$('btnDailyLb')) return; $('btnDailyLb').hidden = false; $('btnDailyLb').onclick = () => showDailyLb(c.date); });
@@ -732,7 +757,7 @@ const isSh = id => !!T[E.TI[id]].fac;
   let robotW = null;
   function robotDay(c) {
     const r = lsGet('robotJour', null);
-    if (r && r.date === c.date && r.v === 2) return r;
+    if (r && r.date === c.date && r.v === 3) return r;
     if (robotW) return null;
     try {
       const src = 'var E=(' + StratEngine.toString() + ')();' + hashStr.toString() + ';onmessage=function(e){var d=e.data,s=d.s,m=0,a=0,n=0;while(s.winner===null&&n++<800){var p=s.turn,sd=hashStr("bot-"+d.fix+"-"+s.ply+"-"+s.turn);'
@@ -742,7 +767,7 @@ const isSh = id => !!T[E.TI[id]].fac;
       robotW.onmessage = e => {
         const x = e.data, sum = a => a[0] + a[1] + a[2]; robotW.terminate(); robotW = null;
         const d = { win: x.winner === 0 && !x.long, won: x.winner === 0, t: Math.ceil((x.ply + (x.first0 === 0 ? 1 : 0)) / 2), m: x.m, a: x.a, l: sum(x.lost[0]), k: sum(x.lost[1]), hd: 0 };
-        lsSet('robotJour', { date: c.date, v: 2, sc: scoreOf(c.goal, d), win: d.won });
+        lsSet('robotJour', { date: c.date, v: 3, sc: scoreOf(c.goal, d), win: d.won, d });
         if ($('menu').classList.contains('on')) renderDaily();
         if (G && G.mode === 'daily' && !G.over) render();
       };
@@ -751,7 +776,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     } catch (e) { robotW = null; }
     return null;
   }
-  const robotTxt = c => { const r = robotDay(c); return '🤖 ' + (r ? L('Score du robot : {n}', { n: r.sc }) : L('Score du robot : calcul en cours…')); };
+  const robotTxt = c => { const r = robotDay(c); return '🤖 ' + (r ? L('Robot : {x}', { x: goalTxt(c.goal, r.d) + (r.win ? '' : ' · ' + L('battu')) }) : L('Robot : calcul en cours…')); };
   const lbBoard = date => 'defi-' + date; // un classement Steam par jour (créé au premier score)
   function showDailyLb(date) {
     window.pantheaSteam.top(lbBoard(date), 10).then(rows => {
@@ -821,7 +846,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     if (pre.mode === 'season') h += `<h2 class="title">🗓️ ${L('Défi de la semaine')}</h2><div class="evcard"><b>${seasonName(pre.season.rule)}</b>${seasonDesc(pre.season.rule)}</div>`;
     if (daily) { const c = pre.daily; h += `<h2 class="title">📅 ${L('Défi du jour')}</h2><p class="center">${LEVELIC[c.level]} ${levelName(c.level)} · ${I18N.persoName(c.perso)} · ${I18N.mapName(pre.map)}</p>`; }
     if (pre.chal) {
-      h += `<div class="evcard"><b>🏆 ${L('Record')} : ${dailyName(pre.chal)}</b>${dailyDesc(pre.chal)}<br><small>${L('Chaque tour, chaque mana dépensée, chaque activation et chaque perso perdu te coûtent des points ; le critère du défi compte triple. Atteindre 1000 est impossible.')}</small>${daily ? `<br><small class="gold">${robotTxt(pre.daily)}</small>` : ''}</div>`;
+      h += `<div class="evcard"><b>🏆 ${L('Record')} : ${dailyName(pre.chal)}</b>${dailyDesc(pre.chal)}<br><small>${scoreHelp()}</small>${daily ? `<br><small class="gold">${robotTxt(pre.daily)}</small>` : ''}</div>`;
       if (pre.fac) h += `<p class="center">${facTag(pre.fac)}</p>`;
       h += armyChips(pre);
       if (pre.chal === 'defi') {
@@ -1502,7 +1527,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     if (!G.committed) G.gainsPre = out;
     const pts = Object.values(st.pts).reduce((a, b) => a + b, 0);
     if (pts && G.mode !== 'puzzle') out.push(`⭐ ${L('+{n} points pour tes persos', { n: pts })}`);
-    if (G.chal) out.push(`🏆 ${dailyName(G.chal)} · ${L('Score : {n} / 1000', { n: recInfo(G, G.chal).raw })} · <b>${recInfo(G, G.chal).txt}</b>`);
+    if (G.chal) out.push(`🏆 ${L('Record')} · ${dailyName(G.chal)} : <b>${recInfo(G, G.chal).txt}</b>`);
     if (G.mode === 'season') out.push(`🗓️ ${L('{p} points de défi de la semaine', { p: seasonScore(G) }) + (weekGain(G) ? ' · ' + L('+{n} points pour les talents', { n: weekGain(G) }) : '')}`);
     if (G.mode === 'story' && G.s.winner === G.me) out.push(`📜 <i>${storyEnd(pre.story)}</i>`);
     if (G.mode === 'puzzle') out.push(G.s.winner === G.me ? `🧩 ${L('Énigme résolue !')}${G.pz.i + 1 < pzList().length ? ' ' + L('La suivante est ouverte.') : ''}` : `🧩 ${L('Raté : tu peux la retenter autant de fois que tu veux.')}`);
@@ -1550,9 +1575,13 @@ const isSh = id => !!T[E.TI[id]].fac;
     const g0 = G, hum = G.humans[p], h = hum ? G.history.length : 0, key = 'k' + (G.akey = (G.akey || 0) + 1);
     const m = { p, turn: Math.floor(before.ply / 2) + 1, h, key, pend: 1, cls: null, acc: null, ev: 0 };
     G.st.mv.push(m);
+    const pk = x => x && { k: x.k, t: x.t, to: x.to, from: x.from, cl: x.cl ? x.cl.slice() : undefined, d: x.d };
+    const rv = (g0.rv || (g0.rv = {}))[key] = { s: before, a: pk(a), txt: describe(before, a, dead) }; // pour revoir toute la partie (pas sauvegardé)
     analyseLater(before, a, an => {
+      if (an && an.bestA && JSON.stringify(an.bestA) !== JSON.stringify(a)) { rv.ba = pk(an.bestA); try { rv.better = describe(before, an.bestA, []); } catch (e) { } }
       const res = an ? judgeMove(an, before, a, dead, p, missed, hum) : { cls: null, acc: null, ev: 0 };
       res.pend = 0; (g0.anc || (g0.anc = {}))[key] = res; Object.assign(m, res);
+      if (G === g0 && G.view && G.viewAll && G.st.mv[G.viewI] === m) showMoment(G.viewI, true); // la note du coup qu'on regarde vient d'arriver
       if (G === g0 && G.over && (!$('endModal').hidden || (!ajobs.length && !aBusy()))) renderBilan(); // le bilan se met à jour à chaque coup analysé
     });
   }
@@ -1582,7 +1611,10 @@ const isSh = id => !!T[E.TI[id]].fac;
     const dots = mv.map((m, i) => ['gaffe', 'erreur', 'rate'].includes(m.cls) && m.p === me ? `<circle cx="${X(i)}" cy="${Y(ys[i])}" r="3.5" fill="${CLS().find(c => c[0] === m.cls)[3]}"/>` : '').join('');
     const graph = n > 1 ? `<svg class="rvgraph" viewBox="0 0 300 90" preserveAspectRatio="none"><rect width="300" height="90" fill="rgba(180,140,255,.18)"/><polygon points="0,90 ${ys.map((v, i) => `${X(i)},${Y(v)}`).join(' ')} 300,90" fill="rgba(242,193,78,.55)"/><line x1="0" y1="45" x2="300" y2="45" stroke="rgba(255,255,255,.35)" stroke-dasharray="4 4"/>${dots}</svg><p class="muted small">${L('En or : tes chances de gagner après chaque coup (au-dessus du milieu, tu menais).')}</p>` : '';
     // tes erreurs (gaffes, erreurs, prises ratées) : toute la ligne s'ouvre sur la carte
-    G.km = mv.map((m, i) => i).filter(i => mv[i].p === me && mv[i].a && mv[i].cls !== 'unique' && momentState(mv[i])); // tout ce qu'on peut revoir sur la carte
+    const errKm = mv.map((m, i) => i).filter(i => mv[i].p === me && mv[i].a && mv[i].cls !== 'unique' && momentState(mv[i])); // tes erreurs qu'on peut revoir sur la carte
+    const allKm = mv.map((m, i) => i).filter(i => G.rv && G.rv[mv[i].key]); // toute la partie, coup par coup
+    if (!G.view) G.km = errKm;
+    G.kmErr = errKm; G.kmAll = allKm;
     const big = []; mv.forEach((m, i) => { if (m.p === me && ['gaffe', 'erreur', 'rate'].includes(m.cls)) big.push(i); });
     const nUnique = mv.filter(m => m.p === me && m.cls === 'unique').length;
     const kl = big.slice(0, 7).map(i => {
@@ -1595,43 +1627,48 @@ const isSh = id => !!T[E.TI[id]].fac;
     const keys = (kl.length ? `<ul class="errs2">${kl.join('')}</ul>${big.length > 7 ? `<p class="muted small">${L('… et {n} autre(s) : utilise ◀ ▶ sur la carte.', { n: big.length - 7 })}</p>` : ''}`
       : `<p class="okmsg">${L('Aucune grosse erreur : bien joué !')}</p>`)
       + (nUnique ? `<p class="small">✨ ${L('{n} coup(s) unique(s) : le seul bon coup, et tu l’as trouvé !', { n: nUnique })}</p>` : '');
-    const seeAll = G.km.length ? `<button class="big seeall" data-km="${(big.find(i => G.km.includes(i)) ?? G.km[0])}">👁 ${L('Revoir mes erreurs sur la carte ({n})', { n: G.km.length })}</button>` : '';
+    const seeAll = (allKm.length ? `<button class="big seeall" data-kall="1">🎬 ${L('Revoir toute la partie coup par coup')}</button>` : '')
+      + (errKm.length ? `<button class="seeall" data-km="${(big.find(i => errKm.includes(i)) ?? errKm[0])}">👁 ${L('Revoir mes erreurs sur la carte ({n})', { n: errKm.length })}</button>` : '');
     return { acc, rows, graph, keys, seeAll, pending };
   }
   // ---------- revoir un moment du bilan sur la carte ----------
   function momentState(m) { const e = G.history.find(x => x.s.ply === m.ply); return e ? e.s : null; }
   function actSquares(a) { if (!a) return []; const l = []; if (a.from !== undefined) l.push(a.from); if (a.to !== undefined) l.push(a.to); if (a.cl) for (const x of a.cl) if (typeof x === 'number') l.push(x); return l; }
-  function showMoment(i) {
-    const m = G.st.mv[i], st = m && momentState(m);
+  // un coup du bilan, avec ce qu'on garde pour le revoir (G.rv : toute la partie ; sinon seulement tes erreurs)
+  function mvFull(i) { const m = G.st.mv[i]; if (!m) return null; const r = G.rv && G.rv[m.key]; return r ? Object.assign({}, m, { a: m.a || r.a, ba: m.ba || r.ba, txt: m.txt || r.txt, better: m.better || r.better, s0: r.s }) : Object.assign({ s0: momentState(m) }, m); }
+  function showMoment(i, quiet) {
+    const m = mvFull(i), st = m && m.s0;
     if (!st) return;
     if (!G.view) G.view = { s: G.s, la: G.lastA, sel: G.sel };
     G.s = st; G.lastA = null; G.sel = null; G.viewI = i;
     document.body.classList.add('viewing');
     $('endModal').hidden = true;
     render();
-    const [, ic, lbl, col] = CLS().find(c => c[0] === m.cls), me = G.me, op = 1 - me;
-    const ms = m.cls === 'rate' ? (G.st.missed || []).find(x => x.h === m.h && x.p === me) : null;
-    const tokOf = a => a && a.t !== undefined && a.t >= 0 && (a.k === 'rec' || a.k === 'pla' || a.k === 'draft') ? `<span class="mbtk">${token(a.t, me)}</span>` : '';
-    const k = G.km.indexOf(i);
+    const cl = CLS().find(c => c[0] === m.cls), ic = cl ? cl[1] : '⏳', lbl = cl ? cl[2] : L('Analyse…'), col = cl ? cl[3] : 'var(--muted)', me = G.me, op = 1 - me, mine = m.p === me;
+    const ms = mine && m.cls === 'rate' ? (G.st.missed || []).find(x => x.h === m.h && x.p === me) : null;
+    const tokOf = a => a && a.t !== undefined && a.t >= 0 && (a.k === 'rec' || a.k === 'pla' || a.k === 'draft') ? `<span class="mbtk">${token(a.t, m.p)}</span>` : '';
+    const k = G.km.indexOf(i), good = cl && ['unique', 'meilleur', 'excellent', 'bon'].includes(m.cls);
     let bar = $('momentBar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'momentBar'; bar.className = 'glass'; }
     { const host = DESK.matches ? $('actBox') : document.querySelector('#game .col.mid'); if (bar.parentNode !== host) host.appendChild(bar); } // dans la colonne : rien ne recouvre le plateau
     bar.innerHTML = `<div class="mbtop"><b style="color:${col}">${ic} ${lbl}</b> · ${L('Tour {n}', { n: m.turn })}${G.km.length > 1 ? ` · <span class="muted">${k + 1}/${G.km.length}</span>` : ''}</div>
-      <div class="mbl bad"><i></i>${tokOf(m.a)}<span>${L('Ton coup')} : ${m.txt || '?'}</span></div>
-      ${m.better ? `<div class="mbl good"><i></i>${tokOf(m.ba)}<span>${L('Il fallait')} : ${m.better}</span></div>` : ''}
+      <div class="mbl ${good ? 'good' : cl ? 'bad' : 'wait'}"><i></i>${tokOf(m.a)}<span>${mine ? L('Ton coup') + ' : ' : ''}${m.txt || '?'}</span></div>
+      ${m.better && m.ba && m.cls !== 'unique' && m.cls !== 'meilleur' ? `<div class="mbl good"><i></i>${tokOf(m.ba)}<span>${mine && !good ? L('Il fallait') : L('Meilleur coup')} : ${m.better}</span></div>` : ''}
       ${ms ? `<div class="mbl miss"><span>⚔️ ${L('{a} pouvait prendre {v}', { a: pieceLabel(me, ms.ai), v: pieceLabel(op, ms.vi) })}</span></div>` : ''}
       <div class="mbbtn"><button class="ghost sm" id="mbPrev" ${k > 0 ? '' : 'disabled'}>◀</button><button class="ghost sm" id="mbNext" ${k >= 0 && k < G.km.length - 1 ? '' : 'disabled'}>▶</button>
-      <button class="ghost sm mbback" id="mbBack">${L('← Retour au bilan')}</button></div>`;
+      <button class="ghost sm mbback" id="mbBack">↩ ${L('Bilan')}</button></div>`;
     $('mbPrev').onclick = () => momentStep(-1); $('mbNext').onclick = () => momentStep(1);
     $('mbBack').onclick = () => closeMoment();
-    sfx('choix');
+    if (!quiet) sfx('choix');
   }
   function momentMarks() { // appelé par render() pendant qu'on revoit un moment
-    const m = G.st.mv[G.viewI]; if (!m) return;
-    actSquares(m.a).forEach(q => sqEls[q] && sqEls[q].classList.add('mbad'));
-    actSquares(m.ba).forEach(q => sqEls[q] && sqEls[q].classList.add('mgood'));
-    momentArrows([[m.a, '#ff5f5f'], [m.ba, '#5fe08e']]);
+    const m = mvFull(G.viewI); if (!m) return;
+    const good = ['unique', 'meilleur', 'excellent', 'bon'].includes(m.cls), show = m.ba && m.cls !== 'unique' && m.cls !== 'meilleur' ? m.ba : null;
+    actSquares(m.a).forEach(q => sqEls[q] && sqEls[q].classList.add(good ? 'mgood' : 'mbad'));
+    actSquares(show).forEach(q => sqEls[q] && sqEls[q].classList.add('mgood'));
+    momentArrows([[m.a, good ? '#5fe08e' : '#ff5f5f'], [show, '#5fe08e']]);
   }
+  document.addEventListener('keydown', e => { if (G && G.view && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation(); momentStep(e.key === 'ArrowLeft' ? -1 : 1); } }, true);
   function momentStep(d) { const k = G.km.indexOf(G.viewI) + d; if (k >= 0 && k < G.km.length) showMoment(G.km[k]); }
   function closeMoment(quiet) {
     if (!G || !G.view) return;
@@ -1719,7 +1756,8 @@ const isSh = id => !!T[E.TI[id]].fac;
     $('bilan').querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { sfx('page'); renderBilan(b.dataset.bt); });
     $('btnLook').onclick = () => { $('endModal').hidden = true; render(); };
     if ($('btnEndUndo')) $('btnEndUndo').onclick = undo;
-    $('bilan').querySelectorAll('[data-km]').forEach(b => b.onclick = e => { e.stopPropagation(); showMoment(+b.dataset.km); });
+    $('bilan').querySelectorAll('[data-km]').forEach(b => b.onclick = e => { e.stopPropagation(); G.viewAll = false; G.km = G.kmErr || []; showMoment(+b.dataset.km); });
+    $('bilan').querySelectorAll('[data-kall]').forEach(b => b.onclick = e => { e.stopPropagation(); G.viewAll = true; G.km = G.kmAll || []; if (G.km.length) showMoment(G.km[0]); });
   }
   // il faut pouvoir perdre : 2 retours en arrière par combat (sans limite au tutoriel et dans l'entraînement d'après-match)
   const UNDO_MAX = 2;
@@ -1962,7 +2000,7 @@ const isSh = id => !!T[E.TI[id]].fac;
       if (s.dawn) t += s.fac && s.fac[0] === 1 ? ` · 🌅 ${L('{n} tours avant l’aube', { n: Math.max(0, s.dawn - Math.floor(s.ply / 2)) })}` : ` · ⏳ ${L('{n} tours restants', { n: Math.max(0, s.dawn - Math.floor(s.ply / 2)) })}`;
       tl.innerHTML = t;
     }
-    { const sl = $('scLine'); if (sl) sl.onclick = () => toast(G.chal ? `<b>🏆 ${dailyName(G.chal)}</b> : ${dailyDesc(G.chal)}<br>${scoreHelp(G.chal)}` : `<b>🎯 ${I18N.goalName(s.goal)}</b> : ${I18N.goalDesc(s.goal)}`, 9000); }
+    { const sl = $('scLine'); if (sl) sl.onclick = () => toast(G.chal ? `<b>🏆 ${dailyName(G.chal)}</b> : ${dailyDesc(G.chal)}<br>${scoreHelp()}` : `<b>🎯 ${I18N.goalName(s.goal)}</b> : ${I18N.goalDesc(s.goal)}`, 9000); }
     drawLastArrow();
     const oldM = $('momArrows'); if (oldM) oldM.remove();
     if (G.view) momentMarks();
@@ -1980,7 +2018,7 @@ const isSh = id => !!T[E.TI[id]].fac;
       else if (s.goal === 'endurance') t += `<span class="scline" id="scLine">💀 ${L('Pertes : {n}', { n: tot(me) })} · <span class="p${op}">${tot(op)}</span></span>`;
       else if (s.goal === 'chasse') t += `<span class="scline" id="scLine">🎯 ${I18N.goalName(s.goal)}</span>`;
       else if (s.goal === 'percee') t += `<span class="scline" id="scLine">🎯 ${I18N.goalName(s.goal)}</span>`;
-      if (G.chal) { const rb = G.mode === 'daily' && G.daily ? lsGet('robotJour', null) : null; t += `<span class="scline" id="scLine">🏆 ${L('Score : {n} / 1000', { n: recInfo(G, G.chal, true).raw })}${rb && rb.date === G.daily.date ? ` · 🤖 ${rb.sc}` : ''}</span>`; }
+      if (G.chal) { const rb = G.mode === 'daily' && G.daily ? lsGet('robotJour', null) : null; t += `<span class="scline" id="scLine">🏆 ${recInfo(G, G.chal, true).txt}${rb && rb.date === G.daily.date && rb.d ? `<br>🤖 ${goalTxt(G.chal, rb.d)}` : ''}</span>`; }
     return t;
   }
   // ---------- colonnes sans défilement ----------
@@ -2840,7 +2878,7 @@ const isSh = id => !!T[E.TI[id]].fac;
       <div class="evcard"><b>${seasonName(c.rule)}</b>${seasonDesc(c.rule)}<br><small class="muted">${L('Encore {n} jour(s) avant la règle suivante.', { n: left })}</small></div>
       <div class="evcard"><b>🏆 ${L('Record')} : ${dailyName(c.goal)}</b>${dailyDesc(c.goal)}</div>
       <div class="menu-actions"><button class="big" id="btnSeasonGo">${L('Jouer le défi')}</button></div>
-      <div class="seasoncols"><div><h3>${L('Ton classement de la semaine')}</h3>${board.length ? `<ol class="board">${board.map((x, k) => `<li class="${k === 0 ? 'gold' : ''}"><b>${x.sc !== undefined ? x.sc + ' / 1000' : x.p + ' ' + L('pts')}</b>${x.m ? ` · ${x.m}` : ''} <small>${new Date(x.d).toLocaleDateString()}</small></li>`).join('')}</ol>` : `<p class="muted">${L('Pas encore de score cette semaine.')}</p>`}</div>
+      <div class="seasoncols"><div><h3>${L('Ton classement de la semaine')}</h3>${board.length ? `<ol class="board">${board.map((x, k) => `<li class="${k === 0 ? 'gold' : ''}"><b>${x.p}</b> ${L('pts')}${x.m ? ` · ${x.m}` : ''} <small>${new Date(x.d).toLocaleDateString()}</small></li>`).join('')}</ol>` : `<p class="muted">${L('Pas encore de score cette semaine.')}</p>`}</div>
         <div><h3>${L('Tes meilleures semaines')}</h3>${past.length ? `<ul class="board">${past.map(k => `<li><b>${Math.max(...d[k].map(x => x.p))}</b> ${L('pts')}</li>`).join('')}</ul>` : `<p class="muted">${L('Rien pour l’instant.')}</p>`}</div></div>
       <p class="muted center">${L('Chaque fois que tu bats ton meilleur score de la semaine, la différence s’ajoute à tes points de talents.')}</p>
       <div class="menu-actions"><button class="ghost" id="btnSeasonBack">${L('Retour')}</button></div>`;

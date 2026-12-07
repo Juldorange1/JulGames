@@ -1256,4 +1256,11 @@ I18N.KEYS = [
   "Retours en arrière illimités. Rien ne compte.",
   "S’entraîner",
   "Score : {n} / 1000",
+  // bonus faciles simples (2026-12-07)
+  "Tes points de défi dépendent surtout de cette valeur, mais aussi de tes tours, de ta mana dépensée, de tes activations et de tes persos perdus : le maximum est impossible à atteindre.",
+  "Robot : {x}",
+  "battu",
+  "Robot : calcul en cours…",
+  "Revoir toute la partie coup par coup",
+  "Analyse…",
 ];

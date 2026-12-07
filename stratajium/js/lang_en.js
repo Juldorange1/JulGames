@@ -1323,6 +1323,14 @@
     "S’entraîner": "Practice",
     "Score : {n} / 1000": "Score: {n} / 1000",
   });
+  Object.assign(D.ui, {
+    "Tes points de défi dépendent surtout de cette valeur, mais aussi de tes tours, de ta mana dépensée, de tes activations et de tes persos perdus : le maximum est impossible à atteindre.": "Your challenge points depend mostly on this value, but also on your turns, mana spent, activations and pieces lost: the maximum is impossible to reach.",
+    "Robot : {x}": "Robot: {x}",
+    "battu": "beaten",
+    "Robot : calcul en cours…": "Robot: computing…",
+    "Revoir toute la partie coup par coup": "Review the whole game move by move",
+    "Analyse…": "Analysing…",
+  });
 })();
 // équilibrage du 2026-10-24
 I18N.DICT.en.T.g3[1] = "Shoots diagonally: kills the first enemy on the diagonal without moving. Or takes 1 step in any direction.";

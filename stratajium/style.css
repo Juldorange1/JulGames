@@ -1211,3 +1211,8 @@ body.anim-off .celeb { display: none; }
 #actBox #momentBar { padding: 8px 12px; gap: 4px; max-width: none; align-self: stretch; }
 /* jamais rien de coupé : si un contenu rare dépasse de sa zone, on le fait défiler à la molette (barre fine et dorée) */
 .pp, #poolCard, #infoCard, #rulesCard, .mbox { overflow-x: hidden; overflow-y: auto; }
+/* revue de la partie : fiche compacte (le tour est déjà écrit dedans), boutons sur une seule ligne */
+body.viewing #actBox .turnline { display: none; }
+#momentBar .mbbtn { flex-wrap: nowrap; justify-content: space-between; }
+#momentBar .mbl.wait i { background: var(--muted); }
+#momentBar { animation: none; }
