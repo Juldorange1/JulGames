@@ -79,6 +79,7 @@ I18N.addLang('es', 'Español', {
     /* 1184 */ "Hay que matar a {n} de tus guardias para vencerte (en vez de 4)", "El bot siempre juega lo mejor posible. Cuando lo has desbloqueado todo (100 %), subes al Círculo siguiente: todo vuelve a empezar, con un poco menos de ayuda, hasta el Círculo 10. El bot nunca tiene ninguna ventaja: las tienes tú.", "Cuando todo está desbloqueado (100 %), subes al Círculo siguiente: tu reserva vuelve a empezar y tienes un poco menos de ayuda, hasta el Círculo 10. El bot nunca tiene ninguna ventaja.", "Precisiones: quién empieza se sortea; el otro recluta un personaje más en su primer turno. Los agujeros del mapa son infranqueables; un personaje empujado dentro muere. Partida demasiado larga (200 jugadas, o 150 sin ninguna muerte): gana quien tenga más personajes vivos, luego más maná; si no, tú.", "Partida demasiado larga, empate perfecto: ganas tú.", "7 guardias muertos.",
     /* 1190 */ "Tras una victoria, se propone un jefe 1 vez de cada 4 en vez de 1 de cada 6", "Solo se propone para este combate.", "Tras una victoria, se te puede proponer un jefe (1 vez de cada 6) en lugar de un enfrentamiento normal. Te espera con su ejército. Nadie recluta: eliges tu equipo antes del combate. Cada golpe le quita un punto de vida; mátalo para ganar.", "tras una victoria, 1 vez de cada 6 (1 de cada 4 desde el Círculo 9). Eliges tu equipo y hay que matarlo. Recompensa: un personaje por descubrir.", "Antes de cada enfrentamiento, elige <b>normal</b> o <b>fácil</b>. Tras cada victoria, eliges qué avanza: un guardia nuevo o un dios nuevo, y luego un mapa más salvaje o más eventos. ¡Y a veces se te propone un jefe!",
     /* 1195 */ "Tesoro", "Ya has reclutado un guardia", "Tienes {n} de maná más", "Hay que matar un guardia más de lo normal para vencerte", "Ya has colocado un guardia y un soldado",
+    /* 1200 */ "Tu puntuación ahora mismo, sobre 1000.", "Tu puntuación si ganas ahora, sobre 1000.", "Cada turno, cada maná gastado, cada activación y cada pieza perdida te cuestan puntos; el criterio del desafío cuenta triple. Llegar a 1000 es imposible.", "Tu mejor puntuación: {n} / 1000", "Puntuación del robot: {n}", "Puntuación del robot: calculando…", "Deshacer ilimitado. Nada cuenta.", "Practicar", "Puntuación: {n} / 1000",
   ],
   T: {
     bh: ["Hidra", "Jefe, 4 puntos de vida. Cada vez que pierde un punto de vida, le crece una nueva cabeza (un secuaz) a su lado. Un turno de cada dos, muerde a una de tus unidades pegadas a ella."],
@@ -144,7 +145,7 @@ I18N.addLang('es', 'Español', {
     avantgarde: ["Vanguardia", "Cada jugador empieza con 2 soldados ya colocados en su zona."],
     maree: ["Marea de maná", "Al inicio de cada uno de tus turnos, ganas 10 de maná."],
     fragile: ["Suelo frágil", "Donde muere una unidad, el suelo se hunde: la casilla se convierte en un agujero para siempre."],
-    objectif: ["Objetivo misterioso", "El objetivo de la batalla se sortea y sustituye al habitual (ver los objetivos). Este evento sale 3 veces más que los demás."],
+    objectif: ["Objetivo misterioso", "El objetivo de la batalla se sortea y sustituye al habitual (ver los objetivos)."],
   },
   GOAL: {
     colline: ["Rey de la colina", "Al inicio de tu turno, si eres el único con una unidad en el centro, ganas 1 punto. El primero en llegar a 3 puntos gana."],

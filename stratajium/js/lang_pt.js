@@ -79,6 +79,7 @@ I18N.addLang('pt', 'Português', {
     /* 1184 */ "É preciso matar {n} dos seus guardas para vencer você (em vez de 4)", "O bot sempre joga o melhor possível. Quando você desbloqueia tudo (100 %), sobe para o Círculo seguinte: tudo recomeça, com um pouco menos de ajuda, até o Círculo 10. O bot nunca tem nenhuma vantagem: quem tem é você.", "Quando tudo está desbloqueado (100 %), você sobe para o Círculo seguinte: sua reserva recomeça e você tem um pouco menos de ajuda, até o Círculo 10. O bot nunca tem nenhuma vantagem.", "Detalhes: quem começa é sorteado; o outro recruta um personagem a mais no primeiro turno. Os buracos do mapa são intransponíveis; um personagem empurrado para dentro morre. Partida longa demais (200 jogadas, ou 150 sem nenhuma morte): vence quem tiver mais personagens vivos, depois mais mana; senão, você.", "Partida longa demais, empate perfeito: você vence.", "7 guardas mortos.",
     /* 1190 */ "Depois de uma vitória, um chefe é proposto 1 vez em 4 em vez de 1 em 6", "Proposto só para este combate.", "Depois de uma vitória, um chefe pode ser proposto a você (1 vez em 6) no lugar de um confronto normal. Ele espera com seu exército. Ninguém recruta: você escolhe sua equipe antes do combate. Cada golpe tira um ponto de vida dele; mate-o para vencer.", "depois de uma vitória, 1 vez em 6 (1 em 4 a partir do Círculo 9). Você escolhe sua equipe e precisa matá-lo. Recompensa: um personagem a descobrir.", "Antes de cada confronto, escolha <b>normal</b> ou <b>fácil</b>. Depois de cada vitória, você escolhe o que avança: um guarda novo ou um deus novo, depois um mapa mais selvagem ou mais eventos. E às vezes um chefe é proposto a você!",
     /* 1195 */ "Tesouro", "Você já recrutou um guarda", "Você tem {n} de mana a mais", "É preciso matar um guarda a mais que o normal para vencer você", "Você já colocou um guarda e um soldado",
+    /* 1200 */ "Sua pontuação agora, de 1000.", "Sua pontuação se vencer agora, de 1000.", "Cada turno, cada mana gasta, cada ativação e cada peça perdida custam pontos; o critério do desafio conta em triplo. Chegar a 1000 é impossível.", "Sua melhor pontuação: {n} / 1000", "Pontuação do robô: {n}", "Pontuação do robô: calculando…", "Desfazer ilimitado. Nada conta.", "Treinar", "Pontuação: {n} / 1000",
   ],
   T: {
     bh: ["Hidra", "Chefe, 4 pontos de vida. Cada vez que perde um ponto de vida, nasce uma nova cabeça (um lacaio) ao lado dela. A cada dois turnos, morde uma de suas unidades encostadas nela."],
@@ -144,7 +145,7 @@ I18N.addLang('pt', 'Português', {
     avantgarde: ["Vanguarda", "Cada jogador começa com 2 soldados já posicionados na sua zona."],
     maree: ["Maré de mana", "No início de cada um dos seus turnos, você ganha 10 de mana."],
     fragile: ["Chão frágil", "Onde uma unidade morre, o chão desaba: a casa vira um buraco para sempre."],
-    objectif: ["Objetivo misterioso", "O objetivo da batalha é sorteado e substitui o habitual (veja os objetivos). Este evento sai 3 vezes mais que os outros."],
+    objectif: ["Objetivo misterioso", "O objetivo da batalha é sorteado e substitui o habitual (veja os objetivos)."],
   },
   GOAL: {
     colline: ["Rei da colina", "No início do seu turno, se só você tem uma unidade no centro, marca 1 ponto. O primeiro a 3 pontos vence."],

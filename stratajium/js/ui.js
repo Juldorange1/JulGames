@@ -658,23 +658,31 @@ const isSh = id => !!T[E.TI[id]].fac;
   })[id];
   // handicaps qu'on peut se choisir dans un « Défi choisi » (+ ceux des Ombres si tu joues l'armée des Ombres)
   const pickableHard = p => ['mana', 'pauvre', 'silence', 'blesse'].concat(p.fac && p.fac[0] === 1 ? ['aube', 'invasion4'] : []);
-  // la mesure du record et les points qu'elle rapporte
-  // points de défi : 5 fois moins qu'avant (2 à 40 par défi)
-  function recInfo(G, goal) { const r = recRaw(G, goal); r.score = Math.round(r.score / 5); return r; }
-  function recRaw(G, goal) {
-    const s = G.s, st = G.st, me = G.me, win = s.winner === me && !s.long, myT = Math.ceil((s.ply + (s.first0 === me ? 1 : 0)) / 2);
-    const lost = s.lost[me][0] + s.lost[me][1] + s.lost[me][2], kills = s.lost[1 - me][0] + s.lost[1 - me][1] + s.lost[1 - me][2];
-    switch (goal) {
-      case 'vite': return { v: myT, txt: L('{n} tours', { n: myT }), score: win ? Math.max(10, 150 - 3 * myT) : 0 };
-      case 'econome': { const m = st.mana[me]; return { v: m, txt: L('{n} mana dépensée', { n: m }), score: win ? Math.max(10, 150 - Math.round(m / 4)) : 0 }; }
-      case 'sobre': { const a = st.act[me][2]; return { v: a, txt: L('{n} activations', { n: a }), score: win ? Math.max(10, 150 - 5 * a) : 0 }; }
-      case 'propre': return { v: lost, txt: L('{n} perdu(s)', { n: lost }), score: win ? Math.max(10, 150 - 20 * lost) : 0 };
-      case 'carnage': return { v: kills, txt: L('{k} ennemi(s) tué(s)', { k: kills }), score: kills * 10 + (s.winner === me ? 20 : 0) };
-      case 'survie': return { v: myT, txt: L('{n} tours', { n: myT }), score: Math.min(200, myT * 2 + (s.winner === me ? 60 : 0)) };
-      case 'defi': { const d = (G.hard || []).reduce((x, h) => x + (HARD_W[h] || 1), 0); return { v: d, txt: L('difficulté {n}', { n: d }), score: win ? 50 + 25 * d : 0 }; }
-    }
-    return { v: 0, txt: '', score: win ? 100 : 0 };
+  // ---------- score d'un défi : sur 1000, et 1000 est impossible ----------
+  // Tout coûte : chaque tour, chaque mana dépensée, chaque activation, chaque perso perdu. Le critère du défi pèse 3 fois plus,
+  // mais ne rien dépenser (ou ne rien perdre) ne suffit plus : il faut AUSSI gagner vite, avec peu d'actions.
+  // Les points de talents restent sur la même échelle qu'avant (score / 25 : 0 à 40 par défi).
+  const SC_W = { t: 4, m: .5, a: 2, l: 25 }, SC_MAIN = { vite: 't', econome: 'm', sobre: 'a', propre: 'l' };
+  // d = { win (vraie victoire), won (victoire même au temps), t (tes tours), m (mana dépensée), a (activations), l (persos perdus), k (ennemis tués), hd (poids des handicaps) }
+  function scoreOf(goal, d) {
+    const w = k => SC_W[k] * (SC_MAIN[goal] === k ? 3 : 1);
+    const pen = w('t') * d.t + w('m') * d.m + w('a') * d.a + w('l') * d.l, cap = x => Math.max(0, Math.min(999, Math.round(x)));
+    if (goal === 'carnage') return cap(d.k * 70 + (d.won ? 150 : 0) - w('m') * d.m - w('a') * d.a - w('l') * d.l);
+    if (goal === 'survie') return cap(d.t * 10 + (d.won ? 250 : 0) - w('m') * d.m - w('a') * d.a / 2 - w('l') * d.l);
+    if (goal === 'defi') return d.win ? Math.max(50, cap(250 + 125 * (d.hd || 0) - pen / 3)) : 0;
+    return d.win ? Math.max(50, cap(1000 - pen)) : 0;
   }
+  const scoreData = (G, live) => {
+    const s = G.s, st = G.st, me = G.me, sum = a => a[0] + a[1] + a[2];
+    return { win: live ? true : s.winner === me && !s.long, won: live ? false : s.winner === me, t: Math.ceil((s.ply + (s.first0 === me ? 1 : 0)) / 2), m: st.mana[me], a: st.act[me][2], l: sum(s.lost[me]), k: sum(s.lost[1 - me]), hd: (G.hard || []).reduce((x, h) => x + (HARD_W[h] || 1), 0) };
+  };
+  // live : le score que tu aurais en gagnant maintenant (affiché pendant la partie)
+  function recInfo(G, goal, live) {
+    const d = scoreData(G, live), raw = scoreOf(goal, d);
+    const txt = ({ vite: L('{n} tours', { n: d.t }), econome: L('{n} mana dépensée', { n: d.m }), sobre: L('{n} activations', { n: d.a }), propre: L('{n} perdu(s)', { n: d.l }), carnage: L('{k} ennemi(s) tué(s)', { k: d.k }), survie: L('{n} tours', { n: d.t }), defi: L('difficulté {n}', { n: d.hd }) })[goal] || '';
+    return { v: 0, txt, raw, score: Math.round(raw / 25) };
+  }
+  const scoreHelp = goal => (goal === 'carnage' || goal === 'survie' ? L('Ton score en ce moment, sur 1000.') : L('Ton score si tu gagnes maintenant, sur 1000.')) + ' ' + L('Chaque tour, chaque mana dépensée, chaque activation et chaque perso perdu te coûtent des points ; le critère du défi compte triple. Atteindre 1000 est impossible.');
   // persos des défis : totalement au hasard (nombre, sortes), la Lumière et les Ombres peuvent se mélanger
   // toujours 7 sortes de persos recrutables (2 ou 3 dieux + des gardes ; les soldats en plus) : assez pour varier,
   // et il reste des persos à découvrir dans tes parties
@@ -705,7 +713,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     const got = TALENTS.filter(t => d.total >= t.pts).length;
     // le menu reste simple : les règles du défi s'affichent quand on l'ouvre
     $('dailyBox').innerHTML = `<div class="dleft"><h2>📅 ${L('Défi du jour')}</h2><b class="dgoal">🏆 ${dailyName(c.goal)}</b>
-        <small>${best ? L('Aujourd’hui : {p} pts', { p: best.best }) + (best.m ? ` · ${best.m}` : '') : L('Pas encore joué aujourd’hui.')}</small></div>
+        <small>${best ? (best.sc !== undefined ? L('Ton meilleur score : {n} / 1000', { n: best.sc }) : L('Aujourd’hui : {p} pts', { p: best.best })) + (best.m ? ` · ${best.m}` : '') : L('Pas encore joué aujourd’hui.')}</small><small>${robotTxt(c)}</small></div>
       <div class="dmid"><div class="pts">${d.total}</div><small>${L('points de défi')}</small><small class="tal" title="${esc(L('Tes points de défi débloquent des talents : des petits bonus pour tes parties.'))}">🎁 ${L('Talents : {n}/{t}', { n: got, t: TALENTS.length })}</small></div>
       <div class="dright"><button class="big" id="btnDaily">${best ? L('Rejouer') : L('Jouer le défi')}</button>${dlcOn('ombres') ? `<button class="ghost" id="btnWeekly">🗓️ ${L('Défi de la semaine')}</button>` : ''}<button class="ghost" id="btnDailyLb" hidden>🌐 ${L('Classement mondial')}</button></div>`;
     $('btnDaily').onclick = startDaily;
@@ -714,6 +722,36 @@ const isSh = id => !!T[E.TI[id]].fac;
     if ($('btnWeekly')) $('btnWeekly').onclick = () => openSeason('menu');
   }
   const dailyScore = G => recInfo(G, G.chal).score;
+  // la partie du défi du jour, telle qu'elle commence (aucun hasard : tout vient de la date)
+  function dailyState(c) {
+    const map = E.withSeed(c.mapSeed, () => { const m = E.makeMap('aleatoire', c.mapLv); if (c.fac) E.addShadowSpecs(m); return m; });
+    return E.withSeed(hashStr('fixe-' + c.seed), () => E.newGame({ event: c.ev, first: c.first, map, gods: c.gods, gards: c.gards, fac: c.fac || null, shM: c.shM || null, shG: c.shG || null, tieTo: 0, squad: null, mast: null }));
+  }
+  // le robot du jour : le bot stratège joue ton camp contre exactement le même adversaire que toi (sans aucun avantage), en fond ;
+  // son score est le score à battre
+  let robotW = null;
+  function robotDay(c) {
+    const r = lsGet('robotJour', null);
+    if (r && r.date === c.date && r.v === 2) return r;
+    if (robotW) return null;
+    try {
+      const src = 'var E=(' + StratEngine.toString() + ')();' + hashStr.toString() + ';onmessage=function(e){var d=e.data,s=d.s,m=0,a=0,n=0;while(s.winner===null&&n++<800){var p=s.turn,sd=hashStr("bot-"+d.fix+"-"+s.ply+"-"+s.turn);'
+        + 'var o=p===0?{canExtend:false,maxNodes:E.BOT_NODES,budget:1e9,seed:hashStr("robot-"+sd)}:{perso:d.perso,canExtend:false,budget:60000,seed:sd};if(p!==0&&d.level==="impossible")o.maxNodes=E.BOT_NODES;else if(p!==0)o.maxNodes=4000;'
+        + 'var x=E.think(s,p===0?"impossible":d.level,o),m0=s.mana[p];E.apply(s,x);if(p===0){if(x.k==="act")a++;if(m0>s.mana[0])m+=m0-s.mana[0];}}postMessage({winner:s.winner,long:s.long||0,ply:s.ply,first0:s.first0,lost:s.lost,m:m,a:a});};';
+      robotW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      robotW.onmessage = e => {
+        const x = e.data, sum = a => a[0] + a[1] + a[2]; robotW.terminate(); robotW = null;
+        const d = { win: x.winner === 0 && !x.long, won: x.winner === 0, t: Math.ceil((x.ply + (x.first0 === 0 ? 1 : 0)) / 2), m: x.m, a: x.a, l: sum(x.lost[0]), k: sum(x.lost[1]), hd: 0 };
+        lsSet('robotJour', { date: c.date, v: 2, sc: scoreOf(c.goal, d), win: d.won });
+        if ($('menu').classList.contains('on')) renderDaily();
+        if (G && G.mode === 'daily' && !G.over) render();
+      };
+      robotW.onerror = () => { robotW = null; };
+      robotW.postMessage({ s: dailyState(c), level: c.level, perso: c.perso, fix: hashStr('fixe-' + c.seed) });
+    } catch (e) { robotW = null; }
+    return null;
+  }
+  const robotTxt = c => { const r = robotDay(c); return '🤖 ' + (r ? L('Score du robot : {n}', { n: r.sc }) : L('Score du robot : calcul en cours…')); };
   const lbBoard = date => 'defi-' + date; // un classement Steam par jour (créé au premier score)
   function showDailyLb(date) {
     window.pantheaSteam.top(lbBoard(date), 10).then(rows => {
@@ -783,12 +821,12 @@ const isSh = id => !!T[E.TI[id]].fac;
     if (pre.mode === 'season') h += `<h2 class="title">🗓️ ${L('Défi de la semaine')}</h2><div class="evcard"><b>${seasonName(pre.season.rule)}</b>${seasonDesc(pre.season.rule)}</div>`;
     if (daily) { const c = pre.daily; h += `<h2 class="title">📅 ${L('Défi du jour')}</h2><p class="center">${LEVELIC[c.level]} ${levelName(c.level)} · ${I18N.persoName(c.perso)} · ${I18N.mapName(pre.map)}</p>`; }
     if (pre.chal) {
-      h += `<div class="evcard"><b>🏆 ${L('Record')} : ${dailyName(pre.chal)}</b>${dailyDesc(pre.chal)}</div>`;
+      h += `<div class="evcard"><b>🏆 ${L('Record')} : ${dailyName(pre.chal)}</b>${dailyDesc(pre.chal)}<br><small>${L('Chaque tour, chaque mana dépensée, chaque activation et chaque perso perdu te coûtent des points ; le critère du défi compte triple. Atteindre 1000 est impossible.')}</small>${daily ? `<br><small class="gold">${robotTxt(pre.daily)}</small>` : ''}</div>`;
       if (pre.fac) h += `<p class="center">${facTag(pre.fac)}</p>`;
       h += armyChips(pre);
       if (pre.chal === 'defi') {
         const d = pre.hard.reduce((x, k) => x + (HARD_W[k] || 1), 0);
-        h += `<div class="opt"><h3>${L('Tes handicaps')} · ${L('difficulté {n}', { n: d })} · ${L('victoire = {p} pts', { p: 50 + 25 * d })}</h3><div class="hpick">${pickableHard(pre).map(k => `<button data-hp="${k}" class="${pre.hard.includes(k) ? 'sel' : ''}"><b>+${HARD_W[k] || 1}</b> ${hardName(k)}</button>`).join('')}</div></div>`;
+        h += `<div class="opt"><h3>${L('Tes handicaps')} · ${L('difficulté {n}', { n: d })} · ${L('victoire = {p} pts', { p: Math.round((250 + 125 * d) / 25) })}</h3><div class="hpick">${pickableHard(pre).map(k => `<button data-hp="${k}" class="${pre.hard.includes(k) ? 'sel' : ''}"><b>+${HARD_W[k] || 1}</b> ${hardName(k)}</button>`).join('')}</div></div>`;
       }
     }
     if (pre.mode === 'easy') h += `<h2 class="title">🍀 ${L('Affrontement facile')}</h2><div class="evcard easyc">${pre.easy.map(easyLine).join('<br>')}</div>`;
@@ -807,7 +845,7 @@ const isSh = id => !!T[E.TI[id]].fac;
         <div class="seg" data-bet="0">${[0, 1].map(v => `<button data-v="${v}" class="${pre.bet[0] === v ? 'sel' : ''}">${esc(nm[v])}</button>`).join('')}</div></div>`;
     }
     const ready = pre.ev !== 'pari' || pre.bet[0] !== null;
-    h += `<div class="menu-actions"><button class="big" id="btnGo" ${ready ? '' : 'disabled'}>${L('Commencer l’affrontement')}</button><button class="ghost" id="btnPreBack">${L('Retour')}</button></div>`;
+    h += `<div class="menu-actions"><button class="big" id="btnGo" ${ready ? '' : 'disabled'}>${L('Commencer l’affrontement')}</button>${pre.chal && (pre.mode === 'daily' || pre.mode === 'season') ? `<button class="ghost" id="btnTrain" title="${esc(L('Retours en arrière illimités. Rien ne compte.'))}">🏋️ ${L('S’entraîner')}</button>` : ''}<button class="ghost" id="btnPreBack">${L('Retour')}</button></div>`;
     $('preBox').innerHTML = h;
     $('preBox').querySelectorAll('[data-bet]').forEach(seg => seg.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; pre.bet[0] = +b.dataset.v; showPre(daily); });
     $('preBox').querySelectorAll('[data-sq] [data-id]').forEach(b => b.onclick = () => {
@@ -816,7 +854,8 @@ const isSh = id => !!T[E.TI[id]].fac;
       sfx('choix'); showPre(daily);
     });
     $('preBox').querySelectorAll('[data-hp]').forEach(b => b.onclick = () => { const k = b.dataset.hp; pre.hard = pre.hard.includes(k) ? pre.hard.filter(x => x !== k) : pre.hard.concat([k]); sfx('choix'); showPre(daily); });
-    $('btnGo').onclick = () => { if (ready) beginMatch(); };
+    $('btnGo').onclick = () => { if (ready) { pre.train = false; beginMatch(); } };
+    if ($('btnTrain')) $('btnTrain').onclick = () => { if (!ready) return; pre.train = true; beginMatch(); toast(`🏋️ ${L('Entraînement')} : ${L('Retours en arrière illimités. Rien ne compte.')}`, 5000); };
     $('btnPreBack').onclick = () => { if (pre.mode === 'daily') { renderMenu(); show('menu'); } else if (pre.mode === 'duel') { renderDuel(); show('duel'); } else if (pre.mode === 'story') { renderStory(); show('story'); } else if (pre.mode === 'season') { renderSeason(); show('season'); } else openRun(cur); };
     show('pre'); sfx('sort');
     if ($('storyScene')) storyScene($('storyScene'), pre.story); // une fois l'écran affiché : il faut sa vraie taille
@@ -985,7 +1024,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     if (pre.mana) s.mana = [pre.mana, pre.mana];
     markSeenState(s);
     if (pre.ctl ? pre.ctl.includes('bot') : true) markSeen(['bot:' + (pre.level || 'normal'), pre.mode !== 'daily' && pre.perso && 'perso:' + pre.perso]);
-    G = newG(s, { level: pre.level, mode: pre.mode, perso: pre.perso, daily: pre.daily || null, chal: pre.chal || null, hard: hs, easy: pre.mode === 'easy' ? pre.easy : [], names: curNames(), ctl: pre.ctl || ['me', 'bot'], net: !!(pre.ctl && pre.ctl.includes('net')) });
+    G = newG(s, { level: pre.level, mode: pre.mode, perso: pre.perso, daily: pre.daily || null, chal: pre.chal || null, hard: hs, easy: pre.mode === 'easy' ? pre.easy : [], names: curNames(), ctl: pre.ctl || ['me', 'bot'], net: !!(pre.ctl && pre.ctl.includes('net')), practice: !!pre.train });
     $('log').innerHTML = '';
     if (pre.theme && themeList().includes(pre.theme)) { setTheme(pre.theme, true); scheduleTheme(); }
     sys(L('Carte : {m}.', { m: I18N.mapName(s.g) }));
@@ -1413,14 +1452,14 @@ const isSh = id => !!T[E.TI[id]].fac;
     if (G.mode === 'story') { if (s.winner === G.me && pre.story >= storyDone()) lsSet('story', pre.story + 1); return; }
     if (G.mode === 'season') {
       const d = seasonData(), wk = pre.season.wk, pts = seasonScore(G), old = (d[wk] || []).reduce((a, x) => Math.max(a, x.p), 0);
-      d[wk] = (d[wk] || []).concat([{ p: pts, d: Date.now(), m: recInfo(G, G.chal).txt }]).sort((a, b) => b.p - a.p).slice(0, 10); lsSet('seasons', d);
+      d[wk] = (d[wk] || []).concat([{ p: pts, d: Date.now(), m: recInfo(G, G.chal).txt, sc: recInfo(G, G.chal).raw }]).sort((a, b) => b.p - a.p).slice(0, 10); lsSet('seasons', d);
       if (pts > old) { const dd = dailyData(); dd.total += pts - old; lsSet('daily', dd); G.weekGain = pts - old; } // seule l'amélioration de ton meilleur score compte
       return;
     }
     if (G.mode === 'daily') {
       const pts = dailyScore(G), d = dailyData(), c = G.daily, old = d.days[c.date];
       const before = TALENTS.filter(t => d.total >= t.pts).length;
-      if (!old || pts > old.best) { d.total += pts - (old ? old.best : 0); d.days[c.date] = { best: pts, m: recInfo(G, G.chal).txt }; lsSet('daily', d); }
+      if (!old || pts > old.best) { d.total += pts - (old ? old.best : 0); d.days[c.date] = { best: pts, m: recInfo(G, G.chal).txt, sc: recInfo(G, G.chal).raw }; lsSet('daily', d); }
       if (window.pantheaSteam && pts > 0) window.pantheaSteam.submit(lbBoard(c.date), pts).catch(() => { }); // Steam garde le meilleur score
       const nowT = TALENTS.filter(t => d.total >= t.pts);
       if (nowT.length > before) toast(L('🎁 Nouveau talent : {x}', { x: talentName(nowT[nowT.length - 1].id) }), 6000);
@@ -1463,7 +1502,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     if (!G.committed) G.gainsPre = out;
     const pts = Object.values(st.pts).reduce((a, b) => a + b, 0);
     if (pts && G.mode !== 'puzzle') out.push(`⭐ ${L('+{n} points pour tes persos', { n: pts })}`);
-    if (G.chal) out.push(`🏆 ${L('Record')} · ${dailyName(G.chal)} : <b>${recInfo(G, G.chal).txt}</b>`);
+    if (G.chal) out.push(`🏆 ${dailyName(G.chal)} · ${L('Score : {n} / 1000', { n: recInfo(G, G.chal).raw })} · <b>${recInfo(G, G.chal).txt}</b>`);
     if (G.mode === 'season') out.push(`🗓️ ${L('{p} points de défi de la semaine', { p: seasonScore(G) }) + (weekGain(G) ? ' · ' + L('+{n} points pour les talents', { n: weekGain(G) }) : '')}`);
     if (G.mode === 'story' && G.s.winner === G.me) out.push(`📜 <i>${storyEnd(pre.story)}</i>`);
     if (G.mode === 'puzzle') out.push(G.s.winner === G.me ? `🧩 ${L('Énigme résolue !')}${G.pz.i + 1 < pzList().length ? ' ' + L('La suivante est ouverte.') : ''}` : `🧩 ${L('Raté : tu peux la retenter autant de fois que tu veux.')}`);
@@ -1575,7 +1614,8 @@ const isSh = id => !!T[E.TI[id]].fac;
     const tokOf = a => a && a.t !== undefined && a.t >= 0 && (a.k === 'rec' || a.k === 'pla' || a.k === 'draft') ? `<span class="mbtk">${token(a.t, me)}</span>` : '';
     const k = G.km.indexOf(i);
     let bar = $('momentBar');
-    if (!bar) { bar = document.createElement('div'); bar.id = 'momentBar'; bar.className = 'glass'; document.body.appendChild(bar); }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'momentBar'; bar.className = 'glass'; }
+    { const host = DESK.matches ? $('actBox') : document.querySelector('#game .col.mid'); if (bar.parentNode !== host) host.appendChild(bar); } // dans la colonne : rien ne recouvre le plateau
     bar.innerHTML = `<div class="mbtop"><b style="color:${col}">${ic} ${lbl}</b> · ${L('Tour {n}', { n: m.turn })}${G.km.length > 1 ? ` · <span class="muted">${k + 1}/${G.km.length}</span>` : ''}</div>
       <div class="mbl bad"><i></i>${tokOf(m.a)}<span>${L('Ton coup')} : ${m.txt || '?'}</span></div>
       ${m.better ? `<div class="mbl good"><i></i>${tokOf(m.ba)}<span>${L('Il fallait')} : ${m.better}</span></div>` : ''}
@@ -1910,18 +1950,19 @@ const isSh = id => !!T[E.TI[id]].fac;
     }
     const tl = $('turnline');
     if (G.view) tl.innerHTML = `🔎 ${L('Tour {n}', { n: Math.floor(s.ply / 2) + 1 })}`;
-    else if (G.practice && !G.over) tl.innerHTML = `🏋️ ${L('Entraînement')} · ${L('Tour {n}', { n: Math.floor(s.ply / 2) + 1 })} · ` + L('Au tour de {p}', { p: `<span class="p${s.turn}">${esc(PN[s.turn])}</span>` });
+    else if (G.practice && !G.over) tl.innerHTML = `🏋️ ${L('Entraînement')} · ${L('Tour {n}', { n: Math.floor(s.ply / 2) + 1 })} · ` + L('Au tour de {p}', { p: `<span class="p${s.turn}">${esc(PN[s.turn])}</span>` }) + scoreSpan();
     else if (G.over) tl.innerHTML = s.winner === 2 ? L('Match nul') : L('{p} a gagné', { p: `<span class="p${s.winner}">${esc(PN[s.winner])}</span>` });
     else {
       let t = `<b class="turnno">${L('Tour {n}', { n: Math.floor(s.ply / 2) + 1 })}</b> · ` + L('Au tour de {p}', { p: `<span class="p${s.turn}">${esc(PN[s.turn])}</span>` });
       if (s.phase === 'draft') t += ' · ' + L('draft');
       if (s.phase === 'decl') t += ' · ' + L('annonce');
       if (s.acts > 1) t += ' · ' + L('{n} actions restantes', { n: s.acts });
-      if (s.goal === 'colline') t += ` · ⛰️ ${s.hold[0]}–${s.hold[1]}`;
+      t += scoreSpan();
       if (s.boss && s.boss.hp > 0) t += ` · 👹 ${'❤'.repeat(s.boss.hp)}`;
       if (s.dawn) t += s.fac && s.fac[0] === 1 ? ` · 🌅 ${L('{n} tours avant l’aube', { n: Math.max(0, s.dawn - Math.floor(s.ply / 2)) })}` : ` · ⏳ ${L('{n} tours restants', { n: Math.max(0, s.dawn - Math.floor(s.ply / 2)) })}`;
       tl.innerHTML = t;
     }
+    { const sl = $('scLine'); if (sl) sl.onclick = () => toast(G.chal ? `<b>🏆 ${dailyName(G.chal)}</b> : ${dailyDesc(G.chal)}<br>${scoreHelp(G.chal)}` : `<b>🎯 ${I18N.goalName(s.goal)}</b> : ${I18N.goalDesc(s.goal)}`, 9000); }
     drawLastArrow();
     const oldM = $('momArrows'); if (oldM) oldM.remove();
     if (G.view) momentMarks();
@@ -1929,6 +1970,18 @@ const isSh = id => !!T[E.TI[id]].fac;
     $('btnUndo').disabled = !G.history.length || !canBack() || ul <= 0;
     $('btnUndo').dataset.n = ul === Infinity ? '' : ul;
     renderPlayers(); renderPool(); renderHint(v); music(); fitSide();
+  }
+  // le score du défi (ou l'avancée de l'objectif), toujours affiché pendant la partie
+  function scoreSpan() {
+    const s = G.s; let t = '';
+      const me = G.me, op = 1 - me, tot = p => s.lost[p][0] + s.lost[p][1] + s.lost[p][2];
+      if (s.goal === 'colline') t += `<span class="scline" id="scLine">⛰️ ${L('Centre : {n}/3', { n: s.hold[me] })} · <span class="p${op}">${s.hold[op]}/3</span></span>`;
+      else if (s.goal === 'massacre') t += `<span class="scline" id="scLine">⚔️ ${tot(op)}/5 · <span class="p${op}">${tot(me)}/5</span></span>`;
+      else if (s.goal === 'endurance') t += `<span class="scline" id="scLine">💀 ${L('Pertes : {n}', { n: tot(me) })} · <span class="p${op}">${tot(op)}</span></span>`;
+      else if (s.goal === 'chasse') t += `<span class="scline" id="scLine">🎯 ${I18N.goalName(s.goal)}</span>`;
+      else if (s.goal === 'percee') t += `<span class="scline" id="scLine">🎯 ${I18N.goalName(s.goal)}</span>`;
+      if (G.chal) { const rb = G.mode === 'daily' && G.daily ? lsGet('robotJour', null) : null; t += `<span class="scline" id="scLine">🏆 ${L('Score : {n} / 1000', { n: recInfo(G, G.chal, true).raw })}${rb && rb.date === G.daily.date ? ` · 🤖 ${rb.sc}` : ''}</span>`; }
+    return t;
   }
   // ---------- colonnes sans défilement ----------
   // grand écran : la fiche du perso touché va à gauche, entre les deux joueurs (la réserve garde toute sa place à droite)
@@ -2138,7 +2191,6 @@ const isSh = id => !!T[E.TI[id]].fac;
       h = ''; // plus de consigne générale : le plateau et les boutons suffisent
       if (d && L2.some(a => a.k !== 'pass')) h = L('Tu as annoncé : <b>{d}</b>. Tu dois le faire.', { d: declText(d, s) });
 
-      if (L2.some(a => a.k === 'rec')) o.push(`<button class="pooltab" data-o="pool">➕ ${L('Recruter')}</button>`);
       if (L2.length === 1 && L2[0].k === 'pass') { // rien à faire : le tour passe tout seul (on ne peut pas passer exprès)
         h = L('Aucune action possible : ton tour passe tout seul.');
         const ply = s.ply, id = G.id;
@@ -2788,7 +2840,7 @@ const isSh = id => !!T[E.TI[id]].fac;
       <div class="evcard"><b>${seasonName(c.rule)}</b>${seasonDesc(c.rule)}<br><small class="muted">${L('Encore {n} jour(s) avant la règle suivante.', { n: left })}</small></div>
       <div class="evcard"><b>🏆 ${L('Record')} : ${dailyName(c.goal)}</b>${dailyDesc(c.goal)}</div>
       <div class="menu-actions"><button class="big" id="btnSeasonGo">${L('Jouer le défi')}</button></div>
-      <div class="seasoncols"><div><h3>${L('Ton classement de la semaine')}</h3>${board.length ? `<ol class="board">${board.map((x, k) => `<li class="${k === 0 ? 'gold' : ''}"><b>${x.p}</b> ${L('pts')}${x.m ? ` · ${x.m}` : ''} <small>${new Date(x.d).toLocaleDateString()}</small></li>`).join('')}</ol>` : `<p class="muted">${L('Pas encore de score cette semaine.')}</p>`}</div>
+      <div class="seasoncols"><div><h3>${L('Ton classement de la semaine')}</h3>${board.length ? `<ol class="board">${board.map((x, k) => `<li class="${k === 0 ? 'gold' : ''}"><b>${x.sc !== undefined ? x.sc + ' / 1000' : x.p + ' ' + L('pts')}</b>${x.m ? ` · ${x.m}` : ''} <small>${new Date(x.d).toLocaleDateString()}</small></li>`).join('')}</ol>` : `<p class="muted">${L('Pas encore de score cette semaine.')}</p>`}</div>
         <div><h3>${L('Tes meilleures semaines')}</h3>${past.length ? `<ul class="board">${past.map(k => `<li><b>${Math.max(...d[k].map(x => x.p))}</b> ${L('pts')}</li>`).join('')}</ul>` : `<p class="muted">${L('Rien pour l’instant.')}</p>`}</div></div>
       <p class="muted center">${L('Chaque fois que tu bats ton meilleur score de la semaine, la différence s’ajoute à tes points de talents.')}</p>
       <div class="menu-actions"><button class="ghost" id="btnSeasonBack">${L('Retour')}</button></div>`;
@@ -3270,5 +3322,5 @@ const isSh = id => !!T[E.TI[id]].fac;
   checkAch(null, true); // succès déjà mérités (anciennes parties) : sans annonce
 
   window.STRAT_TOKEN = token;
-  window.STRAT = { get G() { return G; }, E, render: () => render(), doAction: a => doAction(a), endGame: () => endGame(), undo: () => undo(), get RUNS() { return RUNS; }, openRun: i => openRun(i), startMatch: m => startMatch(m), startDaily: () => startDaily(), get cur() { return cur; }, L, endNext: () => endNext(), dailyCfg: () => dailyCfg(), renderMenu: () => renderMenu(), newRun: (c, f) => newRun(c, f) };
+  window.STRAT = { get G() { return G; }, E, render: () => render(), doAction: a => doAction(a), endGame: () => endGame(), undo: () => undo(), get RUNS() { return RUNS; }, openRun: i => openRun(i), startMatch: m => startMatch(m), startDaily: () => startDaily(), get cur() { return cur; }, L, endNext: () => endNext(), dailyCfg: () => dailyCfg(), dailyState: () => dailyState(dailyCfg()), renderMenu: () => renderMenu(), newRun: (c, f) => newRun(c, f) };
 })();

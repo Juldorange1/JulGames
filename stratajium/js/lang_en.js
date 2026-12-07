@@ -180,7 +180,7 @@
     avantgarde: ['Vanguard', 'Each player starts with 2 soldiers already placed in their zone.'],
     maree: ['Mana tide', 'At the start of each of your turns, you gain 10 mana.'],
     fragile: ['Fragile ground', 'Where a unit dies, the ground collapses: the square becomes a hole forever.'],
-    objectif: ['Mystery goal', 'The battle’s goal is drawn at random and replaces the usual goal (see the goals). This event comes up 3 times more often than the others.'],
+    objectif: ['Mystery goal', 'The battle’s goal is drawn at random and replaces the usual goal (see the goals).'],
   });
   Object.assign(D.GOAL, {
     colline: ['King of the hill', 'At the start of your turn, if you are the only one with a unit in the centre, you score 1 point. First to 3 points wins.'],
@@ -1311,6 +1311,17 @@
     "Tu as {n} mana de plus": "You have {n} more mana",
     "Il faut tuer un garde de plus que d’habitude pour te battre": "One more of your guards than usual must be killed to beat you",
     "Tu as déjà posé un garde et un soldat": "You have already placed a guard and a soldier",
+  });
+  Object.assign(D.ui, {
+    "Ton score en ce moment, sur 1000.": "Your score right now, out of 1000.",
+    "Ton score si tu gagnes maintenant, sur 1000.": "Your score if you win now, out of 1000.",
+    "Chaque tour, chaque mana dépensée, chaque activation et chaque perso perdu te coûtent des points ; le critère du défi compte triple. Atteindre 1000 est impossible.": "Every turn, every mana spent, every activation and every piece lost costs you points; the challenge’s own criterion counts triple. Reaching 1000 is impossible.",
+    "Ton meilleur score : {n} / 1000": "Your best score: {n} / 1000",
+    "Score du robot : {n}": "Robot’s score: {n}",
+    "Score du robot : calcul en cours…": "Robot’s score: computing…",
+    "Retours en arrière illimités. Rien ne compte.": "Unlimited undos. Nothing counts.",
+    "S’entraîner": "Practice",
+    "Score : {n} / 1000": "Score: {n} / 1000",
   });
 })();
 // équilibrage du 2026-10-24

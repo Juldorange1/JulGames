@@ -1246,4 +1246,14 @@ I18N.KEYS = [
   "Tu as {n} mana de plus",
   "Il faut tuer un garde de plus que d’habitude pour te battre",
   "Tu as déjà posé un garde et un soldat",
+  // bonus faciles simples (2026-12-07)
+  "Ton score en ce moment, sur 1000.",
+  "Ton score si tu gagnes maintenant, sur 1000.",
+  "Chaque tour, chaque mana dépensée, chaque activation et chaque perso perdu te coûtent des points ; le critère du défi compte triple. Atteindre 1000 est impossible.",
+  "Ton meilleur score : {n} / 1000",
+  "Score du robot : {n}",
+  "Score du robot : calcul en cours…",
+  "Retours en arrière illimités. Rien ne compte.",
+  "S’entraîner",
+  "Score : {n} / 1000",
 ];
