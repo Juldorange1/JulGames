@@ -914,7 +914,7 @@ function dessiner(e, fantome, hud, dt) {
     g.strokeStyle = b2[5] ? 'rgba(255,208,42,.4)' : 'rgba(255,106,42,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(b2[0], b2[1]); g.lineTo(b2[0] - b2[2] * 4, b2[1] - b2[3] * 4); g.stroke();
     g.fillStyle = '#1a0804'; g.beginPath(); g.arc(b2[0], b2[1], rb, 0, 7); g.fill();
     g.fillStyle = coul; g.beginPath(); g.arc(b2[0], b2[1], rb - 0.8, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(b2[0], b2[1], rb * (0.35 + 0.15 * Math.sin(tt * 0.5 + b2[0])), 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(b2[0], b2[1], rb * (0.35 + 0.15 * Math.sin(temps * 0.5 + b2[0])), 0, 7); g.fill();
   }
   if (hud && hud.grille && niv) {                                // éditeur : grille fine
     g.strokeStyle = 'rgba(255,255,255,.09)'; g.lineWidth = 0.5; g.beginPath();
