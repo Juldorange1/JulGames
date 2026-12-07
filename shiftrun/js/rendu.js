@@ -844,8 +844,23 @@ function dessiner(e, fantome, hud, dt) {
     if (m.type === 'archer') { g.strokeStyle = '#6a4a20'; g.lineWidth = 1.2; g.beginPath(); g.arc(cx2 + m.dir * ri * 0.45, cy2 + 1, ri * 0.45, -1.2, 1.2); g.stroke(); }
     if (m.type === 'invocateur') { g.fillStyle = 'rgba(40,10,70,.8)'; g.beginPath(); g.moveTo(cx2 - ri * 0.8, cy2 - ri * 0.3); g.lineTo(cx2, cy2 - ri + 0.5); g.lineTo(cx2 + ri * 0.8, cy2 - ri * 0.3); g.fill(); }
     if (m.type === 'tireur') { g.fillStyle = C[2]; g.fillRect(cx2 + (m.dir > 0 ? ri * 0.3 : -ri * 0.3 - 4), cy2 + 1, 4, 2.5); }
-    if (m.type === 'lourd' && m.pv > 1) { g.strokeStyle = '#ffd34d'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx2, cy2, ri - 1, 0, 7); g.stroke(); }
-    if (m.elite) { g.strokeStyle = '#ffd34d'; g.lineWidth = 1.4; g.beginPath(); g.arc(cx2, cy2, ri - 0.8, 0, 7); g.stroke();       // élite : liseré et couronne dorés
+    // bouclier (il reste plus d'un coup à donner) : anneau bleu épais qui pulse + reflet ; il disparaît dès qu'il est brisé
+    if (m.type !== 'boss' && m.pv > 1) {
+      g.fillStyle = 'rgba(110,200,255,.28)'; g.beginPath(); g.arc(cx2, cy2, ri, 0, 7); g.fill();
+      g.strokeStyle = `rgba(140,225,255,${0.8 + 0.2 * Math.sin(tt * 0.2)})`; g.lineWidth = 2.2; g.beginPath(); g.arc(cx2, cy2, ri - 1.1, 0, 7); g.stroke();
+      g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(cx2, cy2, ri - 1.1, tt * 0.06, tt * 0.06 + 1.1); g.stroke();
+    }
+    // annonce d'un tir : une boule qui grossit et clignote dans l'ennemi, et sa ligne de visée (tireur, archer, boss)
+    { const tir = m.type === 'tireur' && m.sol ? [m.t % 110, 110, 40, 0] : m.type === 'archer' && m.sol ? [m.t % 130, 130, 40, 1] : m.type === 'boss' && m.sorte === 'canon' && m.sol ? [(m.t + 70) % 140, 140, 45, 0] : m.type === 'boss' && m.sorte === 'spectre' ? [(m.t + 110) % 220, 220, 50, 2] : null;
+      if (tir && tir[0] >= tir[1] - tir[2]) {
+        const k2 = (tir[0] - (tir[1] - tir[2])) / tir[2], cl = Math.floor(tt / 4) % 2, coul = tir[3] === 1 ? '#ffd02a' : '#ff6a2a';
+        g.strokeStyle = cl ? '#fff' : coul; g.lineWidth = 1.2 + k2 * 1.4; g.beginPath(); g.arc(cx2, cy2, ri - 1 - g.lineWidth / 2 + 0.6, 0, 7); g.stroke();
+        g.fillStyle = '#1a0804'; g.beginPath(); g.arc(cx2, cy2 + ri * 0.4, 0.8 + k2 * (hud.rBalle || 3.5) * 0.8, 0, 7); g.fill();
+        g.fillStyle = cl ? '#fff' : coul; g.beginPath(); g.arc(cx2, cy2 + ri * 0.4, 0.3 + k2 * (hud.rBalle || 3.5) * 0.6, 0, 7); g.fill();
+        if (tir[3] === 0) { const dx = e.x + 6 - cx2, dy = e.y + 6 - cy2, dd = Math.hypot(dx, dy) || 1, lg = Math.min(dd, 90);
+          g.strokeStyle = `rgba(255,106,42,${0.25 + 0.45 * k2})`; g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(cx2, cy2); g.lineTo(cx2 + dx / dd * lg, cy2 + dy / dd * lg); g.stroke(); g.setLineDash([]); }
+      } }
+    if (m.elite) {                                               // élite : couronne dorée
       g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(cx2 - 3, cy2 - ri + 3.5); g.lineTo(cx2 - 3, cy2 - ri + 1); g.lineTo(cx2 - 1.5, cy2 - ri + 2.4); g.lineTo(cx2, cy2 - ri + 0.8); g.lineTo(cx2 + 1.5, cy2 - ri + 2.4); g.lineTo(cx2 + 3, cy2 - ri + 1); g.lineTo(cx2 + 3, cy2 - ri + 3.5); g.fill(); }
     if (m.type === 'boss' && m.sorte === 'canon') { g.fillStyle = C[2]; g.fillRect(cx2 + (m.dir > 0 ? ri * 0.25 : -ri * 0.25 - 8), cy2 + 1, 8, 4.5); g.fillStyle = '#ffd34d'; g.fillRect(cx2 + (m.dir > 0 ? ri * 0.25 + 6 : -ri * 0.25 - 8), cy2 + 1, 2, 4.5); }
     if (m.type === 'boss' && m.sorte === 'charge') { g.fillStyle = '#f4ead8'; for (const s2 of [-1, 1]) { g.beginPath(); g.moveTo(cx2 + s2 * ri * 0.55, cy2 - ri * 0.55); g.lineTo(cx2 + s2 * ri * 0.86, cy2 - ri * 0.2); g.lineTo(cx2 + s2 * ri * 0.4, cy2 - ri * 0.35); g.fill(); } }
@@ -894,7 +909,13 @@ function dessiner(e, fantome, hud, dt) {
     g.fillStyle = 'rgba(255,80,90,.18)'; g.beginPath(); g.arc(cx2, cy2, p2.r, 0, 7); g.fill();
     g.fillStyle = '#ff5a6a'; g.font = '800 14px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', cx2, cy2); g.textBaseline = 'top';
   }
-  if (hud && hud.balles) for (const b2 of hud.balles) { g.fillStyle = b2[5] ? '#a0ffd8' : '#c0ff8a'; g.beginPath(); g.arc(b2[0], b2[1], 2.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(b2[0] - 0.8, b2[1] - 1.5, 1.2, 1.2); }
+  if (hud && hud.balles) for (const b2 of hud.balles) {          // projectiles : bord sombre, cœur vif qui clignote, petite traînée
+    const rb = hud.rBalle || 3.5, coul = b2[5] ? '#ffd02a' : '#ff6a2a';
+    g.strokeStyle = b2[5] ? 'rgba(255,208,42,.4)' : 'rgba(255,106,42,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(b2[0], b2[1]); g.lineTo(b2[0] - b2[2] * 4, b2[1] - b2[3] * 4); g.stroke();
+    g.fillStyle = '#1a0804'; g.beginPath(); g.arc(b2[0], b2[1], rb, 0, 7); g.fill();
+    g.fillStyle = coul; g.beginPath(); g.arc(b2[0], b2[1], rb - 0.8, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(b2[0], b2[1], rb * (0.35 + 0.15 * Math.sin(tt * 0.5 + b2[0])), 0, 7); g.fill();
+  }
   if (hud && hud.grille && niv) {                                // éditeur : grille fine
     g.strokeStyle = 'rgba(255,255,255,.09)'; g.lineWidth = 0.5; g.beginPath();
     const x0g = Math.max(0, Math.floor(ox / T)), x1g = Math.min(niv.w, Math.ceil((ox + vw) / T)), y0g = Math.max(0, Math.floor(oy / T)), y1g = Math.min(niv.h, Math.ceil((oy + vh) / T));
