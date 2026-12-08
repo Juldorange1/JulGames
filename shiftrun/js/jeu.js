@@ -480,13 +480,71 @@ function choixSurvie() {
     <div class="grille">${ARENES.map((a, k) => `<button class="btn carte" data-a="survie" data-i="${k}" ${k === 0 ? 'autofocus' : ''}><b>${tr(a.nom)}</b><small>${S.survieCartes[a.id] ? tr('record : {0}', R.chrono(S.survieCartes[a.id].t) + ' · ' + S.survieCartes[a.id].kills + ' ✖') : '—'}</small></button>`).join('')}</div>
     <div class="menu ligne"><button class="btn" data-a="accueil">${tr('Retour')}</button></div>`, 'large');
 }
+/* ---------- Arène du jour : une arène à la forme inhabituelle et une règle spéciale, les mêmes pour tout le monde ce jour-là ---------- */
+const REGLES_JOUR = [
+  { id: 'geants', nom: 'Les géants', but: 'Ennemis plus gros, avec un bouclier de plus' },
+  { id: 'nuee', nom: 'La nuée', but: 'Que des petits rapides, deux par deux', types: ['petit'] },
+  { id: 'ciel', nom: 'Ciel hostile', but: 'Que des ennemis volants', types: ['volant', 'fantome', 'rapace'] },
+  { id: 'tirs', nom: 'Pluie de tirs', but: 'Que des tireurs et des archers', types: ['tireur', 'archer'] },
+  { id: 'elites', nom: 'Tous élites', but: 'Chaque ennemi a un bouclier et va plus vite' },
+  { id: 'boss', nom: 'Défilé de boss', but: 'Un boss tous les 8 ennemis écrasés' },
+  { id: 'mines', nom: 'Champ de mines', but: 'Que des bombes et des sauteurs', types: ['bombe', 'sauteur', 'rebond'] },
+  { id: 'eclats', nom: 'Tout éclate', but: 'Chaque ennemi écrasé lâche des éclats' }
+];
+const FORMES_JOUR = 5;
+function regleJour(cle) {
+  const n = Math.round(Date.UTC(Math.floor(cle / 10000), Math.floor(cle / 100) % 100 - 1, cle % 100) / 864e5);
+  return { n, regle: REGLES_JOUR[n % REGLES_JOUR.length], forme: (n * 3 + 1) % FORMES_JOUR };
+}
+function areneJour(graine, forme) {
+  const rng = Gen.hasard(graine), Wd = 46, l = [];
+  for (let y = 0; y < Gen.HAUT; y++) l.push(new Array(Wd).fill('#'));
+  const c = (xa, ya, xb, yb, ch) => { for (let y = ya; y <= yb; y++) for (let x = Math.max(1, xa); x <= Math.min(Wd - 2, xb); x++) l[y][x] = ch; };
+  const trou = (a, b) => { c(a, 20, b, 20, '}'); c(a, 5, b, 5, '{'); };
+  const al = (a, b) => a + Math.floor(rng() * (b - a + 1));
+  c(1, 6, Wd - 2, 19, '.');
+  for (let y = 6; y <= 19; y++) { l[y][0] = 'W'; l[y][Wd - 1] = 'X'; }
+  let x0 = 22, y0 = 19;
+  if (forme === 0) {                                   // damier : des blocs en quinconce sur trois étages
+    const d = al(0, 3);
+    for (let y = 16, k = 0; y >= 8; y -= 4, k++) for (let x = 2 + d + (k % 2 ? 4 : 0); x < Wd - 5; x += 8) c(x, y, x + 3, y, '#');
+    trou(20, 25); x0 = 16;
+  } else if (forme === 1) {                            // presque plus de sol : deux grands vides, des îlots
+    trou(2, 18); trou(27, 43);
+    for (const y of [16, 13, 10]) for (const [a, b] of [[2, 18], [27, 43]]) { let x = a + al(0, 3); while (x < b - 3) { const lg = al(3, 5); c(x, y, Math.min(b, x + lg), y, '#'); x += lg + al(3, 5); } }
+    c(19, 12, 26, 12, '#');
+  } else if (forme === 2) {                            // la grande tour : une tour au centre avec des corniches
+    c(21, 9, 24, 19, '#');
+    for (let y = 16, k = al(0, 1); y >= 10; y -= 3, k++) { if (k % 2) c(17, y, 20, y, '#'); else c(25, y, 28, y, '#'); }
+    for (const [a, b, y] of [[3, 9, 15], [36, 42, 15], [7, 13, 11], [32, 38, 11], [2, 6, 8], [39, 43, 8]]) c(a, y, b, y, '#');
+    trou(9, 12); trou(33, 36); x0 = 15;
+  } else if (forme === 3) {                            // confettis : une trentaine de toutes petites plateformes
+    for (let k = 0; k < 34; k++) { const x = al(2, Wd - 5), y = al(8, 17); let libre = true; for (let yy = y - 2; yy <= y + 2; yy++) for (let xx = x - 2; xx <= x + 3; xx++) if (l[yy][xx] === '#' && xx > 0 && xx < Wd - 1) libre = false; if (libre) c(x, y, x + 1, y, '#'); }
+    trou(30, 33);
+  } else {                                             // le grand vide : le sol n'existe plus qu'aux bords
+    trou(8, 37);
+    for (const [a, b, y] of [[10, 35, 15], [4, 14, 11], [31, 41, 11], [16, 29, 8]]) c(a, y, b, y, '#');
+    for (const x of [al(14, 18), al(27, 31)]) l[15][x] = '.';
+    y0 = 14;
+  }
+  const libreHaut = (x) => { for (let y = 14; y <= 18; y++) if (l[y][x] !== '.') return false; return true; };
+  for (const o of forme === 4 ? ['s', ':;&'] : [['g', 's'][al(0, 1)], ':;&']) for (let k = 0, mis = 0; k < 80 && mis < 2; k++) {   // deux sortes d'objets posés sur le sol
+    const x = al(2, Wd - 3), ch = o[al(0, o.length - 1)];
+    if (l[19][x] === '.' && l[20][x] === '#' && l[19][x - 1] === '.' && l[19][x + 1] === '.' && (ch !== 'g' || libreHaut(x)) && Math.abs(x - x0) > 3) { l[19][x] = ch; mis++; }
+  }
+  c(x0 - 1, y0 - 1, x0 + 1, y0, '.'); l[y0][x0] = '@';
+  return l.map(r => r.join(''));
+}
+function lancerAreneJour() { const cle = cleJour(), g = (cle * 7919) >>> 0; lancerSurvie(g, false, { jour: cle, alea: (g % 99991) + 1, depart: 0 }); }
+function relancerSurvie() { if (J && J.jour) lancerAreneJour(); else lancerSurvie(); }
 function lancerSurvie(graineImp, coop, opts) {
   opts = opts || {};
   // une arène au hasard à chaque partie : une des arènes dessinées, ou une arène générée (des milliers possibles)
   const graine = graineImp != null ? graineImp : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, k = graine % (ARENES.length + 8);
   const THM = ['orage', 'chaufferie', 'usine', 'glacier', 'abysses', 'coeur', 'carriere', 'aqueduc'];
-  const A = k < ARENES.length ? ARENES[k] : { id: 'hasard', nom: 'Arène inconnue', theme: THM[graine % THM.length] };
-  const def = { id: 'survie', nom: 'Survivant', phases: [0, 3, 2], etats: [0, 3, 2], carte: k < ARENES.length ? areneSurvie(A.id) : areneHasard(graine), panneaux: [] };
+  const jr = opts.jour ? regleJour(opts.jour) : null;
+  const A = jr ? { id: 'jour', nom: jr.regle.nom, theme: THM[jr.n % THM.length] } : k < ARENES.length ? ARENES[k] : { id: 'hasard', nom: 'Arène inconnue', theme: THM[graine % THM.length] };
+  const def = { id: 'survie', nom: 'Survivant', phases: [0, 3, 2], etats: [0, 3, 2], carte: jr ? areneJour(graine, jr.forme) : k < ARENES.length ? areneSurvie(A.id) : areneHasard(graine), panneaux: [] };
   const n = M.charger(def), e = M.nouvelEtat(n);
   R.preparer(n, () => A.theme);
   recadrer = true;
@@ -494,12 +552,13 @@ function lancerSurvie(graineImp, coop, opts) {
   const depart = opts.depart != null ? opts.depart : coop ? 0 : Math.max(0, ((S.survie && S.survie.kills) || 0) - 15);
   const alea = opts.alea || (Date.now() % 100000) + 1;
   J = { mode: 'survie', arene: A, n, e, entrees: [], L: { id: 'survie', def, zi: 0 }, salle: 0, finT: 0, monstres: [], balles: [], kills: depart, depart, maxEnnemis: 0, spawnT: 180, vague: depart, alea, alea0: alea, graine, coop: !!coop };
+  if (jr) { Object.assign(J, { jour: opts.jour, regle: jr.regle.id, typesSpe: jr.regle.types, pasBoss: jr.regle.id === 'boss' ? 8 : 25 }); if (!opts.video) { message = tr(jr.regle.nom) + ' : ' + tr(jr.regle.but); messageT = 240; J.couleurMsg = '#ffd84a'; } }
   if (opts.defi) {                                           // défi de la semaine : des ennemis choisis, 2 minutes
     Object.assign(J, { defiS: true, periode: opts.defi.per, cle: opts.defi.cle, type: opts.defi.type, typesSpe: opts.defi.va.types, limite: opts.defi.va.limite, vague: 8, spawnT: 120 });
   }
   if (depart > 0 && !opts.defi && !opts.reprise) { message = tr('Départ à {0} ennemis écrasés (ton record − 15)', depart); messageT = 150; }
   if (!opts.reprise) S.essais++;
-  if (!coop && !opts.defi && !opts.video) { delete S.survieReprise; sauver(); }
+  if (!coop && !opts.defi && !opts.video && !opts.jour) { delete S.survieReprise; sauver(); }
   ecran = 'jeu'; cacherUI();
   SON.jouerMusique('survie');
 }
@@ -534,7 +593,7 @@ function majSurvie() {
   if (!e.demarre || J.finT > 0) return;
   const dur = (px, py) => M.plein(n, FAUX, Math.floor(px / T2), Math.floor(py / T2));
   const pcx = e.x + 6, pcy = e.y + 6;
-  if (J.prochainBoss == null) J.prochainBoss = (Math.floor(J.kills / 25) + 1) * 25;
+  if (J.prochainBoss == null) J.prochainBoss = (Math.floor(J.kills / (J.pasBoss || 25)) + 1) * (J.pasBoss || 25);
   const bossVient = J.kills >= J.prochainBoss && !J.monstres.some(m => m.type === 'boss');
   if (bossVient && !J.prochain) J.spawnT = Math.min(J.spawnT, 72);
   if (!J.prochain && J.spawnT <= 72) {                       // on annonce l'apparition à l'avance
@@ -542,7 +601,7 @@ function majSurvie() {
     const xs = [4, 13, 22, 31, 40], type = bossVient ? 'boss' : types[Math.floor(hasardJ() * types.length)], r = ENNEMIS[type].r;
     let sorteBoss = null;
     if (bossVient) {                                          // les boss se suivent sans jamais se ressembler deux fois de suite
-      J.prochainBoss += 25;
+      J.prochainBoss = (Math.floor(J.kills / (J.pasBoss || 25)) + 1) * (J.pasBoss || 25);
       if (J.bossN == null) J.bossN = Math.floor(hasardJ() * BOSS_S.length);
       sorteBoss = BOSS_S[J.bossN++ % BOSS_S.length];
       message = tr('Un boss arrive : {0}', tr(NOMS_BOSS[sorteBoss])); messageT = 150; J.couleurMsg = '#ff6a6a';
@@ -568,7 +627,10 @@ function majSurvie() {
     // au-delà de 75 ennemis écrasés : de plus en plus d'élites (liseré doré : un coup de plus, un peu plus vifs)
     const audela = J.typesSpe ? 0 : Math.max(0, J.kills - 75);
     if (audela && nm.type !== 'boss' && nm.type !== 'petit' && hasardJ() < Math.min(0.45, audela * 0.006)) nm.elite = true;
-    if (nm.elite) { nm.pv++; nm.pvMax = nm.pv; nm.vit *= 1.15; }                   // élite : plus résistant, un peu plus vif
+    if (J.regle === 'elites' && nm.type !== 'boss') nm.elite = true;
+    if (nm.elite) { nm.pv++; nm.pvMax = nm.pv; nm.vit *= 1.15; }
+    if (J.regle === 'geants' && nm.type !== 'boss') { const r0 = nm.r; nm.r = Math.round(r0 * 1.35 * 2) / 2; nm.x -= nm.r - r0; nm.y -= 2 * (nm.r - r0); nm.pv++; nm.pvMax = nm.pv; }
+    if (J.regle === 'nuee') { const p2 = nouveauMonstre('petit', nm.x + 12, nm.y); p2.sol = nm.sol; p2.dir = -nm.dir; J.monstres.push(p2); }                   // élite : plus résistant, un peu plus vif
     J.monstres.push(nm);
     // … et ils arrivent de plus en plus souvent (jusqu'à deux fois plus vite vers 150 ennemis écrasés, puis encore un peu)
     J.spawnT = Math.max(40, Math.round(rythmeSurvie(J.vague) * (audela ? Math.max(0.42, 1 - audela / 150) : 1)));
@@ -718,9 +780,9 @@ function majSurvie() {
       e.vy = -6.6; e.sol = false; e.charges = M.K.charges; e.ev |= M.EV.BOND; e.evX = cx; e.evY = cy;
       m.touchT = 10;
       if (--m.pv <= 0) {
-        J.monstres.splice(k, 1); J.kills++; if (!J.video) S.cumul.kills++; cristalEnnemi(m);
+        J.monstres.splice(k, 1); J.kills += m.type === 'boss' ? 2 : 1; if (!J.video) S.cumul.kills++; cristalEnnemi(m);
         if (m.type === 'boss') { J.bossVaincus = (J.bossVaincus || 0) + 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; J.bonusT = 1; }
-        if (m.type === 'eclateur') eclatement(m);
+        if (m.type === 'eclateur' || J.regle === 'eclats') eclatement(m);
         if (m.type === 'diviseur') for (const s2 of [-1, 1]) { const p2 = nouveauMonstre('petit', m.x + s2 * 6, m.y); p2.dir = s2; p2.vy = -4; J.monstres.push(p2); }
       }
     } else if (!(e.invT > 0) && J.actifs && J.actifs.bouclier) {      // le bouclier se brise à la place du joueur
@@ -1064,7 +1126,7 @@ function voirVideo(v, nom) {
     const ent = M.decompresser(v.f); while (ent.length && !ent[0]) ent.shift();
     if (v.sorte === 'course') lancerCourse(v.cat);
     else if (v.sorte === 'defi') lancerDefiLong(v.per, ' ', v.cle);
-    else if (v.sorte === 'survie') lancerSurvie(v.graine, false, { alea: v.alea, depart: v.depart, video: true });
+    else if (v.sorte === 'survie') lancerSurvie(v.graine, false, { alea: v.alea, depart: v.depart, video: true, jour: v.jour });
     else return;
     message = ''; messageT = 0;
     J.video = { ent, ri: 0, nom: (nom || tr('vidéo')) + ' · ' + (v.nom || ''), src: [v, nom], retour: retourProfil };
@@ -1268,14 +1330,14 @@ function contactAmi(P2) {
     const dessus = piedsAv <= cy - m.r * 0.35 + Math.abs(m.vy) + 3 || (qcy < cy - m.r * 0.4 && P2.vy >= m.vy);
     if (!plasma && dessus && m.type !== 'herisse') {
       EnLigne.envoyer({ t: 'bond' }); P2.vy = -6.6; m.touchT = 10;
-      if (--m.pv <= 0) { J.monstres.splice(k, 1); J.kills++; cristalEnnemi(m); if (m.type === 'eclateur') eclatement(m); if (m.type === 'boss') { J.bonusT = 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; } }
+      if (--m.pv <= 0) { J.monstres.splice(k, 1); J.kills += m.type === 'boss' ? 2 : 1; cristalEnnemi(m); if (m.type === 'eclateur') eclatement(m); if (m.type === 'boss') { J.bonusT = 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; } }
     } else { EnLigne.envoyer({ t: 'tue' }); break; }
   }
 }
 /* Survivant quitté en cours : on garde l'arène, le hasard et toutes les touches ; en revenant, le jeu rejoue tout très vite
    (sans son ni effet) et on repart exactement au même instant de la partie. */
 function noterReprise() {
-  if (!J || J.mode !== 'survie' || J.coop || J.video || J.defiS || J.finT > 0 || !J.e.demarre || !J.entrees.length) return;
+  if (!J || J.mode !== 'survie' || J.coop || J.video || J.defiS || J.jour || J.fini || J.finT > 0 || J.e.mortT > 0 || !J.e.demarre || !J.entrees.length) return;   // jamais une partie perdue
   S.survieReprise = { graine: J.graine, alea: J.alea0, depart: J.depart, f: M.compresser(J.entrees) };
   sauver();
 }
@@ -1290,6 +1352,7 @@ function reprendreSurvie() {
   J.video = { ent, ri: 0, nom: '', rattrapage: true };
   try { while (J && J.video && J.video.ri < ent.length && ecran === 'jeu') pas(); }
   finally { rattrapage = false; R.evenements = evR; Object.assign(SON, muets); }
+  if (!J || J.mode !== 'survie' || ecran !== 'jeu' || J.finT > 0 || J.e.mortT > 0 || J.fini) { delete S.survieReprise; sauver(); lancerSurvie(); return; }   // la partie gardée était perdue : on en commence une neuve
   if (J && J.mode === 'survie') { delete J.video; J.inpAv = ent[ent.length - 1] || 0; message = tr('Reprise de ta partie'); messageT = 110; J.couleurMsg = '#7ae8ff'; recadrer = true; }
   delete S.survieReprise; sauver();
   ecran = 'jeu'; pause();                                    // on repart en pause : tu reprends quand tu es prêt
@@ -1298,19 +1361,21 @@ function finSurvie() {
   if (J.video) { finVideo(); return; }
   if (J.coop) { finDuo('survie'); return; }
   if (J.defiS) { finDefi(); return; }
-  noterVideo({ sorte: 'survie', vs: 2, graine: J.graine, alea: J.alea0, depart: J.depart, nom: tr('Survivant') + ' · ' + tr(J.arene.nom), score: J.kills });
-  const t = J.e.temps, k = J.kills, ancien = S.survie;
+  J.fini = true; const jr = J.jour, titre = jr ? tr('Arène du jour') : tr('Survivant');
+  if (!jr) delete S.survieReprise;                           // une partie perdue ne se reprend jamais
+  noterVideo({ sorte: 'survie', vs: 2, jour: jr, graine: J.graine, alea: J.alea0, depart: J.depart, nom: titre + ' · ' + tr(J.arene.nom), score: J.kills });
+  const t = J.e.temps, k = J.kills, ancien = jr ? (S.areneJour && S.areneJour.cle === jr ? S.areneJour : null) : S.survie;
   const record = !ancien || k > (ancien.kills || 0) || (k === ancien.kills && t > ancien.t);   // le score : les ennemis écrasés
-  if (record && !assiste()) S.survie = Object.assign(S.survie || {}, { t, kills: k });
-  S.survie.killsMax = Math.max(S.survie.killsMax || 0, k);
+  if (jr) { if (record && !assiste()) S.areneJour = { cle: jr, kills: k, t }; }
+  else { if (record && !assiste()) S.survie = Object.assign(S.survie || {}, { t, kills: k }); if (S.survie) S.survie.killsMax = Math.max(S.survie.killsMax || 0, k); }
   const gain = J.cristauxS || 0;                             // déjà gagnés pendant la partie, un par ennemi écrasé
   sauver();
   ecran = 'fin';
   SON.attenuer(true);
-  montrer(`<div class="fin"><div class="nomniv">${tr('Survivant')} · ${tr(J.arene.nom)}</div><div class="temps">${k} ✖</div>
+  montrer(`<div class="fin"><div class="nomniv">${titre} · ${tr(J.arene.nom)}</div><div class="temps">${k} ✖</div>
     <div class="lignes"><div>${tr('Ennemis écrasés : {0}', k)} · ${R.chrono(t)}</div>${record ? '<div class="vert">' + tr('Nouveau record !') + '</div>' : `<div>${tr('Record : {0}', '<b>' + ancien.kills + ' ✖</b>')}</div>`}
-    ${gain ? `<div class="rose">+${gain} ◆ ${tr('pour la boutique')}</div>` : ''}<div class="gris">${tr('Un cristal ◆ par ennemi écrasé, 5 par boss')}</div>${verifierSucces({ mode: 'survie' })}</div>${statsHTML()}
-    <div class="menu ligne"><button class="btn" data-a="survie" autofocus>${tr('Rejouer (nouvelle arène)')}</button><button class="btn" data-a="accueil">${tr('Menu')}</button></div></div>`, 'fin');
+    ${gain ? `<div class="rose">+${gain} ◆ ${tr('pour la boutique')}</div>` : ''}<div class="gris">${tr('Un cristal ◆ par ennemi écrasé, 5 par boss ; un boss compte pour 2 ennemis')}</div>${verifierSucces({ mode: 'survie' })}</div>${statsHTML()}
+    <div class="menu ligne"><button class="btn" data-a="${jr ? 'arene-jour' : 'survie'}" autofocus>${jr ? tr('Recommencer') : tr('Rejouer (nouvelle arène)')}</button><button class="btn" data-a="accueil">${tr('Menu')}</button></div></div>`, 'fin');
 }
 /* ---------- Défi du jour : un objectif différent chaque jour ---------- */
 const DEFIS = [
@@ -1539,7 +1604,7 @@ function recommencer() {
   if (J.mode === 'infini') { lancerInfini(J.imode); return; }
   if (J.mode === 'defi' && J.entrainement) { allerDrapeau(drapeauActif()); return; }
   if (J.mode === 'defi') { lancerDefiLong(J.periode); return; }
-  if (J.mode === 'survie') { lancerSurvie(); return; }
+  if (J.mode === 'survie') { relancerSurvie(); return; }
   if (J.mode === 'special') { lancerSpecial(J.sp.id); return; }
   if (J.mode === 'tuto') { lancerTuto(); return; }
   if (J.mode === 'niveau' && J.entrainement) { allerDrapeau(drapeauActif()); return; }
@@ -2105,7 +2170,7 @@ function dessiner(dt) {
     hud.chrono = J.limite ? Math.max(0, J.limite - e.temps) : e.temps;
     if (J.limite && hud.chrono < 900) hud.couleurChrono = '#ff9a7a';
     hud.texteCentre = J.kills + ' ✖';                              // le score : les ennemis écrasés
-    hud.titre = J.defiS ? tr(varianteDefi(J.periode, J.cle).nom) : tr('Survivant') + ' · ' + tr(J.arene.nom);
+    hud.titre = J.defiS ? tr(varianteDefi(J.periode, J.cle).nom) : (J.jour ? tr('Arène du jour') : tr('Survivant')) + ' · ' + tr(J.arene.nom);
     hud.sousChrono = S.survie ? tr('record : {0}', S.survie.kills + ' ✖') : tr('Ennemis écrasés');
     hud.prochain = J.prochain && { x: J.prochain.x, y: J.prochain.y, r: ENNEMIS[J.prochain.type].r, t: J.spawnT };
     if (e.temps < 900) hud.lignes.push({ t: tr('Touche leur tête avec le bas de ton corps !'), c: '#ffd84a' });   // le conseil, seulement au début
@@ -2117,7 +2182,7 @@ function dessiner(dt) {
     if (A.charges > 0) act.push(tr('Charges infinies') + ' ' + Math.ceil(A.charges / 60) + ' s');
     if (A.sauts > 0) act.push(tr('Sauts plus hauts') + ' ' + Math.ceil(A.sauts / 60) + ' s');
     if (act.length) hud.lignes.push({ t: act.join('   '), c: '#7ae8ff' });
-    const prB = J.prochainBoss || 25;
+    const prB = J.prochainBoss || J.pasBoss || 25;
     hud.lignes.push({ t: tr('Prochain boss : {0} ennemis écrasés', prB), c: '#ff9a9a' });
     if (J.finT > 0) { hud.message = tr('Ennemis écrasés : {0}', J.kills); hud.messageC = '#ff9ae6'; }
   } else if (J.mode === 'course') {
@@ -2278,6 +2343,7 @@ function accueil() {
     ${carte('niveaux', '▶ ' + tr('Niveaux'), tr('Niveaux finis : {0} / {1}', faits, LISTE.length), 'autofocus')}
     ${carte('expedition', '🎲 ' + tr('Expédition'), (S.expedition ? tr('record : {0} salles', S.expedition.salles) + ' · ' : '') + '🧩 ' + expe().frag + ' ' + tr('fragments'))}
     ${carte('survie', '⚔ ' + tr('Survivant'), S.survieReprise ? tr('partie en cours : tu reprends où tu en étais') : S.survie ? tr('record : {0}', S.survie.kills + ' ✖') : '')}
+    ${carte('arene-jour', '☀ ' + tr('Arène du jour'), tr(regleJour(cleJour()).regle.nom) + (S.areneJour && S.areneJour.cle === cleJour() ? ' · ' + tr('ton meilleur : {0}', S.areneJour.kills + ' ✖') : ''))}
     ${carte('enligne', '🌐 ' + tr('En ligne à deux'), EnLigne.actif() ? tr('connecté à ton ami') : '')}
     ${carte('defi-semaine', '📅 ' + tr('Défi de la semaine'), tr(varianteDefi('semaine').nom) + (meilleurDefi('semaine') ? ' · ' + tr('ton meilleur : {0}', meilleurDefi('semaine')) : ''))}
     ${carte('defi-mois', '🗓 ' + tr('Défi du mois'), tr(varianteDefi('mois').nom) + (meilleurDefi('mois') ? ' · ' + tr('ton meilleur : {0}', meilleurDefi('mois')) : ''))}
@@ -2804,6 +2870,7 @@ function action(a, el) {
     case 'niv-zone': nivZone = i; niveaux(); break;
     case 'boutique': boutique(); break;
     case 'defi-semaine': lancerDefiLong('semaine'); break;
+    case 'arene-jour': lancerAreneJour(); break;
     case 'defi-mois': lancerDefiLong('mois'); break;
     case 'entrainement': case 'mode-entrainement': nivEntrainement = true; nivBot = false; J = null; ecran = 'menu'; niveaux(); break;
     case 'mode-normal': nivEntrainement = false; nivBot = false; niveaux(); break;
@@ -2876,7 +2943,7 @@ function action(a, el) {
       else if (ecran === 'fin' && J && J.mode === 'niveau') lancerNiveau(J.idx);
       else if (ecran === 'fin' && J && J.mode === 'infini') lancerInfini(J.imode);
       else if (ecran === 'fin' && J && J.mode === 'defi') lancerDefiLong(J.periode);
-      else if (ecran === 'fin' && J && J.mode === 'survie') lancerSurvie();
+      else if (ecran === 'fin' && J && J.mode === 'survie') relancerSurvie();
       else if (ecran === 'fin' && J && J.mode === 'special') lancerSpecial(J.sp.id);
       break;
     case 'pause':
