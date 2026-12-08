@@ -52,7 +52,7 @@ if (require.main === module) {
       run--;
       if (err) console.error(day, err.message); else {
         const x = JSON.parse(so), tab = read();
-        if (x.r) tab[day] = { goal: x.goal, sc: x.r.sc, win: x.r.d.won, d: x.r.d };
+        if (x.r) tab[day] = { goal: x.goal, sc: x.r.sc, win: x.goal === "carnage" || x.goal === "survie" ? x.r.d.won : x.r.d.win, d: x.r.d };
         fs.writeFileSync(file, "// Robots des défis du jour, calculés à l'avance par outils/robot.js (ne pas modifier à la main)\nwindow.PANTHEA_ROBOTS = " + JSON.stringify(tab).replace(/\},"/g, '},\n"') + ';\n');
         console.log(day, x.goal, x.level, x.r ? JSON.stringify(x.r.d) : '-', x.s + ' s');
       }
