@@ -1240,4 +1240,27 @@ I18N.KEYS = [
   "Après une victoire, un boss peut t’être proposé (une fois sur 6), à la place d’un affrontement normal. Il t’attend avec son armée. Personne ne recrute : tu choisis ton équipe avant le combat. Chaque coup lui retire un point de vie ; tue-le pour gagner.",
   "après une victoire, une fois sur 6 (une fois sur 4 à partir du Cercle 9). Tu choisis ton équipe, et il faut le tuer. Récompense : un perso à découvrir.",
   "Avant chaque affrontement, choisis <b>normal</b> ou <b>facile</b>. Après chaque victoire, tu choisis ce qui avance : un nouveau garde ou un nouveau dieu, puis une carte plus sauvage ou plus d’événements. Et parfois, un boss t’est proposé !",
+  // bonus faciles simples (2026-12-07)
+  "Trésor",
+  "Tu as déjà recruté un garde",
+  "Tu as {n} mana de plus",
+  "Il faut tuer un garde de plus que d’habitude pour te battre",
+  "Tu as déjà posé un garde et un soldat",
+  // bonus faciles simples (2026-12-07)
+  "Ton score en ce moment, sur 1000.",
+  "Ton score si tu gagnes maintenant, sur 1000.",
+  "Chaque tour, chaque mana dépensée, chaque activation et chaque perso perdu te coûtent des points ; le critère du défi compte triple. Atteindre 1000 est impossible.",
+  "Ton meilleur score : {n} / 1000",
+  "Score du robot : {n}",
+  "Score du robot : calcul en cours…",
+  "Retours en arrière illimités. Rien ne compte.",
+  "S’entraîner",
+  "Score : {n} / 1000",
+  // bonus faciles simples (2026-12-07)
+  "Tes points de défi dépendent surtout de cette valeur, mais aussi de tes tours, de ta mana dépensée, de tes activations et de tes persos perdus : le maximum est impossible à atteindre.",
+  "Robot : {x}",
+  "battu",
+  "Robot : calcul en cours…",
+  "Revoir toute la partie coup par coup",
+  "Analyse…",
 ];

@@ -78,6 +78,9 @@ I18N.addLang('it', 'Italiano', {
     /* 1182 */ "nuova casella speciale: {x}", "2 caselle speciali dei Cerchi alti per scontro",
     /* 1184 */ "Per batterti bisogna uccidere {n} delle tue guardie (invece di 4)", "Il bot gioca sempre al meglio. Quando hai sbloccato tutto (100 %), sali al Cerchio successivo: tutto ricomincia, con un po’ meno aiuto, fino al Cerchio 10. Il bot non ha mai alcun vantaggio: i vantaggi li hai tu.", "Quando tutto è sbloccato (100 %), sali al Cerchio successivo: la tua riserva riparte dall’inizio e hai un po’ meno aiuto, fino al Cerchio 10. Il bot non ha mai alcun vantaggio.", "Precisazioni: chi inizia è sorteggiato; l’altro recluta un personaggio in più al suo primo turno. I buchi della mappa sono invalicabili; un personaggio spinto dentro muore. Partita troppo lunga (200 mosse, o 150 senza alcuna morte): vince chi ha più personaggi vivi, poi più mana, altrimenti tu.", "Partita troppo lunga, parità perfetta: vinci tu.", "7 guardie uccise.",
     /* 1190 */ "Dopo una vittoria, un boss viene proposto 1 volta su 4 invece di 1 su 6", "Proposto solo per questo combattimento.", "Dopo una vittoria, ti può essere proposto un boss (1 volta su 6) al posto di uno scontro normale. Ti aspetta con il suo esercito. Nessuno recluta: scegli la tua squadra prima del combattimento. Ogni colpo gli toglie un punto vita; uccidilo per vincere.", "dopo una vittoria, 1 volta su 6 (1 su 4 dal Cerchio 9). Scegli la tua squadra e devi ucciderlo. Ricompensa: un personaggio da scoprire.", "Prima di ogni scontro, scegli <b>normale</b> o <b>facile</b>. Dopo ogni vittoria, scegli cosa avanza: una nuova guardia o un nuovo dio, poi una mappa più selvaggia o più eventi. E a volte ti viene proposto un boss!",
+    /* 1195 */ "Tesoro", "Hai già reclutato una guardia", "Hai {n} mana in più", "Per batterti bisogna uccidere una guardia in più del solito", "Hai già piazzato una guardia e un soldato",
+    /* 1200 */ "Il tuo punteggio in questo momento, su 1000.", "Il tuo punteggio se vinci adesso, su 1000.", "Ogni turno, ogni mana speso, ogni attivazione e ogni pezzo perso ti costano punti; il criterio della sfida conta triplo. Arrivare a 1000 è impossibile.", "Il tuo miglior punteggio: {n} / 1000", "Punteggio del robot: {n}", "Punteggio del robot: calcolo in corso…", "Annullamenti illimitati. Niente conta.", "Allenarsi", "Punteggio: {n} / 1000",
+    /* 1210 */ "I tuoi punti sfida dipendono soprattutto da questo valore, ma anche dai tuoi turni, dal mana speso, dalle attivazioni e dai pezzi persi: il massimo è impossibile da raggiungere.", "Robot: {x}", "sconfitto", "Robot: calcolo in corso…", "Rivedi tutta la partita mossa per mossa", "Analisi…",
   ],
   T: {
     bh: ["Idra", "Boss, 4 punti vita. Ogni volta che perde un punto vita, le spunta accanto una nuova testa (un tirapiedi). Un turno su due, morde una delle tue unità attaccate a lei."],
@@ -143,7 +146,7 @@ I18N.addLang('it', 'Italiano', {
     avantgarde: ["Avanguardia", "Ogni giocatore inizia con 2 soldati già schierati nella sua zona."],
     maree: ["Marea di mana", "All’inizio di ogni tuo turno guadagni 10 mana."],
     fragile: ["Terreno fragile", "Dove muore un’unità, il terreno crolla: la casella diventa un buco per sempre."],
-    objectif: ["Obiettivo misterioso", "Lo scopo della battaglia è sorteggiato e sostituisce quello solito (vedi gli obiettivi). Questo evento esce 3 volte più spesso degli altri."],
+    objectif: ["Obiettivo misterioso", "Lo scopo della battaglia è sorteggiato e sostituisce quello solito (vedi gli obiettivi)."],
   },
   GOAL: {
     colline: ["Re della collina", "All’inizio del tuo turno, se sei l’unico ad avere un’unità al centro, segni 1 punto. Il primo a 3 punti vince."],
