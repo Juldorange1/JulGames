@@ -752,31 +752,35 @@ const isSh = id => !!T[E.TI[id]].fac;
     const map = E.withSeed(c.mapSeed, () => { const m = E.makeMap('aleatoire', c.mapLv); if (c.fac) E.addShadowSpecs(m); return m; });
     return E.withSeed(hashStr('fixe-' + c.seed), () => E.newGame({ event: c.ev, first: c.first, map, gods: c.gods, gards: c.gards, fac: c.fac || null, shM: c.shM || null, shG: c.shG || null, tieTo: 0, squad: null, mast: null }));
   }
-  // le robot du jour : le bot stratège joue ton camp contre exactement le même adversaire que toi (sans aucun avantage), en fond ;
-  // son score est le score à battre
+  // le robot du jour : une vraie recherche (js/robot.js) qui vise la VALEUR du défi contre exactement le même adversaire que toi,
+  // sans aucun avantage. Les prochains jours sont calculés à l'avance avec de gros réglages (js/robots.js, outils/robot.js) ;
+  // sinon le jeu cherche lui-même en fond, avec de plus petits réglages.
   let robotW = null;
-  function robotDay(c) {
+  const robotKnown = c => {
+    if (c.goal === 'defi') return null;
+    const t = window.PANTHEA_ROBOTS && window.PANTHEA_ROBOTS[c.date];
+    if (t && t.goal === c.goal && t.d) return t;
     const r = lsGet('robotJour', null);
-    if (r && r.date === c.date && r.v === 3) return r;
-    if (robotW) return null;
+    return r && r.date === c.date && r.v === 5 ? r : null;
+  };
+  function robotDay(c) {
+    const k = robotKnown(c);
+    if (k || c.goal === 'defi' || robotW || typeof PantheaRobot !== 'function') return k;
     try {
-      const src = 'var E=(' + StratEngine.toString() + ')();' + hashStr.toString() + ';onmessage=function(e){var d=e.data,s=d.s,m=0,a=0,n=0;while(s.winner===null&&n++<800){var p=s.turn,sd=hashStr("bot-"+d.fix+"-"+s.ply+"-"+s.turn);'
-        + 'var o=p===0?{canExtend:false,maxNodes:E.BOT_NODES,budget:1e9,seed:hashStr("robot-"+sd)}:{perso:d.perso,canExtend:false,budget:60000,seed:sd};if(p!==0&&d.level==="impossible")o.maxNodes=E.BOT_NODES;else if(p!==0)o.maxNodes=4000;'
-        + 'var x=E.think(s,p===0?"impossible":d.level,o),m0=s.mana[p];E.apply(s,x);if(p===0){if(x.k==="act")a++;if(m0>s.mana[0])m+=m0-s.mana[0];}}postMessage({winner:s.winner,long:s.long||0,ply:s.ply,first0:s.first0,lost:s.lost,m:m,a:a});};';
+      const src = 'var E=(' + StratEngine.toString() + ')();var RB=(' + PantheaRobot.toString() + ')(E);onmessage=function(e){var x=e.data,r=null;try{r=RB.searchAll(x.c,x.s,RB.params(x.c.level,false));}catch(err){}postMessage(r?{d:r.d,sc:r.sc}:null);};';
       robotW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       robotW.onmessage = e => {
-        const x = e.data, sum = a => a[0] + a[1] + a[2]; robotW.terminate(); robotW = null;
-        const d = { win: x.winner === 0 && !x.long, won: x.winner === 0, t: Math.ceil((x.ply + (x.first0 === 0 ? 1 : 0)) / 2), m: x.m, a: x.a, l: sum(x.lost[0]), k: sum(x.lost[1]), hd: 0 };
-        lsSet('robotJour', { date: c.date, v: 3, sc: scoreOf(c.goal, d), win: d.won, d });
+        const x = e.data; robotW.terminate(); robotW = null;
+        lsSet('robotJour', x ? { date: c.date, v: 5, sc: x.sc, win: x.d.won, d: x.d } : { date: c.date, v: 5, none: true });
         if ($('menu').classList.contains('on')) renderDaily();
         if (G && G.mode === 'daily' && !G.over) render();
       };
       robotW.onerror = () => { robotW = null; };
-      robotW.postMessage({ s: dailyState(c), level: c.level, perso: c.perso, fix: hashStr('fixe-' + c.seed) });
+      robotW.postMessage({ s: dailyState(c), c: { seed: c.seed, goal: c.goal, level: c.level, perso: c.perso } });
     } catch (e) { robotW = null; }
     return null;
   }
-  const robotTxt = c => { const r = robotDay(c); return '🤖 ' + (r ? L('Robot : {x}', { x: goalTxt(c.goal, r.d) + (r.win ? '' : ' · ' + L('battu')) }) : L('Robot : calcul en cours…')); };
+  const robotTxt = c => { if (c.goal === 'defi') return ''; const r = robotDay(c); return r && r.none ? '' : '🤖 ' + (r ? L('Robot : {x}', { x: goalTxt(c.goal, r.d) + (r.win || c.goal === 'carnage' || c.goal === 'survie' ? '' : ' · ' + L('battu')) }) : L('Robot : calcul en cours…')); };
   const lbBoard = date => 'defi-' + date; // un classement Steam par jour (créé au premier score)
   function showDailyLb(date) {
     window.pantheaSteam.top(lbBoard(date), 10).then(rows => {
@@ -2018,7 +2022,7 @@ const isSh = id => !!T[E.TI[id]].fac;
       else if (s.goal === 'endurance') t += `<span class="scline" id="scLine">💀 ${L('Pertes : {n}', { n: tot(me) })} · <span class="p${op}">${tot(op)}</span></span>`;
       else if (s.goal === 'chasse') t += `<span class="scline" id="scLine">🎯 ${I18N.goalName(s.goal)}</span>`;
       else if (s.goal === 'percee') t += `<span class="scline" id="scLine">🎯 ${I18N.goalName(s.goal)}</span>`;
-      if (G.chal) { const rb = G.mode === 'daily' && G.daily ? lsGet('robotJour', null) : null; t += `<span class="scline" id="scLine">🏆 ${recInfo(G, G.chal, true).txt}${rb && rb.date === G.daily.date && rb.d ? `<br>🤖 ${goalTxt(G.chal, rb.d)}` : ''}</span>`; }
+      if (G.chal) { const rb = G.mode === 'daily' && G.daily ? robotKnown(G.daily) : null; t += `<span class="scline" id="scLine">🏆 ${recInfo(G, G.chal, true).txt}${rb && rb.d ? `<br>🤖 ${goalTxt(G.chal, rb.d)}` : ''}</span>`; }
     return t;
   }
   // ---------- colonnes sans défilement ----------

@@ -2194,6 +2194,6 @@ function StratEngine() {
 
   return {
     RETIRED, BOSS_ARMY, BOSSES, BOSSES_DLC, SH_BOSSES, addShadowSpecs, addDeepSpecs, DEEP_SPECS, trapOwn, MID, TWIN, canRec, DLC_M, DLC_G, SH_M, SH_G, SH_START_M, SH_START_G, FAC, isIce, addCurrents, T, NT, TI, EVENTS, GOALS, PERSOS, MAPS, ZONES, SPECIALS, VOID, SHAPES, ALL_M, ALL_G, START_M, START_G, isBl, areaOf, SIDES, buildGeo, withSeed,
-    gNeed, stats, analyseDeep, BOT_NODES, own, tix, enc, isHome, isDark, makeMap, hexMap, triMap, newGame, clone, gen, genAct, apply, think, evalS, aliveMages, placeFree, loses,
+    gNeed, stats, analyseDeep, BOT_NODES, own, tix, enc, isHome, isDark, makeMap, hexMap, triMap, newGame, clone, gen, genAct, apply, think, evalS, hashS, aliveMages, placeFree, loses,
   };
 }
