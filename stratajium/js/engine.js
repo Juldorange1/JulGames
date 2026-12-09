@@ -165,7 +165,7 @@ function StratEngine() {
     { id: 'avantgarde', name: 'Avant-garde', desc: 'Chaque joueur commence avec 2 soldats déjà posés dans sa zone.' },
     { id: 'maree', name: 'Marée de mana', desc: 'Au début de chacun de tes tours, tu gagnes 10 mana.' },
     { id: 'fragile', name: 'Sol fragile', desc: 'Là où un perso meurt, le sol s’effondre : la case devient un trou pour toujours.' },
-    { id: 'objectif', name: 'Objectif mystère', weight: 3, desc: 'Le but de l’affrontement est tiré au sort et remplace le but habituel (voir les objectifs). Cet événement tombe 3 fois plus souvent que les autres.' },
+    { id: 'objectif', name: 'Objectif mystère', weight: .25, desc: 'Le but de l’affrontement est tiré au sort et remplace le but habituel (voir les objectifs).' },
   ];
   // buts possibles de l'« Objectif mystère » ; au bout de 60 tours chacun (30 pour l'Endurance), celui qui a perdu le moins de persos gagne
   const GOALS = [
@@ -1951,6 +1951,7 @@ function StratEngine() {
   // think(état, niveau, options) — options : { budget (ms), maxMs, maxNodes, perso, canExtend, exact, force }
   function think(s0, level, opt) {
     opt = opt || {};
+    if (opt.seed) return withSeed(opt.seed, () => think(s0, level, Object.assign({}, opt, { seed: 0 }))); // défis : tirages fixés
     W8 = { wG: 1, wM: 1, opp: null };
     X = level === 'impossible' ? 1 : 0;
     setPerso(opt.perso, level === 'impossible' ? .3 : level === 'normal' ? 1 : 1.3);
@@ -2164,13 +2165,13 @@ function StratEngine() {
     }
     return bestA;
   }
-  const BOT_NODES = 16000; // la réflexion du bot stratège dans une partie (le bilan regarde 3 fois plus loin)
-  // bilan : la valeur du coup joué et celle du meilleur, d'après une recherche 3 fois plus profonde que celle du bot (sans caractère)
+  const BOT_NODES = 16000; // la réflexion du bot stratège dans une partie (le bilan regarde 8 fois plus loin)
+  // bilan : la valeur du coup joué et celle du meilleur, d'après une recherche 8 fois plus profonde que celle du bot (sans caractère) ; mesuré sur 126 coups contre une référence à 500 000 nœuds : même verdict 75 % à 48 000 nœuds, 86 % à 150 000
   function analyseDeep(s0, played, nodesMax) {
     if (!s0 || s0.phase !== 'play' || s0.winner !== null) return null;
     const n = gen(clone(s0), false).length;
     if (n <= 1) return { best: 0, played: 0, second: 0, bestA: played, n };
-    const r = think(s0, 'impossible', { exact: true, force: played, maxNodes: nodesMax || BOT_NODES * 3, budget: 1e9, canExtend: false });
+    const r = think(s0, 'impossible', { exact: true, force: played, maxNodes: nodesMax || BOT_NODES * 8, budget: 1e9, canExtend: false });
     if (r.played === null) return null;
     return { best: r.best, played: r.played, second: r.second, bestA: r.a, n };
   }
@@ -2193,6 +2194,6 @@ function StratEngine() {
 
   return {
     RETIRED, BOSS_ARMY, BOSSES, BOSSES_DLC, SH_BOSSES, addShadowSpecs, addDeepSpecs, DEEP_SPECS, trapOwn, MID, TWIN, canRec, DLC_M, DLC_G, SH_M, SH_G, SH_START_M, SH_START_G, FAC, isIce, addCurrents, T, NT, TI, EVENTS, GOALS, PERSOS, MAPS, ZONES, SPECIALS, VOID, SHAPES, ALL_M, ALL_G, START_M, START_G, isBl, areaOf, SIDES, buildGeo, withSeed,
-    gNeed, stats, analyseDeep, BOT_NODES, own, tix, enc, isHome, isDark, makeMap, hexMap, triMap, newGame, clone, gen, genAct, apply, think, evalS, aliveMages, placeFree, loses,
+    gNeed, stats, analyseDeep, BOT_NODES, own, tix, enc, isHome, isDark, makeMap, hexMap, triMap, newGame, clone, gen, genAct, apply, think, evalS, hashS, aliveMages, placeFree, loses,
   };
 }

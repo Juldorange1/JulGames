@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script>/* ?muet dans l'adresse : aucun son (tests automatiques) */if(/[?&]muet\b/.test(location.search)){(function(){var A=window.AudioContext||window.webkitAudioContext;if(A){var M=function(o){var c=new A(o);var g=c.createGain();try{Object.defineProperty(c,'destination',{value:g})}catch(e){}try{c.suspend()}catch(e){}c.resume=function(){return Promise.resolve()};return c};M.prototype=A.prototype;window.AudioContext=window.webkitAudioContext=M;}var P=HTMLMediaElement.prototype;P.play=function(){this.muted=true;return Promise.resolve()};})()}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom Chess — JulGame</title>
+<!-- Rend la page « isolée » (nécessaire aux moteurs qui calculent sur plusieurs cœurs) -->
+<script>window.coi = { quiet: true };</script>
+<script>/* mise à jour automatique : si le site a une version plus récente que cette page, on recharge.
+   Vérifié au chargement, quand on revient sur la fenêtre (raccourci du Bureau) et toutes les 10 minutes ;
+   pendant une partie ou un problème, on attend le retour au menu pour ne rien couper. */
+(function () {
+  var ICI = 83;
+  if (location.protocol === 'file:') return;
+  function recharger(v) {
+    var p = new URLSearchParams(location.search);
+    p.set('maj', String(v));
+    location.replace(location.pathname + '?' + p.toString());
+  }
+  window.majEnAttente = 0;
+  window.appliquerMaj = function () { if (window.majEnAttente) { recharger(window.majEnAttente); return true; } return false; };
+  function verifier(auChargement) {
+    fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var enLigne = parseInt(t, 10);
+      if (!(enLigne > ICI)) return;
+      if (auChargement && new URLSearchParams(location.search).get('maj') === String(enLigne)) return; // déjà essayé : on ne boucle pas
+      var ecran = window.App && window.App.ecranActuel;
+      if (auChargement || !ecran || ecran === 'accueil' || ecran === 'repertoire' || ecran === 'jouer') recharger(enLigne);
+      else window.majEnAttente = enLigne;
+    }).catch(function () {});
+  }
+  verifier(true);
+  window.addEventListener('focus', function () { verifier(false); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) verifier(false); });
+  setInterval(function () { verifier(false); }, 600000);
+})();</script>
+<script src="coi-serviceworker.js"></script>
+<link rel="stylesheet" href="css/jeu.css?v=83">
+<link rel="stylesheet" href="css/mobile.css?v=83">
+</head>
+<body>
+<div id="chargement" class="chargement">
+  <div class="chargement-titre">Custom Chess</div>
+  <div class="chargement-texte" id="chargement-texte">Chargement des règles…</div>
+</div>
+
+<!-- ============ MENU PRINCIPAL ============ -->
+<section id="ecran-accueil" class="ecran">
+  <header class="entete">
+    <h1>Custom <span class="et">Chess</span></h1>
+  </header>
+  <div class="menu-principal">
+    <div class="menu-cartes trois">
+      <button class="carte-menu" data-aller="repertoire"><span class="carte-icone">📁</span><b>Mes parties</b><span>Tes parties rangées dans des dossiers, pour les revoir.</span></button>
+      <button class="carte-menu principale" data-aller="jouer"><span class="carte-icone">▶</span><b>Jouer</b><span>Une partie d’échecs contre tes bots ou à deux.</span></button>
+      <button class="carte-menu" id="btn-problemes"><span class="carte-icone">🧩</span><b>Problèmes</b><span>Trouve toute la suite gagnante, de vraies erreurs de parties.</span></button>
+    </div>
+    <div class="ligne-boutons centre"><button class="bouton" id="btn-reprendre">Reprendre la partie en cours</button><button class="bouton" id="btn-quitter" title="Fermer Custom Chess">⏻ Quitter</button></div>
+    <div class="note-moteur centre" id="note-moteur"></div>
+    <div class="note-moteur centre">Version 83</div>
+  </div>
+</section>
+
+<!-- ============ MES PARTIES ============ -->
+<section id="ecran-repertoire" class="ecran">
+  <header class="entete">
+    <h1>Mes parties</h1>
+    <nav class="onglets-haut">
+      <button class="bouton" data-aller="accueil">⟵ Menu</button>
+    </nav>
+  </header>
+  <div class="repertoire">
+    <div class="rep-gauche">
+      <button class="bouton principal" id="rep-nouveau">➕ Nouveau dossier</button>
+      <div class="rep-dossiers" id="rep-dossiers"></div>
+    </div>
+    <div class="rep-droite">
+      <div class="rep-entete"><h2 id="rep-titre"></h2><div class="rep-actions" id="rep-actions"></div></div>
+      <div class="rep-liste" id="rep-liste"></div>
+      <div class="rep-pages" id="rep-pages"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROBLÈMES ============ -->
+<section id="ecran-problemes" class="ecran">
+  <div class="zone-jeu" id="zone-probleme">
+    <div id="plateau-probleme"></div>
+  </div>
+  <aside class="panneau panneau-probleme">
+    <div class="pb-niveaux" id="pb-niveaux">
+      <button data-phase="debut" title="Problèmes de début de partie">Début<span class="pb-compte"></span></button>
+      <button data-phase="milieu" title="Problèmes de milieu de partie">Milieu<span class="pb-compte"></span></button>
+      <button data-phase="fin" title="Problèmes de fin de partie">Fin<span class="pb-compte"></span></button>
+      <button data-phase="jour" title="Entraînement du jour : 10 problèmes choisis pour toi (révisions + tes thèmes faibles)">🎯 Jour<span class="pb-compte"></span></button>
+    </div>
+    <div class="pb-boutons"><button class="bouton" id="pb-theme" title="Choisir le thème : fourchette, clouage, mat, défense…"></button><button class="bouton" id="pb-stats" title="Ta cote et ta réussite par thème"></button></div>
+    <div class="pb-titre" id="pb-titre"></div>
+    <div class="pb-consigne" id="pb-consigne"></div>
+    <button class="pb-statut" id="pb-statut" title="Clique pour savoir quand un problème compte comme réussi"></button>
+    <div class="pb-etapes" id="pb-etapes"></div>
+    <div class="pb-message" id="pb-message"></div>
+    <div class="pb-vue cachee" id="pb-vue"></div>
+    <div class="pb-coups" id="pb-coups"></div>
+    <div class="pb-boutons">
+      <button class="bouton" id="pb-indice" title="1er indice : la pièce à jouer ; 2e : le coup">💡 Indice</button>
+      <button class="bouton" id="pb-coach" title="Le coach explique la position (pendant le problème, il dévoile le bon coup)">🎓 Coach</button>
+      <button class="bouton" id="pb-recommencer" title="Reprendre ce problème du début">↺ Refaire</button>
+      <button class="bouton" id="pb-retourner" title="Retourner le plateau">⟲</button>
+    </div>
+    <div class="pb-boutons">
+      <button class="bouton" id="pb-precedent" title="Problème précédent (touche ←)">◀ Précédent</button>
+      <button class="bouton principal" id="pb-suivant" title="Problème suivant (touche →)">Suivant ▶</button>
+    </div>
+    <div class="pb-boutons"><button class="bouton" data-aller="accueil">☰ Menu</button><button class="bouton" id="pb-effacer-reperes" title="Efface toutes les flèches et cases marquées au clic droit (touche Échap)">🧹 Effacer mes traits</button></div>
+  </aside>
+</section>
+
+<!-- ============ BOTS ============ -->
+<section id="ecran-bots" class="ecran">
+  <header class="entete">
+    <h1>Bot : <span class="et" id="bo-titre"></span></h1>
+    <nav class="onglets-haut">
+      <button class="bouton" data-aller="jouer">⟵ Retour à Jouer</button>
+    </nav>
+  </header>
+  <div class="persos cartes">
+    <div class="ps-gauche">
+      <button class="bouton principal" id="bo-nouveau">➕ Nouveau bot</button>
+      <div class="ca-liste" id="bo-liste"></div>
+    </div>
+    <div class="bo-explication">
+      <h2>Comment joue ce bot ?</h2>
+      <p>À chaque coup, le moteur (à pleine force) range tous les coups du meilleur au moins bon.</p>
+      <p>Le bot joue le <b>1er meilleur coup</b>, le <b>2e</b>, le <b>3e</b>… selon les pourcentages que tu choisis à droite.</p>
+      <p class="aide">Exemples : 100 % au 1er = le plus fort possible. 50 % / 30 % / 20 % = fort mais imprévisible. 10 % à chacun des 10 = très facile.</p>
+      <p class="aide">🎚 <b>Elo</b> : écris-en un, les pourcentages et la perte max se règlent tout seuls (une estimation). 🛡 <b>Perte max</b> : le bot ne joue jamais un coup qui perd plus que ça (en pions) par rapport au meilleur.</p>
+    </div>
+    <div class="ps-editeur" id="bo-editeur">
+      <div class="bo-reglages">
+        <label class="champ">Nom<input type="text" id="bo-nom" maxlength="24"></label>
+        <label class="champ" title="Écris un Elo (300 à 3000) : les pourcentages et la perte maximale se règlent tout seuls.">🎚 Elo<input type="text" id="bo-elo" inputmode="numeric" maxlength="4" placeholder="ex. 1500"></label>
+        <label class="champ" title="Le bot ne joue jamais un coup qui perd plus que ça par rapport au meilleur coup (vide = pas de limite).">🛡 Perte max<span class="bo-perte"><input type="text" id="bo-perte" inputmode="decimal" maxlength="4" placeholder="—"> pions</span></label>
+      </div>
+      <div class="bo-rangs" id="bo-rangs"></div>
+      <div class="ligne-boutons serree">
+        <button class="bouton" id="bo-ajouter">➕ Coup suivant</button>
+        <button class="bouton" id="bo-retirer">➖ Retirer le dernier</button>
+      </div>
+      <div class="bo-total" id="bo-total"></div>
+      <div class="ligne-boutons serree">
+        <button class="bouton" id="bo-repartir">Ramener à 100 %</button>
+        <button class="bouton principal" id="bo-jouer">▶ Jouer contre lui</button>
+        <button class="bouton danger" id="bo-supprimer">🗑</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ JOUER ============ -->
+<section id="ecran-jouer" class="ecran">
+  <header class="entete">
+    <h1>Jouer</h1>
+    <nav class="onglets-haut">
+      <button class="bouton" data-aller="accueil">⟵ Menu</button>
+    </nav>
+  </header>
+  <div class="accueil">
+    <div class="accueil-config">
+      <h2>Partie d’échecs</h2>
+      <div class="acc-plateau"><div id="plateau-apercu"></div></div>
+    </div>
+    <div class="accueil-reglages">
+      <h2>Adversaire</h2>
+      <div class="choix" id="choix-adversaire">
+        <button data-val="ami"><b>👥 À deux</b><span>sur le même ordinateur</span></button>
+      </div>
+      <div id="bloc-couleur">
+        <h2>Tu joues</h2>
+        <div class="choix ligne" id="choix-couleur">
+          <button data-val="w">Les blancs (joueur 1)</button>
+          <button data-val="hasard">Au hasard</button>
+          <button data-val="b">Les noirs</button>
+        </div>
+      </div>
+      <h2>Pendule</h2>
+      <div class="choix ligne" id="choix-pendule">
+        <button data-val="0">Sans</button>
+      </div>
+      <div id="bloc-reflexion">
+        <h2>Temps de réflexion du bot (sans pendule)</h2>
+        <div class="choix ligne" id="choix-reflexion">
+          <button data-val="1000">1 s</button>
+          <button data-val="3000">3 s</button>
+          <button data-val="8000">8 s</button>
+        </div>
+      </div>
+      <div class="ligne-boutons">
+        <button class="bouton principal grand" id="btn-commencer">▶ Commencer la partie</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PARTIE ============ -->
+<section id="ecran-partie" class="ecran">
+  <div class="zone-jeu" id="zone-partie">
+    <div class="barre-eval" id="barre-partie"><div class="barre-noir"></div><div class="barre-blanc"></div><span class="barre-texte"></span></div>
+    <div id="plateau-partie"></div>
+  </div>
+  <aside class="panneau">
+    <div class="joueur" id="joueur-haut"><span class="joueur-nom"></span><span class="joueur-extra"></span><span class="pendule"></span><div class="prises"></div></div>
+    <div class="etat" id="etat-partie"></div>
+      <div class="pronostic" id="pronostic"></div>
+    <div class="ouverture-nom" id="ouverture-partie"></div>
+    <div class="vue-passee" id="vue-passee">
+      <span id="vue-passee-texte"></span>
+      <div class="ligne-boutons">
+        <button class="bouton" id="btn-vue-present">⏭ Revenir au présent</button>
+        <button class="bouton" id="btn-vue-reprendre">↺ Reprendre la partie d’ici</button>
+      </div>
+    </div>
+    <div class="liste-coups" id="coups-partie"></div>
+    <div class="nav-bilan" id="nav-partie">
+      <button class="bouton" data-nav="debut" title="Début (↑)">⏮</button>
+      <button class="bouton" data-nav="prec" title="Coup précédent (←)">◀</button>
+      <button class="bouton" data-nav="suiv" title="Coup suivant (→)">▶</button>
+      <button class="bouton" data-nav="fin" title="Position actuelle (↓)">⏭</button>
+    </div>
+    <div class="ligne-plus">
+      <button class="bouton bouton-effacer" id="btn-effacer-reperes" title="Efface toutes les flèches et cases marquées au clic droit (touche Échap)">🧹 Effacer</button>
+      <button class="bouton" id="btn-enregistrer-partie" title="Ranger cette partie dans un dossier de « Mes parties »">💾 Enregistrer</button>
+      <button class="bouton bouton-menaces" id="btn-menaces" title="Montre la menace de l’adversaire (flèche rouge) et tes pièces mal protégées : cercle rouge = en prise, jaune = sans défenseur. Recliquer pour cacher.">⚠ Menaces</button>
+    </div>
+    <div class="ligne-conseils">
+      <button class="bouton bouton-conseils" id="btn-conseils" title="Tiens le bouton ou la touche enfoncé">💡 <span id="btn-conseils-texte"></span></button>
+      <button class="bouton bouton-touche" id="btn-touche" title="Choisir la touche des 3 meilleurs coups">⌨</button>
+    </div>
+    <div class="conseils" id="conseils" style="display:none"><div id="conseils-liste"></div></div>
+    <div class="ligne-plus">
+      <button class="bouton bouton-plus" id="btn-plus-coups" title="Cherche puis affiche les 4e, 5e et 6e meilleurs coups de cette position">🔎 <span id="btn-plus-texte">4e, 5e, 6e coups</span></button>
+      <button class="bouton bouton-coach" id="btn-coach" title="Le coach explique en détail pourquoi le meilleur coup est le meilleur">🎓 Pourquoi ce coup ?</button>
+    </div>
+    <div class="conseils" id="plus-coups" style="display:none"><div id="plus-liste"></div></div>
+    <div class="joueur" id="joueur-bas"><span class="joueur-nom"></span><span class="joueur-extra"></span><span class="pendule"></span><div class="prises"></div></div>
+    <div class="boutons-partie trois">
+      <button class="bouton" id="btn-annuler" title="Annule le dernier coup, un à la fois. Celui du bot (ou son tour pendant qu’il réfléchit) : c’est toi qui joues son coup à sa place.">↶ Annuler</button>
+      <button class="bouton" id="btn-recommencer">↻ Recommencer</button>
+      <button class="bouton" id="btn-abandonner">🏳 Abandonner</button>
+      <button class="bouton" id="btn-retourner" title="Retourner le plateau (touche F)">⟲ Retourner</button>
+      <button class="bouton" id="btn-regles">❓ Règles</button>
+      <button class="bouton" id="btn-menu-partie">☰ Menu</button>
+    </div>
+  </aside>
+</section>
+
+<!-- ============ BILAN ============ -->
+<section id="ecran-bilan" class="ecran">
+  <div class="zone-jeu" id="zone-bilan">
+    <div class="barre-eval" id="barre-bilan"><div class="barre-noir"></div><div class="barre-blanc"></div><span class="barre-texte"></span></div>
+    <div id="plateau-bilan"></div>
+  </div>
+  <aside class="panneau panneau-bilan">
+    <div class="bilan-titre" id="bilan-titre"></div>
+    <div class="progression" id="bilan-progression"><div class="progression-barre"></div><span></span></div>
+    <div class="onglets" id="onglets-bilan">
+      <button data-onglet="resume" class="actif">Résumé</button>
+      <button data-onglet="coups">Coups</button>
+      <button data-onglet="moments">Moments clés</button>
+    </div>
+    <div class="bilan-onglet" id="bilan-resume"></div>
+    <div class="bilan-onglet" id="bilan-moments"></div>
+    <div class="bilan-onglet" id="bilan-coups">
+      <canvas id="graphe-bilan" class="graphe"></canvas>
+      <div class="commentaire" id="bilan-commentaire"></div>
+      <button class="bouton bouton-coach large" id="btn-bilan-coach" title="Le coach explique en détail le meilleur coup de cette position">🎓 Pourquoi ? Le coach explique ce coup</button>
+      <div class="liste-coups" id="coups-bilan"></div>
+    </div>
+    <div class="nav-bilan">
+      <button class="bouton" data-nav="debut" title="Début (touche ↑)">⏮</button>
+      <button class="bouton" data-nav="prec" title="Coup précédent (touche ←)">◀</button>
+      <button class="bouton" data-nav="suiv" title="Coup suivant (touche →)">▶</button>
+      <button class="bouton" data-nav="fin" title="Fin (touche ↓)">⏭</button>
+      <button class="bouton" id="btn-bilan-retourner" title="Retourner (F)">⟲</button>
+      <button class="bouton bouton-conseils" id="btn-bilan-conseils" title="Cherche et affiche les 3 meilleurs coups de la position regardée (ta touche des conseils marche aussi)">💡 3 meilleurs</button>
+    </div>
+    <div class="conseils" id="bilan-conseils" style="display:none"><div id="bilan-conseils-liste"></div></div>
+    <div class="boutons-partie">
+      <button class="bouton" id="btn-bilan-rejouer">♟ Rejouer d’ici<span class="tel-cache"> contre le bot</span></button>
+      <button class="bouton" id="btn-bilan-profond">🔍 Analyse<span class="tel-cache"> plus</span> profonde</button>
+      <button class="bouton" id="btn-bilan-enregistrer">💾 Enregistrer<span class="tel-cache"> dans Mes parties</span></button>
+      <button class="bouton" id="btn-bilan-pgn">📋 Copier<span class="tel-cache"> la partie</span> (PGN)</button>
+      <button class="bouton" id="btn-bilan-menu">☰ Menu</button>
+    </div>
+  </aside>
+</section>
+
+<div id="modale" class="modale cachee"><div class="modale-boite" id="modale-boite"></div></div>
+<div id="bulle" class="bulle cachee"></div>
+
+<script src="js/bots.js?v=83"></script>
+<script src="js/pieces-svg.js?v=83"></script>
+<script src="js/pieces.js?v=83"></script>
+<script src="js/config.js?v=83"></script>
+<script src="js/savoir.js?v=83"></script>
+<script src="js/regles.js?v=83"></script>
+<script src="js/moteur.js?v=83"></script>
+<script src="js/son.js?v=83"></script>
+<script src="js/plateau.js?v=83"></script>
+<script src="js/coach.js?v=83"></script>
+<script src="js/repertoire.js?v=83"></script>
+<script src="js/bilan.js?v=83"></script>
+<script src="js/problemes-data.js?v=83"></script>
+<script src="js/problemes-themes.js?v=83"></script>
+<script src="js/problemes.js?v=83"></script>
+<script src="js/app.js?v=83"></script>
+</body>
+</html>

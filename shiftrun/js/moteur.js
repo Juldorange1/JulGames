@@ -759,6 +759,8 @@ const collant = (t) => t >= 0 && t !== GLACE && t !== PLATE;
 
 // partie mortelle d'une case de pics : seulement les pointes visibles, selon leur sens
 const durs = estDur;
+// une case de pics accrochée à rien (aucun bloc autour) : c'est une scie ronde qui tourne sur place (zone mortelle = son disque)
+function picFlottant(n, tx, ty) { return !durs(tuile(n, tx, ty + 1)) && !durs(tuile(n, tx, ty - 1)) && !durs(tuile(n, tx - 1, ty)) && !durs(tuile(n, tx + 1, ty)); }
 function sensPics(n, tx, ty) {
   if (durs(tuile(n, tx, ty + 1))) return 0;        // vers le haut
   if (durs(tuile(n, tx, ty - 1))) return 1;        // vers le bas
@@ -1307,7 +1309,7 @@ function pas(n, e, inp) {
     const bx = tx * T, by = ty * T;
     const dans = (m) => e.x + W > bx + m && e.x < bx + T - m && e.y + H > by + m && e.y < by + T - m;
     if (t === PICS) {
-      if (toucherPics(n, e, tx, ty)) mourir(e);
+      if (picFlottant(n, tx, ty) ? rectCercle(e, bx + T / 2, by + T / 2, K.scieRayon) : toucherPics(n, e, tx, ty)) mourir(e);   // flottant : une scie ronde
     }
     else if (t === FEU) {
       if (!rectRect(e, bx, by + 4, bx + T, by + T) || e.immun > 0 || feuEteint(e, tx, ty)) continue;
@@ -1562,7 +1564,7 @@ const Moteur = { T, W, H, S, L, Z, P, PL, CA, ME, OM, GL, MA, NOMS_PHASES, E, EV
   VENT_D, VENT_G, VENT_H, VENT_B, TP1, TP1S, TP2, TP2S, ECLAT, PANNEAU,
   ARBALETE, CASSANT, REBONDI, BOUTON, PORTE, PIECE, ORBE, INTER, BLOC_R, BLOC_B, TREMP_G, TREMP_D, ENNEMI_H, ENNEMI_V,
   BAN_L, BAN_Z, BAN_P, SAUT_PLUS, SAUT_MOINS, PAROI, BAR_S, BAR_P, BAR_PL, BAR_CA, BAR_ME, PLAT_H, PLAT_V, SCIE_H, SCIE_V,
-  LASER, CHAMPI, BOUCLE_H, BOUCLE_B, BOUCLE_G, BOUCLE_D, BAR_GL, BAR_MA, PILON, ORBITE, GEYSER, BRULEUR, LEVIER, GRILLE_LEV, PLAQUE0, PLAQUE1, PLAQUE2, SAUTEUR, VOLANT, grilleOuverte, plaqueEtat, CLE, PORTE_CLE, RYTHME, MINUTEUR, PORTE_MIN, APESANTEUR, BROYEUR, LAVE, ROUE, rythmeLa, CLE_OUV, pilonEn, pilonRect, PILON_BORD, PILON_PIC, pilonPics, orbiteEn, geyserEtat, geyserRect, bruleurEtat, bruleurRect, BARRIERE, FORMES, glaceEn, feuEteint, formeJoueur, polyCercle, polyPoly, estDur, flechesEn, effondre, ennemiEn, plateEn, scieEn, laserEtat, laserRect, laserSeg, laserPoly, PICS_TRI, FORME_CRISTAL, FORME_ECLAT,
+  LASER, CHAMPI, BOUCLE_H, BOUCLE_B, BOUCLE_G, BOUCLE_D, BAR_GL, BAR_MA, PILON, ORBITE, GEYSER, BRULEUR, LEVIER, GRILLE_LEV, PLAQUE0, PLAQUE1, PLAQUE2, SAUTEUR, VOLANT, grilleOuverte, plaqueEtat, CLE, PORTE_CLE, RYTHME, MINUTEUR, PORTE_MIN, APESANTEUR, BROYEUR, LAVE, ROUE, rythmeLa, CLE_OUV, pilonEn, pilonRect, PILON_BORD, PILON_PIC, pilonPics, orbiteEn, geyserEtat, geyserRect, bruleurEtat, bruleurRect, BARRIERE, FORMES, glaceEn, feuEteint, formeJoueur, polyCercle, polyPoly, estDur, flechesEn, effondre, ennemiEn, plateEn, scieEn, laserEtat, laserRect, laserSeg, laserPoly, PICS_TRI, FORME_CRISTAL, FORME_ECLAT, picFlottant,
   charger, recharger, nouvelEtat, cloner, pas, tuile, plein, casse, compresser, decompresser, sensPics, zonePics };
 if (typeof module !== 'undefined' && module.exports) module.exports = Moteur;
 else racine.Moteur = Moteur;

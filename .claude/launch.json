@@ -178,6 +178,20 @@
         "echos"
       ],
       "port": 5603
+    },
+    {
+      "name": "demesure",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5614",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "demesure"
+      ],
+      "port": 5614
     }
   ]
 }

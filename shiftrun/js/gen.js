@@ -943,6 +943,7 @@ SALLES.cle = { phases: [S], f(s, rng, d) {
   s.couloir(Lg + 1, Lg + 3);
   return Lg + 4;
 } };
+delete SALLES.cle;                     // plus aucune clé à ramasser, nulle part (demandé le 2026-12-06)
 // Rythme : une fosse à pics qu'on traverse sur des plateformes qui apparaissent et disparaissent en cadence
 SALLES.rythme = { phases: [S], f(s, rng, d) {
   const Lp = 14 + Math.round(d * 6);
@@ -1367,7 +1368,7 @@ function Infini(graine, mode, opts) {
 }
 const FORCE_EXPE = [0, 0, 0.04, 0.06, 0.15, -0.15, -0.03, 0.15, -0.15, -0.03];   // S L Z P Plume Caoutchouc Métal Ombre Glace Magma
 Infini.prototype.difficulte = function (i) {
-  if (this.opts.rampe) return Math.max(0, Math.min(1.2, this.opts.rampe[0] + i * this.opts.rampe[1] + (this.ajust || 0)));
+  if (this.opts.rampe) return Math.max(0, Math.min(1.2, this.opts.rampe[0] + i * this.opts.rampe[1] + (this.ajust || 0))) + (this.maud || 0);
   return this.mode === 2 ? Math.min(1.2, 0.5 + i * 0.03) : Math.min(1.2, 0.05 + i * 0.02);
 };
 Infini.prototype.ajouter = function (k) {
