@@ -81,6 +81,7 @@ I18N.addLang('it', 'Italiano', {
     /* 1195 */ "Tesoro", "Hai già reclutato una guardia", "Hai {n} mana in più", "Per batterti bisogna uccidere una guardia in più del solito", "Hai già piazzato una guardia e un soldato",
     /* 1200 */ "Il tuo punteggio in questo momento, su 1000.", "Il tuo punteggio se vinci adesso, su 1000.", "Ogni turno, ogni mana speso, ogni attivazione e ogni pezzo perso ti costano punti; il criterio della sfida conta triplo. Arrivare a 1000 è impossibile.", "Il tuo miglior punteggio: {n} / 1000", "Punteggio del robot: {n}", "Punteggio del robot: calcolo in corso…", "Annullamenti illimitati. Niente conta.", "Allenarsi", "Punteggio: {n} / 1000",
     /* 1210 */ "I tuoi punti sfida dipendono soprattutto da questo valore, ma anche dai tuoi turni, dal mana speso, dalle attivazioni e dai pezzi persi: il massimo è impossibile da raggiungere.", "Robot: {x}", "sconfitto", "Robot: calcolo in corso…", "Rivedi tutta la partita mossa per mossa", "Analisi…",
+    /* 1210 */ "Enigma successivo", "Ricomincia",
   ],
   T: {
     bh: ["Idra", "Boss, 4 punti vita. Ogni volta che perde un punto vita, le spunta accanto una nuova testa (un tirapiedi). Un turno su due, morde una delle tue unità attaccate a lei."],

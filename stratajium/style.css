@@ -1041,8 +1041,8 @@ body.anim-off .celeb { display: none; }
 
 /* combat sans défilement : la réserve ne rapetisse jamais, les joueurs non plus ; la fiche (à gauche) et les règles s'adaptent */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 561px) {
-  #poolCard { flex: none; }
-  .left > .pp { flex: none; }
+  #poolCard { flex: 0 1 auto; min-height: 120px; } /* beaucoup de persos : la réserve défile à la molette au lieu de sortir de l'écran */
+  .left > .pp { flex: 0 1 auto; min-height: 110px; }
   .left > #infoCard { flex: 0 1 auto; min-height: 0; overflow: hidden; }
   .left > #infoCard .ibody { flex-direction: column; align-items: stretch; }
   .left > #infoCard .idiag { align-self: center; width: auto; }
@@ -1216,3 +1216,6 @@ body.viewing #actBox .turnline { display: none; }
 #momentBar .mbbtn { flex-wrap: nowrap; justify-content: space-between; }
 #momentBar .mbl.wait i { background: var(--muted); }
 #momentBar { animation: none; }
+/* bilan : toutes les erreurs, la liste défile à la molette (barre fine et dorée) */
+.errs2 { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
+.errs2 li { flex: none; }
