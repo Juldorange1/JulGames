@@ -390,23 +390,25 @@ function annonce(texte, sym = 'vrai') {
 
 /* composants de réglage */
 /* réglage numérique : boutons − / + ou valeur tapée au clavier (clic sur la valeur, puis Entrée) */
-function pas({ libelle, valeur, min, max, pas: p = 1, format = (v) => v, change, info, valeurs }) {
+/* libre : [bas, haut] = bornes des valeurs tapées au clavier (bien plus larges que celles des boutons : valeurs extrêmes permises) */
+function pas({ libelle, valeur, min, max, pas: p = 1, format = (v) => v, change, info, valeurs, libre, entier: forceEntier }) {
   let v = valeur;
   const liste = valeurs;
   if (liste) { min = liste[0]; max = liste[liste.length - 1]; }
-  const entier = liste ? liste.every((q) => Number.isInteger(q)) : Number.isInteger(p);
+  const entier = forceEntier != null ? forceEntier : liste ? liste.every((q) => Number.isInteger(q)) : Number.isInteger(p);
+  const [bas, haut] = libre || [min, max];
   const aff = h('input', { class: 'pas-val', type: 'text', inputmode: 'decimal', title: 'Clique pour taper une valeur' });
-  const maj = () => { if (document.activeElement !== aff) aff.value = format(v); moins.disabled = v <= min; plus.disabled = v >= max; };
+  const maj = () => { if (document.activeElement !== aff) aff.value = format(v); moins.disabled = v <= Math.min(min, bas); plus.disabled = v >= max; };
   const bouger = (d) => {
-    if (liste) v = d > 0 ? (liste.find((q) => q > v) ?? max) : ([...liste].reverse().find((q) => q < v) ?? min);
-    else v = borner(Math.round((v + d * p) * 1000) / 1000, min, max);
+    if (liste) v = d > 0 ? (liste.find((q) => q > v) ?? max) : ([...liste].reverse().find((q) => q < v) ?? (v > min ? min : bas));
+    else v = d > 0 && v >= max ? v : borner(Math.round((v + d * p) * 1000) / 1000, Math.min(min, bas, v), Math.max(max, v));
     maj(); change(v);
   };
   aff.addEventListener('focus', () => { aff.value = String(v).replace('.', ','); setTimeout(() => aff.select(), 0); });
   const valider = () => {
     const n = parseFloat(aff.value.replace(',', '.').replace(/[^0-9.\-]/g, ''));
     if (Number.isFinite(n)) {
-      const nv = borner(entier ? Math.round(n) : Math.round(n * 100) / 100, min, max);
+      const nv = borner(entier ? Math.round(n) : Math.round(n * 100) / 100, bas, haut);
       if (nv !== v) { v = nv; change(v); }
     }
     aff.blur(); maj();

@@ -8,7 +8,7 @@ const CONFIG_DEFAUT = {
   chronoAppui: 0, chronoManche: 0, chronoPartie: 0,
   vitesse: 1, acceleration: 0, lumiere: true, son: true, symboles: true,
   zonesActives: null, sequence: null, apresSequence: 'aleatoire',
-  ordre: 'normal', brouillage: false, rotation: 0,
+  ordre: 'normal', brouillage: false, rotation: 0, /* rotation : multiplicateur de vitesse (×1 = 6° par seconde, négatif = autre sens) */
   garde: false, graine: 0, /* garde : ordre tiré au hasard une seule fois (graine), puis le même à chaque partie */
 };
 /* l'objectif est toujours « sans fin » : on joue jusqu'à l'erreur fatale */
@@ -24,5 +24,5 @@ function zonesActivesDe(cfg, carte) {
 const DUREE_ALLUME = 820, DUREE_PAUSE = 320;
 function dureesManche(cfg, manche) {
   const k = Math.pow(1 - cfg.acceleration / 100, Math.max(0, manche - 1));
-  return { allume: Math.max(120, DUREE_ALLUME / cfg.vitesse * k), pause: Math.max(70, DUREE_PAUSE / cfg.vitesse * k) };
+  return { allume: Math.max(40, DUREE_ALLUME / cfg.vitesse * k), pause: Math.max(20, DUREE_PAUSE / cfg.vitesse * k) };
 }

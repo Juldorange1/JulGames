@@ -114,26 +114,26 @@ function remplirPanneau() {
   const o = R.onglet;
   if (o === 'manches') {
     p.append(
-      pas({ libelle: 'Lumières au départ', valeur: c.depart, min: 1, max: 30, change: (v) => changer('depart', v), info: 'Longueur de la toute première séquence. 1 = on commence avec une seule lumière.' }),
-      pas({ libelle: 'Ajout par manche', valeur: c.ajout, min: 1, max: 5, format: (v) => '+' + v, change: (v) => changer('ajout', v), info: 'Nombre de lumières ajoutées à chaque manche réussie.' }),
+      pas({ libelle: 'Lumières au départ', valeur: c.depart, min: 1, max: 30, libre: [1, 999], format: (v) => v + (v > 1 ? ' lumières' : ' lumière'), change: (v) => changer('depart', v), info: 'Longueur de la toute première séquence. 1 = on commence avec une seule lumière.' }),
+      pas({ libelle: 'Ajout par manche', valeur: c.ajout, min: 1, max: 5, libre: [1, 99], format: (v) => '+' + v + ' / manche', change: (v) => changer('ajout', v), info: 'Nombre de lumières ajoutées à chaque manche réussie.' }),
       choix({ libelle: 'Séquence', valeur: c.generation, options: [{ v: 'ajout', t: 'On ajoute à la fin' }, { v: 'nouvelle', t: 'Toute neuve' }], change: (v) => changer('generation', v), info: 'On ajoute à la fin : la séquence garde ses lumières et en gagne une (classique). Toute neuve : une séquence complètement nouvelle est tirée à chaque manche (bien plus dur).' }),
       choix({ libelle: 'Même zone deux fois de suite', valeur: c.repetition, options: [{ v: 'oui', t: 'Permis' }, { v: 'non', t: 'Interdit' }], change: (v) => changer('repetition', v), info: 'Interdit : une zone ne s’allume jamais deux fois d’affilée.' }));
   } else if (o === 'vies') {
     p.append(
-      pas({ libelle: 'Vies', valeur: c.pv, min: 1, max: 10, change: (v) => changer('pv', v), info: 'Nombre d’erreurs permises. Chaque erreur (mauvaise zone ou chrono dépassé) coûte une vie.' }),
+      pas({ libelle: 'Vies', valeur: c.pv, min: 1, max: 10, libre: [1, 999], format: (v) => v + (v > 1 ? ' vies' : ' vie'), change: (v) => changer('pv', v), info: 'Nombre d’erreurs permises. Chaque erreur (mauvaise zone ou chrono dépassé) coûte une vie.' }),
       choix({ libelle: 'Après une erreur', valeur: c.apresErreur, options: [{ v: 'meme', t: 'Même séquence' }, { v: 'nouvelle', t: 'Nouvelle séquence' }], change: (v) => changer('apresErreur', v), info: 'Ce qui est rejoué quand il reste des vies : la même séquence, ou une nouvelle de la même longueur.' }),
-      pas({ libelle: 'Revoir la séquence', valeur: c.rappels, min: 0, max: 10, format: (v) => (v ? v + ' fois' : 'Jamais'), change: (v) => changer('rappels', v), info: 'Nombre de fois par partie où tu peux appuyer sur « Revoir » (ou Espace) pour revoir la séquence pendant ton tour. Il faut alors la refaire depuis le début.' }),
-      pas({ libelle: 'Entraînement', valeur: c.aide, valeurs: [0, 1, 1.5, 2, 3, 4, 5], format: (v) => (v ? 'indice après ' + String(v).replace('.', ',') + ' s' : 'Non'), change: (v) => changer('aide', v), info: 'Si tu hésites trop longtemps, la bonne zone clignote doucement. L’expérience gagnée est divisée par deux.' }));
+      pas({ libelle: 'Revoir la séquence', valeur: c.rappels, min: 0, max: 10, libre: [0, 999], format: (v) => (v ? v + ' fois' : 'Jamais'), change: (v) => changer('rappels', v), info: 'Nombre de fois par partie où tu peux appuyer sur « Revoir » (ou Espace) pour revoir la séquence pendant ton tour. Il faut alors la refaire depuis le début.' }),
+      pas({ libelle: 'Indice', valeur: c.aide, valeurs: [0, 1, 1.5, 2, 3, 4, 5], libre: [0, 999], entier: false, format: (v) => (v ? 'indice après ' + String(v).replace('.', ',') + ' s' : 'Non'), change: (v) => changer('aide', v), info: 'Si tu hésites trop longtemps, la bonne zone clignote doucement. Tu peux taper le nombre exact de secondes.' }));
   } else if (o === 'chronos') {
     p.append(
-      pas({ libelle: 'Temps par appui', valeur: c.chronoAppui, valeurs: [0, 1, 1.5, 2, 2.5, 3, 4, 5, 7, 10, 15], format: formatS, change: (v) => changer('chronoAppui', v), info: 'Temps maximum entre deux appuis pendant ton tour (et avant le premier). Une barre le montre en haut.' }),
-      pas({ libelle: 'Temps par manche', valeur: c.chronoManche, valeurs: [0, 5, 10, 15, 20, 30, 45, 60, 90, 120], format: formatS, change: (v) => changer('chronoManche', v), info: 'Temps maximum pour reproduire toute la séquence d’une manche.' }),
-      pas({ libelle: 'Chrono de partie', valeur: c.chronoPartie, valeurs: [0, 30, 60, 90, 120, 180, 300, 600], format: (v) => (v ? formatDuree(v) : 'Non'), change: (v) => changer('chronoPartie', v), info: 'Durée totale de la partie. À zéro, la partie s’arrête et ton meilleur enchaînement compte.' }));
+      pas({ libelle: 'Temps par appui', valeur: c.chronoAppui, valeurs: [0, 1, 1.5, 2, 2.5, 3, 4, 5, 7, 10, 15], libre: [0, 9999], entier: false, format: formatS, change: (v) => changer('chronoAppui', v), info: 'Temps maximum entre deux appuis pendant ton tour (et avant le premier). Une barre le montre en haut.' }),
+      pas({ libelle: 'Temps par manche', valeur: c.chronoManche, valeurs: [0, 5, 10, 15, 20, 30, 45, 60, 90, 120], libre: [0, 9999], entier: false, format: formatS, change: (v) => changer('chronoManche', v), info: 'Temps maximum pour reproduire toute la séquence d’une manche.' }),
+      pas({ libelle: 'Chrono de partie', valeur: c.chronoPartie, valeurs: [0, 30, 60, 90, 120, 180, 300, 600], libre: [0, 99999], format: (v) => (v ? formatDuree(v) : 'Non'), change: (v) => changer('chronoPartie', v), info: 'Durée totale de la partie. À zéro, la partie s’arrête et ton meilleur enchaînement compte.' }));
   } else if (o === 'lumieres') {
     const montrer = c.lumiere && c.son ? 'tout' : c.lumiere ? 'lumiere' : 'son';
     p.append(
-      pas({ libelle: 'Vitesse', valeur: c.vitesse, valeurs: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4], format: (v) => '×' + String(v).replace('.', ','), change: (v) => changer('vitesse', v), info: 'Vitesse à laquelle les lumières s’allument pendant la démonstration. ×1 : un peu moins d’une seconde par lumière, calme. Tu peux taper une valeur précise (ex. 1,3).' }),
-      pas({ libelle: 'Accélération', valeur: c.acceleration, min: 0, max: 10, format: (v) => (v ? v + ' % par manche' : 'Aucune'), change: (v) => changer('acceleration', v), info: 'La démonstration devient un peu plus rapide à chaque manche.' }),
+      pas({ libelle: 'Vitesse', valeur: c.vitesse, valeurs: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 10], libre: [0.05, 100], entier: false, format: (v) => '×' + String(v).replace('.', ','), change: (v) => changer('vitesse', v), info: 'Vitesse à laquelle les lumières s’allument pendant la démonstration. ×1 : chaque lumière reste allumée 0,82 s, calme. ×2 : deux fois plus vite. Tu peux taper n’importe quelle valeur (ex. 1,3 ou 0,1).' }),
+      pas({ libelle: 'Accélération', valeur: c.acceleration, min: 0, max: 10, libre: [0, 99], entier: false, format: (v) => (v ? v + ' % par manche' : 'Aucune'), change: (v) => changer('acceleration', v), info: 'La démonstration devient un peu plus rapide à chaque manche.' }),
       choix({ libelle: 'Pendant la démonstration', valeur: montrer, options: [{ v: 'tout', t: 'Lumière + son' }, { v: 'lumiere', t: 'Lumière' }, { v: 'son', t: 'Son seul' }], change: (v) => { c.lumiere = v !== 'son'; c.son = v !== 'lumiere'; }, info: 'Son seul : les zones ne s’allument pas, il faut reconnaître les notes. Tes propres appuis s’allument toujours.' }),
       choix({ libelle: 'Symboles sur les zones', valeur: c.symboles, options: [{ v: true, t: 'Affichés' }, { v: false, t: 'Cachés' }], change: (v) => changer('symboles', v, true), info: 'Les symboles aident à reconnaître les zones sans se fier aux couleurs.' }));
   } else if (o === 'zones') {
@@ -175,7 +175,9 @@ function remplirPanneau() {
     p.append(
       choix({ libelle: 'Ordre à reproduire', valeur: c.ordre, options: [{ v: 'normal', t: 'Normal' }, { v: 'inverse', t: 'À l’envers' }], change: (v) => changer('ordre', v), info: 'À l’envers : il faut refaire la séquence de la dernière lumière à la première.' }),
       choix({ libelle: 'Brouillage', valeur: c.brouillage, options: [{ v: false, t: 'Non' }, { v: true, t: 'Oui' }], change: (v) => changer('brouillage', v), info: 'Avant chaque manche, les couleurs, symboles et sons changent de place. La séquence suit les couleurs : retiens les couleurs, pas les positions.' }),
-      choix({ libelle: 'Plateau tournant', valeur: c.rotation, options: [{ v: 0, t: 'Non' }, { v: 1, t: 'Lent' }, { v: 2, t: 'Rapide' }], change: (v) => changer('rotation', v, true), info: 'Le plateau tourne pendant toute la partie : les zones se déplacent, leur forme cliquable aussi.' }));
+      pas({ libelle: 'Plateau tournant', valeur: c.rotation, valeurs: [0, 0.5, 1, 1.5, 2, 3, 5, 10], libre: [-1000, 1000], entier: false, format: (v) => (v ? '×' + String(v).replace('.', ',') + ' (' + String(Math.round(v * 60) / 10).replace('.', ',') + '°/s)' : 'Non'),
+        change: (v) => { const avant = !!c.rotation; changer('rotation', v, avant !== !!v); },
+        info: 'Le plateau tourne pendant toute la partie : les zones se déplacent, leur forme cliquable aussi. ×1 = 6 degrés par seconde. Tape n’importe quelle valeur, même extrême (×10, ×50…) ; une valeur négative tourne dans l’autre sens.' }));
   }
 }
 function ecouterSequence() {

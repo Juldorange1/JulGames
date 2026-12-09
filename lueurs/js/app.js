@@ -75,7 +75,7 @@ function construireMenu() {
           tuile('carte', 'Cartes', D.cartes.length ? D.cartes.length + ' enregistrée' + (D.cartes.length > 1 ? 's' : '') : 'Aucune pour l’instant', ouvrirCartes)))));
 }
 
-function lancerConfig(cfg) {
+function lancerConfig(cfg, entrainement = false) {
   const carte = trouverCarte(cfg.carte);
   if (!carte || carte.zones.length < 2) { infoBulle('Pas de carte', 'Cette configuration n’a pas de carte jouable (au moins 2 zones). Modifie-la pour en choisir une.'); return; }
   /* ordre « tiré une fois puis gardé » : le tirage est fait à la 1re partie et enregistré dans la configuration */
@@ -84,7 +84,7 @@ function lancerConfig(cfg) {
     if (typeof Reglage !== 'undefined' && Reglage.cfg && Reglage.cfg.id === cfg.id) Reglage.cfg.graine = cfg.graine;
   }
   if (trouverConfig(cfg.id)) { D.derniere = cfg.id; sauverDonnees(); }
-  Partie.lancer(cfg, carte, cfg.garde ? { garde: cfg.graine } : {});
+  Partie.lancer(cfg, carte, Object.assign(cfg.garde ? { garde: cfg.graine } : {}, entrainement ? { entrainement: true } : {}));
 }
 function enregistrerRecord(carteId, score) {
   const deja = D.records[carteId] || 0;
@@ -121,26 +121,27 @@ function messageVide(texte, bouton, f) {
 function puces(cfg) {
   const p = [];
   if (cfg.pv > 1) p.push(['coeur', cfg.pv + ' vies']);
-  if (cfg.depart > 1) p.push(['ampoule', 'Départ ' + cfg.depart]);
+  if (cfg.depart > 1) p.push(['ampoule', 'Départ ' + cfg.depart + ' lumières']);
   if (cfg.ajout > 1) p.push(['plus', '+' + cfg.ajout + ' par manche']);
   if (cfg.objectif) p.push(['cible', 'Objectif ' + cfg.objectif]);
   if (cfg.chronoAppui) p.push(['chrono', String(cfg.chronoAppui).replace('.', ',') + ' s par appui']);
-  if (cfg.chronoManche) p.push(['chrono', cfg.chronoManche + ' s par manche']);
+  if (cfg.chronoManche) p.push(['chrono', String(cfg.chronoManche).replace('.', ',') + ' s par manche']);
   if (cfg.chronoPartie) p.push(['chrono', formatDuree(cfg.chronoPartie)]);
   if (cfg.vitesse !== 1) p.push(['droite', 'Vitesse ×' + String(cfg.vitesse).replace('.', ',')]);
-  if (cfg.acceleration) p.push(['droite', 'Accélère ' + cfg.acceleration + ' %']);
+  if (cfg.acceleration) p.push(['droite', 'Accélère ' + String(cfg.acceleration).replace('.', ',') + ' %']);
   if (cfg.rappels) p.push(['revoir', cfg.rappels + ' revoir']);
-  if (cfg.aide) p.push(['ampoule', 'Entraînement']);
+  if (cfg.aide) p.push(['ampoule', 'Indice après ' + String(cfg.aide).replace('.', ',') + ' s']);
   if (cfg.generation === 'nouvelle') p.push(['de', 'Toujours neuve']);
   if (cfg.ordre === 'inverse') p.push(['gauche', 'À l’envers']);
   if (cfg.brouillage) p.push(['de', 'Brouillage']);
-  if (cfg.rotation) p.push(['tourner', cfg.rotation === 2 ? 'Tourne vite' : 'Tourne']);
+  if (cfg.rotation) p.push(['tourner', 'Tourne ×' + String(cfg.rotation).replace('.', ',')]);
   if (!cfg.son) p.push(['son', 'Sans son']);
   if (!cfg.lumiere) p.push(['son', 'Son seul']);
   if (!cfg.symboles) p.push(['oeil', 'Sans symboles']);
   if (cfg.zonesActives && cfg.zonesActives.length) p.push(['zones', cfg.zonesActives.length + ' zones choisies']);
   if (cfg.sequence && cfg.sequence.length) p.push(['liste', 'Ordre fixé (' + cfg.sequence.length + ')']);
   else if (cfg.garde) p.push(['liste', 'Même ordre à chaque partie']);
+  else if (cfg.defiHasard) p.push(['de', 'Ordre différent à chaque essai']);
   if (cfg.repetition === 'non') p.push(['croix', 'Pas 2 fois de suite']);
   return p;
 }
@@ -161,7 +162,8 @@ function resumeRegles(cfg, carte, rec = { lib: 'Record sur cette carte', v: D.re
       h('p', null, rec.lib + ' : ', h('b', null, rec.v ? String(rec.v) : 'aucun'))));
 }
 
-/* ---------- défis du jour et de la semaine : même plateau, mêmes règles et même suite de lumières pour tout le monde ---------- */
+/* ---------- défis du jour et de la semaine : même plateau et mêmes règles pour tout le monde ;
+   l'ordre des lumières est soit le même pour tout le monde, soit tiré à nouveau à chaque essai ---------- */
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const dateCle = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const dateTxt = (d) => d.getDate() + (d.getDate() === 1 ? 'er' : '') + ' ' + MOIS[d.getMonth()];
@@ -170,7 +172,7 @@ const cacheDefis = {};
 const VARIANTES_DEFI = [
   (c) => { c.chronoAppui = 3; }, (c) => { c.ordre = 'inverse'; }, (c) => { c.brouillage = true; },
   (c) => { c.vitesse += 0.4; }, (c) => { c.rotation = 1; }, (c) => { c.generation = 'nouvelle'; c.pv += 1; },
-  (c) => { c.depart = 3; }, (c) => { c.acceleration = 4; }, (c) => { c.son = false; },
+  (c) => { c.depart += 1; }, (c) => { c.acceleration = 4; }, (c) => { c.son = false; },
 ];
 function tirerPlateau(r, grand) {
   const ent = (a, b) => a + Math.floor(r() * (b - a + 1));
@@ -209,11 +211,16 @@ function defi(sorte) {
   const instrument = choisir(r, Object.keys(INSTRUMENTS).filter((k) => k !== 'aucun'));
   carte.zones.forEach((z) => { z.son = instrument; });
   symbolesAuto(carte);
-  const cfg = completerConfig({ id: 'defi-' + cle, nom: titre, carte: carte.id, pv: grand ? 3 : 2 });
+  /* départ à 2 lumières au minimum (souvent 3 ou 4) pour ne pas perdre de temps */
+  const depart = grand ? entre(r, 3, 4) : choisir(r, [2, 3, 3, 4]);
+  const cfg = completerConfig({ id: 'defi-' + cle, nom: titre, carte: carte.id, pv: grand ? 3 : 2, depart });
+  const graine = hacher('seq-' + cle);
+  /* un défi sur deux : ordre différent à chaque essai ; sinon le même pour tout le monde */
+  if (r() < 0.5) cfg.defiHasard = true; else { cfg.garde = true; cfg.graine = graine; }
   melanger(VARIANTES_DEFI.slice(), r).slice(0, grand ? 2 : 1).forEach((f) => f(cfg));
   if (grand) cfg.vitesse += 0.25;
   cfg.vitesse = Math.round(cfg.vitesse * 100) / 100;
-  cacheDefis[sorte] = { sorte, cle, titre, periode, fin, carte, cfg, graine: hacher('seq-' + cle), ico: grand ? 'couronne' : 'calendrier' };
+  cacheDefis[sorte] = { sorte, cle, titre, periode, fin, carte, cfg, ico: grand ? 'couronne' : 'calendrier' };
   return cacheDefis[sorte];
 }
 function ouvrirDefi(sorte) {
@@ -221,9 +228,27 @@ function ouvrirDefi(sorte) {
   const reste = Math.max(0, d.fin - new Date()), heures = Math.floor(reste / 36e5), min = Math.floor(reste / 6e4) % 60;
   const delai = heures >= 24 ? Math.floor(heures / 24) + ' j ' + (heures % 24) + ' h' : heures + ' h ' + String(min).padStart(2, '0');
   fenetre({ titre: d.titre, symbole: d.ico, large: true, corps: h('div', { class: 'pile' },
-    h('p', { class: 'doux' }, d.periode + ' — même plateau, mêmes règles et même suite de lumières pour tout le monde. Prochain défi dans ' + delai + '.'),
+    h('p', { class: 'doux' }, d.periode + ' — même plateau et mêmes règles pour tout le monde. ' + (d.cfg.garde ? 'Même ordre des lumières pour tout le monde.' : 'L’ordre des lumières change à chaque essai.') + ' Prochain défi dans ' + delai + '.'),
     resumeRegles(d.cfg, d.carte, { lib: 'Ton meilleur score à ce défi', v: D.defis[d.cle] })),
-  boutons: [{ t: 'Fermer' }, { t: 'Jouer le défi', ico: 'jouer', principal: true, f: () => Partie.lancer(d.cfg, d.carte, { defi: d.cle, graine: d.graine, titre: d.titre }) }] });
+  boutons: [{ t: 'Fermer' }, boutonGarderDefi(d), { t: 'S’entraîner', ico: 'ampoule', f: () => lancerDefi(d, true) }, { t: 'Jouer le défi', ico: 'jouer', principal: true, f: () => lancerDefi(d) }] });
+}
+function lancerDefi(d, entrainement = false) {
+  Partie.lancer(d.cfg, d.carte, Object.assign({ defi: d.cle, titre: d.titre }, d.cfg.garde ? { garde: d.cfg.graine } : {}, entrainement ? { entrainement: true } : {}));
+}
+/* garder un défi pour toujours : il devient une configuration (avec sa carte) dans « Configurations » */
+const defiGarde = (cle) => D.configs.find((c) => c.defiOrigine === cle) || null;
+function boutonGarderDefi(d) {
+  const deja = defiGarde(d.cle);
+  return { t: deja ? 'Déjà gardé' : 'Garder', ico: deja ? 'vrai' : 'sauver', inactif: !!deja, f: () => garderDefi(d) };
+}
+function garderDefi(d) {
+  if (defiGarde(d.cle)) return;
+  const nom = d.titre + (d.sorte === 'semaine' ? ' — ' + d.periode.replace(/^Du /, 'du ') : ' — ' + d.periode.replace(/^Le /, ''));
+  const carte = copie(d.carte); carte.id = uid('k'); carte.nom = nom;
+  const cfg = copie(d.cfg); cfg.id = uid('c'); cfg.nom = nom; cfg.carte = carte.id; cfg.defiOrigine = d.cle;
+  D.cartes.push(carte); D.configs.push(cfg);
+  sauverDonnees();
+  annonce('Défi gardé dans tes configurations');
 }
 function enregistrerDefi(cle, score) {
   const deja = D.defis[cle];
@@ -261,7 +286,7 @@ function detailConfig(cfg) {
     { t: 'Dupliquer', ico: 'copie', f: () => { const c = copie(cfg); c.id = uid('c'); c.nom = cfg.nom + ' (copie)'; D.configs.push(c); sauverDonnees(); ouvrirConfigs(); } },
     { t: 'Modifier', ico: 'modifier', f: () => ouvrirReglage(cfg) },
   ];
-  if (carte) boutons.push({ t: 'Jouer', ico: 'jouer', principal: true, f: () => lancerConfig(cfg) });
+  if (carte) boutons.push({ t: 'S’entraîner', ico: 'ampoule', f: () => lancerConfig(cfg, true) }, { t: 'Jouer', ico: 'jouer', principal: true, f: () => lancerConfig(cfg) });
   fenetre({ titre: cfg.nom, symbole: 'liste', large: true, corps: carte ? resumeRegles(cfg, carte) : h('p', null, 'Cette configuration n’a plus de carte : modifie-la pour en choisir une.'), boutons });
 }
 

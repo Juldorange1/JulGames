@@ -14,7 +14,10 @@ const Partie = {
     this.activesSet = new Set(this.actives);
     this.t = 0; this.evts = []; this.pause = false; this.phase = 'attente';
     this.L = this.cfg.depart; this.score = 0; this.manche = 0; this.seq = null;
-    this.pv = this.cfg.pv; this.rappels = this.cfg.rappels; this.erreurs = 0; this.lumieres = 0;
+    /* entraînement : vies et « revoir » infinis, vitesse du jeu réglable ; rien n'est enregistré */
+    this.entr = !!opts.entrainement;
+    this.vitesseJeu = this.entr ? (D.reglages.vitesseEntr || 1) : 1;
+    this.pv = this.entr ? Infinity : this.cfg.pv; this.rappels = this.entr ? Infinity : this.cfg.rappels; this.erreurs = 0; this.lumieres = 0;
     this.idx = 0; this.attendu = []; this.indice = null;
     this.peau = {}; for (const z of carte.zones) this.peau[z.id] = z.id;
     this.zoneParId = {}; for (const z of carte.zones) this.zoneParId[z.id] = z;
@@ -31,7 +34,7 @@ const Partie = {
     let dernier = performance.now();
     const boucle = (now) => {
       const dt = Math.min(100, now - dernier); dernier = now;
-      if (!this.pause && this.phase !== 'fin') { this.t += dt; this.tic(); }
+      if (!this.pause && this.phase !== 'fin') { this.t += dt * this.vitesseJeu; this.tic(); }
       this.raf = requestAnimationFrame(boucle);
     };
     this.raf = requestAnimationFrame(boucle);
@@ -52,7 +55,7 @@ const Partie = {
     while (this.evts.length && this.evts[0].t <= this.t) { const e = this.evts.shift(); e.f(); if (this.phase === 'fin') return; }
     const c = this.cfg;
     if (c.rotation) {
-      const a = (c.rotation === 2 ? 16 : 6) * this.t / 1000;
+      const a = 6 * c.rotation * this.t / 1000;
       this.ref.groupe.setAttribute('transform', `rotate(${(a % 360).toFixed(2)} ${this.ref.centre[0].toFixed(1)} ${this.ref.centre[1].toFixed(1)})`);
     }
     if (c.chronoPartie && this.manche > 0) {
@@ -83,6 +86,7 @@ const Partie = {
       pv: h('div', { class: 'hud-bloc cliquable', onclick: () => this.infoPv() }),
       chrono: h('div', { class: 'hud-bloc cliquable', onclick: () => this.infoChrono() }),
       revoir: h('button', { class: 'btn', title: 'Revoir la séquence (Espace)', onclick: () => this.revoir() }),
+      vitesse: h('div', { class: 'hud-vitesse' }),
       barre: h('div', { class: 'j-barre cliquable', onclick: () => this.infoChrono() }, h('i')),
       msg: h('div', { class: 'j-message' }),
       nom: h('div', { class: 'hud-nom cliquable', onclick: () => this.infoConfig() }),
@@ -90,7 +94,7 @@ const Partie = {
     const hud = h('div', { class: 'hud' },
       h('div', { class: 'hud-g' }, this.el.pause, this.el.nom),
       h('div', { class: 'hud-c' }, this.el.score, this.el.pv, this.el.chrono),
-      h('div', { class: 'hud-d' }, this.el.revoir));
+      h('div', { class: 'hud-d' }, this.el.vitesse, this.el.revoir));
     const plateau = h('div', { class: 'j-plateau' }, this.svg);
     e.append(hud, this.el.barre, plateau, this.el.msg);
     this.ref = dessinerCarte(this.svg, this.carte, { symboles: this.cfg.symboles, actives: this.activesSet, tournant: !!this.cfg.rotation });
@@ -100,7 +104,32 @@ const Partie = {
       const zg = ev.target.closest && ev.target.closest('.zone');
       if (zg) { ev.preventDefault(); this.appuyer(zg.dataset.id); }
     });
-    this.el.nom.textContent = this.opts.titre || this.cfg.nom;
+    this.el.nom.textContent = '';
+    this.el.nom.append(this.opts.titre || this.cfg.nom, this.entr ? h('span', { class: 'badge-entr' }, 'Entraînement') : null);
+    this.el.vitesse.hidden = !this.entr;
+    if (this.entr) this.construireVitesse();
+  },
+  /* vitesse du jeu en entraînement : ralentit (ou accélère) tout, démonstration, chronos et rotation */
+  construireVitesse() {
+    const VALS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2];
+    const val = h('button', { class: 'hud-bloc cliquable', title: 'Vitesse du jeu', onclick: () => this.infoVitesse() });
+    const maj = () => {
+      val.textContent = '';
+      val.append(h('span', { class: 'hud-lib' }, 'Vitesse'), h('b', null, '×' + String(this.vitesseJeu).replace('.', ',')));
+      moins.disabled = this.vitesseJeu <= VALS[0]; plus.disabled = this.vitesseJeu >= VALS[VALS.length - 1];
+    };
+    const regler = (v) => { this.vitesseJeu = v; D.reglages.vitesseEntr = v; sauverDonnees(); maj(); };
+    const moins = h('button', { class: 'btn rond', title: 'Plus lent', onclick: () => regler([...VALS].reverse().find((q) => q < this.vitesseJeu) ?? VALS[0]) }, '−');
+    const plus = h('button', { class: 'btn rond', title: 'Plus vite', onclick: () => regler(VALS.find((q) => q > this.vitesseJeu) ?? VALS[VALS.length - 1]) }, '+');
+    this.el.vitesse.append(moins, val, plus);
+    this.reglerVitesse = regler;
+    maj();
+  },
+  infoVitesse() {
+    this.fenetreEnPause({ titre: 'Vitesse du jeu', symbole: 'chrono', corps: h('div', { class: 'pile' },
+      h('p', null, 'En entraînement, tout le jeu peut être ralenti : la démonstration des lumières, les chronos et la rotation du plateau. ×0,5 = deux fois plus lent.'),
+      pas({ libelle: 'Vitesse du jeu', valeur: this.vitesseJeu, valeurs: [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2], libre: [0.02, 10], entier: false, format: (v) => '×' + String(v).replace('.', ','), change: (v) => this.reglerVitesse(v) })),
+      boutons: [{ t: 'Reprendre', principal: true }] });
   },
   message(t, cls = '') {
     this.el.msg.textContent = t;
@@ -111,11 +140,12 @@ const Partie = {
     this.el.score.innerHTML = '';
     this.el.score.append(h('span', { class: 'hud-lib' }, 'Lumières'), h('b', null, String(this.L) + (c.objectif ? ' / ' + c.objectif : '')));
     this.el.pv.innerHTML = '';
-    this.el.pv.append(h('span', { class: 'hud-lib' }, 'Vies'), h('span', { class: 'coeurs' },
-      Array.from({ length: c.pv }, (_, i) => icone('coeur', 'ico coeur' + (i < this.pv ? '' : ' perdu')))));
-    this.el.revoir.hidden = !c.rappels;
+    this.el.pv.append(h('span', { class: 'hud-lib' }, 'Vies'), this.entr ? h('span', { class: 'coeurs' }, icone('coeur', 'ico coeur'), h('b', null, '∞'))
+      : c.pv > 8 ? h('span', { class: 'coeurs' }, icone('coeur', 'ico coeur'), h('b', null, this.pv + ' / ' + c.pv))
+      : h('span', { class: 'coeurs' }, Array.from({ length: c.pv }, (_, i) => icone('coeur', 'ico coeur' + (i < this.pv ? '' : ' perdu')))));
+    this.el.revoir.hidden = !c.rappels && !this.entr;
     this.el.revoir.textContent = '';
-    this.el.revoir.append(icone('revoir'), 'Revoir ', h('b', null, String(this.rappels)));
+    this.el.revoir.append(icone('revoir'), 'Revoir ', h('b', null, this.entr ? '∞' : String(this.rappels)));
     this.el.revoir.disabled = this.rappels <= 0 || this.phase !== 'joue';
     this.el.chrono.hidden = !(c.chronoPartie || c.chronoManche);
     this.el.barre.hidden = !c.chronoAppui;
@@ -229,7 +259,7 @@ const Partie = {
       etatZone(this.ref, id, 'allume');
       this.planifier(dur, () => { if (this.phase !== 'fin') etatZone(this.ref, id, this.indice === id ? 'indice' : 'repos'); });
     }
-    if (son) { const pz = this.zoneParId[this.peau[id]]; Son.note(pz.note, dur / 1000, sonZone(pz)); }
+    if (son) { const pz = this.zoneParId[this.peau[id]]; Son.note(pz.note, dur / 1000 / this.vitesseJeu, sonZone(pz)); }
   },
   aToi() {
     const c = this.cfg;
@@ -280,7 +310,7 @@ const Partie = {
     for (const id of this.actives) etatZone(this.ref, id, 'repos');
     this.indice = null;
     this.erreurs++;
-    this.pv--;
+    if (!this.entr) this.pv--;
     Son.erreur();
     this.message(raison, 'rate');
     this.svg.classList.remove('secoue'); void this.svg.getBoundingClientRect(); this.svg.classList.add('secoue');
@@ -299,7 +329,7 @@ const Partie = {
         const L = this.seq.length; this.seq = [];
         while (this.seq.length < L) this.seq.push(this.tirer(this.seq[this.seq.length - 1]));
       }
-      this.message(this.pv === 1 ? 'Dernière vie' : 'Encore ' + this.pv + ' vies', 'info');
+      this.message(this.entr ? 'On recommence' : this.pv === 1 ? 'Dernière vie' : 'Encore ' + this.pv + ' vies', 'info');
       this.planifier(700, () => this.montrer());
     });
   },
@@ -323,10 +353,11 @@ const Partie = {
       titre: 'Pause', symbole: 'pause',
       corps: h('div', { class: 'pile' },
         h('p', null, 'Le temps est arrêté : chronos et lumières reprennent exactement où ils en étaient.'),
-        h('p', { class: 'doux' }, this.cfg.nom + ' — ' + this.L + ' lumières en cours, ' + this.pv + (this.pv > 1 ? ' vies.' : ' vie.'))),
+        h('p', { class: 'doux' }, this.cfg.nom + ' — ' + this.L + ' lumières en cours' + (this.entr ? ', entraînement (vies infinies).' : ', ' + this.pv + (this.pv > 1 ? ' vies.' : ' vie.')))),
       boutons: [
         { t: 'Quitter', ico: 'retour', f: () => { this.arreter(); allerMenu(); } },
         { t: 'Recommencer', ico: 'revoir', f: () => this.lancer(this.cfg, this.carte, this.opts) },
+        { t: this.entr ? 'Partie normale' : 'S’entraîner', ico: this.entr ? 'coeur' : 'ampoule', f: () => this.lancer(this.cfg, this.carte, Object.assign({}, this.opts, { entrainement: !this.entr })) },
         { t: 'Reprendre', ico: 'jouer', principal: true },
       ],
     });
@@ -342,9 +373,9 @@ const Partie = {
   },
   infoPv() {
     this.fenetreEnPause({ titre: 'Vies', symbole: 'coeur', corps: h('div', { class: 'pile' },
-      h('p', null, `Il te reste ${this.pv} vie${this.pv > 1 ? 's' : ''} sur ${this.cfg.pv}.`),
+      h('p', null, this.entr ? 'Entraînement : vies infinies, une erreur ne fait que rejouer la séquence.' : `Il te reste ${this.pv} vie${this.pv > 1 ? 's' : ''} sur ${this.cfg.pv}.`),
       h('p', null, this.cfg.apresErreur === 'meme' ? 'Après une erreur, la même séquence est rejouée depuis le début.' : 'Après une erreur, une nouvelle séquence de la même longueur est tirée.'),
-      h('p', null, 'Quand la dernière vie est perdue, la partie s’arrête.')),
+      this.entr ? null : h('p', null, 'Quand la dernière vie est perdue, la partie s’arrête.')),
       boutons: [{ t: 'Reprendre', principal: true }] });
   },
   infoChrono() {
@@ -364,7 +395,7 @@ const Partie = {
     this.phase = 'fin';
     this.evts = [];
     this.message(raison === 'victoire' ? 'Victoire !' : raison === 'temps' ? 'Temps écoulé' : 'Fin de la partie', raison === 'victoire' ? 'bravo' : 'rate');
-    const bilan = this.opts.defi ? enregistrerDefi(this.opts.defi, this.score) : enregistrerRecord(this.carte.id, this.score);
+    const bilan = this.entr ? { record: 0, nouveauRecord: false, entrainement: true } : this.opts.defi ? enregistrerDefi(this.opts.defi, this.score) : enregistrerRecord(this.carte.id, this.score);
     const jeton = this.jeton = {};
     setTimeout(() => { if (this.jeton === jeton && this.phase === 'fin' && $('e-jeu').classList.contains('actif')) this.ecranFin(raison, bilan); }, 700);
   },
@@ -372,9 +403,10 @@ const Partie = {
     const titre = raison === 'victoire' ? 'Victoire !' : raison === 'temps' ? 'Temps écoulé' : 'Partie terminée';
     const corps = h('div', { class: 'fin' },
       h('div', { class: 'fin-score' }, h('span', null, 'Enchaînement réussi'), h('b', null, String(this.score)),
-        b.nouveauRecord ? h('span', { class: 'badge or' }, icone('etoile'), 'Nouveau record !') : h('span', { class: 'doux' }, b.record ? (b.defi ? 'Ton meilleur à ce défi : ' : 'Record sur cette carte : ') + b.record : '')));
+        b.nouveauRecord ? h('span', { class: 'badge or' }, icone('etoile'), 'Nouveau record !') : h('span', { class: 'doux' }, b.entrainement ? 'Entraînement : le score ne compte pas pour les records.' : b.record ? (b.defi ? 'Ton meilleur à ce défi : ' : 'Record sur cette carte : ') + b.record : '')));
     const boutons = [{ t: 'Menu', ico: 'retour', f: () => allerMenu() }];
-    if (!this.opts.defi) boutons.push({ t: 'Modifier', ico: 'modifier', f: () => ouvrirReglage(this.cfg) });
+    if (!this.opts.defi && trouverConfig(this.cfg.id)) boutons.push({ t: 'Modifier', ico: 'modifier', f: () => ouvrirReglage(trouverConfig(this.cfg.id)) });
+    if (this.opts.defi) { const d = Object.values(cacheDefis).find((q) => q.cle === this.opts.defi); if (d) boutons.push(boutonGarderDefi(d)); }
     boutons.push({ t: 'Rejouer', ico: 'revoir', principal: true, f: () => this.lancer(this.cfg, this.carte, this.opts) });
     fenetre({ titre, symbole: raison === 'victoire' ? 'succes' : 'ampoule', corps, boutons, surFermer: () => setTimeout(() => { if (this.phase === 'fin' && $('e-jeu').classList.contains('actif')) allerMenu(); }, 0) });
   },
