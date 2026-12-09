@@ -814,3 +814,7 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 /* contre Rival : aides grisées pendant la partie */
 .sans-aide { opacity: .35; cursor: not-allowed !important; }
 .barre-eval.sans-aide::after { content: '🔒'; }
+/* problèmes : ce que l'essai deviendra (réussi ou non) */
+.pb-statut { display: block; width: 100%; margin: 6px 0; padding: 6px 10px; font: inherit; font-size: 17px; font-weight: 650; text-align: left; border-radius: 8px; border: 2px solid var(--bord); background: var(--panneau); color: var(--texte, #e8e6e3); cursor: pointer; }
+.pb-statut.ok { border-color: #5fae4a; color: #9be27f; }
+.pb-statut.non { border-color: #c05050; color: #ff9c9c; }

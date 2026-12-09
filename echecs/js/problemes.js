@@ -1,7 +1,8 @@
 /* Problèmes : des positions tirées de vraies erreurs, où il faut trouver toute la suite gagnante (3 à 7 coups).
    Chaque coup à trouver est le SEUL qui gagne (vérifié par Stockfish, voir outils/generer-problemes.js).
-   Le jeu connaît la solution : chaque coup est jugé tout de suite. On joue le camp qui doit résoudre : les blancs
-   ou les noirs (plateau retourné). Le nombre de coups à trouver n'est jamais dit : ce serait un indice.
+   Le jeu connaît la solution : chaque coup est jugé tout de suite. Tes pièces sont TOUJOURS les blanches : quand c'est
+   le camp noir qui résout dans la vraie partie, la position est retournée en miroir (couleurs échangées, exactement la
+   même idée). Le nombre de coups à trouver n'est jamais dit : ce serait un indice.
    Données : window.PROBLEMES = [{ id, niveau, f: fen avant l'erreur, e: erreur, s: 'solution', n, m: mat }] */
 (function () {
   'use strict';
@@ -67,8 +68,22 @@
     return Object.assign({ elo: 1200, max: 1200, th: {}, hist: {}, jours: [], theme: '', jour: null }, d);
   }
   function ecrire(d) { try { localStorage.setItem(CLE, JSON.stringify(d)); } catch (e) { /* plein */ } }
-  // fen avant l'erreur : celui qui se trompe a le trait, l'autre camp résout (blancs ou noirs)
-  function normaliser(x) { return Object.assign({}, x, { joueur: x.f.split(' ')[1] === 'w' ? 'b' : 'w' }); }
+  // ---------- miroir : le camp qui résout prend toujours les pièces blanches ----------
+  const miroirCase = (c) => c[0] + (9 - Number(c[1]));
+  const miroirCoup = (u) => miroirCase(u.slice(0, 2)) + miroirCase(u.slice(2, 4)) + u.slice(4);
+  const casse = (t) => t.replace(/[a-zA-Z]/g, (c) => (c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()));
+  function miroirFen(fen) {
+    const c = fen.split(' ');
+    const plac = c[0].split('/').reverse().map(casse).join('/');
+    const roque = c[2] === '-' ? '-' : casse(c[2]).split('').sort((a, b) => 'KQkq'.indexOf(a) - 'KQkq'.indexOf(b)).join('');
+    const ep = c[3] === '-' ? '-' : miroirCase(c[3]);
+    return [plac, c[1] === 'w' ? 'b' : 'w', roque, ep, c[4] || '0', c[5] || '1'].join(' ');
+  }
+  // fen avant l'erreur : celui qui se trompe a le trait ; si ce sont les blancs, miroir (tu résous avec les blancs)
+  function normaliser(x) {
+    if (x.f.split(' ')[1] !== 'w') return Object.assign({}, x, { joueur: 'w' });
+    return Object.assign({}, x, { joueur: 'w', f: miroirFen(x.f), e: miroirCoup(x.e), s: x.s.split(' ').map(miroirCoup).join(' ') });
+  }
 
   const P = {
     plateau: null,
@@ -112,6 +127,7 @@
       }));
       $('#pb-theme').addEventListener('click', () => this.choisirTheme());
       $('#pb-stats').addEventListener('click', () => this.stats());
+      $('#pb-statut').addEventListener('click', () => this.infoStatut());
     },
 
     // mode = début / milieu / fin (avec le thème choisi) ou « jour » (l'entraînement du jour)
@@ -154,7 +170,7 @@
       this.pb = pb;
       this.sol = pb.s.split(' ');
       this.k = 0;
-      if (!garder) { this.aide = 0; this.rate = false; this.compte = false; this.exempleEnCours = false; }
+      if (!garder) { this.aide = 0; this.rate = false; this.compte = false; this.exempleEnCours = false; this.raisons = new Set(); }
       this.indiceK = -1; this.indiceN = 0; this.vue = null;
       this.premove = null; this.plateau.marquerPremove(null);
       const d = lire(); d.actuel[this.mode || pb.phase] = pb.id; ecrire(d);
@@ -274,6 +290,7 @@
       }
       // raté à partir du 2e coup : compté comme raté, le coup est repris et on réessaie ce coup-là
       this.rate = true;
+      this.raisons.add('une faute');
       this.noter('rate');
       this.compter(false);
       this.message('✘ ' + san + ' : faux. Un seul coup gagne ici, réessaie.', 'non');
@@ -320,12 +337,14 @@
       const avant = d.res[this.pb.id];
       if (force || (avant !== 'ok' && !(avant === 'aide' && r === 'rate'))) d.res[this.pb.id] = r;
       ecrire(d);
+      this.majStatut();
     },
 
     indice() {
       if (this.etat !== 'joue') return;
       if (this.vue != null) { this.dessiner(false); this.autoriser(); }
       this.aide++;
+      this.raisons.add('un indice');
       if (!this.rate) this.noter('aide');
       this.compter(false);
       const dec = window.Regles.decouper(this.sol[this.k]);
@@ -362,7 +381,7 @@
         joue = tous[n - 1];
       } else {
         if (this.vue != null) this.dessiner(false);
-        this.aide = Math.max(this.aide, 2); if (!this.rate) this.noter('aide');
+        this.aide = Math.max(this.aide, 2); this.raisons.add('le coach'); if (!this.rate) this.noter('aide');
         this.compter(false);
         coups = this.partie.coups.slice();
       }
@@ -390,6 +409,7 @@
       }
       this.premove = null; this.plateau.marquerPremove(null);
       this.aide = Math.max(this.aide, 3);
+      this.raisons.add('la solution');
       if (!this.rate && !this.exempleEnCours) this.noter('aide');
       this.etat = 'solution';
       this.plateau.bloquer();
@@ -571,11 +591,10 @@
       $('#pb-titre').textContent = (mode === 'jour' ? '🎯 Du jour' : '🧩 ' + PHASES.find((x) => x.id === pb.phase).nom) + ' · ' + (l.indexOf(pb) + 1) + ' / ' + l.length + ' · niveau ' + nom + (r === 'ok' ? ' · ✔ réussi' : '');
       const erreur = this.partie.coups.length ? this.partie.sans[0] : null;
       // le nombre de coups n'est jamais dit (ce serait un indice) : seulement ceux déjà trouvés
-      const eux = pb.joueur === 'w' ? 'Les noirs' : 'Les blancs';
-      const toi = pb.joueur === 'w' ? '♔ Tu as les <b>blancs</b>' : '♚ Tu as les <b>noirs</b>';
-      $('#pb-consigne').innerHTML = (erreur ? eux + ' viennent de jouer <b>' + erreur + '</b>. ' : eux + ' jouent… ')
-        + toi + ' : ' + (pb.d ? 'ils menacent quelque chose, <b>défends-toi</b> avec le seul coup qui tient, jusqu’à ce que la position soit sauvée.'
+      $('#pb-consigne').innerHTML = (erreur ? 'L’adversaire vient de jouer <b>' + erreur + '</b>. ' : 'L’adversaire joue… ')
+        + '♔ À toi : ' + (pb.d ? 'il menace quelque chose, <b>défends-toi</b> avec le seul coup qui tient, jusqu’à ce que la position soit sauvée.'
           : 'trouve toute la suite gagnante.');
+      this.majStatut();
       const et = $('#pb-etapes');
       et.innerHTML = '';
       const faits = Math.ceil(this.k / 2);
@@ -588,6 +607,29 @@
       const p = this.partie;
       $('#pb-coups').textContent = ''; // jamais de liste des coups joués
       $('#pb-indice').disabled = this.etat !== 'joue';
+    },
+
+    // ce que l'essai deviendra : compté comme réussi (sans faute ni aide) ou non, et pourquoi
+    majStatut() {
+      const el = $('#pb-statut');
+      if (!el || !this.pb) return;
+      const r = [...(this.raisons || [])];
+      let t, cls;
+      if (this.exempleEnCours) { t = '📘 Exemple : ne compte pas'; cls = ''; }
+      else if (this.etat === 'fini') {
+        if (!r.length) { t = '🏆 Compté comme réussi'; cls = 'ok'; }
+        else { t = '✘ Pas compté comme réussi (' + r.join(', ') + ')'; cls = 'non'; }
+      } else if (!r.length) { t = '✔ Sans faute ni aide : il comptera comme réussi'; cls = 'ok'; }
+      else { t = '✘ Ne comptera pas comme réussi (' + r.join(', ') + ')'; cls = 'non'; }
+      el.textContent = t;
+      el.className = 'pb-statut' + (cls ? ' ' + cls : '');
+    },
+    infoStatut() {
+      window.App.modale('<h2>✔ Quand un problème compte-t-il comme réussi ?</h2>' +
+        '<p>Il faut trouver <b>toute la suite</b> sans faute et sans aide.</p>' +
+        '<p>✘ Ne compte pas : une <b>faute</b> à partir de ton 2e coup, un <b>indice</b>, le <b>coach</b> ou la <b>solution</b>. Le problème revient alors dans l’entraînement du jour pour le refaire sans faute.</p>' +
+        '<p>↻ Une faute dès ton <b>1er coup</b> fait seulement recommencer le problème : elle ne compte pas contre toi.</p>' +
+        '<p>Ce qui est en haut te le dit à tout moment.</p>', [{ texte: 'Fermer' }]);
     },
 
     touche(e) {
