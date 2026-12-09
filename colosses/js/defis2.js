@@ -179,6 +179,6 @@ dessinerEcranDefi = function (c) {
   const F = FORMATS[df.format];
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
   if (f.couronne) texteOmbre(c, '👑 Record du Colosse battu !', W / 2, 440, '#ffd24d', `900 24px ${POLICE}`, 5);
-  else texteOmbre(c, '👑 Record du Colosse : ' + F.fmt(f.objectif) + ' (presque impossible)', W / 2, 440, '#e8c47a', `800 19px ${POLICE}`, 4);
+  else texteOmbre(c, '👑 Record du Colosse : ' + F.fmt(f.objectif) + ' (' + (typeof T2 === 'function' ? T2('perfection') : 'perfection') + ')', W / 2, 440, '#e8c47a', `800 19px ${POLICE}`, 4);
   c.restore();
 };

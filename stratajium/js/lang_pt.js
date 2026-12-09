@@ -81,6 +81,7 @@ I18N.addLang('pt', 'Português', {
     /* 1195 */ "Tesouro", "Você já recrutou um guarda", "Você tem {n} de mana a mais", "É preciso matar um guarda a mais que o normal para vencer você", "Você já colocou um guarda e um soldado",
     /* 1200 */ "Sua pontuação agora, de 1000.", "Sua pontuação se vencer agora, de 1000.", "Cada turno, cada mana gasta, cada ativação e cada peça perdida custam pontos; o critério do desafio conta em triplo. Chegar a 1000 é impossível.", "Sua melhor pontuação: {n} / 1000", "Pontuação do robô: {n}", "Pontuação do robô: calculando…", "Desfazer ilimitado. Nada conta.", "Treinar", "Pontuação: {n} / 1000",
     /* 1210 */ "Seus pontos de desafio dependem principalmente deste valor, mas também dos seus turnos, da mana gasta, das ativações e das peças perdidas: o máximo é impossível de alcançar.", "Robô: {x}", "derrotado", "Robô: calculando…", "Rever a partida inteira lance a lance", "Analisando…",
+    /* 1210 */ "Próximo enigma", "Recomeçar",
   ],
   T: {
     bh: ["Hidra", "Chefe, 4 pontos de vida. Cada vez que perde um ponto de vida, nasce uma nova cabeça (um lacaio) ao lado dela. A cada dois turnos, morde uma de suas unidades encostadas nela."],

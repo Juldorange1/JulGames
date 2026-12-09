@@ -47,7 +47,7 @@ const Eclairage = {
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
     // accueil : lumière neutre (seulement le halo et l'étalonnage)
     if (this.menu) { x.fillStyle = 'rgb(128,128,128)'; x.fillRect(0, 0, w, h); return; }
-    x.fillStyle = AMBIANCE_LUM[th] || AMBIANCE_LUM.temple; x.fillRect(0, 0, w, h);
+    x.fillStyle = Arene.noir ? 'rgb(92,88,100)' : AMBIANCE_LUM[th] || AMBIANCE_LUM.temple; x.fillRect(0, 0, w, h); // dans le noir : la lanterne du héros fait le travail
     x.setTransform(dpr * scale * k, 0, 0, dpr * scale * k, dpr * offX * k, dpr * offY * k);
     x.globalCompositeOperation = 'lighter';
     const L = (col, px, py, r, a) => {
@@ -56,7 +56,7 @@ const Eclairage = {
     };
     const p = G.p, b = G.boss;
     // toi : une lumière chaude qui te suit, et celle de tes alliés
-    if (p && p.hp > 0) L('rgba(255,232,200,.34)', p.x, p.y, 300, 1);
+    if (p && p.hp > 0) L(Arene.noir ? 'rgba(255,225,180,.5)' : 'rgba(255,232,200,.34)', p.x, p.y, Arene.noir ? 290 : 300, 1);
     for (const a of G.allies || []) if (a && a.x !== undefined) L('rgba(200,230,255,.4)', a.x, a.y, 220, 1);
     // le colosse : sa couleur, plus forte quand il est ouvert
     if (b && !b.mort && b.def) {

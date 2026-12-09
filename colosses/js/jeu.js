@@ -172,9 +172,9 @@ const G = {
     const b = this.boss;
     if (tg === b) {
       if (b.trans > 0 || b.air || b.mort || b.intro > 0) return;
-      if (b.def.invincible) { if (this.protegeT <= 0) { this.texte(b.x, b.y - b.r - 14, 'Invincible', '#888', 13); this.protegeT = .8; } return; }
+      if (b.def.invincible) { if (this.protegeT <= 0) { this.texte(b.x, b.y - b.r - 14, 'Invincible', '#ccc', 17); this.protegeT = .8; } return; }
       if (bouclierBoss(b)) { if (this.protegeT <= 0) { this.texte(b.x, b.y - b.r - 14, 'Protégé', '#7fd8ff', 14); this.protegeT = .6; } return; }
-      if (b.miroir > 0 && o.prim) { if (this.protegeT <= 0) { this.texte(b.x, b.y - b.r - 14, 'Reflété !', '#fff', 15); this.protegeT = .5; } return; }
+      if (b.miroir > 0 && o.prim) { if (this.protegeT <= 0) { this.texte(b.x, b.y - b.r - 14, 'Invincible', '#fff', 17); this.protegeT = .5; } return; }
       const me = b.esp.mult ? b.esp.mult(b, o) : 1;
       if (me === 0) { if (this.protegeT <= 0) { this.texte(o.x, o.y - 10, 'Bloqué', '#bfe0ff', 13); this.protegeT = .35; } this.etincelle(o.x, o.y, '#bfe0ff', 3); return; }
       m *= me;

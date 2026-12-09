@@ -60,6 +60,14 @@ Object.assign(HORDE, {
   permuteur: { nom: 'Permuteur', desc: 'Relie ta position à la sienne (deux cercles, une ligne) puis échange vos places et tire.', parade: 'Pendant l\'annonce, éloigne-le des dangers ou abats-le.', hp: 70, r: 15, vit: 85, cout: 3, des: 186, hue: 330 }
 });
 Object.assign(HORDE_ROLE, { teleporteur: 'distance', ricocheur: 'distance', tisseur: 'distance', permuteur: 'distance', mortier: 'zone', barriere: 'zone', vortex: 'zone' });
+// ennemis qui te chassent de l'endroit où tu es
+Object.assign(HORDE, {
+  arpenteur: { nom: 'Arpenteur', desc: 'S\'installe et marque le quart de l\'arène où tu te trouves (cadre qui se remplit), puis ce quart brûle quelques secondes.', parade: 'Change de quart de l\'arène avant que le cadre soit plein.', hp: 130, r: 17, vit: 75, cout: 4, des: 80, hue: 12 },
+  geolier: { nom: 'Geôlier', desc: 'Dresse une cage autour de toi (grand cercle qui se referme) : l\'intérieur explose, puis la grille reste électrique.', parade: 'Sors du cercle avant qu\'il se ferme et ne retraverse pas la grille.', hp: 80, r: 15, vit: 80, cout: 3, des: 110, hue: 45 },
+  sceau: { nom: 'Traqueur de sceaux', desc: 'Pose trois sceaux de suite là où tu es ; chacun explose un peu après.', parade: 'Ne t\'arrête pas : chaque sceau suit ta place d\'avant.', hp: 65, r: 14, vit: 85, cout: 3, des: 140, hue: 340 }
+});
+Object.assign(HORDE_ROLE, { arpenteur: 'zone', geolier: 'distance', sceau: 'distance' });
+delete HORDE.teleporteur; // retiré : il apparaissait autour de toi
 const HORDE_THEMES = ['temple', 'ruines', 'metal', 'volcan', 'neant', 'glace', 'marais', 'cathedrale', 'celeste'];
 
 FORMATS.horde = {
@@ -92,10 +100,10 @@ const Horde = {
     try { AV.raz(null); } catch (e) { }
     try { Regions.entrer(null); } catch (e) { } // pas de pièges de région en Survie
     G.lenteur = 1;
-    df.h = { toiles: [], murs: [], flaques: rep ? rep.flaques || [] : [], crochets: [], k: rep ? rep.k || 0 : Math.floor((df.temps || 0) * 1.2), jauge: rep ? rep.jauge || 0 : .6, force: hordeForceArmes(G.ars), obus: [], mines: [], rayons: [], sonT: 0, soinT: rep ? rep.soinT || 0 : 0, niv: 0 };
+    df.h = { toiles: [], murs: [], quarts: [], cages: [], flaques: rep ? rep.flaques || [] : [], crochets: [], k: rep ? rep.k || 0 : Math.floor((df.temps || 0) * 1.2), jauge: rep ? rep.jauge || 0 : .6, force: hordeForceArmes(G.ars), obus: [], mines: [], rayons: [], sonT: 0, soinT: rep ? rep.soinT || 0 : 0, niv: 0 };
     if (rep) {
       if (G.p) G.p.hp = clamp(rep.pv || G.p.hpMax, 1, G.p.hpMax);
-      for (const m of rep.en || []) G.minions.push(Object.assign(m, { horde: true }));
+      for (const m of (rep.en || []).filter(o => HORDE[o.type])) G.minions.push(Object.assign(m, { horde: true }));
       df.h.mines = rep.mines || []; df.h.obus = rep.obus || [];
     }
     Decor.theme = rep && rep.theme ? rep.theme : R.pick(HORDE_THEMES); Arene.version++; df.theme = Decor.theme;
@@ -137,7 +145,8 @@ const Horde = {
   ancre(m) {
     if (m.ancre) return m.ancre;
     const r = RNG(hashStr('ancre:' + m.idx)), p = G.p; let best = null;
-    for (let i = 0; i < 12; i++) { const x = AR.x + 140 + r() * (AR.w - 280), y = AR.y + 120 + r() * (AR.h - 240), loin = !p || d2(x, y, p.x, p.y) > 280 * 280; if (!best || loin) best = { x, y }; if (loin) break; }
+    const autres = G.minions.filter(o => o.horde && !o.dead && o !== m && o.ancre).map(o => o.ancre);
+    for (let i = 0; i < 16; i++) { const x = AR.x + 140 + r() * (AR.w - 280), y = AR.y + 120 + r() * (AR.h - 240), loin = (!p || d2(x, y, p.x, p.y) > 280 * 280) && autres.every(A => d2(x, y, A.x, A.y) > 170 * 170); if (!best || loin) best = { x, y }; if (loin) break; }
     return (m.ancre = best);
   },
   maj(m, dt) {
@@ -148,7 +157,7 @@ const Horde = {
     const aller = (a0, v) => { m.x += Math.cos(a0) * v * dt; m.y += Math.sin(a0) * v * dt; };
     const portee = (dist, v) => { const s = dd > dist + 30 ? 1 : dd < dist - 60 ? -.6 : 0; aller(a, v * s); aller(a + Math.PI / 2 * (m.idx % 2 ? 1 : -1), v * .4); };
     const prep = (dur, action, a0) => { m.prep = { t: 0, dur, action, a: a0 === undefined ? a : a0 }; if (G.t - (h.teleT || 0) > .12) { h.teleT = G.t; Son.play('tele'); } };
-    const poser = () => { const A = this.ancre(m); if (d2(m.x, m.y, A.x, A.y) > 14 * 14) { aller(ang(m.x, m.y, A.x, A.y), m.vit); m.face = ang(m.x, m.y, A.x, A.y); m.pose = false; return false; } m.pose = true; return true; };
+    const poser = () => { const A = this.ancre(m); if (d2(m.x, m.y, A.x, A.y) > (m.pose ? 40 : 14) ** 2) { aller(ang(m.x, m.y, A.x, A.y), m.vit); m.face = ang(m.x, m.y, A.x, A.y); m.pose = false; return false; } m.pose = true; return true; };
     // préparation : l'ennemi s'immobilise et s'illumine, l'attaque est montrée, puis elle part
     if (m.prep) {
       const P = m.prep; P.t += dt;
@@ -269,11 +278,21 @@ const Horde = {
         m.rot = (m.rot || 0) + (m.aspire > 0 ? 5 : 1) * dt;
         if (m.aspire > 0) {
           m.aspire -= dt;
-          if (G.p && G.p.saut <= 0 && dd < 340) { const k = ang(G.p.x, G.p.y, m.x, m.y), f = 230 * (1 - dd / 420); G.p.x += Math.cos(k) * f * dt; G.p.y += Math.sin(k) * f * dt; }
+          if (G.p && G.p.saut <= 0 && dd < 280) { const k = ang(G.p.x, G.p.y, m.x, m.y), f = 125 * (1 - dd / 380); G.p.x += Math.cos(k) * f * dt; G.p.y += Math.sin(k) * f * dt; }
           if (G.p && G.p.saut <= 0 && dd < m.r + 45) { m.coeurT = (m.coeurT || 0) - dt; if (m.coeurT <= 0) { m.coeurT = .5; G.blesser(DMG(.6), 'invocation'); } }
         } else { m.cd -= dt; if (m.cd <= 0 && dd < 480) { m.cd = 5.5; prep(.9, 'aspire'); } }
         break;
-      case 'permuteur': tourne(a, 4); portee(320, m.vit); m.cd -= dt; if (m.cd <= 0 && dd < 520) { m.cd = 6; prep(1, 'echange'); } break;
+      case 'permuteur':
+        tourne(a, 4); portee(320, m.vit); m.cd -= dt; m.cdE = (m.cdE === undefined ? 9 : m.cdE) - dt;
+        if (m.cd <= 0 && dd < 520) { if (m.cdE <= 0) { m.cdE = 16; m.cd = 4; prep(1, 'echange'); } else { m.cd = 3.2; prep(.4, 'eventail'); } }
+        break;
+      case 'arpenteur': if (!poser()) break; tourne(a, 2); m.cd -= dt; if (m.cd <= 0 && !h.quarts.some(q => q.m === m)) { m.cd = 6.5; const qx = p.x < CX ? AR.x : CX, qy = p.y < CY ? AR.y : CY; h.quarts.push({ x: qx, y: qy, w: AR.w / 2, h: AR.h / 2, t: 0, dur: 1.8, feu: 2.6, tick: 0, m }); Son.play('tele'); } break;
+      case 'geolier': tourne(a, 4); portee(330, m.vit); m.cd -= dt; if (m.cd <= 0 && dd < 560 && !h.cages.some(q => q.m === m)) { m.cd = 6; prep(.5, 'cage'); } break;
+      case 'sceau':
+        tourne(a, 4); portee(320, m.vit); m.cd -= dt;
+        if (m.sceaux > 0) { m.st -= dt; if (m.st <= 0) { m.st = .5; m.sceaux--; h.obus.push({ x: p.x, y: p.y, r: 56, t: 0, dur: 1.1, ox: m.x, oy: m.y, sceau: true }); Son.play('tele'); } }
+        else if (m.cd <= 0 && dd < 560) { m.cd = 4.5; prep(.45, 'sceaux'); }
+        break;
     }
     // la frappe au contact ne compte que pendant une attaque (élan, charge) : jamais en marchant
     if (D.contact && m.frappe > 0 && !m.sous && G.p && G.p.hp > 0 && G.p.saut <= 0 && d2(m.x, m.y, G.p.x, G.p.y) < (m.r + G.p.hr) ** 2) {
@@ -312,7 +331,9 @@ const Horde = {
       case 'toile': if (p) h.obus.push({ x: p.x, y: p.y, r: 80, t: 0, dur: .8, ox: m.x, oy: m.y, toile: true }); break;
       case 'barrage': if (p) { const a0 = m.idx * 1.3; h.obus.push({ x: p.x, y: p.y, r: 58, t: 0, dur: 1.2, ox: m.x, oy: m.y }); for (const s2 of [0, Math.PI]) h.obus.push({ x: clamp(p.x + Math.cos(a0 + s2) * 120, AR.x + 30, AR.x + AR.w - 30), y: clamp(p.y + Math.sin(a0 + s2) * 120, AR.y + 30, AR.y + AR.h - 30), r: 58, t: 0, dur: 1.2, ox: m.x, oy: m.y }); } break;
       case 'mur': h.murs.push({ x1: m.x, y1: m.y, x2: m.x + Math.cos(P.a) * 1400, y2: m.y + Math.sin(P.a) * 1400, vie: 3.5, t: 0, m, tick: 0 }); Son.play('tele'); break;
-      case 'aspire': m.aspire = 2.8; break;
+      case 'aspire': m.aspire = 2.4; break;
+      case 'cage': if (p) h.cages.push({ x: p.x, y: p.y, r: 150, t: 0, dur: 1.3, vie: 3.2, tick: 0, m }); break;
+      case 'sceaux': m.sceaux = 3; m.st = 0; break;
       case 'echange':
         if (p && p.saut <= 0 && p.hp > 0) { const x = p.x, y = p.y; G.fx.push({ kind: 'anneau', x, y, r0: 10, r1: 70, t: 0, dur: .3, col: hsl(D.hue, 90, 70) }); G.fx.push({ kind: 'anneau', x: m.x, y: m.y, r0: 10, r1: 70, t: 0, dur: .3, col: hsl(D.hue, 90, 70) }); p.x = m.x; p.y = m.y; m.x = x; m.y = y; Son.play('teleporte'); }
         m.prep = { t: 0, dur: .4, action: 'eventail', a: p ? ang(m.x, m.y, p.x, p.y) : a };
@@ -331,10 +352,10 @@ const Horde = {
     for (let i = 0; i < vivants.length; i++) for (let j = i + 1; j < vivants.length; j++) {
       const A = vivants[i], B = vivants[j]; if (A.sous || B.sous) continue;
       const mn = A.r + B.r + 14, q = d2(A.x, A.y, B.x, B.y);
-      if (q < mn * mn && q > .01) { const d = Math.sqrt(q), push = (mn - d) * .5, ux = (B.x - A.x) / d, uy = (B.y - A.y) / d; A.x -= ux * push; A.y -= uy * push; B.x += ux * push; B.y += uy * push; }
+      if (q < mn * mn && q > .01 && !(A.pose && B.pose)) { const d = Math.sqrt(q), push = (mn - d) * .5, ux = (B.x - A.x) / d, uy = (B.y - A.y) / d, ka = A.pose ? 0 : B.pose ? 2 : 1, kb = 2 - ka; A.x -= ux * push * ka; A.y -= uy * push * ka; B.x += ux * push * kb; B.y += uy * push * kb; } // un gardien posé ne se fait pas pousser
     }
     // obus et mines
-    for (const o of h.obus) { o.t += dt; if (o.t >= o.dur && !o.fait && o.toile) { o.fait = true; h.toiles.push({ x: o.x, y: o.y, r: o.r, vie: 7, t: 0 }); continue; } if (o.t >= o.dur && !o.fait && o.poison) { o.fait = true; h.flaques.push({ x: o.x, y: o.y, r: o.r, vie: 6, t: 0, tick: 0 }); G.explo(o.x, o.y, 30, '#9cff5a'); continue; } if (o.t >= o.dur && !o.fait) { o.fait = true; G.explo(o.x, o.y, o.r, '#d6ff6a'); if (d2(o.x, o.y, p.x, p.y) < (o.r + p.hr) ** 2 && p.saut <= 0) G.blesser(DMG(.9), 'invocation'); } }
+    for (const o of h.obus) { o.t += dt; if (o.t >= o.dur && !o.fait && o.toile) { o.fait = true; h.toiles.push({ x: o.x, y: o.y, r: o.r, vie: 7, t: 0 }); continue; } if (o.t >= o.dur && !o.fait && o.poison) { o.fait = true; h.flaques.push({ x: o.x, y: o.y, r: o.r, vie: 6, t: 0, tick: 0 }); G.explo(o.x, o.y, 30, '#9cff5a'); continue; } if (o.t >= o.dur && !o.fait) { o.fait = true; G.explo(o.x, o.y, o.r, o.sceau ? '#ff78be' : '#d6ff6a'); if (d2(o.x, o.y, p.x, p.y) < (o.r + p.hr) ** 2 && p.saut <= 0) G.blesser(DMG(.9), 'invocation'); } }
     h.obus = h.obus.filter(o => !o.fait);
     for (const mi of h.mines) {
       mi.t += dt; mi.vie -= dt;
@@ -348,6 +369,21 @@ const Horde = {
     // toiles (ralentissent) et murs électriques (blessent quand on les touche)
     h.toiles = (h.toiles || []).filter(w => (w.t += dt, (w.vie -= dt) > 0));
     h.murs = (h.murs || []).filter(w => { w.t += dt; w.vie -= dt; w.tick -= dt; if (w.m && w.m.dead) return false; if (w.tick <= 0 && p.saut <= 0 && segD2(p.x, p.y, w.x1, w.y1, w.x2, w.y2) < (8 + p.hr) ** 2) { w.tick = .5; G.blesser(DMG(.6), 'invocation'); } return w.vie > 0; });
+    // quart de l'arène marqué puis en feu
+    h.quarts = (h.quarts || []).filter(q => {
+      q.t += dt; if (q.m && q.m.dead && q.t < q.dur) return false;
+      const dedans = p.saut <= 0 && p.x > q.x - p.hr && p.x < q.x + q.w + p.hr && p.y > q.y - p.hr && p.y < q.y + q.h + p.hr;
+      if (q.t >= q.dur) { q.tick -= dt; if (q.tick <= 0 && dedans) { q.tick = .45; G.blesser(DMG(.55), 'invocation'); } }
+      return q.t < q.dur + q.feu;
+    });
+    // cage : l'intérieur explose quand elle se ferme, puis la grille reste électrique
+    h.cages = (h.cages || []).filter(q => {
+      q.t += dt; if (q.m && q.m.dead && q.t < q.dur) return false;
+      const dc = Math.sqrt(d2(q.x, q.y, p.x, p.y));
+      if (q.t >= q.dur && !q.fait) { q.fait = true; G.explo(q.x, q.y, q.r, '#ffd36a'); G.secoue(4); if (p.saut <= 0 && dc < q.r - p.hr) G.blesser(DMG(1.2), 'invocation'); }
+      if (q.fait) { q.tick -= dt; if (q.tick <= 0 && p.saut <= 0 && Math.abs(dc - q.r) < 7 + p.hr) { q.tick = .5; G.blesser(DMG(.6), 'invocation'); } }
+      return q.t < q.dur + q.vie;
+    });
     // flaques de poison
     for (const f of h.flaques) { f.t += dt; f.vie -= dt; f.tick -= dt; if (f.tick <= 0 && p.saut <= 0 && d2(f.x, f.y, p.x, p.y) < (f.r * .85 + p.hr) ** 2) { f.tick = .6; G.blesser(DMG(.3), 'invocation'); } }
     h.flaques = h.flaques.filter(f => f.vie > 0);
@@ -765,6 +801,26 @@ function dessinerEnnemi(c, m, menu) {
       for (let i = 0; i < 4; i++) { c.beginPath(); for (let k = 0; k <= 12; k++) { const u = k / 12, a2 = i * TAU / 4 + u * 2.6; c.lineTo(Math.cos(a2) * r * (.15 + .85 * u), Math.sin(a2) * r * (.15 + .85 * u)); } c.stroke(); }
       break;
     }
+    case 'arpenteur': {
+      // géomètre de pierre : socle carré, équerre lumineuse qui tourne
+      hForme(c, () => c.rect(-r * .9, -r * .9, r * 1.8, r * 1.8)); c.fillStyle = peau; c.fill(); hContour(c, h);
+      c.rotate(-(m.face || 0) + t * .8); c.strokeStyle = hsl(h, 95, 70); c.lineWidth = 3; c.beginPath(); c.moveTo(-r * .55, -r * .55); c.lineTo(r * .55, -r * .55); c.lineTo(r * .55, r * .55); c.stroke(); c.rotate((m.face || 0) - t * .8);
+      for (const [x, y] of [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]]) { c.fillStyle = hsl(h, 80, 60); c.beginPath(); c.arc(x * r, y * r, r * .14, 0, TAU); c.fill(); }
+      hOeil(c, 0, 0, r * .2, h); break;
+    }
+    case 'geolier': {
+      // gardien en armure, anneau de clés-barreaux autour du corps
+      hForme(c, () => c.arc(0, 0, r * .85, 0, TAU)); c.fillStyle = peau; c.fill(); hContour(c, h);
+      c.strokeStyle = '#2a2418'; c.lineWidth = 2.5; for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + t * .6; c.beginPath(); c.moveTo(Math.cos(an) * r * .5, Math.sin(an) * r * .5); c.lineTo(Math.cos(an) * r * 1.05, Math.sin(an) * r * 1.05); c.stroke(); }
+      c.strokeStyle = hsl(h, 90, 65); c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r * 1.05, 0, TAU); c.stroke();
+      hOeil(c, r * .3, -r * .18, r * .12, h); hOeil(c, r * .3, r * .18, r * .12, h); break;
+    }
+    case 'sceau': {
+      // disque gravé d'une étoile, pointes qui tournent
+      hForme(c, () => c.arc(0, 0, r, 0, TAU)); c.fillStyle = peau; c.fill(); hContour(c, h);
+      c.rotate(t * 1.5); c.strokeStyle = hsl(h, 95, 78); c.lineWidth = 2; c.beginPath(); for (let i = 0; i <= 5; i++) { const an = -Math.PI / 2 + i * TAU * 2 / 5; c.lineTo(Math.cos(an) * r * .75, Math.sin(an) * r * .75); } c.stroke(); c.rotate(-t * 1.5);
+      hOeil(c, r * .35, 0, r * .15, h); break;
+    }
     case 'permuteur': {
       // disque coupé en deux couleurs, flèches d'échange
       hForme(c, () => c.arc(0, 0, r, 0, TAU)); c.fillStyle = peau; c.fill(); hContour(c, h);
@@ -798,10 +854,10 @@ function dessinerEnnemi(c, m, menu) {
     if (P.action === 'tir') { const fige = P.t >= P.dur * .75; c.strokeStyle = fige ? 'rgba(255,50,60,.95)' : 'rgba(255,90,90,.45)'; c.lineWidth = fige ? 3 : 1.5; c.setLineDash(fige ? [] : [8, 8]); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + Math.cos(P.a) * 1400, m.y + Math.sin(P.a) * 1400); c.stroke(); c.setLineDash([]); }
     if (P.action === 'salve') { c.globalCompositeOperation = 'lighter'; c.drawImage(glow(hsl(h, 100, 65, .6 * k), r * 2.4), m.x - r * 2.4, m.y - r * 2.4); for (const s2 of [0, Math.PI]) { c.strokeStyle = col + (.3 + .4 * k) + ')'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + Math.cos(P.a + s2) * 300, m.y + Math.sin(P.a + s2) * 300); c.stroke(); c.setLineDash([]); } }
     if (P.action === 'mur') { c.strokeStyle = col + (.4 + .5 * k) + ')'; c.lineWidth = 2 + 3 * k; c.setLineDash([12, 9]); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + Math.cos(P.a) * 1400, m.y + Math.sin(P.a) * 1400); c.stroke(); c.setLineDash([]); }
-    if (P.action === 'aspire') { c.strokeStyle = 'rgba(170,140,255,' + (.35 + .5 * k) + ')'; c.lineWidth = 2; c.setLineDash([10, 8]); c.lineDashOffset = t * 30; c.beginPath(); c.arc(m.x, m.y, 340, 0, TAU); c.stroke(); c.setLineDash([]); c.beginPath(); c.arc(m.x, m.y, 340 * (1 - k) + m.r, 0, TAU); c.stroke(); }
+    if (P.action === 'aspire') { c.strokeStyle = 'rgba(170,140,255,' + (.35 + .5 * k) + ')'; c.lineWidth = 2; c.setLineDash([10, 8]); c.lineDashOffset = t * 30; c.beginPath(); c.arc(m.x, m.y, 280, 0, TAU); c.stroke(); c.setLineDash([]); c.beginPath(); c.arc(m.x, m.y, 280 * (1 - k) + m.r, 0, TAU); c.stroke(); }
     if (P.action === 'echange' && G.p) { const q = G.p; c.strokeStyle = 'rgba(255,120,200,' + (.4 + .5 * k) + ')'; c.lineWidth = 2; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(q.x, q.y); c.stroke(); c.setLineDash([]); for (const [x, y] of [[m.x, m.y], [q.x, q.y]]) { c.beginPath(); c.arc(x, y, 40 * (1.4 - .4 * k), 0, TAU); c.stroke(); } }
     if (P.action === 'anneau8') { c.strokeStyle = col + (.4 + .5 * k) + ')'; c.lineWidth = 1.5; for (let i = 0; i < 8; i++) { const a2 = a0Anneau(m) + i * TAU / 8; c.beginPath(); c.moveTo(m.x + Math.cos(a2) * r * 1.5, m.y + Math.sin(a2) * r * 1.5); c.lineTo(m.x + Math.cos(a2) * r * (1.5 + 2 * k), m.y + Math.sin(a2) * r * (1.5 + 2 * k)); c.stroke(); } }
-    if (P.action === 'obus' || P.action === 'fiole' || P.action === 'rebond' || P.action === 'toile' || P.action === 'barrage' || P.action === 'boule' || P.action === 'trait' || P.action === 'sort' || P.action === 'eventail' || P.action === 'bond') { c.globalCompositeOperation = 'lighter'; c.drawImage(glow((rouge ? 'rgba(255,90,90,' : 'rgba(255,210,120,') + (.5 + .4 * k) + ')', r * 1.1), m.x + Math.cos(P.a) * r - r * 1.1, m.y + Math.sin(P.a) * r - r * 1.1); }
+    if (P.action === 'obus' || P.action === 'fiole' || P.action === 'rebond' || P.action === 'toile' || P.action === 'barrage' || P.action === 'boule' || P.action === 'trait' || P.action === 'sort' || P.action === 'eventail' || P.action === 'bond' || P.action === 'cage' || P.action === 'sceaux') { c.globalCompositeOperation = 'lighter'; c.drawImage(glow((rouge ? 'rgba(255,90,90,' : 'rgba(255,210,120,') + (.5 + .4 * k) + ')', r * 1.1), m.x + Math.cos(P.a) * r - r * 1.1, m.y + Math.sin(P.a) * r - r * 1.1); }
     c.restore();
   }
   if (m.type === 'sauteur' && m.bond) { const b = m.bond, k = Math.min(1, b.t / b.dur); c.fillStyle = `rgba(255,60,120,${.1 + .18 * k})`; c.beginPath(); c.arc(b.x1, b.y1, 65, 0, TAU); c.fill(); c.strokeStyle = ROUGE; c.lineWidth = 2; c.beginPath(); c.arc(b.x1, b.y1, 65, 0, TAU); c.stroke(); c.beginPath(); c.arc(b.x1, b.y1, 65 * k, 0, TAU); c.stroke(); }
@@ -832,6 +888,12 @@ dessinerFx = function (c) {
       const h = G.defi.h;
       for (const o of h.obus) {
         const k = Math.min(1, o.t / o.dur);
+        if (o.sceau) {
+          c.fillStyle = `rgba(255,80,160,${.08 + .16 * k})`; c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.fill();
+          c.strokeStyle = 'rgba(255,120,190,.9)'; c.lineWidth = 2; c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.stroke(); c.beginPath(); c.arc(o.x, o.y, o.r * k, 0, TAU); c.stroke();
+          c.beginPath(); for (let i = 0; i <= 5; i++) { const an = -Math.PI / 2 + i * TAU * 2 / 5 + G.t; c.lineTo(o.x + Math.cos(an) * o.r * .7, o.y + Math.sin(an) * o.r * .7); } c.stroke();
+          continue;
+        }
         c.fillStyle = `rgba(200,255,80,${.08 + .14 * k})`; c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.fill();
         c.strokeStyle = 'rgba(220,255,120,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.stroke(); c.beginPath(); c.arc(o.x, o.y, o.r * k, 0, TAU); c.stroke();
         const px = lerp(o.ox, o.x, k), py = lerp(o.oy, o.y, k) - Math.sin(k * Math.PI) * 120;
@@ -850,6 +912,36 @@ dessinerFx = function (c) {
         for (let k = 1; k <= 4; k++) { c.beginPath(); for (let i = 0; i <= 8; i++) { const an = i * TAU / 8 + w.x * .01, rr = w.r * k / 4 * (i % 2 ? .92 : 1); c.lineTo(w.x + Math.cos(an) * rr, w.y + Math.sin(an) * rr); } c.stroke(); }
         c.fillStyle = 'rgba(220,220,240,.08)'; c.beginPath(); c.arc(w.x, w.y, w.r, 0, TAU); c.fill(); c.restore();
       }
+      for (const q of h.quarts || []) {
+        const k = Math.min(1, q.t / q.dur);
+        c.save();
+        if (q.t < q.dur) {
+          c.fillStyle = `rgba(255,120,60,${.05 + .15 * k})`; c.fillRect(q.x, q.y, q.w, q.h * k);
+          c.strokeStyle = `rgba(255,110,70,${.5 + .4 * k})`; c.lineWidth = 3; c.setLineDash([14, 10]); c.lineDashOffset = -G.t * 40; c.strokeRect(q.x + 4, q.y + 4, q.w - 8, q.h - 8); c.setLineDash([]);
+        } else {
+          const f = Math.min(1, (q.dur + q.feu - q.t) / .4);
+          c.globalAlpha = f; c.fillStyle = 'rgba(255,90,30,.22)'; c.fillRect(q.x, q.y, q.w, q.h);
+          c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 14; i++) { const u = (i * 0.618 + q.x * .001) % 1, v = (i * 0.377 + q.y * .001) % 1, fx = q.x + u * q.w, fy = q.y + v * q.h, s2 = 26 + 10 * Math.sin(G.t * 8 + i); c.drawImage(glow('rgba(255,150,50,.55)', s2), fx - s2, fy - s2); }
+          c.strokeStyle = 'rgba(255,170,90,.8)'; c.lineWidth = 3; c.strokeRect(q.x + 4, q.y + 4, q.w - 8, q.h - 8);
+        }
+        c.restore();
+      }
+      for (const q of h.cages || []) {
+        const k = Math.min(1, q.t / q.dur);
+        c.save();
+        if (!q.fait) {
+          c.fillStyle = `rgba(255,210,90,${.06 + .14 * k})`; c.beginPath(); c.arc(q.x, q.y, q.r, 0, TAU); c.fill();
+          c.strokeStyle = `rgba(255,200,80,${.5 + .4 * k})`; c.lineWidth = 3; c.beginPath(); c.arc(q.x, q.y, q.r, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke();
+          c.lineWidth = 1.5; c.setLineDash([6, 8]); c.beginPath(); c.arc(q.x, q.y, q.r, 0, TAU); c.stroke(); c.setLineDash([]);
+        } else {
+          const f = Math.min(1, (q.dur + q.vie - q.t) / .4);
+          c.globalAlpha = f; c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,220,100,.35)'; c.lineWidth = 14; c.beginPath(); c.arc(q.x, q.y, q.r, 0, TAU); c.stroke();
+          c.strokeStyle = '#fff4c8'; c.lineWidth = 2.5; c.beginPath(); for (let i = 0; i <= 48; i++) { const an = i * TAU / 48, j = Math.sin(i * 2.7 + G.t * 40) * 4; c.lineTo(q.x + Math.cos(an) * (q.r + j), q.y + Math.sin(an) * (q.r + j)); } c.stroke();
+          for (let i = 0; i < 12; i++) { const an = i * TAU / 12; c.fillStyle = '#ffe08a'; c.beginPath(); c.arc(q.x + Math.cos(an) * q.r, q.y + Math.sin(an) * q.r, 4, 0, TAU); c.fill(); }
+        }
+        c.restore();
+      }
       for (const w of h.murs || []) {
         const a2 = Math.min(1, w.t / .15) * Math.min(1, w.vie / .4);
         c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.globalAlpha = a2;
@@ -860,7 +952,7 @@ dessinerFx = function (c) {
       }
       for (const m of G.minions) if (m.horde && !m.dead && m.type === 'vortex' && m.aspire > 0) {
         c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(170,140,255,.45)'; c.lineWidth = 2;
-        for (let i = 0; i < 5; i++) { c.beginPath(); for (let k = 0; k <= 30; k++) { const u = k / 30, an = i * TAU / 5 + u * 4 - G.t * 3; c.lineTo(m.x + Math.cos(an) * 340 * (1 - u), m.y + Math.sin(an) * 340 * (1 - u)); } c.stroke(); }
+        for (let i = 0; i < 5; i++) { c.beginPath(); for (let k = 0; k <= 30; k++) { const u = k / 30, an = i * TAU / 5 + u * 4 - G.t * 3; c.lineTo(m.x + Math.cos(an) * 280 * (1 - u), m.y + Math.sin(an) * 280 * (1 - u)); } c.stroke(); }
         c.fillStyle = 'rgba(255,60,90,.15)'; c.beginPath(); c.arc(m.x, m.y, m.r + 45, 0, TAU); c.fill(); c.restore();
       }
       for (const f of h.flaques || []) {
@@ -916,7 +1008,7 @@ const _texteSelHorde = texteSel;
 texteSel = function (k) {
   if (k !== 'survie') return _texteSelHorde.apply(this, arguments);
   const d = Save.d, T2b = s => (typeof Langue !== 'undefined' && Langue.t ? Langue.t(s) : s);
-  const regles = [FORMATS.horde.obj, T2b('Pas de boss : des dizaines de sortes d\'ennemis, chacune avec son attaque et sa façon d\'être battue.'), T2b('Ils arrivent moins souvent, mais chacun est solide et dangereux : téléportations, tirs, zones à éviter.'), T2b('Armes au hasard, mais la vie des ennemis suit leur force ; les ennemis arrivent dans le même ordre pour tout le monde et les armes de zone sont freinées : la chance compte très peu.')];
+  const regles = [FORMATS.horde.obj, T2b('Pas de boss : des dizaines de sortes d\'ennemis, chacune avec son attaque et sa façon d\'être battue.'), T2b('Ils arrivent moins souvent, mais chacun est solide et dangereux : tirs, zones à éviter, endroits à quitter.'), T2b('Armes au hasard, mais la vie des ennemis suit leur force ; les ennemis arrivent dans le même ordre pour tout le monde et les armes de zone sont freinées : la chance compte très peu.')];
   { const rb = (d.defis.horde && d.defis.horde.cle === 'horde2' && d.defis.horde.best || {}).score || 0; if (rb > 120) regles.push(T2b('Tu commences à ton record moins 2 minutes (même temps, même menace) :') + ' ' + fmtTemps(Math.floor(rb - 120)) + '.'); }
   if (d.survieRun && d.survieRun.horde2) regles.push(T2b('Partie en cours : tu la reprends où tu l\'as laissée.'));
   const r = d.defis.horde, rec = r && r.cle === 'horde2' && r.best && r.best.score !== undefined ? '🏆 ' + T2b('Ton record') + ' : ' + fmtTemps(r.best.score) : '';
