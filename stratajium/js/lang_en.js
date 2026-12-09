@@ -180,7 +180,7 @@
     avantgarde: ['Vanguard', 'Each player starts with 2 soldiers already placed in their zone.'],
     maree: ['Mana tide', 'At the start of each of your turns, you gain 10 mana.'],
     fragile: ['Fragile ground', 'Where a unit dies, the ground collapses: the square becomes a hole forever.'],
-    objectif: ['Mystery goal', 'The battle’s goal is drawn at random and replaces the usual goal (see the goals). This event comes up 3 times more often than the others.'],
+    objectif: ['Mystery goal', 'The battle’s goal is drawn at random and replaces the usual goal (see the goals).'],
   });
   Object.assign(D.GOAL, {
     colline: ['King of the hill', 'At the start of your turn, if you are the only one with a unit in the centre, you score 1 point. First to 3 points wins.'],
@@ -1304,6 +1304,32 @@
     "Après une victoire, un boss peut t’être proposé (une fois sur 6), à la place d’un affrontement normal. Il t’attend avec son armée. Personne ne recrute : tu choisis ton équipe avant le combat. Chaque coup lui retire un point de vie ; tue-le pour gagner.": "After a win, a boss may be offered to you (1 time in 6) instead of a normal battle. It awaits with its army. Nobody recruits: you pick your team before the battle. Each hit removes one life point; kill it to win.",
     "après une victoire, une fois sur 6 (une fois sur 4 à partir du Cercle 9). Tu choisis ton équipe, et il faut le tuer. Récompense : un perso à découvrir.": "after a win, 1 time in 6 (1 in 4 from Circle 9). You pick your team, and you must kill it. Reward: a character to discover.",
     "Avant chaque affrontement, choisis <b>normal</b> ou <b>facile</b>. Après chaque victoire, tu choisis ce qui avance : un nouveau garde ou un nouveau dieu, puis une carte plus sauvage ou plus d’événements. Et parfois, un boss t’est proposé !": "Before each battle, choose <b>normal</b> or <b>easy</b>. After each win, you choose what advances: a new guard or a new god, then a wilder map or more events. And sometimes, a boss is offered to you!",
+  });
+  Object.assign(D.ui, {
+    "Trésor": "Treasure",
+    "Tu as déjà recruté un garde": "You have already recruited a guard",
+    "Tu as {n} mana de plus": "You have {n} more mana",
+    "Il faut tuer un garde de plus que d’habitude pour te battre": "One more of your guards than usual must be killed to beat you",
+    "Tu as déjà posé un garde et un soldat": "You have already placed a guard and a soldier",
+  });
+  Object.assign(D.ui, {
+    "Ton score en ce moment, sur 1000.": "Your score right now, out of 1000.",
+    "Ton score si tu gagnes maintenant, sur 1000.": "Your score if you win now, out of 1000.",
+    "Chaque tour, chaque mana dépensée, chaque activation et chaque perso perdu te coûtent des points ; le critère du défi compte triple. Atteindre 1000 est impossible.": "Every turn, every mana spent, every activation and every piece lost costs you points; the challenge’s own criterion counts triple. Reaching 1000 is impossible.",
+    "Ton meilleur score : {n} / 1000": "Your best score: {n} / 1000",
+    "Score du robot : {n}": "Robot’s score: {n}",
+    "Score du robot : calcul en cours…": "Robot’s score: computing…",
+    "Retours en arrière illimités. Rien ne compte.": "Unlimited undos. Nothing counts.",
+    "S’entraîner": "Practice",
+    "Score : {n} / 1000": "Score: {n} / 1000",
+  });
+  Object.assign(D.ui, {
+    "Tes points de défi dépendent surtout de cette valeur, mais aussi de tes tours, de ta mana dépensée, de tes activations et de tes persos perdus : le maximum est impossible à atteindre.": "Your challenge points depend mostly on this value, but also on your turns, mana spent, activations and pieces lost: the maximum is impossible to reach.",
+    "Robot : {x}": "Robot: {x}",
+    "battu": "beaten",
+    "Robot : calcul en cours…": "Robot: computing…",
+    "Revoir toute la partie coup par coup": "Review the whole game move by move",
+    "Analyse…": "Analysing…",
   });
 })();
 // équilibrage du 2026-10-24

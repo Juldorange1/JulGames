@@ -324,14 +324,20 @@ const ARENES = [
   { id: 'ciel', nom: 'Le ciel ouvert', theme: 'glacier' },
   { id: 'geysers', nom: 'Les geysers', theme: 'aqueduc' },
   { id: 'ressorts', nom: 'Les ressorts', theme: 'carriere' },
-  { id: 'tremplins', nom: 'Les tremplins', theme: 'coeur' },
+  { id: 'balcons', nom: 'Les balcons', theme: 'coeur' },
   { id: 'labo', nom: 'Le laboratoire', theme: 'abysses' },
   { id: 'escalier', nom: 'Le grand escalier', theme: 'carriere' },
   { id: 'pont', nom: 'Le pont suspendu', theme: 'orage' },
   { id: 'pyramide', nom: 'La pyramide', theme: 'chaufferie' },
   { id: 'puits', nom: 'Les deux puits', theme: 'abysses' },
   { id: 'colonnes', nom: 'Les colonnes', theme: 'usine' },
-  { id: 'jardin', nom: 'Le jardin suspendu', theme: 'glacier' }
+  { id: 'jardin', nom: 'Le jardin suspendu', theme: 'glacier' },
+  { id: 'ruche', nom: 'La ruche', theme: 'carriere' },
+  { id: 'croix', nom: 'La croisée', theme: 'usine' },
+  { id: 'terrasses', nom: 'Les terrasses', theme: 'aqueduc' },
+  { id: 'iles', nom: 'Les îles', theme: 'abysses' },
+  { id: 'zigzag', nom: 'Le zigzag', theme: 'chaufferie' },
+  { id: 'arche', nom: 'La grande arche', theme: 'orage' }
 ];
 // toutes les arènes ont la même richesse : au moins 4 plateformes, des bords qui renvoient de l'autre côté,
 // et au moins deux sortes d'objets (geysers g, ressorts s, tremplins ( ), plaques qui transforment : ; &)
@@ -351,13 +357,13 @@ function areneHasard(graine) {
   { let a = 6 + Math.floor(rng() * 32); if (Math.abs(a - 22) < 4) a += 8; c(a, 14, a + 1, 19, '#'); }      // toujours un pilier
   // de temps en temps : geysers, ressorts, tremplins ou plaques qui transforment, posés sur le sol (jamais sous une plateforme)
   const libreHaut = (x) => { for (let y = 14; y <= 18; y++) if (l[y][x] !== '.') return false; return true; };
-  const tous = ['g', 's', '()', ':;&'], objets = [];
-  while (objets.length < 2) { const o = tous[Math.floor(rng() * 4)]; if (!objets.includes(o)) objets.push(o); }   // toujours deux sortes d'objets
+  const tous = ['g', 's', ':;&'], objets = [];        // plus aucun tremplin en Survivant
+  while (objets.length < 2) { const o = tous[Math.floor(rng() * 3)]; if (!objets.includes(o)) objets.push(o); }   // toujours deux sortes d'objets
   for (const o of objets) for (let k = 0, mis = 0; k < 80 && mis < 3; k++) {          // 3 de chaque sorte
     const x = 3 + Math.floor(rng() * (Wd - 6)), ch = o.length === 1 ? o : o[Math.floor(rng() * o.length)];
     if (l[19][x] === '.' && l[20][x] === '#' && l[19][x - 1] === '.' && l[19][x + 1] === '.' && (ch !== 'g' || libreHaut(x)) && Math.abs(x - 22) > 4) { l[19][x] = ch; mis++; }
   }
-  const ya = 6 + Math.floor(rng() * 6); c(0, ya, 0, 19, 'W'); c(Wd - 1, ya, Wd - 1, 19, 'X');
+  const ya = 6 + Math.floor(rng() * 6); for (let y = ya; y <= 19; y++) { l[y][0] = 'W'; l[y][Wd - 1] = 'X'; }   // bords qui renvoient de l'autre côté
   const x0 = 20 + Math.floor(rng() * 6); c(x0 - 1, sol === 1 ? 18 : 19, x0 + 1, sol === 1 ? 18 : 19, '.'); l[sol === 1 ? 17 : 19][x0] = '@';
   if (sol === 1) c(x0 - 2, 18, x0 + 2, 18, '#');
   return l.map(r => r.join(''));
@@ -375,7 +381,7 @@ function areneSurvie(id) {
     plates([[8, 12, 16], [33, 37, 16], [19, 26, 12], [8, 12, 9], [33, 37, 9]]);
     c(14, 10, 15, 19, '#'); c(30, 10, 31, 19, '#');                 // deux tours
     trouBas(19, 26); cotes(6, 19);
-    pose([[3, 19, ')'], [42, 19, '('], [10, 15, 's'], [35, 15, 's']]);
+    pose([[3, 19, ':'], [42, 19, '&'], [10, 15, 's'], [35, 15, 's']]);
   } else if (id === 'cage') {
     c(1, 6, Wd - 2, 19, '.');
     for (let y = 9; y <= 17; y += 4) for (let x = 4; x < Wd - 6; x += 9) c(x + (y % 8 ? 4 : 0), y, x + (y % 8 ? 7 : 3), y, '#');
@@ -384,11 +390,11 @@ function areneSurvie(id) {
   } else if (id === 'ciel') {
     plates([[4, 9, 15], [16, 22, 12], [24, 30, 16], [34, 41, 11], [10, 14, 9], [28, 31, 8]]);
     trouBas(21, 23); cotes(6, 19);
-    pose([[12, 19, 's'], [32, 19, 's'], [2, 19, ')'], [43, 19, '(']]);
+    pose([[12, 19, 's'], [32, 19, 's'], [2, 19, 'g'], [43, 19, 'g']]);
   } else if (id === 'escalier') {                      // marches de chaque côté qui montent vers le centre
     plates([[2, 6, 17], [7, 10, 15], [11, 14, 13], [15, 18, 11], [27, 30, 11], [31, 34, 13], [35, 38, 15], [39, 43, 17], [20, 25, 8]]);
     trouBas(21, 24); cotes(6, 19);
-    pose([[17, 19, 'g'], [28, 19, 'g'], [8, 19, ')'], [37, 19, '(']]);
+    pose([[17, 19, 'g'], [28, 19, 'g'], [4, 19, ':'], [41, 19, ';']]);
   } else if (id === 'pont') {                          // un long pont au milieu, un vide en dessous qui renvoie en haut
     plates([[6, 39, 13], [2, 5, 16], [40, 43, 16], [12, 17, 9], [28, 33, 9]]);
     for (const x of [10, 35]) l[13][x] = '.';
@@ -398,7 +404,7 @@ function areneSurvie(id) {
     c(14, 17, 31, 19, '#'); c(17, 15, 28, 16, '#'); c(20, 13, 25, 14, '#');
     plates([[3, 8, 14], [37, 42, 14], [8, 12, 10], [33, 37, 10]]);
     cotes(6, 19);
-    pose([[6, 19, ')'], [39, 19, '('], [24, 12, 'g'], [11, 19, ';'], [34, 19, ':']]);
+    pose([[24, 12, 'g'], [11, 19, ';'], [34, 19, ':']]);
   } else if (id === 'puits') {                         // deux puits qui renvoient en haut, trois îlots
     trouBas(9, 12); trouBas(33, 36);
     plates([[14, 31, 15], [3, 8, 12], [37, 42, 12], [18, 27, 10]]);
@@ -412,7 +418,7 @@ function areneSurvie(id) {
   } else if (id === 'jardin') {                        // plein de petites plateformes éparpillées
     plates([[3, 5, 16], [9, 12, 14], [16, 18, 17], [27, 29, 17], [33, 36, 14], [40, 42, 16], [6, 9, 10], [14, 17, 11], [28, 31, 11], [36, 39, 10], [20, 25, 13]]);
     trouBas(21, 24); cotes(6, 19);
-    pose([[2, 19, 's'], [43, 19, 's'], [13, 19, ')'], [32, 19, '('], [10, 13, ';']]);
+    pose([[2, 19, 's'], [43, 19, 's'], [10, 13, ';']]);
   } else if (id === 'geysers') {                       // des geysers qui projettent tout en haut, des plateformes hautes
     plates([[2, 7, 11], [13, 19, 9], [26, 32, 9], [38, 43, 11], [17, 28, 15]]);
     for (const x of [10, 35]) l[19][x] = 'g';
@@ -422,11 +428,37 @@ function areneSurvie(id) {
     plates([[3, 8, 14], [14, 20, 10], [25, 31, 10], [37, 42, 14], [18, 27, 15]]);
     for (const x of [2, 11, 34, 43]) l[19][x] = 's';
     trouBas(21, 23); cotes(8, 19);
-  } else if (id === 'tremplins') {                     // des tremplins qui projettent d'un bout à l'autre, deux piliers
-    plates([[4, 10, 13], [35, 41, 13], [17, 28, 11]]);
-    c(14, 16, 15, 19, '#'); c(30, 16, 31, 19, '#');
-    l[19][3] = ')'; l[19][12] = '('; l[19][33] = ')'; l[19][42] = '(';
+  } else if (id === 'balcons') {                       // deux étages de balcons de chaque côté, une passerelle au milieu
+    plates([[2, 8, 15], [37, 43, 15], [2, 8, 10], [37, 43, 10], [14, 31, 12], [19, 26, 16]]);
+    trouBas(21, 24); cotes(6, 19);
+    pose([[11, 19, 's'], [34, 19, 's'], [22, 11, 'g']]);
+  } else if (id === 'ruche') {                         // des alvéoles : petites plateformes en quinconce
+    plates([[4, 8, 16], [13, 17, 16], [28, 32, 16], [37, 41, 16], [8, 12, 13], [19, 26, 13], [33, 37, 13], [4, 8, 10], [13, 17, 10], [28, 32, 10], [37, 41, 10]]);
+    trouBas(21, 24); cotes(6, 19);
+    pose([[2, 19, 'g'], [43, 19, 'g'], [22, 12, '&'], [10, 19, ':']]);
+  } else if (id === 'croix') {                         // un grand T au centre, deux puits
+    c(22, 11, 23, 19, '#');
+    plates([[14, 31, 11], [3, 9, 15], [36, 42, 15], [5, 11, 9], [34, 40, 9]]);
+    trouBas(9, 12); trouBas(33, 36); cotes(6, 19);
+    pose([[16, 19, 's'], [29, 19, 's'], [3, 19, ':'], [42, 19, ';']]);
+  } else if (id === 'terrasses') {                     // des terrasses qui montent d'un côté
+    plates([[2, 11, 16], [9, 20, 13], [18, 29, 10], [33, 43, 13], [36, 43, 16]]);
+    trouBas(26, 29); cotes(6, 19);
+    pose([[31, 19, 'g'], [23, 19, 's'], [15, 12, ':'], [40, 12, '&']]);
+  } else if (id === 'iles') {                          // presque pas de sol : des îles au-dessus de deux grands vides
+    trouBas(4, 14); trouBas(31, 41);
+    plates([[5, 10, 15], [35, 40, 15], [14, 20, 11], [25, 31, 11], [3, 8, 9], [37, 42, 9], [18, 27, 15]]);
     cotes(6, 19);
+    pose([[17, 19, 'g'], [28, 19, 'g'], [22, 14, 's'], [2, 19, ';']]);
+  } else if (id === 'zigzag') {                        // trois longs étages décalés
+    plates([[2, 30, 16], [15, 43, 12], [2, 30, 8]]);
+    trouBas(34, 37); cotes(6, 19);
+    pose([[40, 19, 's'], [20, 11, ':'], [10, 15, '&'], [40, 11, 'g']]);
+  } else if (id === 'arche') {                         // une grande arche sur deux piliers
+    c(8, 12, 9, 19, '#'); c(36, 12, 37, 19, '#');
+    plates([[8, 20, 11], [25, 37, 11], [14, 31, 15], [2, 5, 15], [40, 43, 15], [18, 27, 8]]);
+    trouBas(21, 24); cotes(6, 19);
+    pose([[4, 19, 's'], [41, 19, 's'], [12, 10, 'g'], [33, 10, 'g']]);
   } else if (id === 'labo') {                          // des plaques qui transforment en un autre état (sans charge)
     plates([[3, 9, 15], [36, 42, 15], [14, 20, 11], [25, 31, 11], [19, 26, 16]]);
     l[19][8] = ':'; l[19][37] = ';'; l[10][17] = '&'; l[10][28] = ':'; l[19][12] = 'g';
@@ -434,11 +466,11 @@ function areneSurvie(id) {
   } else {
     plates([[5, 12, 16], [33, 40, 16], [17, 28, 13], [3, 9, 10], [36, 42, 10], [19, 26, 9]]);
     trouBas(22, 24); cotes(14, 19);
-    pose([[14, 19, 'g'], [31, 19, 'g'], [3, 19, ')'], [42, 19, '(']]);
+    pose([[14, 19, 'g'], [31, 19, 'g'], [3, 19, 's'], [42, 19, 's']]);
   }
   if (id === 'pyramide') l[12][22] = '@';                // départ au sommet de la pyramide
   else if (id === 'pont') l[12][22] = '@';               // départ sur le pont
-  else l[19][id === 'ciel' || id === 'fosse' ? 19 : 22] = '@';
+  else l[19][id === 'ciel' || id === 'fosse' || id === 'croix' ? 19 : 22] = '@';
   return l.map(r => r.join(''));
 }
 function choixSurvie() {
@@ -448,13 +480,71 @@ function choixSurvie() {
     <div class="grille">${ARENES.map((a, k) => `<button class="btn carte" data-a="survie" data-i="${k}" ${k === 0 ? 'autofocus' : ''}><b>${tr(a.nom)}</b><small>${S.survieCartes[a.id] ? tr('record : {0}', R.chrono(S.survieCartes[a.id].t) + ' · ' + S.survieCartes[a.id].kills + ' ✖') : '—'}</small></button>`).join('')}</div>
     <div class="menu ligne"><button class="btn" data-a="accueil">${tr('Retour')}</button></div>`, 'large');
 }
+/* ---------- Arène du jour : une arène à la forme inhabituelle et une règle spéciale, les mêmes pour tout le monde ce jour-là ---------- */
+const REGLES_JOUR = [
+  { id: 'geants', nom: 'Les géants', but: 'Ennemis plus gros, avec un bouclier de plus' },
+  { id: 'nuee', nom: 'La nuée', but: 'Que des petits rapides, deux par deux', types: ['petit'] },
+  { id: 'ciel', nom: 'Ciel hostile', but: 'Que des ennemis volants', types: ['volant', 'fantome', 'rapace'] },
+  { id: 'tirs', nom: 'Pluie de tirs', but: 'Que des tireurs et des archers', types: ['tireur', 'archer'] },
+  { id: 'elites', nom: 'Tous élites', but: 'Chaque ennemi a un bouclier et va plus vite' },
+  { id: 'boss', nom: 'Défilé de boss', but: 'Un boss tous les 8 ennemis écrasés' },
+  { id: 'mines', nom: 'Champ de mines', but: 'Que des bombes et des sauteurs', types: ['bombe', 'sauteur', 'rebond'] },
+  { id: 'eclats', nom: 'Tout éclate', but: 'Chaque ennemi écrasé lâche des éclats' }
+];
+const FORMES_JOUR = 5;
+function regleJour(cle) {
+  const n = Math.round(Date.UTC(Math.floor(cle / 10000), Math.floor(cle / 100) % 100 - 1, cle % 100) / 864e5);
+  return { n, regle: REGLES_JOUR[n % REGLES_JOUR.length], forme: (n * 3 + 1) % FORMES_JOUR };
+}
+function areneJour(graine, forme) {
+  const rng = Gen.hasard(graine), Wd = 46, l = [];
+  for (let y = 0; y < Gen.HAUT; y++) l.push(new Array(Wd).fill('#'));
+  const c = (xa, ya, xb, yb, ch) => { for (let y = ya; y <= yb; y++) for (let x = Math.max(1, xa); x <= Math.min(Wd - 2, xb); x++) l[y][x] = ch; };
+  const trou = (a, b) => { c(a, 20, b, 20, '}'); c(a, 5, b, 5, '{'); };
+  const al = (a, b) => a + Math.floor(rng() * (b - a + 1));
+  c(1, 6, Wd - 2, 19, '.');
+  for (let y = 6; y <= 19; y++) { l[y][0] = 'W'; l[y][Wd - 1] = 'X'; }
+  let x0 = 22, y0 = 19;
+  if (forme === 0) {                                   // damier : des blocs en quinconce sur trois étages
+    const d = al(0, 3);
+    for (let y = 16, k = 0; y >= 8; y -= 4, k++) for (let x = 2 + d + (k % 2 ? 4 : 0); x < Wd - 5; x += 8) c(x, y, x + 3, y, '#');
+    trou(20, 25); x0 = 16;
+  } else if (forme === 1) {                            // presque plus de sol : deux grands vides, des îlots
+    trou(2, 18); trou(27, 43);
+    for (const y of [16, 13, 10]) for (const [a, b] of [[2, 18], [27, 43]]) { let x = a + al(0, 3); while (x < b - 3) { const lg = al(3, 5); c(x, y, Math.min(b, x + lg), y, '#'); x += lg + al(3, 5); } }
+    c(19, 12, 26, 12, '#');
+  } else if (forme === 2) {                            // la grande tour : une tour au centre avec des corniches
+    c(21, 9, 24, 19, '#');
+    for (let y = 16, k = al(0, 1); y >= 10; y -= 3, k++) { if (k % 2) c(17, y, 20, y, '#'); else c(25, y, 28, y, '#'); }
+    for (const [a, b, y] of [[3, 9, 15], [36, 42, 15], [7, 13, 11], [32, 38, 11], [2, 6, 8], [39, 43, 8]]) c(a, y, b, y, '#');
+    trou(9, 12); trou(33, 36); x0 = 15;
+  } else if (forme === 3) {                            // confettis : une trentaine de toutes petites plateformes
+    for (let k = 0; k < 34; k++) { const x = al(2, Wd - 5), y = al(8, 17); let libre = true; for (let yy = y - 2; yy <= y + 2; yy++) for (let xx = x - 2; xx <= x + 3; xx++) if (l[yy][xx] === '#' && xx > 0 && xx < Wd - 1) libre = false; if (libre) c(x, y, x + 1, y, '#'); }
+    trou(30, 33);
+  } else {                                             // le grand vide : le sol n'existe plus qu'aux bords
+    trou(8, 37);
+    for (const [a, b, y] of [[10, 35, 15], [4, 14, 11], [31, 41, 11], [16, 29, 8]]) c(a, y, b, y, '#');
+    for (const x of [al(14, 18), al(27, 31)]) l[15][x] = '.';
+    y0 = 14;
+  }
+  const libreHaut = (x) => { for (let y = 14; y <= 18; y++) if (l[y][x] !== '.') return false; return true; };
+  for (const o of forme === 4 ? ['s', ':;&'] : [['g', 's'][al(0, 1)], ':;&']) for (let k = 0, mis = 0; k < 80 && mis < 2; k++) {   // deux sortes d'objets posés sur le sol
+    const x = al(2, Wd - 3), ch = o[al(0, o.length - 1)];
+    if (l[19][x] === '.' && l[20][x] === '#' && l[19][x - 1] === '.' && l[19][x + 1] === '.' && (ch !== 'g' || libreHaut(x)) && Math.abs(x - x0) > 3) { l[19][x] = ch; mis++; }
+  }
+  c(x0 - 1, y0 - 1, x0 + 1, y0, '.'); l[y0][x0] = '@';
+  return l.map(r => r.join(''));
+}
+function lancerAreneJour() { const cle = cleJour(), g = (cle * 7919) >>> 0; lancerSurvie(g, false, { jour: cle, alea: (g % 99991) + 1, depart: 0 }); }
+function relancerSurvie() { if (J && J.jour) lancerAreneJour(); else lancerSurvie(); }
 function lancerSurvie(graineImp, coop, opts) {
   opts = opts || {};
   // une arène au hasard à chaque partie : une des arènes dessinées, ou une arène générée (des milliers possibles)
-  const graine = graineImp != null ? graineImp : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, k = graine % (ARENES.length + 4);
+  const graine = graineImp != null ? graineImp : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, k = graine % (ARENES.length + 8);
   const THM = ['orage', 'chaufferie', 'usine', 'glacier', 'abysses', 'coeur', 'carriere', 'aqueduc'];
-  const A = k < ARENES.length ? ARENES[k] : { id: 'hasard', nom: 'Arène inconnue', theme: THM[graine % THM.length] };
-  const def = { id: 'survie', nom: 'Survivant', phases: [0, 3, 4], etats: [0, 3, 4], carte: k < ARENES.length ? areneSurvie(A.id) : areneHasard(graine), panneaux: [] };
+  const jr = opts.jour ? regleJour(opts.jour) : null;
+  const A = jr ? { id: 'jour', nom: jr.regle.nom, theme: THM[jr.n % THM.length] } : k < ARENES.length ? ARENES[k] : { id: 'hasard', nom: 'Arène inconnue', theme: THM[graine % THM.length] };
+  const def = { id: 'survie', nom: 'Survivant', phases: [0, 3, 2], etats: [0, 3, 2], carte: jr ? areneJour(graine, jr.forme) : k < ARENES.length ? areneSurvie(A.id) : areneHasard(graine), panneaux: [] };
   const n = M.charger(def), e = M.nouvelEtat(n);
   R.preparer(n, () => A.theme);
   recadrer = true;
@@ -462,15 +552,17 @@ function lancerSurvie(graineImp, coop, opts) {
   const depart = opts.depart != null ? opts.depart : coop ? 0 : Math.max(0, ((S.survie && S.survie.kills) || 0) - 15);
   const alea = opts.alea || (Date.now() % 100000) + 1;
   J = { mode: 'survie', arene: A, n, e, entrees: [], L: { id: 'survie', def, zi: 0 }, salle: 0, finT: 0, monstres: [], balles: [], kills: depart, depart, maxEnnemis: 0, spawnT: 180, vague: depart, alea, alea0: alea, graine, coop: !!coop };
+  if (jr) { Object.assign(J, { jour: opts.jour, regle: jr.regle.id, typesSpe: jr.regle.types, pasBoss: jr.regle.id === 'boss' ? 8 : 25 }); if (!opts.video) { message = tr(jr.regle.nom) + ' : ' + tr(jr.regle.but); messageT = 240; J.couleurMsg = '#ffd84a'; } }
   if (opts.defi) {                                           // défi de la semaine : des ennemis choisis, 2 minutes
     Object.assign(J, { defiS: true, periode: opts.defi.per, cle: opts.defi.cle, type: opts.defi.type, typesSpe: opts.defi.va.types, limite: opts.defi.va.limite, vague: 8, spawnT: 120 });
   }
   if (depart > 0 && !opts.defi && !opts.reprise) { message = tr('Départ à {0} ennemis écrasés (ton record − 15)', depart); messageT = 150; }
   if (!opts.reprise) S.essais++;
-  if (!coop && !opts.defi && !opts.video) { delete S.survieReprise; sauver(); }
+  if (!coop && !opts.defi && !opts.video && !opts.jour) { delete S.survieReprise; sauver(); }
   ecran = 'jeu'; cacherUI();
   SON.jouerMusique('survie');
 }
+const R_BALLE = 3.5;                                  // rayon des projectiles : celui du dessin et de la zone mortelle
 const FAUX = { phase: 0, bascule: 0, casses: [], boutons: [], craque: [], glaces: [] };
 function hasardJ() { J.alea = (J.alea * 16807) % 2147483647; return J.alea / 2147483647; }
 // les sortes d'ennemis (débloquées au fil des vagues) ; le rayon r est aussi celui du dessin et de la hitbox
@@ -501,7 +593,7 @@ function majSurvie() {
   if (!e.demarre || J.finT > 0) return;
   const dur = (px, py) => M.plein(n, FAUX, Math.floor(px / T2), Math.floor(py / T2));
   const pcx = e.x + 6, pcy = e.y + 6;
-  if (J.prochainBoss == null) J.prochainBoss = (Math.floor(J.kills / 25) + 1) * 25;
+  if (J.prochainBoss == null) J.prochainBoss = (Math.floor(J.kills / (J.pasBoss || 25)) + 1) * (J.pasBoss || 25);
   const bossVient = J.kills >= J.prochainBoss && !J.monstres.some(m => m.type === 'boss');
   if (bossVient && !J.prochain) J.spawnT = Math.min(J.spawnT, 72);
   if (!J.prochain && J.spawnT <= 72) {                       // on annonce l'apparition à l'avance
@@ -509,7 +601,7 @@ function majSurvie() {
     const xs = [4, 13, 22, 31, 40], type = bossVient ? 'boss' : types[Math.floor(hasardJ() * types.length)], r = ENNEMIS[type].r;
     let sorteBoss = null;
     if (bossVient) {                                          // les boss se suivent sans jamais se ressembler deux fois de suite
-      J.prochainBoss += 25;
+      J.prochainBoss = (Math.floor(J.kills / (J.pasBoss || 25)) + 1) * (J.pasBoss || 25);
       if (J.bossN == null) J.bossN = Math.floor(hasardJ() * BOSS_S.length);
       sorteBoss = BOSS_S[J.bossN++ % BOSS_S.length];
       message = tr('Un boss arrive : {0}', tr(NOMS_BOSS[sorteBoss])); messageT = 150; J.couleurMsg = '#ff6a6a';
@@ -535,7 +627,10 @@ function majSurvie() {
     // au-delà de 75 ennemis écrasés : de plus en plus d'élites (liseré doré : un coup de plus, un peu plus vifs)
     const audela = J.typesSpe ? 0 : Math.max(0, J.kills - 75);
     if (audela && nm.type !== 'boss' && nm.type !== 'petit' && hasardJ() < Math.min(0.45, audela * 0.006)) nm.elite = true;
-    if (nm.elite) { nm.pv++; nm.pvMax = nm.pv; nm.vit *= 1.15; }                   // élite : plus résistant, un peu plus vif
+    if (J.regle === 'elites' && nm.type !== 'boss') nm.elite = true;
+    if (nm.elite) { nm.pv++; nm.pvMax = nm.pv; nm.vit *= 1.15; }
+    if (J.regle === 'geants' && nm.type !== 'boss') { const r0 = nm.r; nm.r = Math.round(r0 * 1.35 * 2) / 2; nm.x -= nm.r - r0; nm.y -= 2 * (nm.r - r0); nm.pv++; nm.pvMax = nm.pv; }
+    if (J.regle === 'nuee') { const p2 = nouveauMonstre('petit', nm.x + 12, nm.y); p2.sol = nm.sol; p2.dir = -nm.dir; J.monstres.push(p2); }                   // élite : plus résistant, un peu plus vif
     J.monstres.push(nm);
     // … et ils arrivent de plus en plus souvent (jusqu'à deux fois plus vite vers 150 ennemis écrasés, puis encore un peu)
     J.spawnT = Math.max(40, Math.round(rythmeSurvie(J.vague) * (audela ? Math.max(0.42, 1 - audela / 150) : 1)));
@@ -577,7 +672,7 @@ function majSurvie() {
   };
   const P2 = J.coop && J.partenaire && J.partenaire.mortT === 0 ? J.partenaire : null;
   for (const m of J.monstres) {
-    m.t++;
+    m.t++; if (m.touchT > 0) m.touchT--;
     const d2 = m.r * 2, cx = m.x + m.r, cy = m.y + m.r;
     let tcx = pcx, tcy = pcy;
     if (P2) { const qx = P2.x + 6, qy = P2.y + 6; if (Math.hypot(qx - cx, qy - cy) < Math.hypot(tcx - cx, tcy - cy)) { tcx = qx; tcy = qy; } }
@@ -666,11 +761,11 @@ function majSurvie() {
   if (P2) contactAmi(P2);
   // balles des tireurs
   J.balles = J.balles.filter(b => { b[0] += b[2]; b[1] += b[3]; if (b[5]) b[3] += 0.12; b[4]--; return b[4] > 0 && !dur(b[0], b[1]); });
-  if (e.mortT === 0) for (const b of J.balles) if (M.polyCercle(M.formeJoueur(e), b[0], b[1], 2.5) && !(e.invT > 0)) { e.mortT = 20; e.morts++; e.ev |= M.EV.MORT; e.evX = pcx; e.evY = pcy; break; }
+  if (e.mortT === 0) for (const b of J.balles) if (M.polyCercle(M.formeJoueur(e), b[0], b[1], R_BALLE) && !(e.invT > 0)) { e.mortT = 20; e.morts++; e.ev |= M.EV.MORT; e.evX = pcx; e.evY = pcy; break; }
   // contact : par-dessus on écrase (sauf les hérissés), sinon on meurt
   if (e.mortT === 0) for (let k = J.monstres.length - 1; k >= 0; k--) {
     const m = J.monstres[k], cx = m.x + m.r, cy = m.y + m.r;
-    if (m.invisible) continue;
+    if (m.invisible || m.touchT > 0) continue;        // juste après un coup : ni lui ni nous ne pouvons être touchés (jamais deux coups d'un seul saut)
     if (Math.abs(cx - pcx) > 20 || Math.abs(cy - pcy) > 20) continue;
     if (!M.polyCercle(M.formeJoueur(e), cx, cy, m.r)) continue;
     // écraser : il faut lui tomber dessus (en l'air, en descente, les pieds encore au-dessus de son centre juste avant)
@@ -683,10 +778,11 @@ function majSurvie() {
     const dessus = piedsAv <= cy - m.r * 0.35 + Math.abs(m.vy) + 1 || (pcy < cy - m.r * 0.4 && e.vy >= m.vy);
     if (!foncePlasma && dessus && m.type !== 'herisse') {
       e.vy = -6.6; e.sol = false; e.charges = M.K.charges; e.ev |= M.EV.BOND; e.evX = cx; e.evY = cy;
+      m.touchT = 10;
       if (--m.pv <= 0) {
-        J.monstres.splice(k, 1); J.kills++; if (!J.video) S.cumul.kills++; cristalEnnemi(m);
+        J.monstres.splice(k, 1); J.kills += m.type === 'boss' ? 2 : 1; if (!J.video) S.cumul.kills++; cristalEnnemi(m);
         if (m.type === 'boss') { J.bossVaincus = (J.bossVaincus || 0) + 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; J.bonusT = 1; }
-        if (m.type === 'eclateur') eclatement(m);
+        if (m.type === 'eclateur' || J.regle === 'eclats') eclatement(m);
         if (m.type === 'diviseur') for (const s2 of [-1, 1]) { const p2 = nouveauMonstre('petit', m.x + s2 * 6, m.y); p2.dir = s2; p2.vy = -4; J.monstres.push(p2); }
       }
     } else if (!(e.invT > 0) && J.actifs && J.actifs.bouclier) {      // le bouclier se brise à la place du joueur
@@ -966,6 +1062,7 @@ function menuCourseDuo() {
    Les 5 dernières parties finies attendent d'être rangées ; les vidéos publiques se voient depuis ton profil. */
 let dernieresParties = [], videosOnglet = 'nouvelles';
 if (!Array.isArray(S.videos)) S.videos = [];
+if (S.verSurvie !== 2) { S.videos = S.videos.filter(v => v.sorte !== 'survie'); delete S.survieReprise; S.verSurvie = 2; }   // le Survivant a changé (gaz, cartes) : ses anciennes vidéos ne se rejouent plus
 // une partie de défi, de course ou de Survivant : on garde ses touches (et de quoi refaire exactement le même monde)
 function noterVideo(o) {
   if (!J || J.video || J.coop || J.entrainement) return;
@@ -1025,11 +1122,11 @@ function supprimerVideo(k) {
 function trouverVideo(k) { return dernieresParties.find(v => v.k === k) || S.videos.find(v => v.k === k); }
 function voirVideo(v, nom) {
   if (v.sorte) {                                           // défi, course ou Survivant : on refait le même monde et on rejoue les touches
-    if (!v.f) return;
+    if (!v.f || (v.sorte === 'survie' && v.vs !== 2)) return;
     const ent = M.decompresser(v.f); while (ent.length && !ent[0]) ent.shift();
     if (v.sorte === 'course') lancerCourse(v.cat);
     else if (v.sorte === 'defi') lancerDefiLong(v.per, ' ', v.cle);
-    else if (v.sorte === 'survie') lancerSurvie(v.graine, false, { alea: v.alea, depart: v.depart, video: true });
+    else if (v.sorte === 'survie') lancerSurvie(v.graine, false, { alea: v.alea, depart: v.depart, video: true, jour: v.jour });
     else return;
     message = ''; messageT = 0;
     J.video = { ent, ri: 0, nom: (nom || tr('vidéo')) + ' · ' + (v.nom || ''), src: [v, nom], retour: retourProfil };
@@ -1094,8 +1191,10 @@ function prendreMaudit(oui) {
   if (oui) {
     const i0 = J.monde.i;                                   // les prochaines salles construites (celles déjà prêtes restent normales)
     J.mauds = J.mauds || []; J.mauds.push([i0 + 1, i0 + 7]); J.maudFin = i0 + 6;
-    J.monde.ajust = (J.monde.ajust || 0) + 0.3;
-  }
+    J.monde.maud = 0.45;                                    // s'ajoute par-dessus le plafond de difficulté : toujours nettement plus dur
+    message = tr('☠ Passage maudit : salles {0} à {1}, fragments ×2', i0 + 2, i0 + 7);
+  } else message = tr('Passage évité : les salles restent normales');
+  messageT = 200; J.couleurMsg = '#c98cff';
   J.e.invT = Math.max(J.e.invT, M.K.invincible);
   ecran = 'jeu'; cacherUI();
 }
@@ -1225,20 +1324,20 @@ function contactAmi(P2) {
   const piedsAv = Math.min(pieds(P2), prec ? pieds(prec) : Infinity), qcx = P2.x + 6, qcy = P2.y + 6;
   for (let k = J.monstres.length - 1; k >= 0; k--) {
     const m = J.monstres[k], cx = m.x + m.r, cy = m.y + m.r;
-    if (m.invisible || Math.abs(cx - qcx) > 20 || Math.abs(cy - qcy) > 20) continue;
+    if (m.invisible || m.touchT > 0 || Math.abs(cx - qcx) > 20 || Math.abs(cy - qcy) > 20) continue;
     if (!M.polyCercle(M.formeJoueur(P2), cx, cy, m.r)) continue;
     const plasma = P2.phase === M.P && P2.dash > 0;
     const dessus = piedsAv <= cy - m.r * 0.35 + Math.abs(m.vy) + 3 || (qcy < cy - m.r * 0.4 && P2.vy >= m.vy);
     if (!plasma && dessus && m.type !== 'herisse') {
-      EnLigne.envoyer({ t: 'bond' }); P2.vy = -6.6;
-      if (--m.pv <= 0) { J.monstres.splice(k, 1); J.kills++; cristalEnnemi(m); if (m.type === 'eclateur') eclatement(m); if (m.type === 'boss') { J.bonusT = 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; } }
+      EnLigne.envoyer({ t: 'bond' }); P2.vy = -6.6; m.touchT = 10;
+      if (--m.pv <= 0) { J.monstres.splice(k, 1); J.kills += m.type === 'boss' ? 2 : 1; cristalEnnemi(m); if (m.type === 'eclateur') eclatement(m); if (m.type === 'boss') { J.bonusT = 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; } }
     } else { EnLigne.envoyer({ t: 'tue' }); break; }
   }
 }
 /* Survivant quitté en cours : on garde l'arène, le hasard et toutes les touches ; en revenant, le jeu rejoue tout très vite
    (sans son ni effet) et on repart exactement au même instant de la partie. */
 function noterReprise() {
-  if (!J || J.mode !== 'survie' || J.coop || J.video || J.defiS || J.finT > 0 || !J.e.demarre || !J.entrees.length) return;
+  if (!J || J.mode !== 'survie' || J.coop || J.video || J.defiS || J.jour || J.fini || J.finT > 0 || J.e.mortT > 0 || !J.e.demarre || !J.entrees.length) return;   // jamais une partie perdue
   S.survieReprise = { graine: J.graine, alea: J.alea0, depart: J.depart, f: M.compresser(J.entrees) };
   sauver();
 }
@@ -1253,6 +1352,7 @@ function reprendreSurvie() {
   J.video = { ent, ri: 0, nom: '', rattrapage: true };
   try { while (J && J.video && J.video.ri < ent.length && ecran === 'jeu') pas(); }
   finally { rattrapage = false; R.evenements = evR; Object.assign(SON, muets); }
+  if (!J || J.mode !== 'survie' || ecran !== 'jeu' || J.finT > 0 || J.e.mortT > 0 || J.fini) { delete S.survieReprise; sauver(); lancerSurvie(); return; }   // la partie gardée était perdue : on en commence une neuve
   if (J && J.mode === 'survie') { delete J.video; J.inpAv = ent[ent.length - 1] || 0; message = tr('Reprise de ta partie'); messageT = 110; J.couleurMsg = '#7ae8ff'; recadrer = true; }
   delete S.survieReprise; sauver();
   ecran = 'jeu'; pause();                                    // on repart en pause : tu reprends quand tu es prêt
@@ -1261,19 +1361,21 @@ function finSurvie() {
   if (J.video) { finVideo(); return; }
   if (J.coop) { finDuo('survie'); return; }
   if (J.defiS) { finDefi(); return; }
-  noterVideo({ sorte: 'survie', graine: J.graine, alea: J.alea0, depart: J.depart, nom: tr('Survivant') + ' · ' + tr(J.arene.nom), score: J.kills });
-  const t = J.e.temps, k = J.kills, ancien = S.survie;
+  J.fini = true; const jr = J.jour, titre = jr ? tr('Arène du jour') : tr('Survivant');
+  if (!jr) delete S.survieReprise;                           // une partie perdue ne se reprend jamais
+  noterVideo({ sorte: 'survie', vs: 2, jour: jr, graine: J.graine, alea: J.alea0, depart: J.depart, nom: titre + ' · ' + tr(J.arene.nom), score: J.kills });
+  const t = J.e.temps, k = J.kills, ancien = jr ? (S.areneJour && S.areneJour.cle === jr ? S.areneJour : null) : S.survie;
   const record = !ancien || k > (ancien.kills || 0) || (k === ancien.kills && t > ancien.t);   // le score : les ennemis écrasés
-  if (record && !assiste()) S.survie = Object.assign(S.survie || {}, { t, kills: k });
-  S.survie.killsMax = Math.max(S.survie.killsMax || 0, k);
+  if (jr) { if (record && !assiste()) S.areneJour = { cle: jr, kills: k, t }; }
+  else { if (record && !assiste()) S.survie = Object.assign(S.survie || {}, { t, kills: k }); if (S.survie) S.survie.killsMax = Math.max(S.survie.killsMax || 0, k); }
   const gain = J.cristauxS || 0;                             // déjà gagnés pendant la partie, un par ennemi écrasé
   sauver();
   ecran = 'fin';
   SON.attenuer(true);
-  montrer(`<div class="fin"><div class="nomniv">${tr('Survivant')} · ${tr(J.arene.nom)}</div><div class="temps">${k} ✖</div>
+  montrer(`<div class="fin"><div class="nomniv">${titre} · ${tr(J.arene.nom)}</div><div class="temps">${k} ✖</div>
     <div class="lignes"><div>${tr('Ennemis écrasés : {0}', k)} · ${R.chrono(t)}</div>${record ? '<div class="vert">' + tr('Nouveau record !') + '</div>' : `<div>${tr('Record : {0}', '<b>' + ancien.kills + ' ✖</b>')}</div>`}
-    ${gain ? `<div class="rose">+${gain} ◆ ${tr('pour la boutique')}</div>` : ''}<div class="gris">${tr('Un cristal ◆ par ennemi écrasé, 5 par boss')}</div>${verifierSucces({ mode: 'survie' })}</div>${statsHTML()}
-    <div class="menu ligne"><button class="btn" data-a="survie" autofocus>${tr('Rejouer (nouvelle arène)')}</button><button class="btn" data-a="accueil">${tr('Menu')}</button></div></div>`, 'fin');
+    ${gain ? `<div class="rose">+${gain} ◆ ${tr('pour la boutique')}</div>` : ''}<div class="gris">${tr('Un cristal ◆ par ennemi écrasé, 5 par boss ; un boss compte pour 2 ennemis')}</div>${verifierSucces({ mode: 'survie' })}</div>${statsHTML()}
+    <div class="menu ligne"><button class="btn" data-a="${jr ? 'arene-jour' : 'survie'}" autofocus>${jr ? tr('Recommencer') : tr('Rejouer (nouvelle arène)')}</button><button class="btn" data-a="accueil">${tr('Menu')}</button></div></div>`, 'fin');
 }
 /* ---------- Défi du jour : un objectif différent chaque jour ---------- */
 const DEFIS = [
@@ -1502,7 +1604,7 @@ function recommencer() {
   if (J.mode === 'infini') { lancerInfini(J.imode); return; }
   if (J.mode === 'defi' && J.entrainement) { allerDrapeau(drapeauActif()); return; }
   if (J.mode === 'defi') { lancerDefiLong(J.periode); return; }
-  if (J.mode === 'survie') { lancerSurvie(); return; }
+  if (J.mode === 'survie') { relancerSurvie(); return; }
   if (J.mode === 'special') { lancerSpecial(J.sp.id); return; }
   if (J.mode === 'tuto') { lancerTuto(); return; }
   if (J.mode === 'niveau' && J.entrainement) { allerDrapeau(drapeauActif()); return; }
@@ -1845,7 +1947,7 @@ function pas() {
   if (J.mode === 'expedition' && J.salle >= J.prochainChoix && J.finT === 0) { choixBonus(); return; }
   if (J.mode === 'expedition' && !J.coop && J.finT === 0) {
     if (J.prochaineMaud == null) J.prochaineMaud = 10;
-    if (J.maudFin && J.monde.i >= J.maudFin) { J.monde.ajust -= 0.3; J.maudFin = 0; }      // fin du passage maudit : les salles suivantes redeviennent normales
+    if (J.maudFin && J.monde.i >= J.maudFin) { J.monde.maud = 0; J.maudFin = 0; }      // fin du passage maudit : les salles suivantes redeviennent normales
     if (J.salle >= J.prochaineMaud && !J.maudFin) { choixMaudit(); return; }
   }
   if (J.mode === 'defi' && J.type && J.type.score === 'm' && J.x0 != null) J.maxM = Math.max(J.maxM || 0, Math.round((J.e.x - J.x0) / M.T));
@@ -2040,7 +2142,10 @@ function dessiner(dt) {
     if (J.fragT > 0) J.fragT--;
     hud.lignes.push(J.fragT > 0 ? { t: tr('Fragments gagnés : {0}', fr) + '   +' + J.fragPlus, c: '#ff9ae6' } : { t: tr('Fragments gagnés : {0}', fr), c: '#e0b8ff' });
     hud.lignes.push({ t: tr('Prochain bonus : salle {0}', J.prochainChoix), c: '#aaa' });
-    if (estMaudite(J.salle + (J.base || 0))) hud.lignes.push({ t: tr('Passage maudit : fragments ×2'), c: '#c98cff' });
+    { const ici = J.salle + (J.base || 0), md = (J.mauds || []).find(([a, b]) => ici < b);          // passage maudit : annoncé avant, compté pendant
+      if (md && ici >= md[0]) hud.lignes.push({ t: tr('☠ Passage maudit : fragments ×2, encore {0} salles', md[1] - ici), c: '#c98cff' });
+      else if (md) hud.lignes.push({ t: tr('☠ Passage maudit dans {0} salles', md[0] - ici), c: '#c98cff' });
+      hud.maudit = !!(md && ici >= md[0]); }
     if (J.finT > 0) { hud.message = tr('Salles franchies : {0}', J.salle); hud.messageC = '#ff9ae6'; }
   } else if (J.mode === 'infini') {
     const rec = S.infini[J.imode];
@@ -2065,11 +2170,11 @@ function dessiner(dt) {
     hud.chrono = J.limite ? Math.max(0, J.limite - e.temps) : e.temps;
     if (J.limite && hud.chrono < 900) hud.couleurChrono = '#ff9a7a';
     hud.texteCentre = J.kills + ' ✖';                              // le score : les ennemis écrasés
-    hud.titre = J.defiS ? tr(varianteDefi(J.periode, J.cle).nom) : tr('Survivant') + ' · ' + tr(J.arene.nom);
+    hud.titre = J.defiS ? tr(varianteDefi(J.periode, J.cle).nom) : (J.jour ? tr('Arène du jour') : tr('Survivant')) + ' · ' + tr(J.arene.nom);
     hud.sousChrono = S.survie ? tr('record : {0}', S.survie.kills + ' ✖') : tr('Ennemis écrasés');
     hud.prochain = J.prochain && { x: J.prochain.x, y: J.prochain.y, r: ENNEMIS[J.prochain.type].r, t: J.spawnT };
     if (e.temps < 900) hud.lignes.push({ t: tr('Touche leur tête avec le bas de ton corps !'), c: '#ffd84a' });   // le conseil, seulement au début
-    hud.monstres = J.monstres; hud.balles = J.balles; hud.bonusS = J.bonusS; hud.areneEv = J.areneEv;
+    hud.monstres = J.monstres; hud.balles = J.balles; hud.rBalle = R_BALLE; hud.bonusS = J.bonusS; hud.areneEv = J.areneEv;
     const A = J.actifs || {}, act = [];
     hud.actifs = A;                                                  // effets visibles sur le personnage
     if (A.bouclier) act.push(tr('Bouclier'));
@@ -2077,7 +2182,7 @@ function dessiner(dt) {
     if (A.charges > 0) act.push(tr('Charges infinies') + ' ' + Math.ceil(A.charges / 60) + ' s');
     if (A.sauts > 0) act.push(tr('Sauts plus hauts') + ' ' + Math.ceil(A.sauts / 60) + ' s');
     if (act.length) hud.lignes.push({ t: act.join('   '), c: '#7ae8ff' });
-    const prB = J.prochainBoss || 25;
+    const prB = J.prochainBoss || J.pasBoss || 25;
     hud.lignes.push({ t: tr('Prochain boss : {0} ennemis écrasés', prB), c: '#ff9a9a' });
     if (J.finT > 0) { hud.message = tr('Ennemis écrasés : {0}', J.kills); hud.messageC = '#ff9ae6'; }
   } else if (J.mode === 'course') {
@@ -2238,6 +2343,7 @@ function accueil() {
     ${carte('niveaux', '▶ ' + tr('Niveaux'), tr('Niveaux finis : {0} / {1}', faits, LISTE.length), 'autofocus')}
     ${carte('expedition', '🎲 ' + tr('Expédition'), (S.expedition ? tr('record : {0} salles', S.expedition.salles) + ' · ' : '') + '🧩 ' + expe().frag + ' ' + tr('fragments'))}
     ${carte('survie', '⚔ ' + tr('Survivant'), S.survieReprise ? tr('partie en cours : tu reprends où tu en étais') : S.survie ? tr('record : {0}', S.survie.kills + ' ✖') : '')}
+    ${carte('arene-jour', '☀ ' + tr('Arène du jour'), tr(regleJour(cleJour()).regle.nom) + (S.areneJour && S.areneJour.cle === cleJour() ? ' · ' + tr('ton meilleur : {0}', S.areneJour.kills + ' ✖') : ''))}
     ${carte('enligne', '🌐 ' + tr('En ligne à deux'), EnLigne.actif() ? tr('connecté à ton ami') : '')}
     ${carte('defi-semaine', '📅 ' + tr('Défi de la semaine'), tr(varianteDefi('semaine').nom) + (meilleurDefi('semaine') ? ' · ' + tr('ton meilleur : {0}', meilleurDefi('semaine')) : ''))}
     ${carte('defi-mois', '🗓 ' + tr('Défi du mois'), tr(varianteDefi('mois').nom) + (meilleurDefi('mois') ? ' · ' + tr('ton meilleur : {0}', meilleurDefi('mois')) : ''))}
@@ -2764,6 +2870,7 @@ function action(a, el) {
     case 'niv-zone': nivZone = i; niveaux(); break;
     case 'boutique': boutique(); break;
     case 'defi-semaine': lancerDefiLong('semaine'); break;
+    case 'arene-jour': lancerAreneJour(); break;
     case 'defi-mois': lancerDefiLong('mois'); break;
     case 'entrainement': case 'mode-entrainement': nivEntrainement = true; nivBot = false; J = null; ecran = 'menu'; niveaux(); break;
     case 'mode-normal': nivEntrainement = false; nivBot = false; niveaux(); break;
@@ -2836,7 +2943,7 @@ function action(a, el) {
       else if (ecran === 'fin' && J && J.mode === 'niveau') lancerNiveau(J.idx);
       else if (ecran === 'fin' && J && J.mode === 'infini') lancerInfini(J.imode);
       else if (ecran === 'fin' && J && J.mode === 'defi') lancerDefiLong(J.periode);
-      else if (ecran === 'fin' && J && J.mode === 'survie') lancerSurvie();
+      else if (ecran === 'fin' && J && J.mode === 'survie') relancerSurvie();
       else if (ecran === 'fin' && J && J.mode === 'special') lancerSpecial(J.sp.id);
       break;
     case 'pause':

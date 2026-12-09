@@ -877,7 +877,7 @@ body.anim-off .slash, body.anim-off .soul { display: none; }
 .sq.mbad { box-shadow: inset 0 0 0 4px #ff5f5f, 0 0 12px rgba(255, 95, 95, .6); }
 .sq.mgood { box-shadow: inset 0 0 0 4px #5fe08e, 0 0 12px rgba(95, 224, 142, .6); }
 .sq.mbad.mgood { box-shadow: inset 0 0 0 4px #5fe08e, inset 0 0 0 8px #ff5f5f; }
-#momentBar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; width: min(640px, calc(calc(100 * var(--vw)) - 24px));
+#momentBar { position: static; width: 100%; max-width: 640px; align-self: center; flex: none; /* dans la colonne, jamais par-dessus le plateau */
   padding: 12px 16px; font-size: 16px; display: flex; flex-direction: column; gap: 6px; animation: evoIn .3s backwards; }
 #momentBar .mbtop { font-size: 17px; }
 #momentBar .mbl { display: flex; align-items: flex-start; gap: 8px; line-height: 1.3; }
@@ -889,7 +889,7 @@ body.anim-off .slash, body.anim-off .soul { display: none; }
 #momentBar .mbback { border-color: var(--gold); color: var(--gold); }
 #momentBar .mbtk { flex: none; width: 30px; height: 30px; margin-top: -4px; }
 #momentBar .mbtk .tk { width: 30px; height: 30px; }
-body.viewing #opts { visibility: hidden; }
+body.viewing #opts, body.viewing #hint { display: none; }
 
 /* défis : persos tirés au hasard, handicaps au choix */
 .armyrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 6px 0; }
@@ -1179,3 +1179,40 @@ body.anim-off .celeb { display: none; }
 #board.tri .sq.tup:is(.spec7, .spec8, .spec9, .spec10, .spec11, .spec12):not(:has(.pc)) .specic { width: 40%; height: 40%; top: 62%; }
 #board.tri .sq.tdn:is(.spec7, .spec8, .spec9, .spec10, .spec11, .spec12):not(:has(.pc)) .specic { width: 40%; height: 40%; top: 38%; }
 #board .sq.spec10 { background-image: radial-gradient(circle at 50% 55%, rgba(255, 120, 30, .55), rgba(140, 30, 10, .35) 70%); }
+
+/* grand écran : tour, aide et boutons d'action à gauche entre les deux joueurs ; le plateau prend toute la hauteur */
+#actBox { display: none; }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 561px) {
+  #actBox { display: flex; flex-direction: column; justify-content: center; gap: 8px; flex: 1 1 0; min-height: 0; }
+  #actBox { min-width: 0; }
+  #actBox .turnline { font-size: 17px; min-height: 0; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; width: 100%; }
+  #actBox .hint { font-size: 16px; max-width: none; margin: 0; }
+  #actBox .opts { flex-direction: column; flex-wrap: nowrap; align-items: stretch; max-width: none; margin: 0; min-height: 0; }
+  #actBox .opts button { justify-content: center; }
+  .mid { gap: 0; }
+}
+
+/* barres de défilement (le moins possible) : fines, dorées, arrondies, sans flèches, dans le style du jeu */
+* { scrollbar-width: thin; scrollbar-color: rgba(242, 193, 78, .55) rgba(255, 255, 255, .05); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: rgba(255, 255, 255, .04); border-radius: 99px; margin: 6px; }
+::-webkit-scrollbar-thumb { background: linear-gradient(180deg, rgba(242, 193, 78, .75), rgba(180, 130, 40, .75)); border-radius: 99px; border: 2px solid rgba(12, 18, 14, .9); }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #f2c14e, #c8962e); }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; width: 0; height: 0; }
+.pp .nm { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+
+/* score du défi ou de l'objectif, toujours visible pendant la partie (cliquable) */
+.scline { display: block; margin-top: 4px; font-size: 17px; font-weight: 700; color: var(--gold); cursor: pointer; }
+/* secours : si un jour ça ne tient pas, on fait défiler à la molette plutôt que de couper */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 561px) { #actBox { overflow-y: auto; overflow-x: hidden; justify-content: safe center; } }
+.dleft small { display: block; }
+/* en partie sur grand écran : les messages vont en bas de la colonne de droite, jamais sur le plateau */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 561px) { body:has(#game.on) #toast { left: auto; right: 16px; bottom: 16px; transform: none; width: 236px; max-width: none; text-align: left; padding: 10px 14px; } }
+#actBox #momentBar { padding: 8px 12px; gap: 4px; max-width: none; align-self: stretch; }
+/* jamais rien de coupé : si un contenu rare dépasse de sa zone, on le fait défiler à la molette (barre fine et dorée) */
+.pp, #poolCard, #infoCard, #rulesCard, .mbox { overflow-x: hidden; overflow-y: auto; }
+/* revue de la partie : fiche compacte (le tour est déjà écrit dedans), boutons sur une seule ligne */
+body.viewing #actBox .turnline { display: none; }
+#momentBar .mbbtn { flex-wrap: nowrap; justify-content: space-between; }
+#momentBar .mbl.wait i { background: var(--muted); }
+#momentBar { animation: none; }

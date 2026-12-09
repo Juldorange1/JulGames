@@ -1368,7 +1368,7 @@ function Infini(graine, mode, opts) {
 }
 const FORCE_EXPE = [0, 0, 0.04, 0.06, 0.15, -0.15, -0.03, 0.15, -0.15, -0.03];   // S L Z P Plume Caoutchouc Métal Ombre Glace Magma
 Infini.prototype.difficulte = function (i) {
-  if (this.opts.rampe) return Math.max(0, Math.min(1.2, this.opts.rampe[0] + i * this.opts.rampe[1] + (this.ajust || 0)));
+  if (this.opts.rampe) return Math.max(0, Math.min(1.2, this.opts.rampe[0] + i * this.opts.rampe[1] + (this.ajust || 0))) + (this.maud || 0);
   return this.mode === 2 ? Math.min(1.2, 0.5 + i * 0.03) : Math.min(1.2, 0.05 + i * 0.02);
 };
 Infini.prototype.ajouter = function (k) {

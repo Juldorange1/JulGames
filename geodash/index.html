@@ -1601,7 +1601,7 @@ function togglePause(){
   document.getElementById('pauseMenu').style.display = paused ? 'flex' : 'none';
   if(paused) pauseLevelMusic(); else resumeLevelMusic();
   if(rafId) cancelAnimationFrame(rafId);
-  if(!paused) loop();
+  if(!paused){ resetSimClock(); loop(); }
 }
 document.getElementById('pauseBtn').addEventListener('click', togglePause);
 document.getElementById('resumeBtn2').addEventListener('click', togglePause);
@@ -1636,6 +1636,7 @@ function startPlay(){
   playLevelMusic(); // la musique démarre (ou repart de zéro) avec le niveau, à chaque essai
   enterFullscreen();
   if(rafId) cancelAnimationFrame(rafId);
+  resetSimClock();
   loop();
 }
 function backToEdit(){
@@ -1845,6 +1846,7 @@ msgBtn.addEventListener('click', startPlay);
 
 const GRAVITY = 0.62;
 const JUMP_V = 10.6;
+const ROBOT_BOOST_FRAMES = 12;
 const BASE_SPEED = 4.3;
 const SWING_ORB_DEFAULT_FRAMES = 12;
 
@@ -2014,10 +2016,14 @@ function physicsStep(held, pe, dt){
   } else if(player.mode==='robot'){
     // hauteur mini (simple tap) et hauteur maxi (touche maintenue) toutes les deux doublées
     // (hauteur ∝ vitesse², donc x√2 en vitesse initiale = x2 en hauteur du petit saut)
-    if(act && groundedAtStart){ player.vy = -JUMP_V*0.8*player.gravDir; player.holdFrames=0; }
-    if(held && Math.sign(player.vy)===-Math.sign(player.gravDir) && player.holdFrames<8){
-      player.vy += GRAVITY*0.06*dt*player.gravDir; player.holdFrames += dt;
+    // robot : un appui bref = petit saut (~1,5 bloc) ; tant qu'on maintient, il continue de
+    // monter à vitesse constante pendant ROBOT_BOOST_FRAMES au maximum (~4 blocs au total)
+    if(act && groundedAtStart){ player.vy = -JUMP_V*0.8*player.gravDir; player.holdFrames=0; player.robotBoost=true; }
+    if(!held) player.robotBoost = false;
+    if(player.robotBoost && Math.sign(player.vy)===-Math.sign(player.gravDir) && player.holdFrames<ROBOT_BOOST_FRAMES){
+      player.holdFrames += dt;
     } else {
+      player.robotBoost = false;
       player.vy += GRAVITY*dt*player.gravDir;
     }
     dy = player.vy*dt;
@@ -2063,20 +2069,13 @@ function physicsStep(held, pe, dt){
       // recherche la surface solide la plus proche EN PARTANT DE LA POSITION DU JOUEUR,
       // dans la nouvelle direction de gravité (et non depuis le haut de la case, ce qui
       // pouvait le téléporter/encastrer dans un plafond ou un sol lointain sans rapport)
-      const c = Math.floor((player.x+player.w/2)/CELL);
-      const startRow = Math.floor((player.y+player.h/2)/CELL);
-      if(player.gravDir===1){
-        for(let r=startRow; r<ROWS; r++){
-          if(isSolidCell(c,r)){ player.y = r*CELL - player.h - 0.5; break; }
-        }
-      } else {
-        for(let r=startRow; r>=0; r--){
-          // marge de 0.5px (pas 1px) : un décalage entier tombait dans la case SUIVANTE, ce
-          // qui faussait ensuite la détection "au sol" (isGroundedCheck testait la mauvaise
-          // case) et empêchait tout nouveau flip vers le bas — l'araignée restait bloquée
-          // "en haut" pour toujours après un clic
-          if(isSolidCell(c,r)){ player.y = r*CELL + CELL + 0.5; break; }
-        }
+      // sur TOUTE la largeur du joueur et avec les vrais blocs (décalages compris) : avant, seule
+      // la colonne du centre était regardée, d'où des téléports dans un bloc voisin (mort) ou à
+      // travers une plateforme décalée
+      const surf = blockSurfaceFrom(player.gravDir);
+      if(surf!==null){
+        player.y = player.gravDir===1 ? surf - player.h - 0.5 : surf + 0.5;
+        player.grounded = true;
       }
     }
     dy = player.vy*dt;
@@ -2102,12 +2101,33 @@ function physicsStep(held, pe, dt){
   return {dead:false, won:false};
 }
 
+// 240 pas de physique par seconde (4 par image de référence à 60 i/s), calés sur le temps réel :
+// même vitesse quel que soit l'écran, mouvement plus fluide et appuis pris en compte plus vite.
+const SUBSTEPS = 4;
+const SUB_DT = 1/SUBSTEPS;
+const SUB_MS = 1000/60/SUBSTEPS;
+let simLastT = null, simAcc = 0, subCount = 0, frameEdge = false;
+// une image de référence (1/60 s) simulée en sous-pas — utilisée par l'IA pour voir exactement
+// la même physique que le vrai jeu
+function simFrame(held, pe){
+  let r;
+  for(let i=0;i<SUBSTEPS;i++){
+    r = physicsStep(held, pe && i===0, SUB_DT);
+    if(r.dead || r.won) return r;
+  }
+  return r;
+}
 function update(){
   const held = isHeld();
   const edge = pressedEdge;
-  const r = physicsStep(held, pressedEdge);
+  const r = physicsStep(held, edge, SUB_DT);
   pressedEdge = false;
-  lastRunPath.push({x:player.x, y:player.y, w:player.w, h:player.h, mode:player.mode, held, edge});
+  if(edge) frameEdge = true;
+  subCount++;
+  if(subCount%SUBSTEPS===0 || r.dead || r.won){
+    lastRunPath.push({x:player.x, y:player.y, w:player.w, h:player.h, mode:player.mode, held, edge:frameEdge});
+    frameEdge = false;
+  }
   if(r.dead){ die(); return; }
   scrollX = Math.max(0, player.x - 220);
   if(r.won){ win(); return; }
@@ -2115,13 +2135,40 @@ function update(){
 
 function gravSign(){ return player.gravDir>=0 ? 1 : -1; }
 
+// appelle fn(bx,by) pour chaque bloc (position réelle, décalages compris) qui chevauche
+// horizontalement le joueur
+function forEachBlockUnderPlayerX(fn, r0, r1){
+  if(r0===undefined){ r0 = 0; r1 = ROWS-1; }
+  r0 = Math.max(0, r0); r1 = Math.min(ROWS-1, r1);
+  const c0 = Math.floor(player.x/CELL)-1, c1 = Math.floor((player.x+player.w)/CELL)+1;
+  for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
+    const arr = level.objects.get(objKey(c,r));
+    if(!arr) continue;
+    for(const o of arr){
+      if(o.type!=='block') continue;
+      const bx = c*CELL+(o.ox||0), by = r*CELL+(o.oy||0);
+      if(bx < player.x+player.w && bx+CELL > player.x) fn(bx, by);
+    }
+  }
+}
 function isGroundedCheck(){
   const dir = gravSign();
-  const c0 = Math.floor(player.x/CELL), c1 = Math.floor((player.x+player.w)/CELL);
   const testY = dir===1 ? player.y+player.h+1 : player.y-1;
-  const r = Math.floor(testY/CELL);
-  for(let c=c0;c<=c1;c++) if(isSolidCell(c,r)) return true;
-  return player.grounded;
+  let found = false;
+  const rt = Math.floor(testY/CELL);
+  forEachBlockUnderPlayerX((bx,by)=>{ if(testY>=by && testY<by+CELL) found = true; }, rt-1, rt+1);
+  return found || player.grounded;
+}
+// surface de bloc la plus proche dans la direction de gravité dir (y du dessus d'un bloc si
+// dir=1, y du dessous si dir=-1), ou null s'il n'y en a aucune
+function blockSurfaceFrom(dir){
+  const cy = player.y+player.h/2;
+  let best = null;
+  forEachBlockUnderPlayerX((bx,by)=>{
+    if(dir===1){ if(by>=cy && (best===null || by<best)) best = by; }
+    else { const b = by+CELL; if(b<=cy && (best===null || b>best)) best = b; }
+  });
+  return best;
 }
 
 // ---------- Analyse de faisabilité (recherche exhaustive, best-effort) ----------
@@ -2156,7 +2203,7 @@ function searchStateKey(p, heldPrev){
   const vyB = Math.round(p.vy/0.4);
   const gB = Math.round(p.gravDir*8);
   const swingB = p.swingT ? ('s'+Math.round(p.swingT.framesLeft/2)) : 'n';
-  return p.mode+'|'+yB+'|'+vyB+'|'+gB+'|'+p.sizeMult+'|'+p.speedMult+'|'+(heldPrev?1:0)+'|'+swingB+'|'+(p.holdFrames||0);
+  return p.mode+'|'+yB+'|'+vyB+'|'+gB+'|'+p.sizeMult+'|'+p.speedMult+'|'+(heldPrev?1:0)+'|'+swingB+'|'+Math.round(p.holdFrames||0)+'|'+(p.robotBoost?1:0);
 }
 function reconstructPath(state){
   const rev = [];
@@ -2200,7 +2247,7 @@ function runAiAnalysis(onProgress){
             if(pe && state.framesSincePress < MIN_FRAMES_BETWEEN_PRESSES) continue; // limite de cps
             const clone = cloneSimPlayer(state.p);
             player = clone;
-            const r = physicsStep(holdChoice, pe);
+            const r = simFrame(holdChoice, pe);
             const framesSincePress = pe ? 0 : Math.min(MIN_FRAMES_BETWEEN_PRESSES, state.framesSincePress+1);
             const entry = { p:clone, heldPrev:holdChoice, parent:state, framesSincePress };
             if(clone.x > bestFail.x) bestFail = { x:clone.x, state:entry };
@@ -2308,7 +2355,7 @@ function checkAutoLevel(maxFrames){
   const path = [];
   let won = false;
   for(let i=0;i<maxFrames;i++){
-    const r = physicsStep(false, false);
+    const r = simFrame(false, false);
     path.push({x:player.x, y:player.y, w:player.w, h:player.h, mode:player.mode});
     if(r.dead) break;
     if(r.won){ won = true; break; }
@@ -2350,7 +2397,7 @@ function fullLevelWins(heldSeq){
   for(let i=0;i<cap;i++){
     const held = !!heldSeq[i];
     const pe = held && !heldSeq[i-1];
-    const r = physicsStep(held, pe);
+    const r = simFrame(held, pe);
     if(r.dead) break;
     if(r.won){ won = true; break; }
   }
@@ -2404,7 +2451,7 @@ function fineReplaySurvivesGeneric(heldAtFn, cutoffTime, fineFrom, subDt){
   let ok = true;
   let t = 0, prevHeld = false;
   while(t < cutoffTime){
-    const dt = t < fineFrom ? 1 : subDt;
+    const dt = t < fineFrom ? SUB_DT : subDt;
     const held = heldAtFn(t);
     const pe = held && !prevHeld;
     prevHeld = held;
@@ -2697,13 +2744,16 @@ document.getElementById('analyzeBtn').addEventListener('click', async ()=>{
 document.getElementById('analyzeCloseBtn').addEventListener('click', clearAnalysis);
 
 function loop(){
-  if(mode==='play'){
-    update();
-    render();
-    if(mode==='play') rafId = requestAnimationFrame(loop);
-    else render();
-  }
+  if(mode!=='play') return;
+  const now = performance.now();
+  if(simLastT===null) simLastT = now;
+  simAcc += Math.min(100, now-simLastT);
+  simLastT = now;
+  while(simAcc>=SUB_MS && mode==='play'){ update(); simAcc -= SUB_MS; }
+  render();
+  if(mode==='play') rafId = requestAnimationFrame(loop);
 }
+function resetSimClock(){ simLastT = null; simAcc = SUB_MS; subCount = 0; frameEdge = false; }
 
 // ---------- Sauvegarde / chargement ----------
 function serializeLevel(){
