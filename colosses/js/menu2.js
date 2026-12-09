@@ -77,7 +77,7 @@ function texteSel(k) {
     for (const m of x.mut) regles.push(MUTATEURS[m].ico + ' <b>' + MUTATEURS[m].nom + '</b> : ' + MUTATEURS[m].desc);
     if (x.boss.length > 1) regles.push(x.boss.length + ' ' + T2('boss à la suite'));
     const o = typeof objectifJour === 'function' ? objectifJour(x) : null;
-    rec = (bon ? '🏆 ' + T2('Ton record') + ' : ' + F.fmt(bon.score) + '<br>' : '') + (o !== null ? '👑 ' + T2('Record du Colosse') + ' : ' + F.fmt(o) + (r && r.couronne ? ' ✔' : ' (' + T2('presque impossible') + ')') : '');
+    rec = (bon ? '🏆 ' + T2('Ton record') + ' : ' + F.fmt(bon.score) + '<br>' : '') + (o !== null ? '👑 ' + T2('Record du Colosse') + ' : ' + F.fmt(o) + (r && r.couronne ? ' ✔' : ' (' + T2('perfection') + ')') : '');
     if (x.boss[0] && x.format !== 'danse') regles.push(ligneArmes(x.boss[0].ars));
   } else if (k === 'survie') {
     titre = '🛡 ' + T2('Survie'); regles.push(FORMATS.survie.obj, T2('Le boss s\'adapte à la force de tes armes.'));

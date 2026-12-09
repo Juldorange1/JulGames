@@ -1011,9 +1011,14 @@ function rendu() {
   dessinerTirsJoueur(c);
   Decor.dessinerAmbiance(c);
   if (Arene.noir && G.p) {
-    const p = G.p, g = c.createRadialGradient(p.x, p.y, 110, p.x, p.y, 300);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.93)');
+    // une vraie lanterne : un disque bien éclairé autour du héros, un bord doux, le noir au-delà
+    const p = G.p, R0 = 170, R1 = 290, g = c.createRadialGradient(p.x, p.y, R0, p.x, p.y, R1);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.55, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,.95)');
     c.fillStyle = g; c.fillRect(AR.x - 40, AR.y - 40, AR.w + 80, AR.h + 80);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const l = c.createRadialGradient(p.x, p.y, 10, p.x, p.y, R1);
+    l.addColorStop(0, 'rgba(255,214,150,.30)'); l.addColorStop(.6, 'rgba(255,190,120,.14)'); l.addColorStop(1, 'rgba(255,170,100,0)');
+    c.fillStyle = l; c.fillRect(p.x - R1, p.y - R1, R1 * 2, R1 * 2); c.restore();
   }
   if (G.boss && !G.boss.mort) dessinerBoss(c, G.boss);
   // effets de tes armes d'abord, puis le héros, puis les dangers par-dessus : une balle du boss n'est jamais cachée

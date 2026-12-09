@@ -246,7 +246,7 @@ function majBoss(b, dt) {
   const ph = phaseCourante(b), tr = b.def.traits;
   if (tr.includes('miroir')) {
     if (b.miroir > 0) { b.miroir -= dtE; if (b.miroir <= 0) b.miroirT = 6 + R() * 4; }
-    else { b.miroirT -= dtE; if (b.miroirT <= 0) { b.miroir = 2.4; G.annonce('Reflets ! Ne tire plus', '#fff', 1.2); } }
+    else { b.miroirT -= dtE; if (b.miroirT <= 0) { b.miroir = 2.4; G.annonce('Boss invincible : inutile d’attaquer, tes tirs reviennent sur toi', '#fff', 1.6); } }
   }
   if (tr.includes('spectral') && b.esp.id !== 'spectre') {
     if (b.spectral > 0) b.spectral -= dtE;
