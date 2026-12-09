@@ -253,7 +253,7 @@ function panneauDroit() {
           memeMarque && !z.texte && z.symbole ? symboleSvg(z.symbole) : icone(z.texte && memeMarque ? 'modifier' : 'etoile'), h('span', { class: 'coupe' }, marqueTxt))),
       une ? sonDirect(z, modif) : h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Son'),
         h('button', { class: 'btn', onclick: () => choisirSon(z, (son, note) => modif(() => { zs.forEach((q) => { q.son = son; if (note !== null) q.note = note; }); }), true) },
-          icone('son'), memeSon ? INSTRUMENTS[sonZone(z)] + ' · ' + nomNote(z.note) : INSTRUMENTS[sonZone(z)] + '…')),
+          icone('son'), memeSon ? INSTRUMENTS[sonZone(z)] + (sansSon(z) ? '' : ' · ' + nomNote(z.note)) : 'Différents')),
       h('div', { class: 'rangee' },
         h('button', { class: 'btn', onclick: () => { Ed.sels = []; rendreEd(); panneauDroit(); } }, icone('vrai'), 'Terminé'),
         h('button', { class: 'btn danger', onclick: () => modif(() => { carte.zones = carte.zones.filter((q) => !zs.includes(q)); Ed.sels = []; panneauGauche(); }) }, icone('corbeille'), 'Supprimer')));
@@ -280,7 +280,7 @@ function sonDirect(z, modif) {
   const note = (d) => { modif(() => { z.note = borner(z.note + d, 36, 96); }); ecouter(); };
   return h('div', { class: 'pile-l' },
     h('span', { class: 'lib' }, 'Son de cette zone'), grille,
-    h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Hauteur'),
+    sansSon(z) ? null : h('div', { class: 'ligne-reglage' }, h('span', { class: 'lib' }, 'Hauteur'),
       h('div', { class: 'pas' },
         h('button', { class: 'btn rond petit', title: 'Plus grave', onclick: () => note(-1) }, '−'),
         h('button', { class: 'btn note-val', title: 'Écouter / choisir sur le clavier', onclick: () => choisirSon(z, (son, n) => modif(() => { z.son = son; z.note = n; })) }, nomNote(z.note)),
@@ -321,7 +321,7 @@ function choisirSon(z, f, plusieurs = false) {
   const instr = h('div', { class: 'grille-sons' });
   const majInstr = () => {
     instr.textContent = '';
-    for (const k in INSTRUMENTS) instr.append(h('button', { class: 'sym-choix' + (k === son ? ' actif' : ''), onclick: () => { son = k; majInstr(); ecouter(); } }, icone('son'), h('span', null, INSTRUMENTS[k])));
+    for (const k in INSTRUMENTS) instr.append(h('button', { class: 'sym-choix' + (k === son ? ' actif' : ''), onclick: () => { son = k; majInstr(); ecouter(); } }, icone(k === 'aucun' ? 'croix' : 'son'), h('span', null, INSTRUMENTS[k])));
   };
   majInstr();
   const val = h('span', { class: 'pas-val cliquable', onclick: ecouter });

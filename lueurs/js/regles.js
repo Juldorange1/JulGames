@@ -9,6 +9,7 @@ const CONFIG_DEFAUT = {
   vitesse: 1, acceleration: 0, lumiere: true, son: true, symboles: true,
   zonesActives: null, sequence: null, apresSequence: 'aleatoire',
   ordre: 'normal', brouillage: false, rotation: 0,
+  garde: false, graine: 0, /* garde : ordre tiré au hasard une seule fois (graine), puis le même à chaque partie */
 };
 /* l'objectif est toujours « sans fin » : on joue jusqu'à l'erreur fatale */
 function completerConfig(c) { const r = Object.assign(copie(CONFIG_DEFAUT), c); r.objectif = 0; return r; }

@@ -78,8 +78,13 @@ function construireMenu() {
 function lancerConfig(cfg) {
   const carte = trouverCarte(cfg.carte);
   if (!carte || carte.zones.length < 2) { infoBulle('Pas de carte', 'Cette configuration n’a pas de carte jouable (au moins 2 zones). Modifie-la pour en choisir une.'); return; }
+  /* ordre « tiré une fois puis gardé » : le tirage est fait à la 1re partie et enregistré dans la configuration */
+  if (cfg.garde && !cfg.graine) {
+    cfg.graine = 1 + Math.floor(Math.random() * 2e9);
+    if (typeof Reglage !== 'undefined' && Reglage.cfg && Reglage.cfg.id === cfg.id) Reglage.cfg.graine = cfg.graine;
+  }
   if (trouverConfig(cfg.id)) { D.derniere = cfg.id; sauverDonnees(); }
-  Partie.lancer(cfg, carte, {});
+  Partie.lancer(cfg, carte, cfg.garde ? { garde: cfg.graine } : {});
 }
 function enregistrerRecord(carteId, score) {
   const deja = D.records[carteId] || 0;
@@ -135,6 +140,7 @@ function puces(cfg) {
   if (!cfg.symboles) p.push(['oeil', 'Sans symboles']);
   if (cfg.zonesActives && cfg.zonesActives.length) p.push(['zones', cfg.zonesActives.length + ' zones choisies']);
   if (cfg.sequence && cfg.sequence.length) p.push(['liste', 'Ordre fixé (' + cfg.sequence.length + ')']);
+  else if (cfg.garde) p.push(['liste', 'Même ordre à chaque partie']);
   if (cfg.repetition === 'non') p.push(['croix', 'Pas 2 fois de suite']);
   return p;
 }
@@ -200,7 +206,7 @@ function defi(sorte) {
   const titre = grand ? 'Défi de la semaine' : 'Défi du jour';
   const periode = grand ? 'Du ' + dateTxt(debut) + ' au ' + dateTxt(new Date(fin.getTime() - 864e5)) : 'Le ' + dateTxt(debut);
   const carte = { id: 'defi-' + cle, nom: titre, fond: choisir(r, FONDS), zones: tirerPlateau(r, grand) };
-  const instrument = choisir(r, Object.keys(INSTRUMENTS));
+  const instrument = choisir(r, Object.keys(INSTRUMENTS).filter((k) => k !== 'aucun'));
   carte.zones.forEach((z) => { z.son = instrument; });
   symbolesAuto(carte);
   const cfg = completerConfig({ id: 'defi-' + cle, nom: titre, carte: carte.id, pv: grand ? 3 : 2 });

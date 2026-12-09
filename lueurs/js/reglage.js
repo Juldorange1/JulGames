@@ -149,9 +149,11 @@ function remplirPanneau() {
           h('button', { class: 'btn', onclick: () => { c.zonesActives = ids.slice(); majPlateauReglage(); remplirPanneau(); } }, 'Toutes'),
           h('button', { class: 'btn', onclick: () => { c.zonesActives = ids.filter((id) => !c.zonesActives.includes(id)); majPlateauReglage(); remplirPanneau(); } }, 'Inverser')));
     }
-    p.append(choix({ libelle: 'Ordre des lumières', valeur: c.sequence ? 'fixe' : 'hasard', options: [{ v: 'hasard', t: 'Au hasard' }, { v: 'fixe', t: 'Fixé par toi' }],
-      change: (v) => { c.sequence = v === 'fixe' ? [] : null; R.clic = 'sequence'; majPlateauReglage(); remplirPanneau(); },
-      info: 'Au hasard : chaque partie tire une nouvelle séquence. Fixé : tu choisis l’ordre exact en cliquant les zones ; la manche 1 montre la 1re lumière, la manche 2 les deux premières, etc.' }));
+    p.append(choix({ libelle: 'Ordre des lumières', valeur: c.sequence ? 'fixe' : c.garde ? 'garde' : 'hasard', options: [{ v: 'hasard', t: 'Au hasard' }, { v: 'garde', t: 'Tiré une fois' }, { v: 'fixe', t: 'Fixé par toi' }],
+      change: (v) => { c.sequence = v === 'fixe' ? [] : null; c.garde = v === 'garde'; c.graine = 0; R.clic = 'sequence'; majPlateauReglage(); remplirPanneau(); },
+      info: 'Au hasard : chaque partie tire une nouvelle séquence. Tiré une fois : l’ordre est tiré au hasard à ta première partie, puis c’est le même à chaque fois que tu rejoues. Fixé : tu choisis l’ordre exact en cliquant les zones ; la manche 1 montre la 1re lumière, la manche 2 les deux premières, etc.' }));
+    if (c.garde && !c.sequence) p.append(h('div', { class: 'astuce' }, icone('info'), h('span', null, c.graine ? 'L’ordre est déjà tiré : il sera le même à chaque partie.' : 'L’ordre sera tiré à ta première partie, puis gardé.')),
+      c.graine ? h('div', { class: 'rangee' }, h('button', { class: 'btn', onclick: () => { c.graine = 0; remplirPanneau(); } }, icone('de'), 'Nouveau tirage')) : null);
     if (c.sequence) {
       const puc = h('div', { class: 'seq' });
       const max = 22;

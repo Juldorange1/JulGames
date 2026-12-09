@@ -20,6 +20,9 @@ const Partie = {
     this.zoneParId = {}; for (const z of carte.zones) this.zoneParId[z.id] = z;
     this.r = Math.random;
     if (opts.graine) this.r = alea(opts.graine);
+    /* ordre gardé : une longue suite tirée une fois pour toutes (et une suite par manche si la séquence est toujours neuve) */
+    this.garde = opts.garde || 0;
+    if (this.garde) this.r = alea(this.garde ^ 0x5bd1e995);
     this.construireEcran();
     montrerEcran('e-jeu');
     this.majHud();
@@ -145,9 +148,9 @@ const Partie = {
   },
 
   /* ---------- séquence ---------- */
-  tirer(precedent) {
+  tirer(precedent, r = this.r) {
     let z, essais = 0;
-    do { z = this.actives[Math.floor(this.r() * this.actives.length)]; essais++; }
+    do { z = this.actives[Math.floor(r() * this.actives.length)]; essais++; }
     while (this.cfg.repetition === 'non' && z === precedent && this.actives.length > 1 && essais < 50);
     return z;
   },
@@ -155,7 +158,11 @@ const Partie = {
     const c = this.cfg, L = this.L;
     const fixe = (c.sequence || []).filter((id) => this.zoneParId[id]);
     let seq;
-    if (fixe.length) {
+    if (!fixe.length && this.garde) {
+      const r = alea(c.generation === 'nouvelle' ? this.garde + 7919 * L : this.garde);
+      seq = [];
+      while (seq.length < L) seq.push(this.tirer(seq[seq.length - 1], r));
+    } else if (fixe.length) {
       seq = fixe.slice(0, Math.min(L, fixe.length));
       if (L > fixe.length) {
         const avant = this.seq && this.seq.length > fixe.length && c.generation !== 'nouvelle' ? this.seq.slice(fixe.length) : [];

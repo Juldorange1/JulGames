@@ -9,7 +9,8 @@ const AIRE_JEU = { x: 30, y: 30, w: 940, h: 640 };
 const PALETTE = ['#3ddc84', '#ff5a5f', '#ffd23f', '#4f8bff', '#b06bff', '#ff9f43', '#35d0e0', '#ff6bc1',
   '#a3e048', '#e8e3d6', '#8a7dff', '#ff8a6b', '#2fbf9b', '#ffb3c7', '#c98a5a', '#9aa4b8'];
 const FONDS = ['#10121f', '#0b1a24', '#1a1020', '#141a10', '#1d1712', '#0a0a0a', '#1b1f2e', '#24112a'];
-const INSTRUMENTS = { doux: 'Doux', cloche: 'Cloche', orgue: 'Orgue', pince: 'Pincé', marimba: 'Marimba', flute: 'Flûte', synthe: 'Synthé', goutte: 'Goutte', bois: 'Bois' };
+const INSTRUMENTS = { doux: 'Doux', cloche: 'Cloche', orgue: 'Orgue', pince: 'Pincé', marimba: 'Marimba', flute: 'Flûte', synthe: 'Synthé', goutte: 'Goutte', bois: 'Bois', aucun: 'Aucun son' };
+const sansSon = (z) => sonZone(z) === 'aucun';
 const sonZone = (z) => (z.son && INSTRUMENTS[z.son] ? z.son : 'doux');
 const MAX_ZONES = 48;
 

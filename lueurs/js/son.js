@@ -27,7 +27,7 @@ const Son = {
   /* note d'une zone ; durée en secondes */
   note(midi, dur = 0.3, instrument = 'doux') {
     this.init();
-    if (!this.ctx || D.reglages.volume <= 0) return;
+    if (instrument === 'aucun' || !this.ctx || D.reglages.volume <= 0) return; /* zone sans son */
     const t = this.ctx.currentTime + 0.005, f = freqNote(midi);
     dur = Math.max(0.12, dur);
     if (instrument === 'cloche') {
