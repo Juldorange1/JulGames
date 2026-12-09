@@ -9,4 +9,15 @@ window.PANTHEA_ROBOTS = {"2026-12-20":{"goal":"econome","sc":549,"win":true,"d":
 "2026-12-15":{"goal":"survie","sc":999,"win":true,"d":{"win":false,"won":true,"t":100,"m":0,"a":83,"l":5,"k":8,"hd":0}},
 "2026-12-09":{"goal":"propre","sc":577,"win":true,"d":{"win":true,"won":true,"t":59,"m":0,"a":56,"l":1,"k":5,"hd":0}},
 "2026-12-10":{"goal":"econome","sc":0,"win":false,"d":{"win":false,"won":true,"t":101,"m":0,"a":84,"l":3,"k":4,"hd":0}},
-"2026-12-14":{"goal":"propre","sc":514,"win":true,"d":{"win":true,"won":true,"t":63,"m":0,"a":42,"l":2,"k":11,"hd":0}}};
+"2026-12-14":{"goal":"propre","sc":514,"win":true,"d":{"win":true,"won":true,"t":63,"m":0,"a":42,"l":2,"k":11,"hd":0}},
+"2026-12-24":{"goal":"vite","sc":728,"win":true,"d":{"win":true,"won":true,"t":21,"m":0,"a":10,"l":0,"k":4,"hd":0}},
+"S2971":{"goal":"econome","sc":928,"win":true,"d":{"win":true,"won":true,"t":15,"m":0,"a":6,"l":0,"k":2,"hd":0}},
+"S2973":{"goal":"carnage","sc":727,"win":true,"d":{"win":true,"won":true,"t":23,"m":0,"a":14,"l":1,"k":9,"hd":0}},
+"S2972":{"goal":"propre","sc":743,"win":true,"d":{"win":true,"won":true,"t":38,"m":0,"a":15,"l":1,"k":6,"hd":0}},
+"2026-12-22":{"goal":"carnage","sc":910,"win":true,"d":{"win":true,"won":true,"t":25,"m":0,"a":15,"l":2,"k":12,"hd":0}},
+"2026-12-23":{"goal":"sobre","sc":773,"win":true,"d":{"win":true,"won":true,"t":34,"m":0,"a":11,"l":1,"k":0,"hd":0}},
+"2026-12-27":{"goal":"vite","sc":50,"win":true,"d":{"win":true,"won":true,"t":92,"m":110,"a":68,"l":6,"k":6,"hd":0}},
+"S2974":{"goal":"survie","sc":269,"win":false,"d":{"win":false,"won":false,"t":39,"m":0,"a":21,"l":4,"k":2,"hd":0}},
+"2026-12-28":{"goal":"survie","sc":999,"win":true,"d":{"win":false,"won":true,"t":100,"m":0,"a":81,"l":5,"k":3,"hd":0}},
+"2026-12-25":{"goal":"survie","sc":988,"win":true,"d":{"win":false,"won":true,"t":101,"m":0,"a":72,"l":8,"k":8,"hd":0}},
+"2026-12-26":{"goal":"sobre","sc":776,"win":true,"d":{"win":true,"won":true,"t":35,"m":0,"a":14,"l":0,"k":9,"hd":0}}};
