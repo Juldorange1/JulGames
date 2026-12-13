@@ -546,3 +546,85 @@ dessinerVaisseau = function (c, x, y, a, r, col, al, p) {
   c.restore();
   return res;
 };
+
+// ---------- mort du colosse : sa carapace vole en éclats (morceaux de son vrai dessin), bords incandescents, onde de choc ----------
+const Eclats = { snap: null, meta: null, morceaux: [], ondes: [], t0: null };
+const _bossSnap = dessinerBoss;
+dessinerBoss = function (c, b) {
+  const r = _bossSnap.apply(this, arguments);
+  try {
+    const d = dernierCorps;
+    if (c === ctx && b === G.boss && d && d.t === G.t && !G.opts.effetsReduits) {
+      if (!Eclats.snap) Eclats.snap = document.createElement('canvas');
+      if (Eclats.snap.width !== d.S) Eclats.snap.width = Eclats.snap.height = d.S;
+      const x = Eclats.snap.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(d.cv, 0, 0, d.S, d.S, 0, 0, d.S, d.S); x.globalCompositeOperation = 'source-over';
+      Eclats.meta = { S: d.S, cx: d.cx, cy: d.cy, R: d.r * d.k, hue: b.def ? b.def.hue : 30, col: b.col || '#fff' };
+    }
+  } catch (e) { }
+  return r;
+};
+function briserColosse() {
+  const m = Eclats.meta; if (!m || !Eclats.snap) return;
+  // copie figée (le calque de capture sera réécrit au prochain boss)
+  const fig = document.createElement('canvas'); fig.width = fig.height = m.S; fig.getContext('2d').drawImage(Eclats.snap, 0, 0);
+  const chaudCv = document.createElement('canvas'); chaudCv.width = chaudCv.height = m.S; { const h = chaudCv.getContext('2d'); h.drawImage(Eclats.snap, 0, 0); h.globalCompositeOperation = 'source-atop'; h.fillStyle = hsl(m.hue, 100, 62); h.fillRect(0, 0, m.S, m.S); }
+  const C = m.S / 2, R1 = m.R * .45, R2 = m.S * .5, n = 12, P1 = [], P2 = [];
+  for (let i = 0; i < n; i++) { const a = (i + Math.random() * .5 - .25) * TAU / n; P1.push([C + Math.cos(a) * R1 * (.75 + Math.random() * .5), C + Math.sin(a) * R1 * (.75 + Math.random() * .5)]); P2.push([C + Math.cos(a) * R2 * 1.42, C + Math.sin(a) * R2 * 1.42]); }
+  const polys = [];
+  for (let i = 0; i < n; i += 2) polys.push([[C, C], P1[i], P1[(i + 1) % n], P1[(i + 2) % n]]);
+  for (let i = 0; i < n; i++) {
+    // chaque morceau extérieur est recoupé en deux le long d'un rayon intermédiaire
+    const j = (i + 1) % n, mA = [(P1[i][0] + P2[i][0]) / 2 + (Math.random() - .5) * 10, (P1[i][1] + P2[i][1]) / 2 + (Math.random() - .5) * 10], mB = [(P1[j][0] + P2[j][0]) / 2 + (Math.random() - .5) * 10, (P1[j][1] + P2[j][1]) / 2 + (Math.random() - .5) * 10];
+    polys.push([P1[i], mA, mB, P1[j]]); polys.push([mA, P2[i], P2[j], mB]);
+  }
+  const x0 = m.cx - C, y0 = m.cy - C;
+  Eclats.morceaux = polys.map(pl => {
+    const g = pl.reduce((s, p) => [s[0] + p[0] / pl.length, s[1] + p[1] / pl.length], [0, 0]);
+    const dx = g[0] - C, dy = g[1] - C, d = Math.hypot(dx, dy) || 1, v = (70 + Math.random() * 120) * (m.R / 60) ** .5;
+    return { cv: fig, chaud: chaudCv, pl: pl.map(p => [p[0] - g[0], p[1] - g[1]]), g, x: x0 + g[0], y: y0 + g[1], vx: dx / d * v + (Math.random() - .5) * 60, vy: dy / d * v + (Math.random() - .5) * 60, a: 0, va: (Math.random() - .5) * 5, t: 0, dur: 2.6 + Math.random() * .9 };
+  });
+  Eclats.ondes = [{ x: m.cx, y: m.cy, t: 0, dur: .9, R: m.R * 5, col: m.col }, { x: m.cx, y: m.cy, t: -.18, dur: 1.1, R: m.R * 7, col: '#ffffff' }];
+  Eclats.hue = m.hue; Eclats.t0 = G.t;
+}
+(function () {
+  const _mort = G.bossMort;
+  G.bossMort = function () {
+    try { if (this.boss && !this.boss.mort && !G.opts.effetsReduits) briserColosse(); } catch (e) { }
+    return _mort.apply(this, arguments);
+  };
+})();
+function dessinerEclats(c) {
+  if (!Eclats.morceaux.length && !Eclats.ondes.length) return;
+  const now = G.t || 0, dt = Eclats.t0 === null ? 0 : clamp(now - Eclats.t0, 0, .05); Eclats.t0 = now;
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  for (const q of Eclats.ondes) {
+    q.t += dt; if (q.t < 0) continue; const u = q.t / q.dur; if (u >= 1) continue;
+    const rr = q.R * (1 - (1 - u) ** 3);
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - u) * .8; c.strokeStyle = q.col; c.lineWidth = 3 + 14 * (1 - u);
+    c.beginPath(); c.arc(q.x, q.y, rr, 0, TAU); c.stroke();
+  }
+  Eclats.ondes = Eclats.ondes.filter(q => q.t < q.dur);
+  c.globalCompositeOperation = 'source-over';
+  for (const q of Eclats.morceaux) {
+    q.t += dt; const f = Math.exp(-1.1 * dt); q.vx *= f; q.vy *= f; q.x += q.vx * dt; q.y += q.vy * dt; q.va *= Math.exp(-.8 * dt); q.a += q.va * dt;
+    const u = q.t / q.dur; if (u >= 1) continue;
+    const al = u < .55 ? 1 : 1 - (u - .55) / .45, sc = 1 - u * .25;
+    c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.scale(sc, sc);
+    c.beginPath(); q.pl.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath();
+    c.globalAlpha = al; c.save(); c.clip(); c.drawImage(q.cv, -q.g[0], -q.g[1]);
+    // le morceau refroidit : il rougeoie au début
+    const chaud = Math.max(0, 1 - q.t / 1.6);
+    if (chaud > 0) { c.globalAlpha = al * .35 * chaud; c.drawImage(q.chaud, -q.g[0], -q.g[1]); }
+    c.restore();
+    if (chaud > 0) { c.save(); c.clip(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = al * .3 * chaud; c.drawImage(q.chaud, -q.g[0], -q.g[1]); c.restore(); }
+    c.restore();
+  }
+  Eclats.morceaux = Eclats.morceaux.filter(q => q.t < q.dur);
+  c.restore();
+}
+const _fxEclats = dessinerFx;
+dessinerFx = function (c) {
+  const r = _fxEclats.apply(this, arguments);
+  try { if (G.etat === 'menu' || !G.p) { Eclats.morceaux.length = 0; Eclats.ondes.length = 0; } else dessinerEclats(c); } catch (e) { }
+  return r;
+};

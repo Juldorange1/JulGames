@@ -468,9 +468,9 @@ const G = {
     for (const e of this.eb) this.etincelle(e.x, e.y, b.col, 1);
     this.eb.length = 0; this.hz.length = 0; this.aspiration = null;
     for (const m of this.minions) { m.dead = true; this.explo(m.x, m.y, 30, b.col); }
-    for (let i = 0; i < 7; i++) setTimeout(() => { this.explo(b.x + R.range(-50, 50), b.y + R.range(-50, 50), 130, i % 2 ? '#fff' : b.col); this.secoue(10); }, i * 150);
-    this.ralentir(.25, 1.3); this.secoue(22); this.gel = .2; this.flash = .6; Son.play('mortBoss');
-    this.lumiere(b.x, b.y, 600, b.col, 1.2); this.marque(b.x, b.y, b.r * 2.2);
+    for (let i = 0; i < 7; i++) setTimeout(() => { this.explo(b.x + R.range(-50, 50), b.y + R.range(-50, 50), 110, b.col); this.secoue(10); }, i * 150);
+    this.ralentir(.25, 1.3); this.secoue(22); this.gel = .2; this.flash = .3; Son.play('mortBoss');
+    this.lumiere(b.x, b.y, 600, b.col, .75); this.marque(b.x, b.y, b.r * 2.2);
     this.etat = 'interlude'; this.interT = 0;
     Musique.baisser(.85);
     this.p.hp = this.p.hpMax; this.texte(this.p.x, this.p.y - 34, 'Vie restaurée', '#46e39b', 18);

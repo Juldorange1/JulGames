@@ -407,6 +407,7 @@ function cheminCorps(c, L, r, t) {
 // la silhouette du boss (corps + armes) est dessinée sur un calque à part, puis posée avec un contour sombre net :
 // on lit tout de suite sa forme, sans halo autour
 let calqueCorps = null, calqueSil = null, calqueMasque = null, corpsInfo = null;
+let dernierCorps = null; // dernière image du corps du boss principal (sert à le briser en éclats à sa mort)
 function corpsDebut(cm, r) {
   if (typeof document === 'undefined' || !cm.getTransform) return cm;
   const T = cm.getTransform(), k = Math.max(Math.abs(T.a), Math.abs(T.d)), S = Math.ceil(2 * 2.4 * r * k) + 16;
@@ -431,6 +432,7 @@ function corpsFin(cm, b, h) {
   let vol = null;
   try { if (typeof splendeurVolume === 'function') vol = splendeurVolume(calqueCorps, calqueSil, S, k, r, T); } catch (e) { vol = null; }
   cm.drawImage(calqueCorps, 0, 0, S, S, x0, y0, S, S);
+  if (b && b === G.boss && cm === ctx) dernierCorps = { cv: calqueCorps, S, cx: T.e, cy: T.f, k, r, t: G.t };
   if (vol) { cm.globalCompositeOperation = 'lighter'; cm.drawImage(calqueSil, 0, 0, S, S, x0, y0, S, S); }
   cm.restore();
   // la silhouette dessinée sert aussi de zone touchable : un tir ne touche que là où le boss est vraiment
