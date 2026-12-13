@@ -387,7 +387,7 @@ dessinerBoss = function (c, b) {
 // ---------- volume des colosses : ombre propre du côté opposé à la lumière + liseré lumineux sur le bord éclairé ----------
 // (ne change ni la forme ni l'opacité du corps : la zone touchable reste exactement le dessin)
 function splendeurVolume(corps, sil, S, k, r) {
-  if (G.opts.effetsReduits || G.etat === 'menu' || Arene.noir) return false;
+  if (G.opts.effetsReduits || (Arene.noir && G.etat !== 'menu')) return false;
   const th = Decor.themeActif(), cl = CLE_LUM[th] || CLE_LUM.temple, col = REFLET_COUL[th] || REFLET_COUL.temple, R = r * k, m = S / 2;
   const x = corps.getContext('2d');
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
