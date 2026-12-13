@@ -892,3 +892,81 @@ dessinerTirsJoueur = function (c) {
 // sécurité : chaque image repart d'un calque vide, même si une image précédente n'a pas été jusqu'aux tirs
 const _areneFoule = dessinerArene;
 dessinerArene = function (c) { Foule.actif = false; return _areneFoule.apply(this, arguments); };
+
+// ---------- changement de phase : le colosse aspire l'énergie autour de lui (traits qui convergent, runes qui tournent vite) ----------
+const _bossPhase = dessinerBoss;
+dessinerBoss = function (c, b) {
+  const ok = b && b === G.boss && c === ctx && b.trans > 0 && !b.mort && G.etat !== 'menu' && !G.opts.effetsReduits;
+  let u = 0, col = '#fff';
+  if (ok) {
+    try {
+      u = clamp(1 - b.trans / 2, 0, 1); col = hsl(b.def ? b.def.hue : 40, 95, 64);
+      const R = b.r * (2.4 - 1.2 * u), a = Math.sin(u * Math.PI);
+      c.save(); c.translate(b.x, b.y + b.r * .15); c.scale(1, .6); c.rotate(-G.t * (1.5 + 5 * u)); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .8 * a;
+      c.drawImage(anneauRunes(col), -R, -R, R * 2, R * 2); c.restore();
+    } catch (e) { }
+  }
+  const r = _bossPhase.apply(this, arguments);
+  if (ok) {
+    try {
+      const a = Math.sin(u * Math.PI), n = 18;
+      c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.strokeStyle = col;
+      for (let i = 0; i < n; i++) {
+        const an = i * TAU / n + i * 1.7, ph = ((G.t * 1.6 + i * .37) % 1), d1 = b.r * (3.6 - 2.5 * ph), d2 = d1 - b.r * .6;
+        c.globalAlpha = a * ph * .8; c.lineWidth = 2 + 2 * ph;
+        c.beginPath(); c.moveTo(b.x + Math.cos(an) * d1, b.y + Math.sin(an) * d1); c.lineTo(b.x + Math.cos(an) * Math.max(b.r * .9, d2), b.y + Math.sin(an) * Math.max(b.r * .9, d2)); c.stroke();
+      }
+      c.globalAlpha = .5 * a; c.drawImage(glow(col, b.r * 1.8), b.x - b.r * 1.8, b.y - b.r * 1.8);
+      c.restore();
+    } catch (e) { }
+  }
+  return r;
+};
+
+// ---------- ambiance plus riche : une seconde couche de particules propres à chaque arène ----------
+// volcan : braises filantes + cendres ; glace : gros flocons flous au premier plan ; néant : runes qui montent ;
+// ruines : feuilles qui tournoient ; temple : poussière qui brille dans les rayons ; forge : étincelles qui tombent et rebondissent
+const Amb2 = { th: null, l: [], t0: null };
+function nouvelleAmb2(th) {
+  const r = Math.random, x = AR.x + r() * AR.w, y = AR.y + r() * AR.h;
+  if (th === 'volcan') return r() < .55 ? { k: 'braise', x, y, vx: (r() - .5) * 40, vy: -60 - r() * 90, s: 1.2 + r() * 1.6, ph: r() * 6 } : { k: 'cendre', x, y, vx: 10 + r() * 15, vy: 15 + r() * 20, s: 1.5 + r() * 2, ph: r() * 6 };
+  if (th === 'glace') return { k: 'flocon', x, y, vx: -20 - r() * 25, vy: 30 + r() * 30, s: r() < .25 ? 6 + r() * 6 : 2 + r() * 2.5, ph: r() * 6 };
+  if (th === 'neant') return { k: 'rune', x, y, vx: (r() - .5) * 8, vy: -10 - r() * 14, s: 5 + r() * 5, ph: r() * 6, f: r() * 4 | 0 };
+  if (th === 'ruines') return { k: 'feuille', x, y, vx: 15 + r() * 20, vy: 12 + r() * 16, s: 4 + r() * 4, ph: r() * 6, hue: 70 + r() * 50 };
+  if (th === 'metal') return { k: 'etincelle', x: AR.x + r() * AR.w, y: AR.y - 10, vx: (r() - .5) * 120, vy: 80 + r() * 140, s: 1.2, ph: r() * 6, rebond: AR.y + AR.h * (.3 + r() * .7) };
+  return { k: 'poussiere', x, y, vx: (r() - .5) * 8, vy: -4 + r() * 6, s: 1 + r() * 1.6, ph: r() * 6 };
+}
+function majAmb2(dt) {
+  const th = Decor.themeActif();
+  if (Amb2.th !== th) { Amb2.th = th; Amb2.l = []; }
+  const n = Math.round(({ volcan: 34, glace: 40, neant: 18, ruines: 16, metal: 14, temple: 30 }[th] || 24) * Math.min(1.2, QUAL()));
+  while (Amb2.l.length < n) Amb2.l.push(nouvelleAmb2(th));
+  for (let i = Amb2.l.length - 1; i >= 0; i--) {
+    const q = Amb2.l[i]; q.ph += dt;
+    if (q.k === 'feuille') { q.vx += Math.sin(q.ph * 1.3) * 20 * dt; }
+    if (q.k === 'etincelle') { q.vy += 420 * dt; if (q.y > q.rebond && q.vy > 0) { q.vy *= -.35; q.vx *= .6; q.rebond = 1e9; q.mort = q.ph + .5; } if (q.mort && q.ph > q.mort) { Amb2.l.splice(i, 1); continue; } }
+    q.x += q.vx * dt; q.y += q.vy * dt;
+    if (q.x < AR.x - 30 || q.x > AR.x + AR.w + 30 || q.y < AR.y - 30 || q.y > AR.y + AR.h + 30) Amb2.l[i] = Object.assign(nouvelleAmb2(th), q.vy < 0 ? { y: AR.y + AR.h + 10 } : q.k === 'etincelle' ? {} : { y: AR.y - 10 });
+  }
+}
+const _ambCouche2 = Decor.dessinerAmbiance;
+Decor.dessinerAmbiance = function (c) {
+  const r = _ambCouche2.apply(this, arguments);
+  try {
+    if (!G.opts.decorAnime || G.opts.effetsReduits || G.etat === 'menu') return r;
+    const now = G.t || 0, dt = Amb2.t0 === null ? 0 : clamp(now - Amb2.t0, 0, .05); Amb2.t0 = now;
+    majAmb2(dt);
+    c.save(); cheminArene(c); c.clip(); c.lineCap = 'round';
+    for (const q of Amb2.l) {
+      if (q.k === 'braise') { const fl = .6 + .4 * Math.sin(q.ph * 14); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .8 * fl; c.strokeStyle = '#ffb060'; c.lineWidth = q.s; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.vx * .06, q.y - q.vy * .06); c.stroke(); c.globalAlpha = .4 * fl; c.drawImage(glow('#ff7a20', q.s * 5), q.x - q.s * 5, q.y - q.s * 5); }
+      else if (q.k === 'cendre') { c.globalCompositeOperation = 'source-over'; c.globalAlpha = .5; c.fillStyle = '#5a5250'; c.save(); c.translate(q.x, q.y); c.rotate(q.ph); c.fillRect(-q.s, -q.s * .5, q.s * 2, q.s); c.restore(); }
+      else if (q.k === 'flocon') { c.globalCompositeOperation = 'lighter'; if (q.s > 5) { c.globalAlpha = .16; c.drawImage(glow('#e8f6ff', q.s * 1.6), q.x - q.s * 1.6, q.y - q.s * 1.6); } else { c.globalAlpha = .7; c.fillStyle = '#f4fbff'; c.beginPath(); c.arc(q.x + Math.sin(q.ph * 2) * 3, q.y, q.s * .6, 0, TAU); c.fill(); } }
+      else if (q.k === 'rune') { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .35 + .25 * Math.sin(q.ph * 2); c.strokeStyle = '#c9a6ff'; c.lineWidth = 1.5; c.save(); c.translate(q.x, q.y); c.rotate(q.ph * .4); const s = q.s; c.beginPath(); if (q.f === 0) { c.moveTo(0, -s); c.lineTo(0, s); c.moveTo(-s * .6, -s * .3); c.lineTo(s * .6, s * .3); } else if (q.f === 1) { c.moveTo(-s * .6, s); c.lineTo(0, -s); c.lineTo(s * .6, s); } else if (q.f === 2) { c.arc(0, 0, s * .6, 0, TAU); c.moveTo(0, -s); c.lineTo(0, s); } else { c.moveTo(0, -s); c.lineTo(s * .6, 0); c.lineTo(0, s); c.lineTo(-s * .6, 0); c.closePath(); } c.stroke(); c.restore(); }
+      else if (q.k === 'feuille') { c.globalCompositeOperation = 'source-over'; c.globalAlpha = .8; c.save(); c.translate(q.x, q.y); c.rotate(q.ph * 2); c.scale(1, Math.abs(Math.sin(q.ph * 3)) * .8 + .2); c.fillStyle = hsl(q.hue, 50, 30); c.beginPath(); c.ellipse(0, 0, q.s, q.s * .45, 0, 0, TAU); c.fill(); c.strokeStyle = hsl(q.hue, 40, 18); c.lineWidth = 1; c.beginPath(); c.moveTo(-q.s, 0); c.lineTo(q.s, 0); c.stroke(); c.restore(); }
+      else if (q.k === 'etincelle') { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .9; c.strokeStyle = '#ffd890'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.vx * .03, q.y - q.vy * .03); c.stroke(); }
+      else { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .3 + .3 * Math.sin(q.ph * 1.5); c.fillStyle = '#ffeccc'; c.beginPath(); c.arc(q.x, q.y, q.s, 0, TAU); c.fill(); }
+    }
+    c.restore();
+  } catch (e) { }
+  return r;
+};

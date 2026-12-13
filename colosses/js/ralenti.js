@@ -78,10 +78,18 @@ const nomSourceCoup = s => ATK[s] ? ATK[s].nom : ({ contact: 'Contact du boss', 
 function dessinerBilan(c, x, y) {
   const S = G.statsFin; if (!S) return;
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
-  const w = 760, h = 92; c.fillStyle = 'rgba(8,6,16,.78)'; c.fillRect(x - w / 2, y, w, h); c.strokeStyle = 'rgba(255,216,107,.4)'; c.strokeRect(x - w / 2 + .5, y + .5, w - 1, h - 1);
-  const cases = [[fmtTemps(S.duree), 'durée'], [S.dps + ' /s', 'dégâts par seconde'], (G.defi && G.defi.format === 'horde' ? [G.defi.tues || 0, 'ennemis abattus'] : [S.eff === null ? '—' : fmtPct(S.eff), 'efficacité (100 % = parfait)']), [S.recus, 'dégâts reçus'], [S.coups, 'coups reçus']];
-  cases.forEach(([v, l], i) => { const cx = x - w / 2 + w * (i + .5) / cases.length; texteOmbre(c, String(v), cx, y + 30, i === 2 ? (S.eff >= 80 ? '#7dffb0' : S.eff >= 50 ? '#ffe7a6' : '#ffb3c0') : '#fff', `900 22px ${POLICE}`, 4); c.font = `600 12px ${POLICE}`; c.fillStyle = '#b8b0cc'; c.fillText(l, cx, y + 56); });
-  if (Video.dispo() || Video.rec) { c.font = `700 14px ${POLICE}`; c.fillStyle = '#ffd8a0'; c.fillText('V (ou Y à la manette) : revoir le combat en vidéo, au ralenti, coup par coup', x, y + 80); }
+  const video = Video.dispo() || Video.rec, w = 900, h = video ? 112 : 84;
+  if (typeof cadreOrne === 'function') cadreOrne(c, x - w / 2, y, w, h); else { c.fillStyle = 'rgba(8,6,16,.85)'; c.fillRect(x - w / 2, y, w, h); }
+  const horde = G.defi && G.defi.format === 'horde';
+  const cases = [[fmtTemps(S.duree), 'durée'], [S.dps + ' /s', 'dégâts par seconde'], (horde ? [G.defi.tues || 0, 'ennemis abattus'] : [S.eff === null ? '—' : fmtPct(S.eff), 'efficacité']), [S.recus, 'dégâts reçus'], [S.coups, 'coups reçus']];
+  const cw = w / cases.length;
+  cases.forEach(([v, l], i) => {
+    const cx = x - w / 2 + cw * (i + .5);
+    if (i) { c.fillStyle = 'rgba(226,194,126,.22)'; c.fillRect(x - w / 2 + cw * i, y + 12, 1, 56); }
+    texteOmbre(c, String(v), cx, y + 30, i === 2 && !horde ? (S.eff >= 80 ? '#7dffb0' : S.eff >= 50 ? '#ffe7a6' : '#ffb3c0') : '#fff', `900 24px ${POLICE}`, 4);
+    c.font = `600 16px ${POLICE}`; c.fillStyle = '#c8c0dc'; c.fillText(l, cx, y + 60, cw - 14);
+  });
+  if (video) { c.fillStyle = 'rgba(226,194,126,.22)'; c.fillRect(x - w / 2 + 20, y + 78, w - 40, 1); c.font = `700 16px ${POLICE}`; c.fillStyle = '#ffd8a0'; c.fillText('V (ou Y à la manette) : revoir le combat en vidéo, au ralenti, coup par coup', x, y + 95, w - 30); }
   c.restore();
 }
 const _hudBilan = dessinerHUD;
