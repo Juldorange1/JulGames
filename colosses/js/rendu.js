@@ -980,46 +980,50 @@ function dessinerEcranMort(c) {
   c.fillStyle = vg; c.fillRect(0, 0, W, H);
   c.textAlign = 'center'; c.textBaseline = 'middle';
   const nomSrc = s => ATK[s] ? ATK[s].nom : ({ contact: 'Contact du boss', lave: 'Lave', invocation: 'Invocations', pieges: 'Pièges' }[s] || s);
-  bandeauER(c, 150, 120, 1); texteGrave(c, 'MORT', W / 2, 150, 72, '#c8323f', 1, 'rgba(255,40,60,.6)');
-  c.font = `600 17px ${POLICE}`; c.fillStyle = '#cfc6e0';
-  c.fillText('Dernier coup : ' + nomSrc(G.tueur || 'contact'), W / 2, 200);
-  // barre de vie du boss avec les phases
-  const bx = W / 2 - 300, by = 238, bw = 600, n = r.def.phases.length;
-  c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(bx - 2, by - 2, bw + 4, 22);
-  c.fillStyle = '#3a1420'; c.fillRect(bx, by, bw, 18);
-  c.fillStyle = '#ff4d6a'; c.fillRect(bx, by, bw * (1 - r.pct), 18);
-  if (r.meilleur > 0) { const mx = bx + bw * (1 - r.meilleur); c.fillStyle = '#ffd86b'; c.fillRect(mx - 1, by - 6, 3, 30); }
-  c.fillStyle = 'rgba(255,255,255,.6)'; for (let i = 1; i < n; i++) c.fillRect(bx + bw * (1 - i / n) - 1, by, 2, 18);
-  c.font = `700 13px ${POLICE}`; c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(r.def.nom + ' — phase ' + r.phase + '/' + n, bx, by + 36);
-  c.textAlign = 'right'; c.fillStyle = r.record ? '#7dffb0' : '#cfc6e0'; c.fillText(Math.round(r.pct * 100) + ' % retirés' + (r.record ? ' · meilleur essai !' : r.meilleur > 0 ? ' · meilleur : ' + Math.round(r.meilleur * 100) + ' %' : ''), bx + bw, by + 36);
+  bandeauER(c, 118, 120, 1); texteGrave(c, 'MORT', W / 2, 118, 66, '#c8323f', 1, 'rgba(255,40,60,.6)');
+  c.font = `600 18px ${POLICE}`; c.fillStyle = '#cfc6e0';
+  c.fillText('Dernier coup : ' + nomSrc(G.tueur || 'contact'), W / 2, 166);
+  // barre de vie du boss avec les phases (cadre orné)
+  const bx = W / 2 - 300, by = 194, bw = 600, n = r.def.phases.length;
+  if (typeof cadreOrne === 'function') cadreOrne(c, bx - 6, by - 6, bw + 12, 32); else { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(bx - 2, by - 2, bw + 4, 24); }
+  c.fillStyle = '#3a1420'; c.fillRect(bx, by, bw, 20);
+  const gB = c.createLinearGradient(0, by, 0, by + 20); gB.addColorStop(0, '#ff8a9c'); gB.addColorStop(.45, '#ff4d6a'); gB.addColorStop(1, '#a8203a');
+  c.fillStyle = gB; c.fillRect(bx, by, bw * (1 - r.pct), 20);
+  c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(bx, by + 2, bw * (1 - r.pct), 3);
+  if (r.meilleur > 0) { const mx = bx + bw * (1 - r.meilleur); c.fillStyle = '#ffd86b'; c.fillRect(mx - 1, by - 7, 3, 34); }
+  c.fillStyle = 'rgba(255,255,255,.6)'; for (let i = 1; i < n; i++) c.fillRect(bx + bw * (1 - i / n) - 1, by, 2, 20);
+  c.font = `700 17px ${POLICE}`; c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(r.def.nom + ' — phase ' + r.phase + '/' + n, bx, by + 46);
+  c.textAlign = 'right'; c.fillStyle = r.record ? '#7dffb0' : '#cfc6e0'; c.fillText(Math.round(r.pct * 100) + ' % retirés' + (r.record ? ' · meilleur essai !' : r.meilleur > 0 ? ' · meilleur : ' + Math.round(r.meilleur * 100) + ' %' : ''), bx + bw, by + 46);
   // trois cartes de chiffres utiles
   const carte = (x, titre, val, sous) => {
-    c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x - 130, 300, 260, 92); c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 1; c.strokeRect(x - 129.5, 300.5, 259, 91);
-    c.textAlign = 'center'; c.font = `700 12px ${POLICE}`; c.fillStyle = '#9a94ad'; c.fillText(titre.toUpperCase(), x, 320);
-    c.font = `900 30px ${POLICE}`; c.fillStyle = '#fff'; c.fillText(val, x, 352);
-    c.font = `12px ${POLICE}`; c.fillStyle = '#b8b0cc'; c.fillText(sous, x, 378);
+    if (typeof cadreOrne === 'function') cadreOrne(c, x - 140, 270, 280, 100); else { c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x - 140, 270, 280, 100); }
+    c.textAlign = 'center'; c.font = `700 16px ${POLICE}`; c.fillStyle = '#c9b48a'; c.fillText(titre.toUpperCase(), x, 293);
+    texteOmbre(c, val, x, 324, '#fff', `900 30px ${POLICE}`, 4);
+    c.font = `16px ${POLICE}`; c.fillStyle = '#c8c0dc'; c.fillText(sous, x, 352, 264);
   };
-  carte(W / 2 - 280, 'Durée', fmtTemps(r.temps), 'combat parfait : 1 à 2 min');
-  carte(W / 2, 'Tes dégâts', Math.round(r.dps) + ' /s', G.effFin !== null && G.effFin !== undefined ? 'efficacité ' + G.effFin + ' % (100 % = parfait)' : '—');
-  carte(W / 2 + 280, 'Essai', '#' + r.essai, r.essai > 1 ? 'tu progresses à chaque essai' : 'premier essai');
+  carte(W / 2 - 300, 'Durée', fmtTemps(r.temps), 'parfait : 1 à 2 min');
+  carte(W / 2, 'Tes dégâts', Math.round(r.dps) + ' /s', G.effFin !== null && G.effFin !== undefined ? 'efficacité ' + G.effFin + ' %' : '—');
+  carte(W / 2 + 300, 'Essai', '#' + r.essai, r.essai > 1 ? 'tu progresses' : 'premier essai');
   // ce qui t'a fait le plus mal
   if (r.coups.length) {
-    c.textAlign = 'center'; c.font = `700 12px ${POLICE}`; c.fillStyle = '#9a94ad'; c.fillText('CE QUI T\'A FAIT LE PLUS MAL', W / 2, 420);
+    c.textAlign = 'center'; c.font = `700 16px ${POLICE}`; c.fillStyle = '#c9b48a'; c.fillText('CE QUI T\'A FAIT LE PLUS MAL', W / 2, 398);
     const tot = r.coups.reduce((s, x) => s + x[1], 0);
-    r.coups.forEach(([s, v], i) => {
-      const y = 446 + i * 26, w = 360 * v / tot;
-      c.fillStyle = 'rgba(255,77,106,.25)'; c.fillRect(W / 2 - 180, y - 10, w, 20);
-      c.textAlign = 'left'; c.font = `600 14px ${POLICE}`; c.fillStyle = '#fff'; c.fillText(nomSrc(s), W / 2 - 172, y);
-      c.textAlign = 'right'; c.fillStyle = '#ffb3c0'; c.fillText(Math.round(v / tot * 100) + ' %', W / 2 + 172, y);
+    r.coups.slice(0, 3).forEach(([s, v], i) => {
+      const y = 426 + i * 28, w = 400 * v / tot;
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(W / 2 - 200, y - 12, 400, 24);
+      const gR = c.createLinearGradient(W / 2 - 200, 0, W / 2 - 200 + w, 0); gR.addColorStop(0, 'rgba(255,77,106,.55)'); gR.addColorStop(1, 'rgba(255,77,106,.2)');
+      c.fillStyle = gR; c.fillRect(W / 2 - 200, y - 12, w, 24);
+      c.textAlign = 'left'; c.font = `600 16px ${POLICE}`; c.fillStyle = '#fff'; c.fillText(nomSrc(s), W / 2 - 190, y);
+      c.textAlign = 'right'; c.fillStyle = '#ffb3c0'; c.fillText(Math.round(v / tot * 100) + ' %', W / 2 + 190, y);
     });
-    const tu = ATK[r.coups[0][0]];
-    if (tu && tu.conseil) { c.textAlign = 'center'; c.font = `italic 14px ${POLICE}`; c.fillStyle = '#ffd86b'; lignes(c, tu.conseil, 720).slice(0, 2).forEach((l, i) => c.fillText(l, W / 2, 540 + i * 19)); }
+    const tu = ATK[r.coups[0][0]], y0 = 426 + Math.min(3, r.coups.length) * 28 + 6;
+    if (tu && tu.conseil) { c.textAlign = 'center'; c.font = `italic 16px ${POLICE}`; c.fillStyle = '#ffd86b'; lignes(c, tu.conseil, 760).slice(0, 2).forEach((l, i) => c.fillText(l, W / 2, y0 + i * 21)); }
   }
   c.textAlign = 'center';
   c.globalAlpha = .65 + .35 * Math.sin(G.t * 4);
-  texteOmbre(c, 'ESPACE — réessayer', W / 2, 610, '#fff', `800 22px ${POLICE}`, 5);
+  texteOmbre(c, 'ESPACE — réessayer', W / 2, 584, '#fff', `800 22px ${POLICE}`, 5);
   c.globalAlpha = 1;
-  c.font = `13px ${POLICE}`; c.fillStyle = '#9a94ad'; c.fillText('Le boss et toi repartez à pleine vie, avec les mêmes armes · Échap — menu', W / 2, 642);
+  c.font = `16px ${POLICE}`; c.fillStyle = '#b0a8c4'; c.fillText('Le boss et toi repartez à pleine vie, avec les mêmes armes · Échap — menu', W / 2, 614);
 }
 
 // ---------- Halo lumineux (bloom) ----------
