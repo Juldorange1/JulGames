@@ -788,3 +788,58 @@ dessinerBoss = function (c, b) {
   }
   return r;
 };
+
+// ---------- piliers : vraies colonnes vues de dessus selon le thème (même cercle que la collision), ombre longue ----------
+const _pilCache = {};
+function spritePilier(r, th, graine) {
+  const R = Math.round(r), cle = R + '|' + th + '|' + graine; if (_pilCache[cle]) return _pilCache[cle];
+  const S = R * 2 + 8, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), m = S / 2;
+  const cl = CLE_LUM[th] || CLE_LUM.temple, rnd = RNG(hashStr('pil' + cle));
+  const P = { temple: [38, 14, 27], ruines: [90, 12, 24], glace: [200, 40, 46], metal: [215, 10, 30], volcan: [12, 18, 14], neant: [270, 30, 18] }[th] || [38, 14, 34];
+  x.save(); x.beginPath(); x.arc(m, m, R, 0, TAU); x.clip();
+  // face du dessus éclairée par la lumière de l'arène
+  const g = x.createRadialGradient(m + cl[0] * R * .45, m + cl[1] * R * .45, R * .1, m, m, R * 1.1);
+  g.addColorStop(0, hsl(P[0], P[1], P[2] + 22)); g.addColorStop(.6, hsl(P[0], P[1], P[2])); g.addColorStop(1, hsl(P[0], P[1] + 6, Math.max(4, P[2] - 18)));
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  if (th === 'metal') {
+    x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 2; x.beginPath(); x.arc(m, m, R * .62, 0, TAU); x.stroke();
+    x.strokeStyle = 'rgba(220,230,245,.25)'; x.lineWidth = 1; x.beginPath(); x.arc(m - .5, m - .5, R * .62, Math.PI, Math.PI * 1.6); x.stroke();
+    for (let i = 0; i < 8; i++) { const a = i * TAU / 8; x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); x.arc(m + Math.cos(a) * R * .8 + .8, m + Math.sin(a) * R * .8 + .8, R * .07, 0, TAU); x.fill(); x.fillStyle = 'rgba(210,220,235,.7)'; x.beginPath(); x.arc(m + Math.cos(a) * R * .8, m + Math.sin(a) * R * .8, R * .055, 0, TAU); x.fill(); }
+  } else if (th === 'glace' || th === 'neant') {
+    // cristal à facettes
+    const n = 7, pts = []; for (let i = 0; i < n; i++) { const a = i * TAU / n + rnd() * .3; pts.push([m + Math.cos(a) * R, m + Math.sin(a) * R]); }
+    for (let i = 0; i < n; i++) { const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n], mid = ((Math.atan2((ay + by) / 2 - m, (ax + bx) / 2 - m)));
+      const l = .5 + .5 * (Math.cos(mid) * cl[0] + Math.sin(mid) * cl[1]); x.fillStyle = hsl(P[0], P[1] + 20, P[2] - 10 + l * 34, .55);
+      x.beginPath(); x.moveTo(m, m); x.lineTo(ax, ay); x.lineTo(bx, by); x.closePath(); x.fill(); x.strokeStyle = hsl(P[0], 80, 85, .35); x.lineWidth = 1; x.stroke(); }
+    if (th === 'neant') { x.globalCompositeOperation = 'lighter'; x.strokeStyle = 'rgba(190,120,255,.6)'; x.lineWidth = 1.5; for (let i = 0; i < 3; i++) { x.beginPath(); let px = m, py = m; x.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (rnd() - .5) * R * .7; py += (rnd() - .5) * R * .7; x.lineTo(px, py); } x.stroke(); } x.globalCompositeOperation = 'source-over'; }
+  } else {
+    // pierre taillée : bord ciselé, cannelures, fissures
+    x.strokeStyle = 'rgba(0,0,0,.4)'; x.lineWidth = 2; x.beginPath(); x.arc(m, m, R * .7, 0, TAU); x.stroke();
+    x.strokeStyle = hsl(P[0], P[1], P[2] + 30, .35); x.lineWidth = 1; x.beginPath(); x.arc(m + cl[0], m + cl[1], R * .7, 0, TAU); x.stroke();
+    x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = 1.4; for (let i = 0; i < 16; i++) { const a = i * TAU / 16; x.beginPath(); x.moveTo(m + Math.cos(a) * R * .74, m + Math.sin(a) * R * .74); x.lineTo(m + Math.cos(a) * R * .98, m + Math.sin(a) * R * .98); x.stroke(); }
+    x.strokeStyle = th === 'volcan' ? 'rgba(255,110,40,.85)' : 'rgba(0,0,0,.5)'; x.lineWidth = th === 'volcan' ? 1.6 : 1.2;
+    if (th === 'volcan') { x.globalCompositeOperation = 'lighter'; }
+    for (let i = 0; i < 3; i++) { x.beginPath(); let a = rnd() * TAU, d = R * (.2 + rnd() * .3); let px = m + Math.cos(a) * d, py = m + Math.sin(a) * d; x.moveTo(px, py); for (let k = 0; k < 3; k++) { a += (rnd() - .5) * 1.2; px += Math.cos(a) * R * .22; py += Math.sin(a) * R * .22; x.lineTo(px, py); } x.stroke(); }
+    x.globalCompositeOperation = 'source-over';
+    if (th === 'ruines') for (let i = 0; i < 7; i++) { x.fillStyle = hsl(95 + rnd() * 30, 45, 22 + rnd() * 12, .7); x.beginPath(); x.ellipse(m + (rnd() - .5) * R * 1.4, m + (rnd() - .5) * R * 1.4, R * (.12 + rnd() * .18), R * (.08 + rnd() * .1), rnd() * 3, 0, TAU); x.fill(); }
+  }
+  x.restore();
+  // bord net : contour sombre + liseré clair côté lumière
+  x.strokeStyle = 'rgba(0,0,0,.75)'; x.lineWidth = 2; x.beginPath(); x.arc(m, m, R - 1, 0, TAU); x.stroke();
+  const a0 = Math.atan2(cl[1], cl[0]); x.strokeStyle = hsl(P[0], P[1], P[2] + 40, .55); x.lineWidth = 1.5; x.beginPath(); x.arc(m, m, R - 2, a0 - 1, a0 + 1); x.stroke();
+  return (_pilCache[cle] = c);
+}
+const _piliersSplendeur = dessinerPiliers;
+dessinerPiliers = function (c) {
+  if (G.opts.effetsReduits || !Arene.piliers || !Arene.piliers.length) return _piliersSplendeur.apply(this, arguments);
+  const th = Decor.themeActif(), cl = CLE_LUM[th] || CLE_LUM.temple;
+  for (const pl of Arene.piliers) {
+    // ombre longue, opposée à la lumière
+    c.save(); c.translate(pl.x, pl.y); c.rotate(Math.atan2(-cl[1], -cl[0]));
+    const L = pl.r * 2.6, g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, -pl.r); c.lineTo(L, -pl.r * .8); c.lineTo(L, pl.r * .8); c.lineTo(0, pl.r); c.closePath(); c.fill();
+    c.restore();
+    const sp = spritePilier(pl.r, th, Math.round(pl.x * 7 + pl.y));
+    c.drawImage(sp, pl.x - sp.width / 2, pl.y - sp.height / 2);
+  }
+};
