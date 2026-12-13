@@ -843,3 +843,52 @@ dessinerPiliers = function (c) {
     c.drawImage(sp, pl.x - sp.width / 2, pl.y - sp.height / 2);
   }
 };
+
+// ---------- ennemis de Survie : tous dessinés sur un seul calque, puis contour sombre, ombre propre et liseré en une fois ----------
+const Foule = { cv: null, sil: null, actif: false, n: 0 };
+const _minionFoule = dessinerMinion;
+dessinerMinion = function (c, m) {
+  if (!m || !m.horde || c !== ctx || G.opts.effetsReduits || Save.d.opts.particules === 'faible' || G.etat === 'menu' || typeof document === 'undefined') return _minionFoule.apply(this, arguments);
+  try {
+    if (!Foule.actif) {
+      if (!Foule.cv) { Foule.cv = document.createElement('canvas'); Foule.sil = document.createElement('canvas'); }
+      const Wc = ctx.canvas.width, Hc = ctx.canvas.height;
+      if (Foule.cv.width !== Wc || Foule.cv.height !== Hc) { Foule.cv.width = Foule.sil.width = Wc; Foule.cv.height = Foule.sil.height = Hc; }
+      const x = Foule.cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, Wc, Hc);
+      Foule.actif = true; Foule.n = 0;
+    }
+    const x = Foule.cv.getContext('2d'); x.setTransform(ctx.getTransform()); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    Foule.n++;
+    return _minionFoule.call(this, x, m);
+  } catch (e) { return _minionFoule.apply(this, arguments); }
+};
+function viderFoule() {
+  if (!Foule.actif) return; Foule.actif = false;
+  if (!Foule.n) return;
+  const c = ctx, L = Foule.cv, S = Foule.sil, Wc = L.width, Hc = L.height, y = S.getContext('2d');
+  const th = Decor.themeActif(), cl = CLE_LUM[th] || CLE_LUM.temple, col = REFLET_COUL[th] || REFLET_COUL.temple;
+  const T = c.getTransform(), k = Math.hypot(T.a, T.b) || 1, ep = Math.max(1, 1.3 * k), d = Math.max(1.5, 2.2 * k), d2 = Math.max(3, 5 * k);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+  // contour sombre
+  y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'copy'; y.drawImage(L, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = 'rgba(4,2,8,.8)'; y.fillRect(0, 0, Wc, Hc);
+  c.globalCompositeOperation = 'source-over';
+  for (const [dx, dy] of [[ep, 0], [-ep, 0], [0, ep], [0, -ep]]) c.drawImage(S, dx, dy);
+  c.drawImage(L, 0, 0);
+  // ombre propre : bande sombre sur le côté opposé à la lumière
+  y.globalCompositeOperation = 'copy'; y.drawImage(L, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = 'rgba(0,0,6,.38)'; y.fillRect(0, 0, Wc, Hc);
+  y.globalCompositeOperation = 'destination-out'; y.drawImage(L, cl[0] * d2, cl[1] * d2);
+  c.drawImage(S, 0, 0);
+  // liseré lumineux sur le bord éclairé
+  y.globalCompositeOperation = 'copy'; y.drawImage(L, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = col + '.7)'; y.fillRect(0, 0, Wc, Hc);
+  y.globalCompositeOperation = 'destination-out'; y.drawImage(L, -cl[0] * d, -cl[1] * d);
+  c.globalCompositeOperation = 'lighter'; c.drawImage(S, 0, 0);
+  c.restore();
+}
+const _tirsFoule = dessinerTirsJoueur;
+dessinerTirsJoueur = function (c) {
+  try { viderFoule(); } catch (e) { Foule.actif = false; }
+  return _tirsFoule.apply(this, arguments);
+};
+// sécurité : chaque image repart d'un calque vide, même si une image précédente n'a pas été jusqu'aux tirs
+const _areneFoule = dessinerArene;
+dessinerArene = function (c) { Foule.actif = false; return _areneFoule.apply(this, arguments); };
