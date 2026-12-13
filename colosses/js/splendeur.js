@@ -219,3 +219,112 @@ dessinerJoueur = function (c) {
   try { const p = G.p; if (c === ctx && p && p.hp > 0 && !G.opts.effetsReduits) reflet(c, p.x, p.y, 16, .3); } catch (e) { }
   return r;
 };
+
+// ---------- décor autour de l'arène : colonnes brisées, éboulis, cristaux, caisses… (hors de la zone de jeu) ----------
+let _horsCv = null, _horsCle = '';
+function calqueHors() {
+  const th = Decor.themeActif(), bb = Arene.bb(), cle = Arene.version + '|' + th + '|' + Arene.kind + '|' + W + 'x' + H;
+  if (_horsCv && _horsCle === cle) return _horsCv;
+  _horsCle = cle; if (!_horsCv) _horsCv = document.createElement('canvas'); _horsCv.width = W; _horsCv.height = H;
+  const x = _horsCv.getContext('2d'), r = RNG(hashStr('hors:' + cle)), T = THEMES[th] || THEMES.temple, hue = (T.sol || [38])[0];
+  x.clearRect(0, 0, W, H);
+  // seulement en dehors de l'arène et de son mur (on ne cache jamais le jeu)
+  x.save(); x.beginPath(); x.rect(0, 0, W, H);
+  if (Arene.kind === 'cercle') x.arc(CX, CY, AR.h / 2 + 30, 0, TAU, true); else x.rect(AR.x - 30, AR.y - 30, AR.w + 60, AR.h + 60);
+  x.clip('evenodd');
+  const cl = CLE_LUM[th] || CLE_LUM.temple;
+  const lieux = [];
+  for (let i = 0; i < 160 && lieux.length < 26; i++) {
+    const px = r() * W, py = r() * H;
+    const dedans = Arene.kind === 'cercle' ? Math.hypot(px - CX, py - CY) < AR.h / 2 + 50 : px > AR.x - 50 && px < AR.x + AR.w + 50 && py > AR.y - 50 && py < AR.y + AR.h + 50;
+    if (!dedans && lieux.every(q => Math.hypot(q.x - px, q.y - py) > 70)) lieux.push({ x: px, y: py });
+  }
+  const pierre = (px, py, s, l) => {
+    const n = r.int(6, 9), pts = []; for (let k = 0; k < n; k++) { const a = k * TAU / n + r.range(-.25, .25); pts.push([px + Math.cos(a) * s * r.range(.75, 1.1), py + Math.sin(a) * s * r.range(.7, 1)]); }
+    x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); pts.forEach(([a, b], k) => k ? x.lineTo(a - cl[0] * s * .4, b - cl[1] * s * .4) : x.moveTo(a - cl[0] * s * .4, b - cl[1] * s * .4)); x.closePath(); x.fill();
+    const g = x.createLinearGradient(px + cl[0] * s, py + cl[1] * s, px - cl[0] * s, py - cl[1] * s); g.addColorStop(0, hsl(hue, 14, l + 14)); g.addColorStop(1, hsl(hue, 16, Math.max(3, l - 14)));
+    x.fillStyle = g; x.beginPath(); pts.forEach(([a, b], k) => k ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 1.2; x.stroke();
+  };
+  const colonne = (px, py, s) => { // colonne brisée vue de dessus : fût cannelé, cassure claire, morceaux autour
+    x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); x.ellipse(px - cl[0] * s * .8, py - cl[1] * s * .8, s * 1.1, s, 0, 0, TAU); x.fill();
+    const g = x.createRadialGradient(px + cl[0] * s * .4, py + cl[1] * s * .4, 1, px, py, s); g.addColorStop(0, hsl(hue, 10, 44)); g.addColorStop(1, hsl(hue, 14, 14));
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, s, 0, TAU); x.fill();
+    x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1.5; for (let k = 0; k < 14; k++) { const a = k * TAU / 14; x.beginPath(); x.moveTo(px + Math.cos(a) * s * .6, py + Math.sin(a) * s * .6); x.lineTo(px + Math.cos(a) * s * .95, py + Math.sin(a) * s * .95); x.stroke(); }
+    x.fillStyle = hsl(hue, 8, 52, .5); x.beginPath(); for (let k = 0; k < 7; k++) { const a = k * TAU / 7; x.lineTo(px + Math.cos(a) * s * .5 * r.range(.6, 1), py + Math.sin(a) * s * .5 * r.range(.6, 1)); } x.closePath(); x.fill();
+    for (let k = 0; k < 4; k++) pierre(px + r.range(-2, 2) * s, py + r.range(-2, 2) * s, s * r.range(.2, .4), 26);
+  };
+  const cristal = (px, py, s, col) => {
+    for (let k = 0; k < r.int(3, 6); k++) {
+      const a = r() * TAU, L = s * r.range(.6, 1.4), w = s * .28, bx = px + r.range(-s, s) * .4, by = py + r.range(-s, s) * .4;
+      x.save(); x.translate(bx, by); x.rotate(a);
+      x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.moveTo(-cl[0] * 4, -w - cl[1] * 4); x.lineTo(L - cl[0] * 4, -cl[1] * 4); x.lineTo(-cl[0] * 4, w - cl[1] * 4); x.closePath(); x.fill();
+      const g = x.createLinearGradient(0, -w, 0, w); g.addColorStop(0, col(78)); g.addColorStop(.5, col(52)); g.addColorStop(1, col(22));
+      x.fillStyle = g; x.beginPath(); x.moveTo(0, -w); x.lineTo(L, 0); x.lineTo(0, w); x.closePath(); x.fill(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, 0); x.lineTo(L, 0); x.stroke();
+      x.restore();
+    }
+  };
+  const caisse = (px, py, s) => {
+    x.save(); x.translate(px, py); x.rotate(r.range(-.4, .4));
+    x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(-s - cl[0] * 6, -s - cl[1] * 6, s * 2, s * 2);
+    x.fillStyle = '#3a3e46'; x.fillRect(-s, -s, s * 2, s * 2); x.strokeStyle = '#1a1c20'; x.lineWidth = 2; x.strokeRect(-s, -s, s * 2, s * 2);
+    x.strokeStyle = 'rgba(160,170,185,.35)'; x.beginPath(); x.moveTo(-s, -s); x.lineTo(s, s); x.moveTo(s, -s); x.lineTo(-s, s); x.stroke();
+    x.fillStyle = 'rgba(220,230,240,.25)'; x.fillRect(-s, -s, s * 2, 3); x.restore();
+  };
+  for (const q of lieux) {
+    const k = r();
+    if (th === 'glace') cristal(q.x, q.y, r.range(12, 26), l => hsl(200, 60, l, .9));
+    else if (th === 'neant') k < .6 ? cristal(q.x, q.y, r.range(10, 22), l => hsl(270, 60, l, .85)) : pierre(q.x, q.y, r.range(8, 18), 14);
+    else if (th === 'metal') k < .5 ? caisse(q.x, q.y, r.range(9, 16)) : pierre(q.x, q.y, r.range(6, 14), 22);
+    else if (k < .3) colonne(q.x, q.y, r.range(14, 22));
+    else { const n = r.int(2, 5); for (let i = 0; i < n; i++) pierre(q.x + r.range(-18, 18), q.y + r.range(-14, 14), r.range(5, 14), th === 'volcan' ? 14 : 24); }
+    if (th === 'ruines' && r() < .6) for (let i = 0; i < 6; i++) { x.fillStyle = hsl(r.range(80, 130), 40, r.range(14, 28), .6); x.beginPath(); x.ellipse(q.x + r.range(-26, 26), q.y + r.range(-20, 20), r.range(5, 14), r.range(3, 7), r() * 3, 0, TAU); x.fill(); }
+    if (th === 'volcan' && r() < .5) { x.globalCompositeOperation = 'lighter'; x.drawImage(glow('rgba(255,100,30,.35)', 30), q.x - 30, q.y - 30); x.globalCompositeOperation = 'source-over'; }
+  }
+  x.restore();
+  return _horsCv;
+}
+const _areneSplendeur = dessinerArene;
+dessinerArene = function (c) {
+  const r = _areneSplendeur.apply(this, arguments);
+  try { if (G.p && G.etat !== 'menu' && !G.opts.effetsReduits) c.drawImage(calqueHors(), 0, 0); } catch (e) { }
+  return r;
+};
+
+// ---------- traînées lumineuses derrière tes tirs ----------
+const _tirsSplendeur = dessinerTirsJoueur;
+dessinerTirsJoueur = function (c) {
+  try {
+    if (!G.opts.effetsReduits && G.pb && G.pb.length) {
+      c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; let n = 0;
+      for (const b of G.pb) {
+        if (b.dead || b.delai > 0 || n++ > 140) continue;
+        const v = Math.hypot(b.vx || 0, b.vy || 0); if (v < 120) continue;
+        const L = Math.min(70, v * .05), ux = b.vx / v, uy = b.vy / v, col = b.col || '#bff4ff';
+        const g = c.createLinearGradient(b.x, b.y, b.x - ux * L, b.y - uy * L); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+        c.globalAlpha = .4; c.strokeStyle = g; c.lineWidth = Math.max(2, (b.r || 4) * 1.3); c.beginPath(); c.moveTo(b.x, b.y); c.lineTo(b.x - ux * L, b.y - uy * L); c.stroke();
+      }
+      c.restore();
+    }
+  } catch (e) { }
+  return _tirsSplendeur.apply(this, arguments);
+};
+
+// ---------- profondeur de champ : quelques grains de lumière flous au premier plan ----------
+const BOKEH_COUL = { temple: '255,220,160', ruines: '200,255,170', glace: '220,240,255', metal: '255,210,150', volcan: '255,150,70', neant: '200,170,255' };
+const _bokeh = Array.from({ length: 9 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 26 + Math.random() * 44, v: .004 + Math.random() * .01, ph: Math.random() * 6.28 }));
+const _ennemisSplendeur = dessinerTirsEnnemis;
+dessinerTirsEnnemis = function (c) {
+  const r = _ennemisSplendeur.apply(this, arguments);
+  try {
+    if (G.opts.decorAnime && !G.opts.effetsReduits && G.p && G.etat !== 'menu' && !Arene.noir) {
+      const col = BOKEH_COUL[Decor.themeActif()] || BOKEH_COUL.temple, t = G.t || 0;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (const q of _bokeh) {
+        const px = AR.x + ((q.x + t * q.v) % 1) * AR.w, py = AR.y + ((q.y + Math.sin(t * .2 + q.ph) * .03 + 1) % 1) * AR.h, a = .045 + .03 * Math.sin(t * .5 + q.ph);
+        c.globalAlpha = a; c.drawImage(glow(`rgba(${col},.9)`, q.r), px - q.r, py - q.r);
+      }
+      c.restore();
+    }
+  } catch (e) { }
+  return r;
+};
