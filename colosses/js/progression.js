@@ -258,7 +258,15 @@ function chasseCourante() {
   const cle = cleSemaine(), r = RNG(hashStr('chasse-' + cle));
   const c = Save.d.chasseH = Save.d.chasseH && Save.d.chasseH.cle === cle ? Save.d.chasseH : { cle, esp: r.pick(ESP_ORDRE), best: 0, paliers: [] };
   if (c.v !== 6) { c.v = 6; c.bestP = 0; } // nouveau barème : l'ancien meilleur score ne compte plus
+  // un colosse différent à chaque essai : après un combat de Chasse, le suivant est tiré dès le retour au menu
+  if (c.joue && typeof G !== 'undefined' && G.etat === 'menu' && !(Save.d.reprises || {}).chasse) chasseSuivante(c);
   return c;
+}
+function chasseSuivante(c) {
+  const autres = ESP_ORDRE.filter(e => e !== c.esp && !(c.vus || []).includes(e));
+  if (!autres.length) c.vus = [];
+  const liste = autres.length ? autres : ESP_ORDRE.filter(e => e !== c.esp);
+  c.vus = (c.vus || []).concat(c.esp).slice(-8); c.esp = liste[Math.floor(Math.random() * liste.length)]; c.joue = false;
 }
 // temps parfait : mesuré avec un robot qui ne rate rien (voir chasse-temps.js) ; on ne peut pas faire mieux avec ces armes
 function tempsParfait(def, ars) {

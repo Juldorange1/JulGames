@@ -19,7 +19,7 @@ function bossSel(k) {
       return { salle: 2, seed: RNG(hashStr(x.cle + ':0')).int(1, 2e9), mega: false, cle: k + x.cle };
     }
     if (k === 'affront') { const n = Affront.prochain(); return { salle: Affront.salle(), seed: n.seed, mega: true, cle: 'af' + n.seed }; }
-    if (k === 'chasse') { const c = chasseCourante(); return { salle: clamp(PR().palier * 5 + 1, 8, 30), seed: hashStr('chasse-boss-' + c.cle), esp: c.esp, mega: false, cle: k + c.cle }; }
+    if (k === 'chasse') { const c = chasseCourante(); return { salle: clamp(PR().palier * 4 + 1, 5, 22), seed: hashStr('chasse-boss-' + c.cle + c.esp), esp: c.esp, mega: false, cle: k + c.cle }; }
     if (k === 'survie') {
       const r = Save.d.survieRun; if (r && r.seed) return { salle: 10, seed: r.seed, esp: r.esp, mega: false, cle: 'sv' + r.seed };
       const n = Save.d.survieProchain = Save.d.survieProchain || { esp: R.pick(ESP_TOUTES()), seed: R.int(1, 2e9) };

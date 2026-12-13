@@ -316,12 +316,14 @@ const G = {
   },
   // Chasse de la semaine : un combat contre le colosse de la semaine, le plus vite possible (paliers 3:00, 2:00, 1:30)
   lancerChasse() {
-    const c = chasseCourante(), pr = PR(), salle = clamp(pr.palier * 5 + 1, 8, 30);
+    const c = chasseCourante(), pr = PR(), salle = clamp(pr.palier * 4 + 1, 5, 22); // un peu moins dur qu'avant (salle 8 à 30)
     this.mode = 'chasse'; this.finDefi = null;
     if (!Save.d.defis.chasse || Save.d.defis.chasse.cle !== c.cle + '%2') { Save.d.defis.chasse = { cle: c.cle + '%2', best: null, essais: 0 }; if (Save.d.reprises) delete Save.d.reprises.chasse; }
     const rec = Save.d.defis.chasse, enCours = (Save.d.reprises || {}).chasse && rec.ars && ARMES_CHASSE.includes(rec.ars.p) && SPEC_CHASSE.includes(rec.ars.s); // combat quitté : mêmes armes pour le reprendre
+    if (!enCours && c.joue) chasseSuivante(c); // nouvel essai : un autre colosse
+    c.joue = true;
     const ars = enCours ? rec.ars : { p: armeChasse(), s: specChasse(), t: tirerArme('t') }; rec.ars = ars; // la Chasse ne donne que des armes techniques
-    this.defi = { type: 'chasse', format: 'chasse', cle: c.cle + '%2', mut: [], boss: [{ salle, seed: hashStr('chasse-boss-' + c.cle), mega: false, esp: c.esp, ars }], i: 0, temps: 0, tues: 0, degats: 0, coups: 0 };
+    this.defi = { type: 'chasse', format: 'chasse', cle: c.cle + '%2', mut: [], boss: [{ salle, seed: hashStr('chasse-boss-' + c.cle + c.esp), mega: false, esp: c.esp, ars }], i: 0, temps: 0, tues: 0, degats: 0, coups: 0 };
     rec.essais++; Save.write();
     calcStats(); this.p = creerJoueur(DF().pv); this.ars = null;
     this.entrerSalle();
@@ -402,7 +404,7 @@ const G = {
       if (df.format === 'abysses') { const k = df.i; const f = (k / 10) * (k / 10); /* courbe : douce au début, très raide ensuite (1 à la profondeur 10) */ def.D.S *= 1 + .32 * f; def.D.C *= 1 + .4 * f; def.D.T = Math.max(.6, def.D.T * Math.max(.7, 1 - .2 * f)); def.idle *= Math.max(.4, 1 - .4 * f); } // la vie ne monte plus avec la profondeur : les boss restent courts à tuer
       if (df.format === 'geant') { const last = def.phases[def.phases.length - 1]; while (def.phases.length < 4) def.phases.push(Object.assign({}, last, { nom: 'Dernier souffle', tempo: last.tempo * 1.08 })); def.hpMax = Math.round(def.hpMax * 1.25); }
       if (df.format === 'survie' || df.format === 'danse') def.invincible = true;
-      if (df.format === 'chasse') { def.traits = []; def.hpMax = Math.round(def.hpMax * VIE_CLASSIQUE * 1.3); df.parfait = tempsChasse(def, b.ars); } // pas de mutation : le temps parfait reste juste
+      if (df.format === 'chasse') { def.traits = []; def.hpMax = Math.round(def.hpMax * VIE_CLASSIQUE * 1.05); df.parfait = tempsChasse(def, b.ars); } // pas de mutation : le temps parfait reste juste
       // Survie : le boss est invincible, il n'a donc aucune défense (traits défensifs, invocations)
       if (df.format === 'survie' && df.ajust) { const k = df.ajust; def.D.S = Math.min(2.2, def.D.S * Math.pow(k, .3)); def.D.C *= Math.pow(k, .4); def.idle = Math.max(.12, def.idle / Math.pow(k, .5)); }
       if (df.format === 'survie' || df.format === 'danse') { def.traits = []; def.phases.forEach(ph => { if (ph.carte === 'etau') ph.carte = 'normale'; }); for (const ph of def.phases) { const cy = ph.cycle.filter(a => a.id !== 'invocation'); if (cy.length) ph.cycle = cy; } def.invoc = null; }

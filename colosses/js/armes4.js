@@ -95,7 +95,7 @@ function armeChasse() { return R.pick(ARMES_CHASSE); }
 // spéciales de la Chasse : des tirs qui se visent, pas d'explosion géante (la Supernova enlevait plus d'un tiers de la vie d'un coup)
 const SPEC_CHASSE = ['javelot', 'missiles', 'tourelle', 'clones', 'lamesCiel'].filter(id => SPEC.some(s => s.id === id));
 function specChasse() { return R.pick(SPEC_CHASSE); }
-const GARDE_DEGATS = .15, GARDE_DUREE = 2, GARDE_TOUS = 9;
+const GARDE_DEGATS = .3, GARDE_DUREE = 1.5, GARDE_TOUS = 12; // Chasse un peu moins dure
 const ChasseBoss = {
   tpT: 6, obsT: 5, gardeT: GARDE_TOUS, garde: 0, dest: null,
   raz() { this.tpT = 6; this.obsT = 5; this.gardeT = GARDE_TOUS; this.garde = 0; this.dest = null; },
@@ -110,7 +110,7 @@ const ChasseBoss = {
       this.dest = pt; G.hz.push({ kind: 'apercuC', x: pt.x, y: pt.y, r: b.r + 20, t: 0, dur: .7 });
     }
     if (this.tpT <= 0) {
-      this.tpT = R.range(4.5, 6.5);
+      this.tpT = R.range(6.5, 8.5);
       if (this.dest && tpOk) { G.fx.push({ kind: 'fantome', x: b.x, y: b.y, t: 0, dur: .3, r: b.r }); b.x = this.dest.x; b.y = this.dest.y; Son.play('teleporte');
         // le Serpent ressort de terre : son corps repart derrière sa tête
         if (b.s && b.s.trace && b.s.dir !== undefined) { const d0 = b.s.dir; b.s.trace = Array.from({ length: 60 }, (_, k) => G.arene.clampPt(b.x - Math.cos(d0) * k * 8, b.y - Math.sin(d0) * k * 8, 10)); }
@@ -120,7 +120,7 @@ const ChasseBoss = {
     // obstacles : des rochers surgissent entre toi et le boss et arrêtent tes tirs
     this.obsT -= dt;
     if (this.obsT <= 0) {
-      this.obsT = 8;
+      this.obsT = 11;
       const a = ang(p.x, p.y, b.x, b.y), dd = Math.sqrt(d2(p.x, p.y, b.x, b.y)) * .5;
       for (const s of [-1, 1]) { const pt = G.arene.clampPt(p.x + Math.cos(a) * dd + Math.cos(a + Math.PI / 2) * s * 55, p.y + Math.sin(a) * dd + Math.sin(a + Math.PI / 2) * s * 55, 40); if (Arene.piliers.length < 8) Arene.piliers.push({ x: pt.x, y: pt.y, r: 30, tmp: 6 }); }
       Arene.sortirPiliers(p, p.r); Son.play('choc'); G.secoue(3);
