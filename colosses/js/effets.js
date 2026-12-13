@@ -38,11 +38,18 @@ dessinerTirsEnnemis = function (c) {
     c.globalAlpha = al;
     if (e.r >= 10) { // grosses balles : une étoile à pointes qui tourne
       c.save(); c.translate(e.x, e.y); c.rotate(G.t * 4 + e.x * .01);
-      c.fillStyle = 'rgba(8,4,6,.85)'; c.beginPath(); for (let i = 0; i < 12; i++) { const rr = i % 2 ? e.r * .7 : e.r * 1.3; c.lineTo(Math.cos(i * TAU / 12) * rr, Math.sin(i * TAU / 12) * rr); } c.closePath(); c.fill();
-      c.fillStyle = col; c.beginPath(); for (let i = 0; i < 12; i++) { const rr = i % 2 ? e.r * .58 : e.r * 1.15; c.lineTo(Math.cos(i * TAU / 12) * rr, Math.sin(i * TAU / 12) * rr); } c.closePath(); c.fill();
+      c.fillStyle = 'rgba(8,4,6,.85)'; c.beginPath(); for (let i = 0; i < 12; i++) { const rr = i % 2 ? e.r * .72 : e.r; c.lineTo(Math.cos(i * TAU / 12) * rr, Math.sin(i * TAU / 12) * rr); } c.closePath(); c.fill();
+      c.fillStyle = col; c.beginPath(); for (let i = 0; i < 12; i++) { const rr = i % 2 ? e.r * .6 : e.r * .9; c.lineTo(Math.cos(i * TAU / 12) * rr, Math.sin(i * TAU / 12) * rr); } c.closePath(); c.fill();
       c.restore();
     }
     const sp = spriteBalle(col, e.r); c.drawImage(sp, e.x - sp.width / 2, e.y - sp.height / 2);
+    if (e.r >= 5 && !G.opts.effetsReduits) { // énergie qui tourne dans la balle et cœur qui palpite (dans le rayon de collision)
+      const a0 = G.t * 7 + e.x * .03 + e.y * .02, pu = .5 + .5 * Math.sin(G.t * 12 + e.x * .1);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = al * .8; c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, e.r * .14); c.lineCap = 'round';
+      c.beginPath(); c.arc(e.x, e.y, e.r * .62, a0, a0 + 1.6); c.stroke(); c.beginPath(); c.arc(e.x, e.y, e.r * .62, a0 + Math.PI, a0 + Math.PI + 1.6); c.stroke();
+      c.globalAlpha = al * (.55 + .45 * pu); c.fillStyle = '#fff'; c.beginPath(); c.arc(e.x, e.y, e.r * (.2 + .1 * pu), 0, TAU); c.fill();
+      c.globalCompositeOperation = 'source-over'; c.lineCap = 'butt'; c.globalAlpha = al;
+    }
     if (e.hp > 0) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.arc(e.x, e.y, e.r + 5, G.t * 3, G.t * 3 + TAU); c.stroke(); c.setLineDash([]); }
   }
   c.globalAlpha = 1;
