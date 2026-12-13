@@ -680,8 +680,12 @@ function dessinerFx(c) {
   c.globalAlpha = 1;
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const x of G.textes) {
-    c.globalAlpha = 1 - (x.t / x.dur) ** 2; c.font = `800 ${x.size}px ${POLICE}`;
-    c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(x.txt, x.x, x.y); c.fillStyle = x.col; c.fillText(x.txt, x.x, x.y);
+    // apparition avec un petit rebond, lettres dégradées (haut clair), contour arrondi
+    const u = x.t / x.dur, pop = x.t < .1 ? 1 + .55 * (1 - x.t / .1) : 1, sz = Math.max(16, x.size);
+    c.globalAlpha = 1 - u ** 2; c.save(); c.translate(x.x, x.y); c.scale(pop, pop);
+    c.font = `900 ${sz}px ${POLICE}`; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.8)'; c.strokeText(x.txt, 0, 0);
+    let fs = x.col; try { const g = c.createLinearGradient(0, -sz * .5, 0, sz * .5); g.addColorStop(0, '#ffffff'); g.addColorStop(.5, x.col); g.addColorStop(1, x.col); fs = g; } catch (e) { }
+    c.fillStyle = fs; c.fillText(x.txt, 0, 0); c.restore();
   }
   c.globalAlpha = 1;
 }
@@ -738,6 +742,34 @@ function cadreOrne(c, x, y, w, h, accent) {
     c.beginPath(); c.moveTo(cx, cy - 5 * sy); c.lineTo(cx + 5 * sx, cy); c.lineTo(cx, cy + 5 * sy); c.lineTo(cx - 5 * sx, cy); c.closePath(); c.fill(); c.stroke();
     c.strokeStyle = 'rgba(226,194,126,.7)'; c.beginPath(); c.moveTo(cx + 7 * sx, cy + 2 * sy); c.lineTo(cx + 16 * sx, cy + 2 * sy); c.moveTo(cx + 2 * sx, cy + 7 * sy); c.lineTo(cx + 2 * sx, cy + 16 * sy); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.8)';
   }
+  c.restore();
+}
+// barre de vie du héros : cadre orné, liquide avec reflet qui ondule, dégâts récents en doré, chiffre à l'intérieur
+function barreVie(c, x, y, w, h, p) {
+  const k = clamp(p.hp / p.hpMax, 0, 1), bas = k < .3, t = G.t || 0;
+  p._vieRet = p._vieRet === undefined || p._vieRet < k ? k : Math.max(k, p._vieRet - (G.dt || 1 / 60) * .35);
+  cadreOrne(c, x, y, w, h);
+  const ix = x + 4, iy = y + 4, iw = w - 8, ih = h - 8;
+  c.save(); c.beginPath(); c.rect(ix, iy, iw, ih); c.clip();
+  c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(ix, iy, iw, ih);
+  if (p._vieRet > k) { c.fillStyle = 'rgba(255,214,120,.85)'; c.fillRect(ix + iw * k, iy, iw * (p._vieRet - k), ih); }
+  const g = c.createLinearGradient(0, iy, 0, iy + ih);
+  if (bas) { g.addColorStop(0, '#ff8a9a'); g.addColorStop(.5, '#e0304e'); g.addColorStop(1, '#6a0a1c'); } else { g.addColorStop(0, '#9dffcf'); g.addColorStop(.5, '#2fc47e'); g.addColorStop(1, '#0d5233'); }
+  c.fillStyle = g; c.fillRect(ix, iy, iw * k, ih);
+  // reflet qui ondule sur le liquide
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,255,255,.18)';
+  c.beginPath(); c.moveTo(ix, iy + ih * .45);
+  for (let i = 0; i <= 20; i++) { const xx = ix + iw * k * i / 20; c.lineTo(xx, iy + ih * .32 + Math.sin(t * 3 + i * .9) * 1.5); }
+  c.lineTo(ix + iw * k, iy); c.lineTo(ix, iy); c.closePath(); c.fill();
+  if (bas) { c.fillStyle = `rgba(255,60,90,${.12 + .12 * Math.sin(t * 8)})`; c.fillRect(ix, iy, iw * k, ih); }
+  c.restore();
+  // graduations tous les 25 %
+  c.fillStyle = 'rgba(0,0,0,.45)'; for (let i = 1; i < 4; i++) c.fillRect(ix + iw * i / 4 - 1, iy, 2, ih);
+  c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+  const txt = Math.ceil(p.hp) + ' / ' + Math.ceil(p.hpMax);
+  c.font = `800 16px ${POLICE}`; const tw = c.measureText(txt).width;
+  icoDessin(c, 'ui:vie', x + w / 2 - tw / 2 - 12, y + h / 2, 16);
+  texteOmbre(c, txt, x + w / 2 + 6, y + h / 2 + 1, '#ffffff', `800 16px ${POLICE}`, 4);
   c.restore();
 }
 function barre(c, x, y, w, h, k, col, fond) {
@@ -851,16 +883,15 @@ function dessinerHUD(c) {
     const s = G.succesFile[0], x = SUCCES[s.id], a = Math.min(1, s.t * 4, (3 - s.t) * 3);
     c.globalAlpha = a; c.fillStyle = 'rgba(20,14,34,.92)'; c.fillRect(W - 330, 70, 314, 54); c.strokeStyle = '#ffd86b'; c.lineWidth = 2; c.strokeRect(W - 330, 70, 314, 54);
     c.textAlign = 'left'; c.font = `26px Segoe UI Emoji, ${POLICE}`; c.fillStyle = '#fff'; c.fillText(x.ico, W - 318, 97);
-    c.font = `700 11px ${POLICE}`; c.fillStyle = '#ffd86b'; c.fillText('SUCCÈS DÉBLOQUÉ', W - 280, 86);
-    c.font = `800 16px ${POLICE}`; c.fillStyle = '#fff'; c.fillText(x.nom, W - 280, 106); c.globalAlpha = 1;
+    c.font = `700 16px ${POLICE}`; c.fillStyle = '#ffd86b'; c.fillText('SUCCÈS DÉBLOQUÉ', W - 280, 84);
+    c.font = `800 16px ${POLICE}`; c.fillStyle = '#fff'; c.fillText(x.nom, W - 280, 108, 290); c.globalAlpha = 1;
   }
-  c.font = `11px ${POLICE}`; c.fillStyle = '#777'; c.fillText('Échap : pause', W - 16, 36);
+  c.font = `16px ${POLICE}`; c.fillStyle = '#8a8496'; c.fillText('Échap : pause', W - 16, 38);
   if (p) {
     const y0 = 736;
-    c.textAlign = 'left'; c.font = `800 12px ${POLICE}`; c.fillStyle = '#fff';
-    icoDessin(c, 'ui:vie', 34, y0 + 7, 16); c.fillText(String(Math.ceil(p.hp)), 46, y0 + 7);
-    if (G.format() === 'unCoup') texteOmbre(c, '1 PV : le moindre coup est fatal', 90, y0 + 7, '#ff6a7d', `800 13px ${POLICE}`, 3); // Un seul coup
-    else barre(c, 90, y0, 260, 14, p.hp / p.hpMax, p.hp < p.hpMax * .3 ? '#ff4d6a' : '#46e39b');
+    c.textAlign = 'left'; c.font = `800 16px ${POLICE}`; c.fillStyle = '#fff';
+    if (G.format() === 'unCoup') { icoDessin(c, 'ui:vie', 34, y0 + 7, 16); c.fillText(String(Math.ceil(p.hp)), 46, y0 + 7); texteOmbre(c, '1 PV : le moindre coup est fatal', 90, y0 + 7, '#ff6a7d', `800 16px ${POLICE}`, 3); } // Un seul coup
+    else barreVie(c, 22, y0 - 6, 340, 26, p);
     const spec = trouveArme('s', G.ars.s), tal = trouveArme('t', G.ars.t);
     const slots = [
       { a: trouveArme('p', G.ars.p), k: nomToucheCourt(TOUCHES().tir), col: '#ff8a5c' },
