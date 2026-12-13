@@ -1,0 +1,155 @@
+'use strict';
+/* Colosses — un rendu plus riche, façon grand jeu d'action :
+   • ombres projetées : chaque personnage (héros, colosse, ennemis, alliés) jette une ombre longue et douce à l'opposé
+     de la lumière principale de l'arène, plus une seconde ombre à l'opposé du brasier ou de l'explosion la plus proche ;
+   • sol détaillé : pierres, éclats, fissures, flaques qui reflètent la lumière, mousse, cendres… selon le thème
+     (tirés au sort une fois par arène, toujours plats et discrets : rien qui ressemble à un danger) ;
+   • ombre au pied des murs (le sol s'assombrit doucement près des bords : l'arène prend de la profondeur) ;
+   • rayons de lumière obliques dans tous les thèmes, chacun avec sa couleur.
+   Tout est décoratif : aucune collision, rien ne cache une attaque. */
+
+// ---------- lumière principale de chaque thème (direction d'où elle vient) ----------
+const CLE_LUM = { temple: [-.55, -.83], ruines: [-.7, -.7], metal: [.4, -.92], volcan: [0, -1], neant: [-.3, -.95], glace: [.6, -.8] };
+const _ombreSprite = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.55, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c;
+})();
+// une ombre allongée : posée au pied (x, y), étirée dans la direction (ux, uy)
+function ombreLongue(c, x, y, r, ux, uy, long, a) {
+  if (!(a > .01) || !(r > 1)) return;
+  const L = r * (1.1 + long), an = Math.atan2(uy, ux);
+  c.save(); c.globalAlpha = a; c.translate(x + ux * L * .45, y + uy * L * .45); c.rotate(an);
+  c.drawImage(_ombreSprite, -L, -r * .85, L * 2, r * 1.7); c.restore();
+}
+function sourcesProches(x, y) {
+  // la lumière forte la plus proche : explosion en cours, brasier du thème, lave
+  let best = null, bd = 1e9;
+  const essai = (lx, ly, force) => { const d = Math.hypot(lx - x, ly - y); if (d > 40 && d < 520 && d / force < bd) { bd = d / force; best = { x: lx, y: ly, d, force }; } };
+  for (const l of G.lumieres || []) if (l.r > 90) essai(l.x, l.y, 1.4 * (1 - l.t / l.dur));
+  for (const l of Arene.lave || []) essai(l.x, l.y, .8);
+  const T = THEMES[Decor.themeActif()];
+  if (T && T.feu && Arene.kind !== 'cercle') for (const [bx, by] of [[AR.x - 10, AR.y - 10], [AR.x + AR.w + 10, AR.y - 10], [AR.x - 10, AR.y + AR.h + 10], [AR.x + AR.w + 10, AR.y + AR.h + 10], [CX, AR.y - 10]]) essai(bx, by, .9);
+  return best;
+}
+function ombresPersonnages(c) {
+  if (G.opts.effetsReduits) return;
+  const th = Decor.themeActif(), cl = CLE_LUM[th] || CLE_LUM.temple, ux = -cl[0], uy = -cl[1];
+  const fort = Arene.noir ? .25 : th === 'neant' ? .4 : .55;
+  const une = (x, y, r, haut) => {
+    const h = haut || 0, k = 1 / (1 + h / 120);
+    ombreLongue(c, x + ux * h * .5, y + uy * h * .5, r * k, ux, uy, 1.4, fort * .55 * k);
+    const s = sourcesProches(x, y);
+    if (s) { const d = s.d, vx = (x - s.x) / d, vy = (y - s.y) / d, a = clamp(1 - d / 520, 0, 1) * Math.min(1, s.force) * .5 * k; ombreLongue(c, x, y, r * k, vx, vy, .6 + d / 260, a); }
+  };
+  c.save(); cheminArene(c); c.clip(); c.globalCompositeOperation = 'multiply';
+  const b = G.boss; if (b && !b.mort && b.r && !(b.spectral > 0)) une(b.x, b.y + b.r * .55, b.r * .95, b.haut);
+  for (const m of G.minions) if (!m.dead && !m.sous && !m.cache && m.r && (m.spawn || 0) <= 0) une(m.x, m.y + m.r * .5, m.r * .9, m.bond ? 60 : 0);
+  for (const a of G.allies || []) if (a && a.x !== undefined && !a.mort) une(a.x, a.y + 8, 14, 0);
+  if (G.p && G.p.hp > 0) une(G.p.x, G.p.y + 8, 15, G.p.saut > 0 ? 50 : 0);
+  c.restore();
+}
+
+// ---------- sol détaillé (un calque par arène) ----------
+let _solDet = null, _solCle = '';
+function calqueSol() {
+  const bb = Arene.bb(), th = Decor.themeActif(), cle = Arene.version + '|' + th + '|' + Math.round(bb.w) + 'x' + Math.round(bb.h) + '|' + Arene.kind + '|' + W + 'x' + H;
+  if (_solDet && _solCle === cle) return _solDet;
+  _solCle = cle;
+  if (!_solDet) _solDet = document.createElement('canvas');
+  _solDet.width = W; _solDet.height = H;
+  const x = _solDet.getContext('2d'), r = RNG(hashStr('sol:' + cle + ':' + (G.salle || 0)));
+  x.clearRect(0, 0, W, H); x.save(); cheminArene(x); x.clip();
+  const T = THEMES[th] || THEMES.temple, base = T.sol || [38, 14, 15], hue = base[0], sat = Math.min(40, base[1] + 4);
+  const pt = () => ({ x: bb.x + 30 + r() * (bb.w - 60), y: bb.y + 30 + r() * (bb.h - 60) });
+  // taches de teinte (le sol n'est jamais uniforme)
+  x.globalCompositeOperation = 'multiply';
+  for (let i = 0; i < 26; i++) { const p = pt(), rr = r.range(60, 190); const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr); g.addColorStop(0, `rgba(0,0,0,${r.range(.08, .2)})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(p.x - rr, p.y - rr, rr * 2, rr * 2); }
+  x.globalCompositeOperation = 'source-over';
+  // fissures fines, ramifiées
+  for (let i = 0; i < 14; i++) {
+    let p = pt(), a = r() * TAU; const n = r.int(4, 9);
+    x.strokeStyle = 'rgba(0,0,0,.42)'; x.lineWidth = r.range(1, 2.2); x.lineCap = 'round'; x.beginPath(); x.moveTo(p.x, p.y);
+    for (let j = 0; j < n; j++) { a += r.range(-.7, .7); p = { x: p.x + Math.cos(a) * r.range(10, 26), y: p.y + Math.sin(a) * r.range(10, 26) }; x.lineTo(p.x, p.y); if (r() < .25) { const b2 = a + r.range(.8, 1.4) * (r() < .5 ? -1 : 1); x.moveTo(p.x, p.y); x.lineTo(p.x + Math.cos(b2) * 14, p.y + Math.sin(b2) * 14); x.moveTo(p.x, p.y); } }
+    x.stroke();
+    // lèvre claire de la fissure (la lumière accroche le bord)
+    x.strokeStyle = hsl(hue, sat, 60, .1); x.lineWidth = 1; x.stroke();
+  }
+  // flaques (temple, ruines, glace, forge) : sombres et brillantes, avec un reflet
+  if (th !== 'volcan' && th !== 'neant') for (let i = 0; i < 5; i++) {
+    const p = pt(), w = r.range(30, 70), h = w * r.range(.4, .65), an = r.range(-.4, .4);
+    x.save(); x.translate(p.x, p.y); x.rotate(an);
+    const g = x.createRadialGradient(0, 0, 2, 0, 0, w); g.addColorStop(0, th === 'glace' ? 'rgba(170,220,255,.1)' : 'rgba(10,14,20,.5)'); g.addColorStop(.8, th === 'glace' ? 'rgba(120,180,230,.07)' : 'rgba(10,14,20,.38)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, w, h, 0, 0, TAU); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = 1.5; x.beginPath(); x.ellipse(0, 0, w * .78, h * .7, 0, Math.PI * 1.1, Math.PI * 1.55); x.stroke();
+    x.fillStyle = 'rgba(255,255,255,.09)'; x.beginPath(); x.ellipse(-w * .25, -h * .2, w * .3, h * .14, -.2, 0, TAU); x.fill();
+    x.restore();
+  }
+  // pierres et éclats : face éclairée en haut à gauche, face sombre, petite ombre au sol
+  const cl = CLE_LUM[th] || CLE_LUM.temple;
+  const caillou = (p, s) => {
+    const n = r.int(5, 8), pts = []; for (let k = 0; k < n; k++) { const a = k * TAU / n + r.range(-.3, .3); pts.push([Math.cos(a) * s * r.range(.7, 1.15), Math.sin(a) * s * r.range(.6, 1)]); }
+    x.save(); x.translate(p.x, p.y);
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); pts.forEach(([a, b], k) => k ? x.lineTo(a - cl[0] * s * .5, b - cl[1] * s * .5) : x.moveTo(a - cl[0] * s * .5, b - cl[1] * s * .5)); x.closePath(); x.fill();
+    const g = x.createLinearGradient(cl[0] * s, cl[1] * s, -cl[0] * s, -cl[1] * s);
+    const l0 = th === 'glace' ? 70 : th === 'volcan' ? 18 : 34;
+    g.addColorStop(0, hsl(hue, sat * .6, l0 + 16)); g.addColorStop(1, hsl(hue, sat * .6, Math.max(4, l0 - 18)));
+    x.fillStyle = g; x.beginPath(); pts.forEach(([a, b], k) => k ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 1; x.stroke();
+    if (th === 'volcan' && r() < .5) { x.fillStyle = 'rgba(255,120,40,.55)'; x.beginPath(); x.arc(r.range(-s, s) * .3, r.range(-s, s) * .3, s * .22, 0, TAU); x.fill(); }
+    x.restore();
+  };
+  for (let i = 0; i < 16; i++) { const p = pt(); const tas = r.int(1, 4); for (let k = 0; k < tas; k++) caillou({ x: p.x + r.range(-16, 16), y: p.y + r.range(-12, 12) }, r.range(2.5, 7)); }
+  for (let i = 0; i < 40; i++) caillou(pt(), r.range(1, 2.4));
+  // détails du thème
+  if (th === 'ruines') for (let i = 0; i < 40; i++) { const p = pt(); x.fillStyle = hsl(r.range(80, 125), 45, r.range(14, 26), .55); x.beginPath(); x.ellipse(p.x, p.y, r.range(6, 22), r.range(3, 9), r() * 3, 0, TAU); x.fill(); }
+  if (th === 'temple') for (let i = 0; i < 18; i++) { const p = pt(); x.fillStyle = 'rgba(220,190,140,.08)'; x.beginPath(); x.ellipse(p.x, p.y, r.range(20, 60), r.range(8, 20), r() * 3, 0, TAU); x.fill(); }
+  if (th === 'volcan') for (let i = 0; i < 30; i++) { const p = pt(); x.fillStyle = 'rgba(30,26,24,.35)'; x.beginPath(); x.ellipse(p.x, p.y, r.range(10, 40), r.range(5, 14), r() * 3, 0, TAU); x.fill(); }
+  if (th === 'glace') for (let i = 0; i < 22; i++) { const p = pt(), a = r() * TAU, l = r.range(8, 22); x.strokeStyle = 'rgba(230,248,255,.35)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x + Math.cos(a) * l, p.y + Math.sin(a) * l); x.stroke(); }
+  if (th === 'metal') for (let i = 0; i < 24; i++) { const p = pt(); x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.arc(p.x, p.y, 3, 0, TAU); x.fill(); x.fillStyle = 'rgba(200,210,220,.25)'; x.beginPath(); x.arc(p.x - .8, p.y - .8, 1.6, 0, TAU); x.fill(); }
+  if (th === 'neant') for (let i = 0; i < 26; i++) { const p = pt(); x.fillStyle = 'rgba(190,150,255,.12)'; x.beginPath(); x.arc(p.x, p.y, r.range(1, 3), 0, TAU); x.fill(); }
+  // ombre au pied des murs : le sol s'assombrit doucement vers les bords
+  x.globalCompositeOperation = 'multiply';
+  if (Arene.kind === 'cercle') {
+    const R1 = Arene.rad(), g = x.createRadialGradient(CX, CY, R1 * .62, CX, CY, R1); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.75, 'rgba(0,0,0,.18)'); g.addColorStop(1, 'rgba(0,0,0,.55)');
+    x.fillStyle = g; x.fillRect(CX - R1, CY - R1, R1 * 2, R1 * 2);
+  } else {
+    const E = 90, bande = (x0, y0, x1, y1, rx, ry, rw, rh) => { const g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(.4, 'rgba(0,0,0,.2)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(rx, ry, rw, rh); };
+    bande(0, bb.y, 0, bb.y + E, bb.x, bb.y, bb.w, E); bande(0, bb.y + bb.h, 0, bb.y + bb.h - E * .7, bb.x, bb.y + bb.h - E * .7, bb.w, E * .7);
+    bande(bb.x, 0, bb.x + E * .8, 0, bb.x, bb.y, E * .8, bb.h); bande(bb.x + bb.w, 0, bb.x + bb.w - E * .8, 0, bb.x + bb.w - E * .8, bb.y, E * .8, bb.h);
+  }
+  x.restore();
+  return _solDet;
+}
+const _lumSplendeur = dessinerLumieres;
+dessinerLumieres = function (c) {
+  try { if (G.p && !G.opts.effetsReduits && G.etat !== 'menu') c.drawImage(calqueSol(), 0, 0); } catch (e) { }
+  return _lumSplendeur.apply(this, arguments);
+};
+// les ombres des personnages, sur le sol, juste après les piliers (avant que les personnages soient dessinés)
+const _pilSplendeur = dessinerPiliers;
+dessinerPiliers = function (c) {
+  const r = _pilSplendeur.apply(this, arguments);
+  try { if (G.p && G.etat !== 'menu') ombresPersonnages(c); } catch (e) { }
+  return r;
+};
+
+// ---------- rayons de lumière obliques dans tous les thèmes ----------
+const RAYONS_COUL = { temple: '255,236,190', ruines: '210,255,190', glace: '200,235,255', metal: '255,214,160', volcan: '255,150,80', neant: '190,160,255' };
+const _ambSplendeur = Decor.dessinerAmbiance;
+Decor.dessinerAmbiance = function (c) {
+  const r = _ambSplendeur.apply(this, arguments);
+  try {
+    const th = this.themeActif();
+    if (!G.opts.decorAnime || th === 'temple' || Arene.noir || !this.rayons) return r;
+    const col = RAYONS_COUL[th] || RAYONS_COUL.temple, cl = CLE_LUM[th] || CLE_LUM.temple, dx = -cl[0] * 300 / Math.max(.3, -cl[1]);
+    c.save(); cheminArene(c); c.clip(); c.globalCompositeOperation = 'lighter';
+    for (const ry of this.rayons) {
+      const k = (th === 'volcan' ? .035 : .045) + .025 * Math.sin(G.t * .4 + ry.ph), g = c.createLinearGradient(ry.x, AR.y, ry.x + dx, AR.y + AR.h);
+      g.addColorStop(0, `rgba(${col},${k})`); g.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = g; c.beginPath(); c.moveTo(ry.x - ry.w / 2, AR.y); c.lineTo(ry.x + ry.w / 2, AR.y); c.lineTo(ry.x + ry.w / 2 + dx, AR.y + AR.h); c.lineTo(ry.x - ry.w / 2 + dx - 40, AR.y + AR.h); c.closePath(); c.fill();
+    }
+    c.restore();
+  } catch (e) { }
+  return r;
+};
