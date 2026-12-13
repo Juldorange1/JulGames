@@ -1018,3 +1018,55 @@ dessinerArene = function (c) {
   } catch (e) { }
   return r;
 };
+
+// ---------- portail de sortie : vrai vortex (cercle runique au sol, bras en spirale, cœur sombre, colonne de lumière, poussière aspirée) ----------
+// le disque principal garde le rayon de passage (44 px)
+const Vortex = { parts: [], t0: null };
+const _butinVortex = dessinerButin;
+dessinerButin = function (c) {
+  const po = G.portail;
+  if (!po || G.opts.effetsReduits) return _butinVortex.apply(this, arguments);
+  G.portail = null;
+  try { _butinVortex.apply(this, arguments); } finally { G.portail = po; }
+  try {
+    const k = clamp(po.t * 1.6, 0, 1), e = 1 - (1 - k) ** 3, t = G.t, R = 44 * e, x = po.x, y = po.y;
+    const now = t, dt = Vortex.t0 === null ? 0 : clamp(now - Vortex.t0, 0, .05); Vortex.t0 = now;
+    c.save();
+    // cercle runique au sol, aplati
+    c.save(); c.translate(x, y + 6); c.scale(1, .55); c.rotate(t * .5); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .75 * e;
+    c.drawImage(anneauRunes('#b48cff'), -R * 2.3, -R * 2.3, R * 4.6, R * 4.6); c.restore();
+    // colonne de lumière qui monte
+    c.globalCompositeOperation = 'lighter';
+    const hC = 260 * e, gC = c.createLinearGradient(0, y, 0, y - hC);
+    gC.addColorStop(0, 'rgba(190,150,255,.38)'); gC.addColorStop(.4, 'rgba(160,120,255,.14)'); gC.addColorStop(1, 'rgba(140,100,255,0)');
+    c.fillStyle = gC; c.beginPath(); c.moveTo(x - R * .75, y); c.lineTo(x - R * .35, y - hC); c.lineTo(x + R * .35, y - hC); c.lineTo(x + R * .75, y); c.closePath(); c.fill();
+    c.globalAlpha = e; c.drawImage(glow('rgba(170,120,255,.55)', R * 2.6), x - R * 2.6, y - R * 2.6);
+    // disque : dégradé violet profond vers cœur noir
+    c.globalCompositeOperation = 'source-over';
+    const gD = c.createRadialGradient(x, y, 0, x, y, R);
+    gD.addColorStop(0, 'rgba(4,0,12,1)'); gD.addColorStop(.35, 'rgba(30,6,60,.97)'); gD.addColorStop(.8, 'rgba(110,60,210,.85)'); gD.addColorStop(1, 'rgba(200,170,255,.9)');
+    c.fillStyle = gD; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
+    // bras en spirale
+    c.save(); c.beginPath(); c.arc(x, y, R, 0, TAU); c.clip(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      c.beginPath();
+      for (let j = 0; j <= 24; j++) { const u = j / 24, a = t * 2.4 + i * TAU / 5 + u * 3.6, rr = R * (1 - u * .85); j ? c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      c.strokeStyle = `hsla(${265 + i * 8},100%,78%,${.5 * e})`; c.lineWidth = 3.5; c.stroke();
+    }
+    c.restore();
+    // bord lumineux et cœur
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = e;
+    c.strokeStyle = 'rgba(225,205,255,.9)'; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, R, 0, TAU); c.stroke();
+    c.strokeStyle = `rgba(180,140,255,${.35 + .25 * Math.sin(t * 4)})`; c.lineWidth = 6; c.beginPath(); c.arc(x, y, R + 3, 0, TAU); c.stroke();
+    const pu = (t * .8) % 1; c.globalAlpha = (1 - pu) * .6 * e; c.lineWidth = 2; c.beginPath(); c.arc(x, y, R * (1 + pu * 1.4), 0, TAU); c.stroke();
+    // poussière aspirée
+    if (Vortex.parts.length < 40 && e > .5) Vortex.parts.push({ a: Math.random() * TAU, d: R * (2.4 + Math.random() * 1.6), v: 40 + Math.random() * 50 });
+    c.globalAlpha = 1; c.fillStyle = '#e6d6ff';
+    for (let i = Vortex.parts.length - 1; i >= 0; i--) {
+      const q = Vortex.parts[i]; q.d -= q.v * dt * (1 + R / Math.max(8, q.d)); q.a += dt * 90 / Math.max(10, q.d);
+      if (q.d < R * .25) { Vortex.parts.splice(i, 1); continue; }
+      c.globalAlpha = clamp((R * 3.8 - q.d) / (R * 1.5), 0, 1) * .9; c.beginPath(); c.arc(x + Math.cos(q.a) * q.d, y + Math.sin(q.a) * q.d, 1.6, 0, TAU); c.fill();
+    }
+    c.restore();
+  } catch (e) { }
+};
