@@ -70,8 +70,18 @@ dessinerHUD = function (c) {
     if (!G.p || !G.boss || G.etat === 'menu' || G.format() === 'survie' || G.format() === 'danse') return;
     const x = 420, y = 724, w = 230, k = Precision.k, m = Precision.mult();
     c.save();
-    c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x, y, w, 6);
-    c.fillStyle = k >= .99 ? '#ffd24d' : k > .6 ? '#7dffb0' : k > .3 ? '#cfc6e0' : '#ff7a8a'; c.fillRect(x, y, w * k, 6);
+    const colP = k >= .99 ? '#ffd24d' : k > .6 ? '#7dffb0' : k > .3 ? '#cfc6e0' : '#ff7a8a';
+    c.fillStyle = 'rgba(0,0,0,.7)'; c.fillRect(x - 1, y - 1, w + 2, 8);
+    c.fillStyle = colP; c.fillRect(x, y, w * k, 6);
+    const gP = c.createLinearGradient(0, y, 0, y + 6); gP.addColorStop(0, 'rgba(255,255,255,.45)'); gP.addColorStop(.5, 'rgba(255,255,255,0)'); gP.addColorStop(1, 'rgba(0,0,0,.35)');
+    c.fillStyle = gP; c.fillRect(x, y, w * k, 6);
+    c.strokeStyle = 'rgba(214,180,110,.55)'; c.lineWidth = 1; c.strokeRect(x - 1.5, y - 1.5, w + 3, 9);
+    for (let i = 1; i < 4; i++) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x + w * i / 4 - .5, y, 1, 6); }
+    if (k >= .99 && !G.opts.effetsReduits) { // au maximum : un éclat doré parcourt la jauge
+      const sx = x + ((G.t * 120) % (w + 60)) - 30; c.save(); c.beginPath(); c.rect(x, y, w, 6); c.clip(); c.globalCompositeOperation = 'lighter';
+      const gS = c.createLinearGradient(sx - 25, 0, sx + 25, 0); gS.addColorStop(0, 'rgba(255,255,255,0)'); gS.addColorStop(.5, 'rgba(255,250,220,.8)'); gS.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gS; c.fillRect(sx - 25, y, 50, 6); c.restore();
+    }
     c.textAlign = 'right'; c.textBaseline = 'bottom';
     texteOmbre(c, 'Précision ×' + m.toFixed(2).replace('.', ','), x + w, y - 1, k >= .99 ? '#ffd24d' : '#e6e0f0', `800 16px ${POLICE}`, 3);
     c.restore();
