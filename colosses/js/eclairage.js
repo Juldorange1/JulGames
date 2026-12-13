@@ -88,7 +88,7 @@ const Eclairage = {
     n = 0;
     for (const e of G.eb) { if (n++ > 180) break; L(e.col || '#ff6a5a', e.x, e.y, Math.max(24, (e.r || 6) * 4), .26); }
     n = 0;
-    for (const s of G.pb) { if (n++ > 90) break; if (s.delai > 0) continue; L('rgba(255,244,226,.9)', s.x, s.y, Math.max(26, (s.r || 5) * 5), .1); }
+    for (const s of G.pb) { if (n++ > 90) break; if (s.delai > 0) continue; L(s.col && /^#|^rgb|^hsl/.test(s.col) ? s.col : 'rgba(255,244,226,.9)', s.x, s.y, Math.max(30, (s.r || 5) * 6), .17); }
     x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
   }
 };

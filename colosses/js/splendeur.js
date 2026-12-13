@@ -409,3 +409,87 @@ function splendeurVolume(corps, sil, S, k, r) {
   y.restore();
   return true;
 }
+
+// ---------- traces de brûlure : chaque zone qui explose laisse une marque sombre au sol, avec des braises qui s'éteignent ----------
+const Traces = { liste: [], vues: new WeakSet() };
+function majTraces(dt) {
+  for (const q of Traces.liste) q.t += dt;
+  Traces.liste = Traces.liste.filter(q => q.t < q.dur);
+  if (!G.hz) return;
+  for (const h of G.hz) {
+    if (!h.boom || Traces.vues.has(h)) continue;
+    Traces.vues.add(h);
+    if (h.kind === 'cercle' && h.r > 14) Traces.liste.push({ k: 'c', x: h.x, y: h.y, r: Math.min(h.r, 260), t: 0, dur: 4.5, s: Math.random() * 1000 });
+    else if (h.kind === 'rect' && h.w > 10 && h.h > 10) Traces.liste.push({ k: 'r', x: h.x, y: h.y, w: h.w, h: h.h, t: 0, dur: 4, s: Math.random() * 1000 });
+  }
+  if (Traces.liste.length > 40) Traces.liste.splice(0, Traces.liste.length - 40);
+}
+function dessinerTraces(c) {
+  if (!Traces.liste.length) return;
+  c.save();
+  for (const q of Traces.liste) {
+    const u = q.t / q.dur, a = (u < .1 ? u / .1 : 1) * (1 - u) ** 1.5;
+    if (q.k === 'c') {
+      const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r);
+      g.addColorStop(0, `rgba(8,4,4,${.5 * a})`); g.addColorStop(.6, `rgba(14,8,6,${.32 * a})`); g.addColorStop(1, 'rgba(14,8,6,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(q.x, q.y, q.r, 0, TAU); c.fill();
+    } else {
+      const m = Math.min(q.w, q.h) * .35;
+      c.fillStyle = `rgba(10,6,5,${.3 * a})`; c.fillRect(q.x + m * .3, q.y + m * .3, q.w - m * .6, q.h - m * .6);
+      c.fillStyle = `rgba(10,6,5,${.18 * a})`; c.fillRect(q.x, q.y, q.w, q.h);
+    }
+    // braises : petites lueurs orangées qui s'éteignent dans la première seconde et demie
+    const e = Math.max(0, 1 - q.t / 1.5);
+    if (e > 0) {
+      c.globalCompositeOperation = 'lighter';
+      let sd = q.s; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+      const n = q.k === 'c' ? Math.min(14, 4 + q.r / 12) : Math.min(14, 4 + (q.w + q.h) / 40);
+      for (let i = 0; i < n; i++) {
+        let px, py; if (q.k === 'c') { const an = rnd() * TAU, d = Math.sqrt(rnd()) * q.r * .85; px = q.x + Math.cos(an) * d; py = q.y + Math.sin(an) * d; } else { px = q.x + rnd() * q.w; py = q.y + rnd() * q.h; }
+        const rr = 3 + rnd() * 5; c.globalAlpha = e * (.5 + .5 * Math.sin(G.t * 9 + i)); c.drawImage(glow('rgba(255,130,50,.9)', rr * 2), px - rr * 2, py - rr * 2);
+      }
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    }
+  }
+  c.restore();
+}
+let _tracesT = null;
+const _lumTraces = dessinerLumieres;
+dessinerLumieres = function (c) {
+  const r = _lumTraces.apply(this, arguments);
+  try {
+    if (G.p && G.etat !== 'menu' && !G.opts.effetsReduits) {
+      const now = G.t || 0, dt = _tracesT === null ? 0 : clamp(now - _tracesT, 0, .05); _tracesT = now;
+      if (G.etat === 'combat') majTraces(dt);
+      dessinerTraces(c);
+    } else Traces.liste.length = 0;
+  } catch (e) { }
+  return r;
+};
+
+// ---------- éclairs d'impact : chaque gerbe d'étincelles allume un bref halo de sa couleur ----------
+const Eclairs = [];
+(function () {
+  const _etin = G.etincelle;
+  G.etincelle = function (x, y, col, n) {
+    try { if (!G.opts.effetsReduits && n >= 2 && Eclairs.length < 60) Eclairs.push({ x, y, col: typeof col === 'string' ? col : '#fff', t: 0, dur: .14, r: 14 + n * 5 }); } catch (e) { }
+    return _etin.apply(this, arguments);
+  };
+})();
+const _fxEclairs = dessinerFx;
+dessinerFx = function (c) {
+  const r = _fxEclairs.apply(this, arguments);
+  try {
+    if (Eclairs.length) {
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = Eclairs.length - 1; i >= 0; i--) {
+        const q = Eclairs[i]; q.t += 1 / 60; if (q.t >= q.dur) { Eclairs.splice(i, 1); continue; }
+        const k = 1 - q.t / q.dur, rr = q.r * (1 + (1 - k) * .6);
+        c.globalAlpha = .55 * k; c.drawImage(glow(q.col, rr), q.x - rr, q.y - rr);
+        c.globalAlpha = .7 * k; c.drawImage(glow('#ffffff', rr * .35), q.x - rr * .35, q.y - rr * .35);
+      }
+      c.restore();
+    }
+  } catch (e) { }
+  return r;
+};

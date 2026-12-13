@@ -837,7 +837,7 @@ function majTirsJoueur(dt) {
       const vrai = tg.proxy || tg;
       if (b.hits.has(vrai) || vrai.dead) continue;
       if (vrai === bo && !tg.proxy ? d2(b.x, b.y, tg.x, tg.y) < (b.r + tg.r * 2.3) ** 2 && toucheSilhouette(bo, b.x, b.y, b.r) : d2(b.x, b.y, tg.x, tg.y) < (b.r + tg.r) ** 2) {
-        if (vrai === bo && bouclierBoss(bo)) { b.hits.add(vrai); G.etincelle(b.x, b.y, '#7fd8ff', 2); if (G.protegeT <= 0) { G.texte(bo.x, bo.y - bo.r - 14, 'Protégé', '#7fd8ff', 14); G.protegeT = .6; } continue; }
+        if (vrai === bo && bouclierBoss(bo)) { b.hits.add(vrai); G.etincelle(b.x, b.y, '#7fd8ff', 2); if (G.protegeT <= 0) { G.texte(bo.x, bo.y - bo.r - 14, 'Protégé', '#7fd8ff', 16); G.protegeT = .6; } continue; }
         if (vrai === bo && bo.miroir > 0 && !b.spec) {
           b.dead = true;
           EB(b.x, b.y, ang(b.x, b.y, G.p.x, G.p.y), 380, { dmg: DMG(.6), r: 5, col: '#ffffff' });
