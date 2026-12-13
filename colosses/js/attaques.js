@@ -464,11 +464,11 @@ def('fragmentation', {
 });
 def('invocation', {
   nom: 'Invocation', cat: 'invoc', conseil: 'Tue les invocations vite (les grenades, l\'éclair et les zones aident) ou elles finiront par te submerger.',
-  params: (r, D) => ({ n: Math.min(4, Math.round(r.int(2, 3) * Math.min(1.5, D.C))) }),
+  params: (r, D) => ({ n: Math.min(3, Math.round(r.int(2, 3) * Math.min(1.3, D.C))) }),
   *gen(b, p) {
     yield* prep(b, .7);
     if (!b.def.invoc) return;
-    const n = Math.min(p.n, 7 - G.minions.length);
+    const n = Math.min(p.n, 5 - G.minions.length);
     for (let i = 0; i < n; i++) { const pt = G.arene.pointAuHasard(60, 200); G.invoquer(b.def.invoc, pt.x, pt.y); yield .12; }
     yield .8;
   }

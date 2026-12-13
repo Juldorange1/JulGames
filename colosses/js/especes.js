@@ -325,11 +325,11 @@ espece('reine', {
   ]
 });
 defEsp('re_essaim', {
-  nom: 'Essaim', cat: 'invoc', conseil: 'Cinq drones sortent en V vers toi : recule en tirant dans le paquet, ils meurent vite ensemble.',
+  nom: 'Essaim', cat: 'invoc', conseil: 'Trois drones sortent en V vers toi : recule en tirant dans le paquet, ils meurent vite ensemble.',
   params: P0,
   *gen(b, p) {
     yield* prep(b, .5);
-    const a = vise(b), n = Math.min(4, 8 - G.minions.length); // essaim plafonné : la Reine était bien plus dangereuse que les autres
+    const a = vise(b), n = Math.min(3, 6 - G.minions.length); // essaim plafonné : la Reine était bien plus dangereuse que les autres
     for (let i = 0; i < n; i++) {
       const k = i - (n - 1) / 2, d = 30 + Math.abs(k) * 34, pa = a + Math.PI + Math.sign(k) * 1.1;
       const pt = G.arene.clampPt(b.x + Math.cos(a) * 40 + Math.cos(pa) * d, b.y + Math.sin(a) * 40 + Math.sin(pa) * d, 14);
@@ -343,7 +343,7 @@ defEsp('re_kamikazes', {
   params: P0,
   *gen(b, p) {
     yield* prep(b, .5);
-    for (let i = 0; i < 4; i++) { const pt = G.arene.pointAuHasard(40, 260); G.invoquer('kamikaze', pt.x, pt.y); yield .15; }
+    for (let i = 0; i < 3; i++) { const pt = G.arene.pointAuHasard(40, 260); G.invoquer('kamikaze', pt.x, pt.y); yield .15; }
     yield .8;
   }
 });
