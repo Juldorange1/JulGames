@@ -197,7 +197,7 @@ const AMB = {
   glace: { n: 90, col: '#f4fbff', vy: [25, 55], vx: [-30, -8], taille: [1, 2.6] },
   neant: { n: 50, col: '#c9a6ff', vy: [-8, 8], vx: [-8, 8], taille: [1, 2.2], glow: true },
   ruines: { n: 26, col: '#d6ff7a', vy: [-14, 14], vx: [-14, 14], taille: [1.4, 2.4], glow: true, luciole: true },
-  temple: { n: 45, col: '#f2dcb0', vy: [-6, 4], vx: [-6, 6], taille: [.8, 1.8], rayons: true },
+  temple: { n: 45, col: '#f2dcb0', vy: [-6, 4], vx: [-6, 6], taille: [.8, 1.8] },
   metal: { n: 30, col: '#ffcf7a', vy: [-20, 40], vx: [-30, 30], taille: [.8, 1.6], glow: true }
 };
 const _nouvelleSalleDecor = Decor.nouvelleSalle.bind(Decor);

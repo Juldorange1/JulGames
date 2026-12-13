@@ -75,16 +75,6 @@ function calqueSol() {
     // lèvre claire de la fissure (la lumière accroche le bord)
     x.strokeStyle = hsl(hue, sat, 60, .1); x.lineWidth = 1; x.stroke();
   }
-  // flaques (temple, ruines, glace, forge) : sombres et brillantes, avec un reflet
-  if (th !== 'volcan' && th !== 'neant') for (let i = 0; i < 5; i++) {
-    const p = pt(), w = r.range(30, 70), h = w * r.range(.4, .65), an = r.range(-.4, .4);
-    x.save(); x.translate(p.x, p.y); x.rotate(an);
-    const g = x.createRadialGradient(0, 0, 2, 0, 0, w); g.addColorStop(0, th === 'glace' ? 'rgba(170,220,255,.1)' : 'rgba(10,14,20,.5)'); g.addColorStop(.8, th === 'glace' ? 'rgba(120,180,230,.07)' : 'rgba(10,14,20,.38)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, w, h, 0, 0, TAU); x.fill();
-    x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = 1.5; x.beginPath(); x.ellipse(0, 0, w * .78, h * .7, 0, Math.PI * 1.1, Math.PI * 1.55); x.stroke();
-    x.fillStyle = 'rgba(255,255,255,.09)'; x.beginPath(); x.ellipse(-w * .25, -h * .2, w * .3, h * .14, -.2, 0, TAU); x.fill();
-    x.restore();
-  }
   // pierres et éclats : face éclairée en haut à gauche, face sombre, petite ombre au sol
   const cl = CLE_LUM[th] || CLE_LUM.temple;
   const caillou = (p, s) => {
@@ -103,7 +93,6 @@ function calqueSol() {
   for (let i = 0; i < 40; i++) caillou(pt(), r.range(1, 2.4));
   // détails du thème
   if (th === 'ruines') for (let i = 0; i < 40; i++) { const p = pt(); x.fillStyle = hsl(r.range(80, 125), 45, r.range(14, 26), .55); x.beginPath(); x.ellipse(p.x, p.y, r.range(6, 22), r.range(3, 9), r() * 3, 0, TAU); x.fill(); }
-  if (th === 'temple') for (let i = 0; i < 18; i++) { const p = pt(); x.fillStyle = 'rgba(220,190,140,.08)'; x.beginPath(); x.ellipse(p.x, p.y, r.range(20, 60), r.range(8, 20), r() * 3, 0, TAU); x.fill(); }
   if (th === 'volcan') for (let i = 0; i < 30; i++) { const p = pt(); x.fillStyle = 'rgba(30,26,24,.35)'; x.beginPath(); x.ellipse(p.x, p.y, r.range(10, 40), r.range(5, 14), r() * 3, 0, TAU); x.fill(); }
   if (th === 'glace') for (let i = 0; i < 22; i++) { const p = pt(), a = r() * TAU, l = r.range(8, 22); x.strokeStyle = 'rgba(230,248,255,.35)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x + Math.cos(a) * l, p.y + Math.sin(a) * l); x.stroke(); }
   if (th === 'metal') for (let i = 0; i < 24; i++) { const p = pt(); x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.arc(p.x, p.y, 3, 0, TAU); x.fill(); x.fillStyle = 'rgba(200,210,220,.25)'; x.beginPath(); x.arc(p.x - .8, p.y - .8, 1.6, 0, TAU); x.fill(); }
@@ -141,7 +130,7 @@ Decor.dessinerAmbiance = function (c) {
   const r = _ambSplendeur.apply(this, arguments);
   try {
     const th = this.themeActif();
-    if (!G.opts.decorAnime || th === 'temple' || Arene.noir || !this.rayons) return r;
+    return r; // rayons obliques retirés (ils dessinaient des bandes rectangulaires bizarres)
     const col = RAYONS_COUL[th] || RAYONS_COUL.temple, cl = CLE_LUM[th] || CLE_LUM.temple, dx = -cl[0] * 300 / Math.max(.3, -cl[1]);
     c.save(); cheminArene(c); c.clip(); c.globalCompositeOperation = 'lighter';
     for (const ry of this.rayons) {
@@ -293,7 +282,7 @@ dessinerArene = function (c) {
 const _tirsSplendeur = dessinerTirsJoueur;
 dessinerTirsJoueur = function (c) {
   try {
-    if (!G.opts.effetsReduits && G.pb && G.pb.length) {
+    if (false && G.pb && G.pb.length) { // traînées retirées : en paquet elles faisaient des barres rectangulaires
       c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; let n = 0;
       for (const b of G.pb) {
         if (b.dead || b.delai > 0 || n++ > 140) continue;
@@ -446,7 +435,7 @@ function majTraces(dt) {
     if (!h.boom || Traces.vues.has(h)) continue;
     Traces.vues.add(h);
     if (h.kind === 'cercle' && h.r > 14) Traces.liste.push({ k: 'c', x: h.x, y: h.y, r: Math.min(h.r, 260), t: 0, dur: 4.5, s: Math.random() * 1000 });
-    else if (h.kind === 'rect' && h.w > 10 && h.h > 10) Traces.liste.push({ k: 'r', x: h.x, y: h.y, w: h.w, h: h.h, t: 0, dur: 4, s: Math.random() * 1000 });
+    // (plus de brûlure rectangulaire après les zones en rectangle : elle faisait un rectangle bizarre au sol)
   }
   if (Traces.liste.length > 40) Traces.liste.splice(0, Traces.liste.length - 40);
 }

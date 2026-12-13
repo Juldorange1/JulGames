@@ -253,8 +253,12 @@ function dessinerTirsJoueur(c) {
     }
     if (b.kind === 'fleche' || b.kind === 'trait' || b.kind === 'javelot' || b.kind === 'missile' || b.kind === 'roquette' || b.kind === 'aiguille') {
       const l = b.kind === 'trait' ? 34 : b.kind === 'javelot' ? 40 : b.kind === 'aiguille' ? 12 : 16, a = Math.atan2(b.vy, b.vx);
-      c.strokeStyle = b.col; c.lineWidth = b.r * (b.kind === 'javelot' ? 1.1 : .9); c.lineCap = 'round';
-      c.beginPath(); c.moveTo(b.x - Math.cos(a) * l, b.y - Math.sin(a) * l); c.lineTo(b.x, b.y); c.stroke(); c.lineCap = 'butt'; continue;
+      // trait effilé : transparent à l'arrière, brillant à la pointe (plus de barres pleines qui font des rectangles)
+      const qx = b.x - Math.cos(a) * l, qy = b.y - Math.sin(a) * l;
+      let st = b.col; try { const g = c.createLinearGradient(qx, qy, b.x, b.y); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, b.col); st = g; } catch (e) { }
+      c.strokeStyle = st; c.lineWidth = b.r * (b.kind === 'javelot' ? 1 : .7); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(qx, qy); c.lineTo(b.x, b.y); c.stroke(); c.lineCap = 'butt';
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(b.x, b.y, Math.max(1.5, b.r * .4), 0, TAU); c.fill(); continue;
     }
     c.globalAlpha = .9; c.drawImage(glow(b.col, b.r * 2.2), b.x - b.r * 2.2, b.y - b.r * 2.2);
     c.fillStyle = '#fff'; c.beginPath(); c.arc(b.x, b.y, b.r * .55, 0, TAU); c.fill(); c.globalAlpha = 1;
@@ -880,21 +884,27 @@ function dessinerHUD(c) {
       for (const m of df.mut) lignes.push({ ico: MUTATEURS[m].ico, txt: MUTATEURS[m].nom, col: '#d8b8ff', petit: true });
     }
     if (G.mode === 'normal' || G.mode === 'entrainement') lignes.push(G.mega ? { txt: 'MÉGA BOSS du palier ' + (G.salle / 5), col: '#ffd86b', font: `800 14px ${POLICE}` } : { txt: 'Méga boss dans ' + reste + ' salle' + (reste > 1 ? 's' : ''), col: '#b8b0cc' });
-    const x0 = 12, y0 = 8, larg = 300, ht = 34 + lignes.length * 23 + 6;
+    // collé dans le coin, juste à la taille du texte, et presque transparent quand le héros ou le colosse passe dessous
+    const titreP = horde ? 'Survie' : 'Salle ' + G.salle;
+    c.font = `800 19px ${POLICE_ER}`; let lmax = c.measureText(titreP).width;
+    for (const l of lignes) { c.font = `${l.petit ? 600 : 700} 16px ${POLICE}`; lmax = Math.max(lmax, c.measureText(l.txt).width + (l.ico ? 24 : 0)); }
+    const x0 = 2, y0 = 2, larg = Math.min(300, Math.ceil(lmax) + 22), ht = 28 + lignes.length * 21 + 4;
+    const sous = q => q && q.x < x0 + larg + 40 && q.y < y0 + ht + 40;
     c.save();
+    if (sous(G.p) || sous(G.boss)) c.globalAlpha = .35;
     cadreOrne(c, x0, y0, larg, ht);
     c.textAlign = 'left'; c.textBaseline = 'middle';
-    texteOmbre(c, horde ? 'Survie' : 'Salle ' + G.salle, x0 + 12, y0 + 18, '#ffffff', `800 21px ${POLICE_ER}`, 4);
-    let y = y0 + 34 + 10;
+    texteOmbre(c, titreP, x0 + 10, y0 + 15, '#ffffff', `800 19px ${POLICE_ER}`, 4);
+    let y = y0 + 28 + 8;
     for (const l of lignes) {
-      let tx = x0 + 12;
+      let tx = x0 + 10;
       if (l.ico) { icoDessin(c, l.ico, tx + 8, y, 17); tx += 24; }
       // le texte ne dépasse jamais du cadre : on réduit la police si besoin
       let pol = (l.font || '').replace(/(\d+)px/, (m0, n) => Math.max(16, +n) + 'px') || `${l.petit ? 600 : 700} 16px ${POLICE}`; c.font = pol;
       const dispo = x0 + larg - 10 - tx, lw = c.measureText(l.txt).width;
       if (lw > dispo) { let n0 = +(/([\d.]+)px/.exec(pol) || [0, 14])[1]; for (let k = 0; k < 12 && c.measureText(l.txt).width > dispo && n0 > 15; k++) { n0 -= 1; pol = pol.replace(/([\d.]+)px/, n0 + 'px'); c.font = pol; } }
       texteOmbre(c, l.txt, tx, y, l.col, pol, 3);
-      y += 23;
+      y += 21;
     }
     c.restore();
   }

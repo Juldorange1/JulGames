@@ -36,6 +36,7 @@ function RNG(seed) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  f.etat = v => { if (v === undefined) return s; s = v >>> 0; return s; }; // lire / poser l'état (défi du jour : suites fixes)
   f.range = (a, b) => a + f() * (b - a);
   f.int = (a, b) => Math.floor(a + f() * (b - a + 1));
   f.pick = arr => arr[Math.floor(f() * arr.length)];
