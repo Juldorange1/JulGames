@@ -383,3 +383,29 @@ dessinerBoss = function (c, b) {
   try { if (c === ctx && G.etat !== 'menu' && !G.opts.effetsReduits && b === G.boss) dessinerVolutes(c); } catch (e) { }
   return r;
 };
+
+// ---------- volume des colosses : ombre propre du côté opposé à la lumière + liseré lumineux sur le bord éclairé ----------
+// (ne change ni la forme ni l'opacité du corps : la zone touchable reste exactement le dessin)
+function splendeurVolume(corps, sil, S, k, r) {
+  if (G.opts.effetsReduits || G.etat === 'menu' || Arene.noir) return false;
+  const th = Decor.themeActif(), cl = CLE_LUM[th] || CLE_LUM.temple, col = REFLET_COUL[th] || REFLET_COUL.temple, R = r * k, m = S / 2;
+  const x = corps.getContext('2d');
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+  // ombre propre : dégradé sombre vers le côté opposé à la lumière (source-atop garde l'opacité intacte)
+  x.globalCompositeOperation = 'source-atop';
+  const g = x.createLinearGradient(m + cl[0] * R, m + cl[1] * R, m - cl[0] * R * 1.2, m - cl[1] * R * 1.2);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.45, 'rgba(0,0,0,.05)'); g.addColorStop(1, 'rgba(4,2,10,.5)');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  // légère lumière chaude du côté éclairé
+  const g2 = x.createRadialGradient(m + cl[0] * R * .6, m + cl[1] * R * .6, 0, m + cl[0] * R * .6, m + cl[1] * R * .6, R * .9);
+  g2.addColorStop(0, col + '.16)'); g2.addColorStop(1, col + '0)');
+  x.fillStyle = g2; x.fillRect(0, 0, S, S);
+  x.restore();
+  // liseré : le corps moins lui-même décalé vers l'ombre = le bord tourné vers la lumière
+  const y = sil.getContext('2d'), d = Math.max(2, 2.6 * k);
+  y.save(); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, S, S);
+  y.drawImage(corps, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = col + '.75)'; y.fillRect(0, 0, S, S);
+  y.globalCompositeOperation = 'destination-out'; y.drawImage(corps, -cl[0] * d, -cl[1] * d);
+  y.restore();
+  return true;
+}

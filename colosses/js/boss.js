@@ -428,7 +428,10 @@ function corpsFin(cm, b, h) {
   cm.save(); cm.setTransform(1, 0, 0, 1, 0, 0); cm.globalAlpha = al;
   const x0 = T.e - S / 2, y0 = T.f - S / 2;
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; cm.drawImage(calqueSil, 0, 0, S, S, x0 + Math.cos(a) * ep, y0 + Math.sin(a) * ep, S, S); }
+  let vol = null;
+  try { if (typeof splendeurVolume === 'function') vol = splendeurVolume(calqueCorps, calqueSil, S, k, r); } catch (e) { vol = null; }
   cm.drawImage(calqueCorps, 0, 0, S, S, x0, y0, S, S);
+  if (vol) { cm.globalCompositeOperation = 'lighter'; cm.drawImage(calqueSil, 0, 0, S, S, x0, y0, S, S); }
   cm.restore();
   // la silhouette dessinée sert aussi de zone touchable : un tir ne touche que là où le boss est vraiment
   if (b && b.def && (G.etat === 'combat' || G.etat === 'interlude')) {
