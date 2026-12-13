@@ -397,9 +397,9 @@ const G = {
       const b = df.boss[df.i];
       this.salle = b.salle; this.mega = b.mega;
       ESP_FORCE = b.esp || null; try { def = genBoss(b.salle, b.seed, b.mega, []); } finally { ESP_FORCE = null; } ars = b.ars;
-      if (df.format === 'abysses') { const r = RNG(b.seed + 3); for (const t of r.shuffle(Object.keys(TRAITS).filter(t => !def.traits.includes(t))).slice(0, Math.min(4, Math.floor(df.i / 3)))) def.traits.push(t); }
+      if (df.format === 'abysses') { const r = RNG(b.seed + 3); for (const t of r.shuffle(Object.keys(TRAITS).filter(t => !def.traits.includes(t))).slice(0, Math.min(2, Math.floor(df.i / 4)))) def.traits.push(t); } // au plus 2 traits en plus (sinon trop long)
       // Abysses : chaque boss attaque plus vite, plus dense, avec moins de répit (les annonces restent au minimum garanti)
-      if (df.format === 'abysses') { const k = df.i; const f = (k / 10) * (k / 10); /* courbe : douce au début, très raide ensuite (1 à la profondeur 10) */ def.D.S *= 1 + .32 * f; def.D.C *= 1 + .4 * f; def.D.T = Math.max(.6, def.D.T * Math.max(.7, 1 - .2 * f)); def.idle *= Math.max(.4, 1 - .4 * f); def.hpMax = Math.round(def.hpMax * (1 + .3 * f)); }
+      if (df.format === 'abysses') { const k = df.i; const f = (k / 10) * (k / 10); /* courbe : douce au début, très raide ensuite (1 à la profondeur 10) */ def.D.S *= 1 + .32 * f; def.D.C *= 1 + .4 * f; def.D.T = Math.max(.6, def.D.T * Math.max(.7, 1 - .2 * f)); def.idle *= Math.max(.4, 1 - .4 * f); } // la vie ne monte plus avec la profondeur : les boss restent courts à tuer
       if (df.format === 'geant') { const last = def.phases[def.phases.length - 1]; while (def.phases.length < 4) def.phases.push(Object.assign({}, last, { nom: 'Dernier souffle', tempo: last.tempo * 1.08 })); def.hpMax = Math.round(def.hpMax * 1.25); }
       if (df.format === 'survie' || df.format === 'danse') def.invincible = true;
       if (df.format === 'chasse') { def.traits = []; def.hpMax = Math.round(def.hpMax * VIE_CLASSIQUE * 1.3); df.parfait = tempsChasse(def, b.ars); } // pas de mutation : le temps parfait reste juste
@@ -412,7 +412,8 @@ const G = {
       if (df.format === 'abysses') def.D.S = Math.min(1.9, def.D.S); // toujours esquivable (annonces garanties)
       if (this.mut('colosses')) def.hpMax = Math.round(def.hpMax * 1.4);
       if (this.mode === 'jour' && df.format !== 'abysses') def.hpMax = Math.round(def.hpMax * .6); // défi du jour : court
-      else if (this.mode === 'semaine' || df.format === 'abysses') def.hpMax = Math.round(def.hpMax * .75);
+      else if (df.format === 'abysses') def.hpMax = Math.round(def.hpMax * .5); // Abysses : boss courts (environ 40 s), c'est leur folie qui est dure
+      else if (this.mode === 'semaine') def.hpMax = Math.round(def.hpMax * .75);
       if (this.mut('nuit')) def.phases.forEach(ph => ph.carte = 'tenebres');
       if (this.mut('patinoire')) def.phases.forEach(ph => ph.carte = 'glace');
       if (this.mut('chaos')) { const r = RNG(b.seed); for (const t of r.shuffle(Object.keys(TRAITS).filter(t => !def.traits.includes(t))).slice(0, 2)) def.traits.push(t); }

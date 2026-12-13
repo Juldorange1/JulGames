@@ -80,7 +80,9 @@ const Eclairage = {
     for (const z of G.hz) {
       if (n++ > 60) break;
       if (z.x === undefined || z.y === undefined) continue;
-      const r = z.r || z.w || 60; L(z.col && /^#|^rgb|^hsl/.test(z.col) ? z.col : 'rgba(255,70,50,.7)', z.x, z.y, Math.min(400, r * 1.3), .22);
+      const r = z.r || z.R || z.r2 || z.w || 60, cx = z.w ? z.x + z.w / 2 : z.x, cy = z.h ? z.y + z.h / 2 : z.y;
+      if (z.boom) L('rgba(255,140,70,.6)', cx, cy, Math.min(420, r * 1.3), .3 * (1 - (z.at || 0) / (z.act || .2))); // l'impact éclaire le sol tout autour
+      else L(z.col && /^#|^rgb|^hsl/.test(z.col) ? z.col : 'rgba(255,70,50,.7)', cx, cy, Math.min(400, r * 1.3), .22);
     }
     // balles du colosse et tirs : chaque balle est une petite lumière
     n = 0;

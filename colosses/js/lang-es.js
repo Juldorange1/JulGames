@@ -96,7 +96,7 @@ ES.atk = {
   artillerie: ['Bombardeo de artillería', 'Caen obuses por oleadas a tu alrededor: mira los pequeños círculos que se encienden y cuélate entre ellos.'],
   fractures: ['Líneas de fractura', 'Tres franjas largas se encienden en un sentido y luego tres en el otro: colócate en un hueco de la cuadrícula.'],
   poingCeleste: ['Puño celeste', 'Una enorme sombra te sigue y se detiene en seco: en ese momento sal de ella con tu talento o corriendo.'],
-  serres: ['Garras', 'Tres golpes en abanico delante del jefe, a la izquierda, a la derecha y en el centro: retrocede o pasa detrás de él.'],
+  serres: ['Garras', 'Tres golpes en cono: el cono te sigue y se fija justo antes del golpe, luego el jefe embiste. Esquiva de lado cuando se fija, nunca hacia atrás en línea recta.'],
   vagueZones: ['Ola de golpes', 'Unas franjas golpean la arena de un borde al otro, siempre con un hueco en el mismo sitio: encuéntralo y espera allí.'],
   piliersFeu: ['Pilares de llamas', 'Cinco círculos se encienden y se vuelven columnas de fuego durante 4 s: sal de los círculos y rodea las columnas.'],
   laserCible: ['Mira láser', 'Tres disparos: el trazo te sigue y se fija (se vuelve blanco). En ese momento, da un paso de lado.'],

@@ -17,7 +17,7 @@ HZ.secteur = {
       c.fillStyle = `rgba(${AL},${.07 + .2 * k})`; c.fill();
       c.strokeStyle = k > .8 && (G.t * 20 | 0) % 2 ? '#fff' : ROUGE; c.lineWidth = 2; c.stroke();
       if (h.num) { const am = (h.a0 + h.a1) / 2; texteOmbre(c, String(h.num), h.x + Math.cos(am) * h.R * .6, h.y + Math.sin(am) * h.R * .6 + 8, '#fff', `900 ${26}px ${POLICE}`, 4); }
-    } else { c.fillStyle = `rgba(255,220,200,${.7 * (1 - h.at / h.act)})`; c.fill(); }
+    } else impactZone(c, h.at / h.act, h.x, h.y, h.R);
   }
 };
 HZ.couronne = {
@@ -29,7 +29,7 @@ HZ.couronne = {
       const k = clamp(h.t / h.warn, 0, 1);
       c.fillStyle = `rgba(${AL},${.07 + .2 * k})`; c.fill('evenodd');
       c.strokeStyle = k > .8 && (G.t * 20 | 0) % 2 ? '#fff' : ROUGE; c.lineWidth = 2; c.stroke();
-    } else { c.fillStyle = `rgba(255,220,200,${.7 * (1 - h.at / h.act)})`; c.fill('evenodd'); }
+    } else impactZone(c, h.at / h.act, h.x, h.y, h.r2, 'evenodd');
   }
 };
 // numéro d'ordre affiché sur les cercles (pour les attaques à mémoriser)

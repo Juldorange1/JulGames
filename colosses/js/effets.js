@@ -76,10 +76,7 @@ HZ.cercle.draw = function (h, c) {
     c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.stroke(); c.restore();
     if (h.num) texteOmbre(c, String(h.num), h.x, h.y + 10, '#fff', `900 ${Math.min(34, 14 + h.r * .12)}px ${POLICE}`, 4);
   } else {
-    const q = 1 - h.at / h.act;
-    c.save(); c.globalCompositeOperation = 'lighter';
-    const g = c.createRadialGradient(h.x, h.y, 0, h.x, h.y, h.r); g.addColorStop(0, `rgba(255,250,235,${.9 * q})`); g.addColorStop(.6, `rgba(255,170,120,${.6 * q})`); g.addColorStop(1, `rgba(${AL},${.4 * q})`);
-    c.fillStyle = g; c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.fill(); c.restore();
+    c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); impactZone(c, h.at / h.act, h.x, h.y, h.r);
   }
 };
 
@@ -97,8 +94,7 @@ HZ.rect.draw = function (h, c) {
     c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = urg && (G.t * 20 | 0) % 2 ? '#fff' : ROUGE; c.lineWidth = 3; c.shadowColor = ROUGE; c.shadowBlur = 8;
     c.strokeRect(h.x + 1.5, h.y + 1.5, h.w - 3, h.h - 3); c.restore();
   } else {
-    const q = 1 - h.at / h.act;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,236,210,${.85 * q})`; c.fillRect(h.x, h.y, h.w, h.h); c.restore();
+    c.beginPath(); c.rect(h.x, h.y, h.w, h.h); impactZone(c, h.at / h.act, h.x + h.w / 2, h.y + h.h / 2, Math.hypot(h.w, h.h) / 2);
   }
 };
 
