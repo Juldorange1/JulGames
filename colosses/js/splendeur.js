@@ -628,3 +628,71 @@ dessinerFx = function (c) {
   try { if (G.etat === 'menu' || !G.p) { Eclats.morceaux.length = 0; Eclats.ondes.length = 0; } else dessinerEclats(c); } catch (e) { }
   return r;
 };
+
+// ---------- zones annoncées : anneau de runes qui tourne à l'intérieur du bord et s'allume avec le temps restant ----------
+// (tout reste dans la zone : le dessin montre exactement l'endroit qui fait mal)
+const _runesCache = {};
+function anneauRunes(col) {
+  if (_runesCache[col]) return _runesCache[col];
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), C = N / 2;
+  const r = RNG(hashStr('runes'));
+  x.strokeStyle = col; x.fillStyle = col; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.lineWidth = 3; x.beginPath(); x.arc(C, C, C * .97, 0, TAU); x.stroke();
+  x.lineWidth = 2; x.beginPath(); x.arc(C, C, C * .78, 0, TAU); x.stroke();
+  const n = 24;
+  for (let i = 0; i < n; i++) {
+    const a = i * TAU / n; x.save(); x.translate(C + Math.cos(a) * C * .875, C + Math.sin(a) * C * .875); x.rotate(a + Math.PI / 2);
+    x.lineWidth = 3.2; x.beginPath();
+    const s = 13, f = r.int(0, 5);
+    if (f === 0) { x.moveTo(0, -s); x.lineTo(0, s); x.moveTo(-s * .6, -s * .4); x.lineTo(s * .6, s * .1); }
+    else if (f === 1) { x.moveTo(-s * .6, s); x.lineTo(0, -s); x.lineTo(s * .6, s); x.moveTo(-s * .3, s * .2); x.lineTo(s * .3, s * .2); }
+    else if (f === 2) { x.arc(0, 0, s * .6, 0, TAU); x.moveTo(0, -s); x.lineTo(0, s); }
+    else if (f === 3) { x.moveTo(-s * .6, -s); x.lineTo(s * .6, -s * .2); x.lineTo(-s * .6, s * .4); x.lineTo(s * .6, s); }
+    else if (f === 4) { x.moveTo(0, -s); x.lineTo(s * .6, 0); x.lineTo(0, s); x.lineTo(-s * .6, 0); x.closePath(); x.moveTo(0, -s * .4); x.lineTo(0, s * .4); }
+    else { x.moveTo(-s * .6, -s); x.lineTo(-s * .6, s); x.moveTo(s * .6, -s); x.lineTo(s * .6, s); x.moveTo(-s * .6, 0); x.lineTo(s * .6, 0); }
+    x.stroke(); x.restore();
+    // petits traits entre les runes
+    x.save(); x.translate(C, C); x.rotate(a + Math.PI / n); x.lineWidth = 2; x.beginPath(); x.moveTo(C * .8, 0); x.lineTo(C * .95, 0); x.stroke(); x.restore();
+  }
+  return (_runesCache[col] = c);
+}
+const _cercleRunes = HZ.cercle.draw;
+HZ.cercle.draw = function (h, c) {
+  _cercleRunes.call(this, h, c);
+  try {
+    if (!h.boom && h.r > 34 && !G.opts.effetsReduits) {
+      const k = clamp(h.t / h.warn, 0, 1), R = h.r * .985;
+      c.save(); c.translate(h.x, h.y); c.rotate(G.t * .45 * (h.x % 2 ? 1 : -1) + h.y * .01);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = .18 + .5 * k * k;
+      c.drawImage(anneauRunes(ROUGE), -R, -R, R * 2, R * 2);
+      c.restore();
+      // juste avant l'impact, l'intérieur se charge d'énergie (pulsation de plus en plus rapide)
+      if (k > .55) {
+        const u = (k - .55) / .45, p = .5 + .5 * Math.sin(G.t * (10 + 20 * u));
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = u * (.12 + .1 * p);
+        const g = c.createRadialGradient(h.x, h.y, 0, h.x, h.y, h.r); g.addColorStop(0, `rgba(${AL},0)`); g.addColorStop(.7, `rgba(${AL},.5)`); g.addColorStop(1, `rgba(${AL},1)`);
+        c.fillStyle = g; c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.fill(); c.restore();
+      }
+    }
+  } catch (e) { }
+};
+const _rectRunes = HZ.rect.draw;
+HZ.rect.draw = function (h, c) {
+  _rectRunes.call(this, h, c);
+  try {
+    if (!h.boom && !G.opts.effetsReduits && h.w > 20 && h.h > 20) {
+      const k = clamp(h.t / h.warn, 0, 1);
+      // liseré intérieur lumineux + coins en équerre, qui s'allument avec le temps
+      c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = ROUGE; c.globalAlpha = .25 + .55 * k * k;
+      const m = 6, L = Math.min(34, Math.min(h.w, h.h) * .3);
+      c.lineWidth = 1.5; c.strokeRect(h.x + m, h.y + m, h.w - 2 * m, h.h - 2 * m);
+      c.lineWidth = 4; c.beginPath();
+      for (const [cx, cy, sx, sy] of [[h.x + m, h.y + m, 1, 1], [h.x + h.w - m, h.y + m, -1, 1], [h.x + m, h.y + h.h - m, 1, -1], [h.x + h.w - m, h.y + h.h - m, -1, -1]]) { c.moveTo(cx + L * sx, cy); c.lineTo(cx, cy); c.lineTo(cx, cy + L * sy); }
+      c.stroke(); c.restore();
+      if (k > .55) {
+        const u = (k - .55) / .45, p = .5 + .5 * Math.sin(G.t * (10 + 20 * u));
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = u * (.1 + .08 * p); c.fillStyle = `rgba(${AL},1)`; c.fillRect(h.x, h.y, h.w, h.h); c.restore();
+      }
+    }
+  } catch (e) { }
+};
