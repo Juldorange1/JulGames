@@ -166,17 +166,17 @@ const Eclairage = {
           if (ab > .02) { vec2 off = d * px * 9. * ab; float rr = texture2D(monde, q + off).r, bb = texture2D(monde, q - off).b; col.r = mix(rr * fac.r, max(rr * fac.r, rr * 1.06), e); col.b = mix(bb * fac.b, max(bb * fac.b, bb * 1.06), e); }
           // étalonnage : un peu désaturé, ombres froides, lumières dorées, contraste, courbe filmique
           float l = lumi(col);
-          col = mix(vec3(lumi(col)), col, mix(1., .86, force));
-          col *= mix(vec3(1.), mix(vec3(.88, .95, 1.06), vec3(1.08, 1.0, .86), smoothstep(.1, .8, l)), force);
-          col = mix(col, (col - .5) * 1.08 + .5, force);
+          col = mix(vec3(lumi(col)), col, mix(1., .8, force)); // un peu plus terne, plus « réel »
+          col *= mix(vec3(1.), mix(vec3(.84, .93, 1.08), vec3(1.1, 1.0, .84), smoothstep(.1, .8, l)), force);
+          col = mix(col, (col - .5) * 1.12 + .5, force); col = mix(col, col * smoothstep(0., .35, l) + col * .25 * (1. - smoothstep(0., .35, l)), .35 * force); // noirs plus profonds
           vec3 f = col * (2.51 * col + .03) / (col * (2.43 * col + .59) + .14);
           col = mix(col, f, .5 * force);
           // halo lumineux
           col += texture2D(flou, uv).rgb * bloomF;
           // vignette et grain très fin
           float v = smoothstep(.85, .2, length(d * vec2(1., .9)));
-          col *= mix(1., mix(.66, 1., v), force);
-          col += (h1(uv * res + fract(t) * 91.) - .5) * .008 * force;
+          col *= mix(1., mix(.6, 1., v), force);
+          col += (h1(uv * res + fract(t) * 91.) - .5) * .016 * force;
           // l'interface, nette, par-dessus
           vec4 hud = texture2D(img, uv);
           col = mix(clamp(col, 0., 1.), hud.rgb, hud.a);

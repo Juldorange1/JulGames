@@ -153,3 +153,69 @@ Decor.dessinerAmbiance = function (c) {
   } catch (e) { }
   return r;
 };
+
+// ---------- brume au sol : deux nappes de nuages qui glissent lentement (la carte de lumière les éclaire) ----------
+const BRUME_SOL = { temple: [225, 205, 170, .10], ruines: [185, 215, 170, .12], glace: [215, 235, 255, .13], metal: [175, 190, 210, .08], volcan: [120, 80, 70, .12], neant: [150, 120, 230, .11] };
+let _nappe = null;
+function nappeBrume() {
+  if (_nappe) return _nappe;
+  // bruit de valeur sur plusieurs octaves, qui se répète sans couture (256 px)
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), img = x.createImageData(N, N), r = RNG(hashStr('brume-sol'));
+  const oct = [[8, .5], [16, .27], [32, .15], [64, .08]].map(([g, a]) => { const v = []; for (let i = 0; i < g * g; i++) v.push(r()); return { g, a, v }; });
+  const lisse = t => t * t * (3 - 2 * t);
+  for (let y = 0; y < N; y++) for (let X = 0; X < N; X++) {
+    let s = 0;
+    for (const o of oct) { const fx = X / N * o.g, fy = y / N * o.g, ix = Math.floor(fx), iy = Math.floor(fy), tx = lisse(fx - ix), ty = lisse(fy - iy), at = (i, j) => o.v[((j % o.g + o.g) % o.g) * o.g + ((i % o.g + o.g) % o.g)];
+      s += o.a * ((at(ix, iy) * (1 - tx) + at(ix + 1, iy) * tx) * (1 - ty) + (at(ix, iy + 1) * (1 - tx) + at(ix + 1, iy + 1) * tx) * ty); }
+    const k = Math.max(0, Math.min(1, (s - .42) / .4)), q = (y * N + X) * 4;
+    img.data[q] = img.data[q + 1] = img.data[q + 2] = 255; img.data[q + 3] = Math.round(255 * k * k);
+  }
+  x.putImageData(img, 0, 0);
+  return (_nappe = c);
+}
+const _ambBrumeSol = Decor.dessinerAmbiance;
+Decor.dessinerAmbiance = function (c) {
+  try {
+    const th = this.themeActif(), B = BRUME_SOL[th];
+    if (G.opts.decorAnime && B && !G.opts.effetsReduits && !Arene.noir && G.etat !== 'menu') {
+      const n = nappeBrume(), bb = Arene.bb(), t = G.t || 0;
+      c.save(); cheminArene(c); c.clip();
+      // la nappe teintée : on dessine le bruit blanc puis on le colore
+      if (!this._brumeTeinte || this._brumeTh !== th) {
+        const tc = document.createElement('canvas'); tc.width = tc.height = 256; const tx = tc.getContext('2d');
+        tx.drawImage(n, 0, 0); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = `rgb(${B[0]},${B[1]},${B[2]})`; tx.fillRect(0, 0, 256, 256);
+        this._brumeTeinte = tc; this._brumeTh = th;
+      }
+      const tc = this._brumeTeinte;
+      for (const [ech, vx, vy, a] of [[3.2, 9, 3, B[3]], [2.1, -6, 4, B[3] * .7]]) {
+        const S = 256 * ech, ox = ((t * vx) % S + S) % S, oy = ((t * vy) % S + S) % S;
+        c.globalAlpha = a * (.85 + .15 * Math.sin(t * .3 + ech));
+        for (let X = bb.x - S + ox; X < bb.x + bb.w; X += S) for (let Y = bb.y - S + oy; Y < bb.y + bb.h; Y += S) c.drawImage(tc, X, Y, S, S);
+      }
+      c.restore();
+    }
+  } catch (e) { }
+  return _ambBrumeSol.apply(this, arguments);
+};
+
+// ---------- reflets : la lumière du thème accroche le côté éclairé du colosse et du héros ----------
+const REFLET_COUL = { temple: 'rgba(255,225,170,', ruines: 'rgba(225,255,200,', glace: 'rgba(210,235,255,', metal: 'rgba(255,220,180,', volcan: 'rgba(255,160,90,', neant: 'rgba(200,170,255,' };
+function reflet(c, x, y, r, a) {
+  const th = Decor.themeActif(), cl = CLE_LUM[th] || CLE_LUM.temple, col = REFLET_COUL[th] || REFLET_COUL.temple;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a;
+  const px = x + cl[0] * r * .5, py = y + cl[1] * r * .5, rr = r * .8;
+  c.drawImage(glow(col + '.55)', rr), px - rr, py - rr, rr * 2, rr * 2);
+  c.restore();
+}
+const _bossReflet = dessinerBoss;
+dessinerBoss = function (c, b) {
+  const r = _bossReflet.apply(this, arguments);
+  try { if (c === ctx && b && !b.mort && b.r && G.etat !== 'menu' && !G.opts.effetsReduits && !(b.spectral > 0) && !Arene.noir) reflet(c, b.x, b.y - (b.haut || 0), b.r, .22 * (b.alpha === undefined ? 1 : b.alpha)); } catch (e) { }
+  return r;
+};
+const _joueurReflet = dessinerJoueur;
+dessinerJoueur = function (c) {
+  const r = _joueurReflet.apply(this, arguments);
+  try { const p = G.p; if (c === ctx && p && p.hp > 0 && !G.opts.effetsReduits) reflet(c, p.x, p.y, 16, .3); } catch (e) { }
+  return r;
+};
