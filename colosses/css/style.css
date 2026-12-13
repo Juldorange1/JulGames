@@ -594,3 +594,33 @@ html, body { overscroll-behavior: none; }
   #revoir .rv-coups { width: 200px; } #revoir .rv-haut { padding: 6px 8px; gap: 6px; }
   .musee { height: 52vh !important; }
 }
+
+/* ---------- accueil v2 : colonne plus large, textes ≥ 16 px, tout tient sans réduire (1366×768 et plus) ---------- */
+@media (min-height: 561px) {
+  .accueil { max-width: min(660px, 50vw) !important; width: min(660px, 50vw) !important; gap: 10px !important; margin-left: max(24px, 4.5vw) !important; }
+  .accueil .titre { font-size: clamp(46px, 5.2vw, 76px) !important; line-height: 1; margin: 0 !important; }
+  .accueil .titre-joueur { margin: 0 0 2px !important; }
+  .accueil .diffs { margin: 0 !important; gap: 10px !important; }
+  .accueil .diff-t { padding: 10px 8px !important; gap: 2px !important; }
+  .accueil .diff-t .di { font-size: 26px !important; }
+  .accueil .diff-t b { font-size: 20px !important; }
+  .accueil .diff-t small { font: 600 16px 'Segoe UI', sans-serif !important; }
+  .accueil .lancer { font-size: 16px !important; padding: 2px 11px !important; top: -13px !important; }
+  .accueil .pills .pill { font-size: 16px !important; }
+  .accueil .defis2 { gap: 9px !important; }
+  .accueil .defi2 { padding: 9px 12px !important; gap: 10px !important; min-height: 0; }
+  .accueil .defi2 .di { font-size: 24px; }
+  .accueil .defi2 .dtx b { font-size: 17px !important; line-height: 1.15; }
+  .accueil .defi2 .dm { font-size: 16px !important; line-height: 1.2; }
+  .accueil .defi2 .dr, .accueil .defi2 .dr small, .accueil .defi2.verrou .dr, .accueil .rang-aff { font-size: 16px !important; }
+  .accueil .af-n { font-size: 16px !important; padding: 1px 9px !important; }
+  /* tuiles : 3 par ligne, icône à gauche du nom */
+  .accueil .tuiles { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+  .accueil .tuile { flex-direction: row !important; justify-content: flex-start !important; gap: 10px !important; padding: 10px 12px !important; font-size: 16px !important; text-align: left !important; white-space: nowrap; }
+  .accueil .tuile span { font-size: 24px !important; flex: none; }
+  .accueil .tuile small { font-size: 16px !important; margin-left: auto; }
+  /* quitter : en haut à droite de l'écran, hors de la colonne */
+  .accueil .quitter-jeu { position: fixed !important; top: 14px; right: 16px; margin: 0 !important; font-size: 16px !important; z-index: 5; }
+  /* aperçu du mode choisi */
+  .apercu-mode .am-mode, .apercu-mode .am-boss span, .apercu-mode .am-regles p, .apercu-mode .am-go, .apercu-mode .am-rec, .apercu-mode p { font-size: 16px !important; }
+}

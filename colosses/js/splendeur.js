@@ -386,10 +386,36 @@ dessinerBoss = function (c, b) {
 
 // ---------- volume des colosses : ombre propre du côté opposé à la lumière + liseré lumineux sur le bord éclairé ----------
 // (ne change ni la forme ni l'opacité du corps : la zone touchable reste exactement le dessin)
-function splendeurVolume(corps, sil, S, k, r) {
+// matière : texture d'usure (taches, rayures, piqûres) gris moyen, appliquée en « incrustation » sur le corps
+const _matiere = (() => {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+  x.fillStyle = 'rgb(128,128,128)'; x.fillRect(0, 0, N, N);
+  const r = RNG(hashStr('matiere-colosses'));
+  for (let i = 0; i < 70; i++) { const px = r() * N, py = r() * N, rr = r.range(10, 46), v = r() < .5 ? 0 : 255;
+    for (const [ox, oy] of [[0, 0], [N, 0], [-N, 0], [0, N], [0, -N]]) { const g = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, rr); g.addColorStop(0, `rgba(${v},${v},${v},.17)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`); x.fillStyle = g; x.fillRect(px + ox - rr, py + oy - rr, rr * 2, rr * 2); } }
+  x.lineCap = 'round';
+  for (let i = 0; i < 46; i++) { const px = r() * N, py = r() * N, a = r() * TAU, L = r.range(8, 40), v = r() < .6 ? 255 : 0;
+    x.strokeStyle = `rgba(${v},${v},${v},${r.range(.28, .55)})`; x.lineWidth = r.range(.6, 1.4);
+    for (const [ox, oy] of [[0, 0], [N, 0], [-N, 0], [0, N], [0, -N]]) { x.beginPath(); x.moveTo(px + ox, py + oy); x.quadraticCurveTo(px + ox + Math.cos(a + .3) * L * .5, py + oy + Math.sin(a + .3) * L * .5, px + ox + Math.cos(a) * L, py + oy + Math.sin(a) * L); x.stroke(); } }
+  for (let i = 0; i < 160; i++) { const px = r() * N, py = r() * N, rr = r.range(.6, 2); x.fillStyle = `rgba(0,0,0,${r.range(.25, .5)})`; x.beginPath(); x.arc(px, py, rr, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.arc(px - rr * .5, py - rr * .5, rr * .6, 0, TAU); x.fill(); }
+  const d = x.getImageData(0, 0, N, N), D = d.data; for (let i = 0; i < D.length; i += 4) { const n = (r() - .5) * 16; D[i] += n; D[i + 1] += n; D[i + 2] += n; } x.putImageData(d, 0, 0);
+  return c;
+})();
+function splendeurVolume(corps, sil, S, k, r, T, sansMatiere) {
   if (G.opts.effetsReduits || (Arene.noir && G.etat !== 'menu')) return false;
   const th = Decor.themeActif(), cl = CLE_LUM[th] || CLE_LUM.temple, col = REFLET_COUL[th] || REFLET_COUL.temple, R = r * k, m = S / 2;
   const x = corps.getContext('2d');
+  // usure : on garde la forme exacte du corps (copie dans sil), on incruste la texture, puis on recoupe à la forme
+  if (!sansMatiere && Save.d.opts.particules !== 'faible') {
+    const y0 = sil.getContext('2d');
+    y0.save(); y0.setTransform(1, 0, 0, 1, 0, 0); y0.globalCompositeOperation = 'copy'; y0.drawImage(corps, 0, 0); y0.restore();
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+    const pat = x.createPattern(_matiere, 'repeat'), ech = Math.max(.6, k * .9);
+    if (pat.setTransform && T) pat.setTransform(new DOMMatrix([ech, 0, 0, ech, m, m]));
+    x.globalCompositeOperation = 'overlay'; x.globalAlpha = 1; x.fillStyle = pat; x.fillRect(0, 0, S, S);
+    x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(sil, 0, 0);
+    x.restore();
+  }
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
   // ombre propre : dégradé sombre vers le côté opposé à la lumière (source-atop garde l'opacité intacte)
   x.globalCompositeOperation = 'source-atop';
@@ -492,4 +518,31 @@ dessinerFx = function (c) {
     }
   } catch (e) { }
   return r;
+};
+
+// ---------- le héros aussi : contour sombre, ombre propre et liseré de lumière (dessin identique, donc hitbox identique) ----------
+let _hBuf = null, _hSil = null, _hOmb = null;
+const _vaisseauSplendeur = dessinerVaisseau;
+dessinerVaisseau = function (c, x, y, a, r, col, al, p) {
+  if (!p || G.opts.effetsReduits || !(al > .6) || c !== ctx || typeof document === 'undefined' || !c.getTransform) return _vaisseauSplendeur.apply(this, arguments);
+  const T = c.getTransform(), kk = Math.hypot(T.a, T.b) || 1, S = Math.ceil(r * kk * 8) + 16;
+  if (!_hBuf) { _hBuf = document.createElement('canvas'); _hSil = document.createElement('canvas'); _hOmb = document.createElement('canvas'); }
+  if (_hBuf.width < S || _hBuf.width > S * 1.6) { _hBuf.width = _hBuf.height = _hSil.width = _hSil.height = _hOmb.width = _hOmb.height = S; }
+  const Sz = _hBuf.width, b = _hBuf.getContext('2d'), sx = T.a * x + T.c * y + T.e, sy = T.b * x + T.d * y + T.f;
+  b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, Sz, Sz);
+  b.setTransform(T.a, T.b, T.c, T.d, T.e - sx + Sz / 2, T.f - sy + Sz / 2);
+  let res;
+  try { res = _vaisseauSplendeur.call(this, b, x, y, a, r, col, al, p); } catch (e) { return _vaisseauSplendeur.apply(this, arguments); }
+  b.setTransform(1, 0, 0, 1, 0, 0);
+  // contour sombre (comme les colosses) : silhouette noire décalée dans 4 directions
+  const o = _hOmb.getContext('2d'); o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'copy'; o.drawImage(_hBuf, 0, 0); o.globalCompositeOperation = 'source-in'; o.fillStyle = 'rgba(4,2,8,.85)'; o.fillRect(0, 0, Sz, Sz);
+  let vol = false;
+  try { vol = splendeurVolume(_hBuf, _hSil, Sz, kk, r * .75, null, true); } catch (e) { vol = false; }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  const x0 = sx - Sz / 2, y0 = sy - Sz / 2, ep = Math.max(1, 1.2 * kk);
+  for (const [dx, dy] of [[ep, 0], [-ep, 0], [0, ep], [0, -ep]]) c.drawImage(_hOmb, 0, 0, Sz, Sz, x0 + dx, y0 + dy, Sz, Sz);
+  c.drawImage(_hBuf, 0, 0, Sz, Sz, x0, y0, Sz, Sz);
+  if (vol) { c.globalCompositeOperation = 'lighter'; c.drawImage(_hSil, 0, 0, Sz, Sz, x0, y0, Sz, Sz); }
+  c.restore();
+  return res;
 };

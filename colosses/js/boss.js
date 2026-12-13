@@ -429,7 +429,7 @@ function corpsFin(cm, b, h) {
   const x0 = T.e - S / 2, y0 = T.f - S / 2;
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; cm.drawImage(calqueSil, 0, 0, S, S, x0 + Math.cos(a) * ep, y0 + Math.sin(a) * ep, S, S); }
   let vol = null;
-  try { if (typeof splendeurVolume === 'function') vol = splendeurVolume(calqueCorps, calqueSil, S, k, r); } catch (e) { vol = null; }
+  try { if (typeof splendeurVolume === 'function') vol = splendeurVolume(calqueCorps, calqueSil, S, k, r, T); } catch (e) { vol = null; }
   cm.drawImage(calqueCorps, 0, 0, S, S, x0, y0, S, S);
   if (vol) { cm.globalCompositeOperation = 'lighter'; cm.drawImage(calqueSil, 0, 0, S, S, x0, y0, S, S); }
   cm.restore();
