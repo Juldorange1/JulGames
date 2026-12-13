@@ -928,9 +928,21 @@ function dessinerHUD(c) {
     slots.forEach((s, i) => {
       const w = 230, nouveau = tst && tst.nouveaux[i];
       cadreOrne(c, sx, y0 - 6, w, 52, tk > 0 ? s.col : null);
-      if (s.cd > 0) { c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(sx, y0 - 6, w * clamp(s.cd, 0, 1), 52); }
+      // logement rond de l'icône : anneau doré, recharge en secteur qui tourne, éclair quand l'arme redevient prête
+      const ix = sx + 26, iy = y0 + 20, rr = 19, cdv = clamp(s.cd || 0, 0, 1);
+      const gS = c.createRadialGradient(ix - 5, iy - 6, 2, ix, iy, rr); gS.addColorStop(0, 'rgba(60,48,36,.95)'); gS.addColorStop(1, 'rgba(6,4,6,.95)');
+      c.fillStyle = gS; c.beginPath(); c.arc(ix, iy, rr, 0, TAU); c.fill();
       c.font = `24px Segoe UI Emoji, ${POLICE}`; c.textAlign = 'center'; c.fillStyle = s.manque || s.cd > 0 ? '#666' : '#fff';
-      icoDessin(c, s.a.ico, sx + 26, y0 + 20, 32, s.manque || s.cd > 0 ? '#6e675c' : null);
+      icoDessin(c, s.a.ico, ix, iy, 28, s.manque || s.cd > 0 ? '#6e675c' : null);
+      if (cdv > 0) { c.fillStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.moveTo(ix, iy); c.arc(ix, iy, rr, -Math.PI / 2, -Math.PI / 2 + TAU * cdv); c.closePath(); c.fill(); }
+      c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 3; c.beginPath(); c.arc(ix, iy, rr, 0, TAU); c.stroke();
+      c.strokeStyle = cdv > 0 ? 'rgba(140,110,70,.8)' : '#e2c27e'; c.lineWidth = 1.5; c.beginPath(); c.arc(ix, iy, rr, 0, TAU); c.stroke();
+      if (cdv > 0) { c.strokeStyle = s.col; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.arc(ix, iy, rr, -Math.PI / 2 + TAU * cdv, -Math.PI / 2 + TAU); c.stroke(); c.lineCap = 'butt'; }
+      G._slotCd = G._slotCd || [];
+      if ((G._slotCd[i] || 0) > 0 && !(cdv > 0)) G._slotPret = Object.assign(G._slotPret || {}, { [i]: G.t });
+      G._slotCd[i] = cdv;
+      const tp = G._slotPret && G._slotPret[i] !== undefined ? G.t - G._slotPret[i] : 9;
+      if (tp < .5) { const u = tp / .5; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - u; c.strokeStyle = s.col; c.lineWidth = 3 * (1 - u) + 1; c.beginPath(); c.arc(ix, iy, rr + 2 + u * 14, 0, TAU); c.stroke(); c.drawImage(glow(s.col, rr * 2), ix - rr * 2, iy - rr * 2); c.restore(); }
       c.textAlign = 'left'; c.font = `800 16px ${POLICE}`; c.fillStyle = s.manque || s.cd > 0 ? '#888' : '#fff';
       c.fillText(s.a.nom, sx + 50, y0 + 9, w - 58);
       c.font = `16px ${POLICE}`; c.fillStyle = s.col; c.fillText(s.k, sx + 50, y0 + 30, w - 100);
