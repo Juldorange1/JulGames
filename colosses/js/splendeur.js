@@ -696,3 +696,95 @@ HZ.rect.draw = function (h, c) {
     }
   } catch (e) { }
 };
+
+// ---------- cônes et anneaux annoncés : bord lumineux, remplissage qui avance avec le temps, charge avant l'impact ----------
+const _secteurDraw = HZ.secteur.draw;
+HZ.secteur.draw = function (h, c) {
+  _secteurDraw.call(this, h, c);
+  try {
+    if (h.boom || G.opts.effetsReduits) return;
+    const k = clamp(h.t / h.warn, 0, 1);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    // le remplissage part de la pointe et atteint le bord au moment de l'impact
+    c.beginPath(); c.moveTo(h.x, h.y); c.arc(h.x, h.y, h.R * k, h.a0, h.a1); c.closePath(); c.fillStyle = `rgba(${AL},${.1 + .08 * k})`; c.fill();
+    c.beginPath(); c.moveTo(h.x, h.y); c.arc(h.x, h.y, h.R, h.a0, h.a1); c.closePath();
+    c.strokeStyle = ROUGE; c.globalAlpha = .3 + .5 * k * k; c.lineWidth = 3 + 2 * k; c.stroke();
+    // arc intérieur pointillé qui défile
+    c.setLineDash([10, 12]); c.lineDashOffset = -G.t * 60; c.lineWidth = 2; c.globalAlpha = .25 + .4 * k;
+    c.beginPath(); c.arc(h.x, h.y, h.R * .93, h.a0 + .03, h.a1 - .03); c.stroke(); c.setLineDash([]);
+    if (k > .55) { const u = (k - .55) / .45, p = .5 + .5 * Math.sin(G.t * (10 + 20 * u)); c.globalAlpha = u * (.1 + .08 * p); c.beginPath(); c.moveTo(h.x, h.y); c.arc(h.x, h.y, h.R, h.a0, h.a1); c.closePath(); c.fillStyle = `rgba(${AL},1)`; c.fill(); }
+    c.restore();
+  } catch (e) { }
+};
+const _couronneDraw = HZ.couronne.draw;
+HZ.couronne.draw = function (h, c) {
+  _couronneDraw.call(this, h, c);
+  try {
+    if (h.boom || G.opts.effetsReduits) return;
+    const k = clamp(h.t / h.warn, 0, 1);
+    c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = ROUGE; c.globalAlpha = .3 + .5 * k * k; c.lineWidth = 3 + 2 * k;
+    c.beginPath(); c.arc(h.x, h.y, h.r2, 0, TAU); c.stroke(); if (h.r1 > 0) { c.beginPath(); c.arc(h.x, h.y, h.r1, 0, TAU); c.stroke(); }
+    c.setLineDash([10, 12]); c.lineDashOffset = G.t * 50; c.lineWidth = 2; c.globalAlpha = .25 + .4 * k; c.beginPath(); c.arc(h.x, h.y, (h.r1 + h.r2) / 2, 0, TAU); c.stroke(); c.setLineDash([]);
+    if (k > .55) { const u = (k - .55) / .45, p = .5 + .5 * Math.sin(G.t * (10 + 20 * u)); c.globalAlpha = u * (.1 + .08 * p); c.beginPath(); c.arc(h.x, h.y, h.r2, 0, TAU); if (h.r1 > 0) c.arc(h.x, h.y, h.r1, 0, TAU, true); c.fillStyle = `rgba(${AL},1)`; c.fill('evenodd'); }
+    c.restore();
+  } catch (e) { }
+};
+
+// ---------- ruée : images fantômes du héros, de la couleur de son armure ----------
+const Fantomes = { liste: [], pool: [], dernier: -1 };
+const _vaisseauFantome = dessinerVaisseau;
+dessinerVaisseau = function (c, x, y, a, r, col, al, p) {
+  const now = G.t || 0;
+  try {
+    // dessine les fantômes encore visibles (sous le héros)
+    if (p && c === ctx && Fantomes.liste.length) {
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'lighter';
+      for (const f of Fantomes.liste) { const u = (now - f.t) / .28; if (u < 0 || u >= 1) continue; c.globalAlpha = .45 * (1 - u); c.drawImage(f.cv, 0, 0, f.S, f.S, f.x, f.y, f.S, f.S); }
+      c.restore();
+      Fantomes.liste = Fantomes.liste.filter(f => now - f.t < .28);
+    }
+  } catch (e) { }
+  const res = _vaisseauFantome.apply(this, arguments);
+  try {
+    if (p && p === G.p && c === ctx && p.dash && !G.opts.effetsReduits && _hBuf && now - Fantomes.dernier > .035) {
+      Fantomes.dernier = now;
+      const T = c.getTransform(), sx = T.a * x + T.c * y + T.e, sy = T.b * x + T.d * y + T.f, S = _hBuf.width;
+      let cv = Fantomes.pool.find(q => !Fantomes.liste.some(f => f.cv === q));
+      if (!cv) { cv = document.createElement('canvas'); Fantomes.pool.push(cv); }
+      if (cv.width !== S) cv.width = cv.height = S;
+      const g = cv.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(_hBuf, 0, 0);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#5fd8ff'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over';
+      Fantomes.liste.push({ cv, S, x: sx - S / 2, y: sy - S / 2, t: now });
+    }
+  } catch (e) { }
+  return res;
+};
+
+// ---------- entrée du colosse : colonne de lumière, cercle d'invocation qui s'ouvre au sol ----------
+const _bossEntree = dessinerBoss;
+dessinerBoss = function (c, b) {
+  const intro = b && b === G.boss && c === ctx && b.intro > 0 && G.etat !== 'menu' && !G.opts.effetsReduits;
+  let u = 0, col = '#fff';
+  if (intro) {
+    try {
+      u = clamp(1 - b.intro / 2.1, 0, 1); col = hsl(b.def ? b.def.hue : 40, 90, 62);
+      // cercle d'invocation au sol, qui grandit puis s'efface
+      const R = b.r * (1.2 + 1.6 * Math.min(1, u * 1.6)), a = (1 - u) ** .7;
+      c.save(); c.translate(b.x, b.y + b.r * .2); c.scale(1, .55); c.rotate(G.t * .6); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .75 * a;
+      c.drawImage(anneauRunes(col), -R, -R, R * 2, R * 2); c.restore();
+    } catch (e) { }
+  }
+  const r = _bossEntree.apply(this, arguments);
+  if (intro) {
+    try {
+      const a = Math.sin(Math.min(1, u * 1.3) * Math.PI), w = b.r * (1.5 - .8 * u);
+      c.save(); c.globalCompositeOperation = 'lighter';
+      const g = c.createLinearGradient(b.x - w, 0, b.x + w, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, col); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.globalAlpha = .55 * a; c.fillStyle = g; c.fillRect(b.x - w, -50, w * 2, b.y + 50);
+      c.globalAlpha = .4 * a; c.drawImage(glow(col, b.r * 2.2), b.x - b.r * 2.2, b.y - b.r * 2.2);
+      c.restore();
+    } catch (e) { }
+  }
+  return r;
+};
