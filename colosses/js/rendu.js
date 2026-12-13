@@ -723,6 +723,23 @@ function dessinerButin(c) {
 }
 
 // ---------- Interface ----------
+// cadre orné (bronze et or, coins ciselés) pour les panneaux de l'interface
+function cadreOrne(c, x, y, w, h, accent) {
+  c.save();
+  const g = c.createLinearGradient(x, y, x, y + h); g.addColorStop(0, 'rgba(26,20,16,.9)'); g.addColorStop(1, 'rgba(8,6,8,.9)');
+  c.fillStyle = g; c.fillRect(x, y, w, h);
+  c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 3; c.strokeRect(x - 1, y - 1, w + 2, h + 2);
+  const gb = c.createLinearGradient(x, y, x + w, y + h); gb.addColorStop(0, '#8a6a3a'); gb.addColorStop(.5, '#e2c27e'); gb.addColorStop(1, '#7a5a2e');
+  c.strokeStyle = accent || gb; c.lineWidth = 1.5; c.strokeRect(x + .75, y + .75, w - 1.5, h - 1.5);
+  c.strokeStyle = 'rgba(226,194,126,.18)'; c.lineWidth = 1; c.strokeRect(x + 4.5, y + 4.5, w - 9, h - 9);
+  // coins : petit losange doré et deux traits
+  c.fillStyle = '#e2c27e'; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 1;
+  for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
+    c.beginPath(); c.moveTo(cx, cy - 5 * sy); c.lineTo(cx + 5 * sx, cy); c.lineTo(cx, cy + 5 * sy); c.lineTo(cx - 5 * sx, cy); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(226,194,126,.7)'; c.beginPath(); c.moveTo(cx + 7 * sx, cy + 2 * sy); c.lineTo(cx + 16 * sx, cy + 2 * sy); c.moveTo(cx + 2 * sx, cy + 7 * sy); c.lineTo(cx + 2 * sx, cy + 16 * sy); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.8)';
+  }
+  c.restore();
+}
 function barre(c, x, y, w, h, k, col, fond) {
   c.fillStyle = fond || 'rgba(0,0,0,.6)'; c.fillRect(x, y, w, h);
   const g = c.createLinearGradient(x, y, x, y + h);
@@ -760,7 +777,7 @@ function dessinerHUD(c) {
     const bw = 640, bx = W / 2 - bw / 2, by = 40;
     c.textAlign = 'center';
     texteOmbre(c, (def.legendaire ? 'LÉGENDAIRE · ' : '') + def.nom, W / 2, 15, def.legendaire ? '#ffb43d' : def.mega ? '#ffd86b' : def.col, `700 21px ${POLICE_ER}`, 4);
-    c.font = `italic 12px ${POLICE}`; c.fillStyle = '#b8b0cc'; c.fillText(def.titre, W / 2, 31);
+    c.font = `italic 16px ${POLICE}`; c.fillStyle = '#c8c0dc'; c.fillText(def.titre, W / 2, 30);
     const jm = jaugeMode();
     if (jm) { barre(c, bx, by, bw, 14, jm.k, jm.col); if (jm.marque) { c.fillStyle = '#ffd24d'; c.fillRect(bx + bw * jm.marque - 1.5, by - 4, 3, 22); } }
     else barre(c, bx, by, bw, 14, Math.max(0, b.hp) / b.hpMax, def.mega ? '#ffb43d' : def.col);
@@ -768,18 +785,18 @@ function dessinerHUD(c) {
     const n = def.phases.length;
     c.fillStyle = '#000';
     if (!jm) for (let i = 1; i < n; i++) c.fillRect(bx + bw * (1 - i / n) - 1, by, 3, 14);
-    c.font = `600 11px ${POLICE}`; c.textAlign = 'left'; c.fillStyle = '#ddd';
-    c.fillText(jm ? jm.droite : 'Phase ' + (b.phase + 1) + '/' + n, bx + bw + 10, by + 7);
+    c.font = `600 16px ${POLICE}`; c.textAlign = 'left'; c.fillStyle = '#ddd';
+    c.fillText(jm ? jm.droite : 'Phase ' + (b.phase + 1) + '/' + n, bx + bw + 14, by + 7);
     const fat = fatigueBoss();
-    if (fat > 1 && !b.mort) { c.textAlign = 'right'; texteOmbre(c, 'épuisé ×' + fat.toFixed(1), bx + bw, by + 26, '#ffcf6b', `800 12px ${POLICE}`, 3); icoDessin(c, 'ui:sablier', bx + bw - c.measureText('épuisé ×' + fat.toFixed(1)).width - 12, by + 26, 15, '#ffcf6b'); c.textAlign = 'left'; }
-    c.textAlign = 'right'; c.fillText(jm ? jm.txt : Math.ceil(Math.max(0, b.hp)).toLocaleString('fr-FR'), bx - 10, by + 7);
+    if (fat > 1 && !b.mort) { c.textAlign = 'right'; texteOmbre(c, 'épuisé ×' + fat.toFixed(1), bx + bw, by + 28, '#ffcf6b', `800 16px ${POLICE}`, 3); icoDessin(c, 'ui:sablier', bx + bw - c.measureText('épuisé ×' + fat.toFixed(1)).width - 12, by + 28, 16, '#ffcf6b'); c.textAlign = 'left'; }
+    c.textAlign = 'left'; texteOmbre(c, jm ? jm.txt : Math.ceil(Math.max(0, b.hp)).toLocaleString('fr-FR') + ' PV', bx, by + 28, '#e8e2f2', `700 16px ${POLICE}`, 3); // sous la barre, à gauche : jamais caché par le panneau
     if (b.armureMax) barre(c, bx, by + 17, bw, 4, b.armure / b.armureMax, '#c9c9d6');
     c.textAlign = 'left'; c.font = `14px Segoe UI Emoji, ${POLICE}`;
-    let tx = bx + bw + 80;
+    let tx = bx + bw + 100;
     for (const t of def.traits) { icoDessin(c, TRAITS[t].ico, tx + 8, by + 7, 18); tx += 22; }
     if (b.atkNomT > 0 && !b.mort && b.last) {
       c.globalAlpha = Math.min(1, b.atkNomT); c.textAlign = 'center';
-      texteOmbre(c, ATK[b.main ? b.main.id : b.last].nom, W / 2, by + 32, '#fff', `700 13px ${POLICE}`, 3); c.globalAlpha = 1;
+      texteOmbre(c, ATK[b.main ? b.main.id : b.last].nom, W / 2, by + 30, '#fff', `700 16px ${POLICE}`, 3); c.globalAlpha = 1;
     }
   }
   // ---------- infos en haut à gauche : un cadre, une ligne par info, rien ne se chevauche ----------
@@ -807,29 +824,28 @@ function dessinerHUD(c) {
       for (const m of df.mut) lignes.push({ ico: MUTATEURS[m].ico, txt: MUTATEURS[m].nom, col: '#d8b8ff', petit: true });
     }
     if (G.mode === 'normal' || G.mode === 'entrainement') lignes.push(G.mega ? { txt: 'MÉGA BOSS du palier ' + (G.salle / 5), col: '#ffd86b', font: `800 14px ${POLICE}` } : { txt: 'Méga boss dans ' + reste + ' salle' + (reste > 1 ? 's' : ''), col: '#b8b0cc' });
-    const x0 = 12, y0 = 8, larg = 250, ht = 34 + lignes.reduce((n, l) => n + (l.petit ? 18 : 22), 0) + 6;
+    const x0 = 12, y0 = 8, larg = 300, ht = 34 + lignes.length * 23 + 6;
     c.save();
-    c.fillStyle = 'rgba(8,6,10,.62)'; c.fillRect(x0, y0, larg, ht);
-    c.strokeStyle = 'rgba(201,168,101,.45)'; c.lineWidth = 1; c.strokeRect(x0 + .5, y0 + .5, larg - 1, ht - 1);
+    cadreOrne(c, x0, y0, larg, ht);
     c.textAlign = 'left'; c.textBaseline = 'middle';
     texteOmbre(c, horde ? 'Survie' : 'Salle ' + G.salle, x0 + 12, y0 + 18, '#ffffff', `800 21px ${POLICE_ER}`, 4);
     let y = y0 + 34 + 10;
     for (const l of lignes) {
       let tx = x0 + 12;
-      if (l.ico) { icoDessin(c, l.ico, tx + 8, y, l.petit ? 14 : 17); tx += l.petit ? 20 : 24; }
+      if (l.ico) { icoDessin(c, l.ico, tx + 8, y, 17); tx += 24; }
       // le texte ne dépasse jamais du cadre : on réduit la police si besoin
-      let pol = l.font || `${l.petit ? 600 : 700} ${l.petit ? 12 : 14}px ${POLICE}`; c.font = pol;
+      let pol = (l.font || '').replace(/(\d+)px/, (m0, n) => Math.max(16, +n) + 'px') || `${l.petit ? 600 : 700} 16px ${POLICE}`; c.font = pol;
       const dispo = x0 + larg - 10 - tx, lw = c.measureText(l.txt).width;
-      if (lw > dispo) { let n0 = +(/([\d.]+)px/.exec(pol) || [0, 14])[1]; for (let k = 0; k < 12 && c.measureText(l.txt).width > dispo && n0 > 7; k++) { n0 -= 1; pol = pol.replace(/([\d.]+)px/, n0 + 'px'); c.font = pol; } }
+      if (lw > dispo) { let n0 = +(/([\d.]+)px/.exec(pol) || [0, 14])[1]; for (let k = 0; k < 12 && c.measureText(l.txt).width > dispo && n0 > 15; k++) { n0 -= 1; pol = pol.replace(/([\d.]+)px/, n0 + 'px'); c.font = pol; } }
       texteOmbre(c, l.txt, tx, y, l.col, pol, 3);
-      y += l.petit ? 18 : 22;
+      y += 23;
     }
     c.restore();
   }
   if (G.opts.fps) { c.textAlign = 'right'; c.fillStyle = '#7dffb0'; c.fillText(Math.round(G.fps || 0) + ' i/s', W - 16, 54); c.textAlign = 'left'; }
   const rels = G.reliques ? G.reliques() : [];
   if (rels.length) { c.textAlign = 'left'; c.font = `16px Segoe UI Emoji, ${POLICE}`; rels.forEach((id, i) => c.fillText(RELIQUES[id].ico, 16 + i * 22, 72)); }
-  c.textAlign = 'right'; c.font = `600 15px ${POLICE}`; c.fillStyle = '#ddd';
+  c.textAlign = 'right'; c.font = `600 16px ${POLICE}`; c.fillStyle = '#ddd';
   if (G.opts.chrono !== false) c.fillText(fmtTemps(G.chrono), W - 16, 18);
   if (false) {
     const s = G.succesFile[0], x = SUCCES[s.id], a = Math.min(1, s.t * 4, (3 - s.t) * 3);
@@ -856,20 +872,19 @@ function dessinerHUD(c) {
     const tst = G.toast, tk = tst ? Math.min(1, tst.t * 3, (tst.dur - tst.t) * 2) : 0;
     slots.forEach((s, i) => {
       const w = 230, nouveau = tst && tst.nouveaux[i];
-      c.fillStyle = 'rgba(10,8,20,.8)'; c.fillRect(sx, y0 - 6, w, 52);
-      c.strokeStyle = tk > 0 ? s.col : 'rgba(255,255,255,.18)'; c.lineWidth = tk > 0 ? 2 : 1; c.strokeRect(sx + .5, y0 - 5.5, w - 1, 51);
+      cadreOrne(c, sx, y0 - 6, w, 52, tk > 0 ? s.col : null);
       if (s.cd > 0) { c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(sx, y0 - 6, w * clamp(s.cd, 0, 1), 52); }
       c.font = `24px Segoe UI Emoji, ${POLICE}`; c.textAlign = 'center'; c.fillStyle = s.manque || s.cd > 0 ? '#666' : '#fff';
       icoDessin(c, s.a.ico, sx + 26, y0 + 20, 32, s.manque || s.cd > 0 ? '#6e675c' : null);
-      c.textAlign = 'left'; c.font = `800 13px ${POLICE}`; c.fillStyle = s.manque || s.cd > 0 ? '#888' : '#fff';
-      c.fillText(s.a.nom, sx + 50, y0 + 10, w - 58);
-      c.font = `11px ${POLICE}`; c.fillStyle = s.col; c.fillText(s.k, sx + 50, y0 + 29);
-      if (s.ch !== undefined && ST.tCharges > 1) { c.textAlign = 'right'; c.fillStyle = '#ffe9a0'; c.font = `800 13px ${POLICE}`; c.fillText('×' + s.ch, sx + w - 8, y0 + 10); }
-      if (s.cd > 0) { c.textAlign = 'right'; c.fillStyle = '#9cf'; c.font = `11px ${POLICE}`; c.fillText(Math.ceil(s.cd * (s === slots[1] ? spec.rech * ST.sRech : tal.rech * ST.tRech)) + ' s', sx + w - 8, y0 + 29); }
+      c.textAlign = 'left'; c.font = `800 16px ${POLICE}`; c.fillStyle = s.manque || s.cd > 0 ? '#888' : '#fff';
+      c.fillText(s.a.nom, sx + 50, y0 + 9, w - 58);
+      c.font = `16px ${POLICE}`; c.fillStyle = s.col; c.fillText(s.k, sx + 50, y0 + 30, w - 100);
+      if (s.ch !== undefined && ST.tCharges > 1) { c.textAlign = 'right'; c.fillStyle = '#ffe9a0'; c.font = `800 16px ${POLICE}`; c.fillText('×' + s.ch, sx + w - 8, y0 + 9); }
+      if (s.cd > 0) { c.textAlign = 'right'; c.fillStyle = '#9cf'; c.font = `700 16px ${POLICE}`; c.fillText(Math.ceil(s.cd * (s === slots[1] ? spec.rech * ST.sRech : tal.rech * ST.tRech)) + ' s', sx + w - 8, y0 + 29); }
       if (tk > 0) {
         c.globalAlpha = tk; c.textAlign = 'center';
         texteOmbre(c, s.a.nom, sx + w / 2 + 12, y0 - 34, s.col, `800 17px ${POLICE}`, 4); icoDessin(c, s.a.ico, sx + w / 2 + 12 - c.measureText(s.a.nom).width / 2 - 16, y0 - 34, 22, s.col);
-        if (nouveau) texteOmbre(c, 'NOUVEAU', sx + w / 2, y0 - 54, '#ffe14d', `900 11px ${POLICE}`, 3);
+        if (nouveau) texteOmbre(c, 'NOUVEAU', sx + w / 2, y0 - 56, '#ffe14d', `900 16px ${POLICE}`, 3);
         c.globalAlpha = 1;
       }
       sx += w + 12;

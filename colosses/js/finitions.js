@@ -73,7 +73,7 @@ dessinerHUD = function (c) {
     c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x, y, w, 6);
     c.fillStyle = k >= .99 ? '#ffd24d' : k > .6 ? '#7dffb0' : k > .3 ? '#cfc6e0' : '#ff7a8a'; c.fillRect(x, y, w * k, 6);
     c.textAlign = 'right'; c.textBaseline = 'bottom';
-    texteOmbre(c, 'Précision ×' + m.toFixed(2).replace('.', ','), x + w, y - 1, k >= .99 ? '#ffd24d' : '#e6e0f0', `800 12px ${POLICE}`, 3);
+    texteOmbre(c, 'Précision ×' + m.toFixed(2).replace('.', ','), x + w, y - 1, k >= .99 ? '#ffd24d' : '#e6e0f0', `800 16px ${POLICE}`, 3);
     c.restore();
   } catch (e) { }
 };
