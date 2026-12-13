@@ -79,7 +79,13 @@
   .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;
     align-items:center;justify-content:center;z-index:50;padding:16px;}
   .modal-box{background:var(--panel);border:1px solid var(--border);border-radius:10px;
-    padding:18px 20px;max-width:440px;width:100%;max-height:82vh;overflow:auto;}
+    padding:18px 20px;max-width:560px;width:100%;max-height:82vh;overflow:auto;}
+  .stabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+  .stabs button{font-size:16px;padding:6px 10px;}
+  .stabs button.on{background:var(--accent,#ffd23f);color:#111;}
+  .skin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 16px;}
+  .skin-grid label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px;}
+  .skin-grid input[type=color]{width:56px;height:32px;}
   .modal-box h2{margin:0 0 4px;font-size:1.15em;}
   .modal-box p.desc{color:var(--sub);font-size:.8em;margin:0 0 14px;}
   .kb-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;
@@ -190,6 +196,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
       </div>
       <div class="grp">
         <button id="playBtn" class="primary">▶ Tester</button>
+        <button id="playSafeBtn" title="Jouer le niveau sans pouvoir mourir : on traverse les obstacles et chaque contact qui aurait été mortel est compté">🛡 Sans mort</button>
       </div>
       <div class="grp">
         <button id="analyzeBtn" title="Fait essayer le niveau à une IA (plusieurs styles de jeu) pour repérer les passages qui semblent impossibles à passer">🔍 Analyser</button>
@@ -331,21 +338,31 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
 
   <div class="modal-overlay" id="settingsModal">
     <div class="modal-box">
-      <h2>⚙ Paramètres — Raccourcis clavier</h2>
+      <h2>⚙ Paramètres</h2>
+      <div class="stabs" id="settingsTabs">
+        <button data-tab="keys" class="on">⌨ Touches</button>
+        <button data-tab="sound">🔊 Son</button>
+        <button data-tab="trail">👻 Traînée</button>
+        <button data-tab="skins">🎨 Personnages</button>
+        <button data-tab="diff">🏆 Difficultés</button>
+      </div>
+      <div class="stab" data-tab="keys">
       <p class="desc">Raccourcis actifs dans l'éditeur (pas pendant une partie : là, n'importe quelle touche fait sauter). Cliquez sur un raccourci puis appuyez sur la nouvelle touche.</p>
       <div id="keybindRows"></div>
       <div class="modal-actions">
         <button id="resetKeybinds">Réinitialiser</button>
       </div>
-
-      <h2 style="margin-top:20px;">🔊 Volume de la musique</h2>
+      </div>
+      <div class="stab" data-tab="sound" hidden>
+      <h2>🔊 Volume de la musique</h2>
       <p class="desc">Volume de la musique Spotify associée au niveau, pendant que vous jouez.</p>
       <div class="kb-row">
         <input type="range" id="volumeSlider" min="0" max="100" step="1" value="25" style="flex:1;">
         <span id="volumeVal" style="min-width:40px;text-align:right;">25%</span>
       </div>
-
-      <h2 style="margin-top:20px;">👻 Traînée du personnage pendant la partie</h2>
+      </div>
+      <div class="stab" data-tab="trail" hidden>
+      <h2>👻 Traînée du personnage pendant la partie</h2>
       <p class="desc">Affiche en direct, pendant que vous jouez, la trace des dernières hitboxes de votre personnage (rouge normalement, blanc à l'instant d'un clic, violet tant qu'il est maintenu).</p>
       <div class="kb-row">
         <span>Activer la traînée</span>
@@ -357,20 +374,29 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <span style="font-size:.75em;color:var(--sub);">ms</span>
       </div>
       <div class="kb-row">
-        <label for="trailStyleSelect" title="Hitbox : contour exact du personnage à chaque image. Fluide : une simple ligne continue et lisse, sans forme de hitbox.">Style</label>
+        <label for="trailStyleSelect" title="Hitbox : contour exact du personnage à chaque image. Fluide : une simple ligne continue et lisse, sans forme de hitbox. Bande : une traînée pleine aussi épaisse que la boîte de collision.">Style</label>
         <select id="trailStyleSelect">
           <option value="hitbox">Hitbox (contour exact)</option>
           <option value="fluid">Fluide (ligne continue)</option>
+          <option value="box">Bande (épaisseur de la hitbox)</option>
         </select>
       </div>
       <div class="kb-row">
         <label for="trailColorInput" title="Couleur de la traînée (utilisée telle quelle en style fluide ; sert de couleur au repos en style hitbox, le blanc/violet du clic restent inchangés)">Couleur</label>
         <input type="color" id="trailColorInput" value="#ff1919" style="width:60px;">
       </div>
-
-      <h2 style="margin-top:20px;">🏆 Difficultés Geometry Dash — équivalence en points</h2>
+      </div>
+      <div class="stab" data-tab="skins" hidden>
+      <h2>🎨 Couleur de chaque personnage</h2>
+      <p class="desc">Choisissez la couleur de chaque forme du personnage.</p>
+      <div id="skinRows" class="skin-grid"></div>
+      <div class="modal-actions"><button id="resetSkins">Couleurs d'origine</button></div>
+      </div>
+      <div class="stab" data-tab="diff" hidden>
+      <h2>🏆 Difficultés Geometry Dash — équivalence en points</h2>
       <p class="desc">Quand vous cliquez sur "🔍 Analyser", l'IA donne une note de difficulté en points (0 et au-delà, sans limite supérieure — plus c'est haut, plus c'est dur). Voici à quoi ça correspond dans l'échelle officielle de Geometry Dash.</p>
       <div id="difficultyTable"></div>
+      </div>
 
       <div class="modal-actions">
         <button id="closeSettings" class="primary">Fermer</button>
@@ -455,12 +481,34 @@ function clearAnalysis(){
 }
 
 function objKey(c,r){ return c+','+r; }
+// cache de la grille en tableau (accès direct par numéro de case) pendant une partie ou une
+// analyse : la simulation interroge des milliers de cases par seconde. Les tableaux d'objets
+// sont partagés avec level.objects ; le cache est reconstruit si des cases sont créées/vidées.
+let cellCache = null, cellCacheMap = null, cellCacheSize = -1, cellCacheCols = 0;
+function buildCellCache(){
+  let maxC = level.length+4;
+  for(const k of level.objects.keys()){ const c = parseInt(k,10); if(c+1>maxC) maxC = c+1; }
+  cellCacheCols = maxC;
+  cellCache = new Array(maxC*ROWS);
+  for(const [k,arr] of level.objects){
+    const i = k.indexOf(',');
+    const c = parseInt(k.slice(0,i),10), r = parseInt(k.slice(i+1),10);
+    if(c>=0 && c<maxC && r>=0 && r<ROWS) cellCache[c*ROWS+r] = arr;
+  }
+  cellCacheMap = level.objects; cellCacheSize = level.objects.size;
+}
+function cellObjs(c,r){
+  if(cellCacheMap!==level.objects || cellCacheSize!==level.objects.size) buildCellCache();
+  if(c<0 || r<0 || r>=ROWS) return undefined;
+  if(c>=cellCacheCols) return level.objects.get(objKey(c,r));
+  return cellCache[c*ROWS+r];
+}
 // ---------- Plusieurs objets peuvent coexister sur une même case (empilés) ----------
 // level.objects : Map<"c,r", Array<objet>> — un pique posé sur un mur ne détruit plus le mur.
 function addObjectAt(c,r,obj){
   const k = objKey(c,r);
   let arr = level.objects.get(k);
-  if(!arr){ arr=[]; level.objects.set(k,arr); }
+  if(!arr){ arr=[]; level.objects.set(k,arr); cellCacheMap=null; }
   // remplace un éventuel objet du MÊME TYPE déjà présent (évite les doublons absurdes),
   // mais laisse coexister des types différents (bloc + pique + portail + pad + orbe…)
   const idx = arr.findIndex(o=>o.type===obj.type);
@@ -473,17 +521,17 @@ function removeObjectAt(c,r,obj){
   if(!arr) return;
   const idx = arr.indexOf(obj);
   if(idx>=0) arr.splice(idx,1);
-  if(arr.length===0) level.objects.delete(k);
+  if(arr.length===0){ level.objects.delete(k); cellCacheMap=null; }
 }
 function removeTopObjectAt(c,r){
   const k = objKey(c,r);
   const arr = level.objects.get(k);
   if(!arr || !arr.length) return;
   arr.pop();
-  if(arr.length===0) level.objects.delete(k);
+  if(arr.length===0){ level.objects.delete(k); cellCacheMap=null; }
 }
 function findObjectOfType(c,r,type){
-  const arr = level.objects.get(objKey(c,r));
+  const arr = cellObjs(c,r);
   if(!arr) return null;
   return arr.find(o=>o.type===type) || null;
 }
@@ -570,7 +618,7 @@ function selectObjectsInRect(a,b){
   const r0=Math.max(0,Math.floor(y0/CELL)), r1=Math.min(ROWS-1,Math.floor(y1/CELL));
   const found = [];
   for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
-    const arr = level.objects.get(objKey(c,r));
+    const arr = cellObjs(c,r);
     if(!arr) continue;
     for(const o of arr){
       const ocx = c*CELL+CELL/2+(o.ox||0), ocy = r*CELL+CELL/2+(o.oy||0);
@@ -594,7 +642,7 @@ function findNearestObject(worldX, worldY, maxDist){
   const r0 = Math.max(0,Math.floor((worldY-maxDist)/CELL)), r1 = Math.min(ROWS-1,Math.floor((worldY+maxDist)/CELL));
   let best=null, bestKey=null, bestDist=Infinity;
   for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
-    const arr = level.objects.get(objKey(c,r));
+    const arr = cellObjs(c,r);
     if(!arr) continue;
     for(const o of arr){
       const cx = c*CELL+CELL/2+(o.ox||0), cy = r*CELL+CELL/2+(o.oy||0);
@@ -800,7 +848,7 @@ function setExactLength(newLen){
     if(hasObjectsBeyond && !confirm('Réduire la longueur va supprimer définitivement tout ce qui est posé au-delà de '+newLen+' cases. Continuer ?')) return;
     for(const k of [...level.objects.keys()]){
       const c = parseInt(k.split(',')[0],10);
-      if(c >= newLen) level.objects.delete(k);
+      if(c >= newLen){ level.objects.delete(k); cellCacheMap=null; }
     }
   }
   level.length = newLen;
@@ -823,12 +871,12 @@ document.getElementById('shrinkLevel').addEventListener('click', ()=>{
   level.length = newLen;
   for(const k of [...level.objects.keys()]){
     const c = parseInt(k.split(',')[0],10);
-    if(c >= level.length) level.objects.delete(k);
+    if(c >= level.length){ level.objects.delete(k); cellCacheMap=null; }
   }
   scrollX = Math.min(scrollX, maxScrollX());
 });
 document.getElementById('clearLevel').addEventListener('click', ()=>{
-  if(confirm('Vider tout le niveau ?')){ level.objects.clear(); }
+  if(confirm('Vider tout le niveau ?')){ level.objects.clear(); cellCacheMap=null; }
 });
 document.getElementById('scrollLeft').addEventListener('click', ()=>{ scrollX = Math.max(0, scrollX-200); });
 document.getElementById('scrollRight').addEventListener('click', ()=>{ scrollX = Math.min(maxScrollX(), scrollX+200); });
@@ -1207,7 +1255,13 @@ function refreshCheckpointSelect(){
   if([...sel.options].some(o=>o.value===current)) sel.value = current;
 }
 
+// couleurs choisies par le joueur pour chaque forme (Paramètres → Personnages)
+const SKIN_STORE_KEY = 'geodash_player_colors_v1';
+let playerColors = {};
+try{ const s = JSON.parse(localStorage.getItem(SKIN_STORE_KEY)); if(s && typeof s==='object') playerColors = s; }catch(e){}
 function playerColor(){
+  const c = playerColors[player.mode];
+  if(typeof c==='string' && /^#[0-9a-fA-F]{6}$/.test(c)) return c;
   const m = PORTAL_INFO['mode_'+player.mode];
   return m ? m.color : '#fff';
 }
@@ -1278,8 +1332,29 @@ function strokeHitboxOutlineAt(f, alphaMult){
 // style "fluide" : une seule ligne continue passant par le centre du personnage à chaque
 // image (pas sa silhouette), dans la couleur choisie — un rendu plus discret/esthétique que
 // la précision fonctionnelle du style "hitbox", pour qui préfère une simple traînée sobre.
+// demi-hauteur de la boîte de collision d'une image (même forme que pour la collision réelle)
+function hitboxHalfHeight(f){
+  const s = hitboxShapeAt(f.mode, f.x+f.w/2, f.y+f.h/2, f.w, f.h);
+  if(s.type==='circle') return s.r;
+  if(s.type==='ellipse') return s.ry;
+  if(s.pts){ let a=Infinity, b=-Infinity; for(const p of s.pts){ a=Math.min(a,p.y); b=Math.max(b,p.y); } return (b-a)/2; }
+  return f.h/2;
+}
 function drawFluidTrail(frames, alphaAt){
   const c = hexToRgb(trailColor);
+  if(trailStyle==='box'){
+    // bande pleine aussi épaisse que la boîte de collision, sans chevauchement entre images
+    for(let i=1;i<frames.length;i++){
+      const a = frames[i-1], b = frames[i];
+      const ax=a.x+a.w/2, ay=a.y+a.h/2, ah=hitboxHalfHeight(a);
+      const bx=b.x+b.w/2, by=b.y+b.h/2, bh=hitboxHalfHeight(b);
+      ctx.fillStyle = 'rgba('+c.r+','+c.g+','+c.b+','+(0.6*alphaAt(i))+')';
+      ctx.beginPath();
+      ctx.moveTo(ax, ay-ah); ctx.lineTo(bx, by-bh); ctx.lineTo(bx, by+bh); ctx.lineTo(ax, ay+ah);
+      ctx.closePath(); ctx.fill();
+    }
+    return;
+  }
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   for(let i=1;i<frames.length;i++){
     const a = frames[i-1], b = frames[i];
@@ -1313,7 +1388,7 @@ function render(){
 
   for(let c=startC;c<endC;c++){
     for(let r=0;r<ROWS;r++){
-      const arr = level.objects.get(objKey(c,r));
+      const arr = cellObjs(c,r);
       if(!arr) continue;
       for(const o of arr){
         const x = c*CELL+(o.ox||0), y = r*CELL+(o.oy||0);
@@ -1345,7 +1420,7 @@ function render(){
   if(mode==='edit' && lastRunPath.length>0){
     ctx.save();
     ctx.lineWidth = Math.max(0.75, 1/zoom);
-    if(trailStyle==='fluid') drawFluidTrail(lastRunPath, ()=>0.8);
+    if(trailStyle!=='hitbox') drawFluidTrail(lastRunPath, ()=>0.8);
     else for(let i=0;i<lastRunPath.length;i+=2) strokeHitboxOutlineAt(lastRunPath[i], 1);
     ctx.restore();
   }
@@ -1425,7 +1500,7 @@ function render(){
     const start = Math.max(0, lastRunPath.length-durFrames);
     ctx.save();
     ctx.lineWidth = Math.max(0.75, 1/zoom);
-    if(trailStyle==='fluid'){
+    if(trailStyle!=='hitbox'){
       drawFluidTrail(lastRunPath.slice(start), (i)=>{
         const age = (lastRunPath.length-start)-1-i;
         return Math.max(0, 1-age/durFrames);
@@ -1446,7 +1521,7 @@ function render(){
   // HUD
   if(mode==='play' || mode==='dead' || mode==='win'){
     const pct = progressPercentAt(player.x);
-    hud.textContent = pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode);
+    hud.textContent = pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : '');
   } else {
     hud.textContent = 'Édition — '+level.length+' cases';
     const ld = document.getElementById('lenInput');
@@ -1616,6 +1691,8 @@ function startPlay(){
   paused = false;
   document.getElementById('pauseMenu').style.display = 'none';
   lastRunPath = [];
+  hitCount = 0; wasHit = false;
+  buildCellCache();
   heldKeys.clear(); mouseHeld = false; pressedEdge = false;
   const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0;
   if(cpVal>0){
@@ -1653,7 +1730,8 @@ function backToEdit(){
   exitFullscreen();
   render();
 }
-document.getElementById('playBtn').addEventListener('click', startPlay);
+document.getElementById('playBtn').addEventListener('click', ()=>{ noDeathRun = false; startPlay(); });
+document.getElementById('playSafeBtn').addEventListener('click', ()=>{ noDeathRun = true; startPlay(); });
 document.getElementById('quitBtn').addEventListener('click', backToEdit);
 document.getElementById('restartBtn').addEventListener('click', startPlay);
 
@@ -1717,7 +1795,7 @@ window.addEventListener('touchend', ()=>{ if(mode!=='edit') mouseHeld=false; });
 // solide (bloc placé, sol ou plafond, qui sont désormais de simples blocs comme les autres) ?
 function isSolidCell(c,r){
   if(r<0 || r>=ROWS || c<0) return false;
-  const arr = level.objects.get(objKey(c,r));
+  const arr = cellObjs(c,r);
   return !!(arr && arr.some(o=>o.type==='block'));
 }
 function spikeAt(c,r){
@@ -1768,6 +1846,11 @@ function hitboxShapeAt(pmode, cx, cy, w, h){
   if(pmode==='spider')
     return {type:'poly', pts:[{x:cx,y:cy-h/2},{x:cx+w/2,y:cy},{x:cx,y:cy+h/2},{x:cx-w/2,y:cy}]};
   return {type:'poly', pts:[{x:cx-w/2,y:cy-h/2},{x:cx+w/2,y:cy-h/2},{x:cx+w/2,y:cy+h/2},{x:cx-w/2,y:cy+h/2}]};
+}
+// la forme de collision du joueur tient toujours dans son rectangle : une case (CELL×CELL) qui en est
+// strictement séparée ne peut pas le toucher — test rapide avant le test de forme exact
+function boxSeparated(bx, by){
+  return bx > player.x+player.w || bx+CELL < player.x || by > player.y+player.h || by+CELL < player.y;
 }
 function playerHitbox(){
   const cx=player.x+player.w/2, cy=player.y+player.h/2;
@@ -1838,7 +1921,7 @@ function die(){
 }
 function win(){
   mode = 'win';
-  msgText.textContent = '🎉 Niveau terminé !';
+  msgText.textContent = noDeathRun ? '🛡 Fin du niveau sans mort — '+hitCount+' contact'+(hitCount>1?'s':'')+' qui auraient été mortels' : '🎉 Niveau terminé !';
   msgBtn.textContent = 'Rejouer';
   msg.style.display = 'flex';
 }
@@ -1858,14 +1941,14 @@ function checkPortals(){
   const r0 = Math.max(0,Math.floor(player.y/CELL)-2), r1 = Math.min(ROWS-1,Math.floor((player.y+player.h)/CELL)+2);
   const ph = playerHitbox();
   for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
-    const arr = level.objects.get(objKey(c,r));
+    const arr = cellObjs(c,r);
     if(!arr) continue;
     for(const o of arr){
       if(o.type!=='portal') continue;
       const key = 'portal:'+c+','+r;
       if(player.triggered.has(key)) continue;
       if(!hitboxOverlapsPoly(ph, polyPortal(c,r,o.ox,o.oy))) continue;
-      player.triggered.add(key);
+      markTriggered(key);
       const info = PORTAL_INFO[o.portal];
       if(info.kind==='mode'){ player.mode = info.value; player.vy = 0; }
       else if(info.kind==='grav'){ player.swingT = null; player.gravDir = info.value; }
@@ -1898,13 +1981,13 @@ function checkPadsOrbs(pe){
   const r0 = Math.max(0,Math.floor(player.y/CELL)-1), r1 = Math.min(ROWS-1,Math.floor((player.y+player.h)/CELL)+1);
   const ph = playerHitbox();
   for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
-    const arr = level.objects.get(objKey(c,r));
+    const arr = cellObjs(c,r);
     if(!arr) continue;
     for(const o of arr){
       if(o.type==='pad'){
         const key = 'pad:'+c+','+r;
         if(!player.triggered.has(key) && hitboxOverlapsPoly(ph, polyPad(c,r,o.ox,o.oy))){
-          player.triggered.add(key);
+          markTriggered(key);
           applyBoost(o);
         }
       } else if(o.type==='orb'){
@@ -1912,7 +1995,7 @@ function checkPadsOrbs(pe){
         if(!player.triggered.has(key) && pe){
           const orb = orbCircle(c,r,o.ox,o.oy);
           if(hitboxOverlapsCircle(ph, orb.cx, orb.cy, orb.r)){
-            player.triggered.add(key);
+            markTriggered(key);
             applyBoost(o);
           }
         }
@@ -1929,10 +2012,10 @@ function solveBlocksAxis(dx,dy){
     const c0 = Math.floor(player.x/CELL)-1, c1 = Math.floor((player.x+player.w)/CELL)+1;
     const r0 = Math.max(0,Math.floor(player.y/CELL)-1), r1 = Math.min(ROWS-1,Math.floor((player.y+player.h)/CELL)+1);
     for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
-      const arr = level.objects.get(objKey(c,r));
+      const arr = cellObjs(c,r);
       if(!arr) continue;
       for(const o of arr){
-        if(o.type==='block' && hitboxOverlapsPoly(playerHitbox(), polyBlock(c,r,o.ox,o.oy))){
+        if(o.type==='block' && !boxSeparated(c*CELL+(o.ox||0), r*CELL+(o.oy||0)) && hitboxOverlapsPoly(playerHitbox(), polyBlock(c,r,o.ox,o.oy))){
           dead = true;
         }
       }
@@ -1945,10 +2028,11 @@ function solveBlocksAxis(dx,dy){
     const c0 = Math.floor(player.x/CELL)-1, c1 = Math.floor((player.x+player.w)/CELL)+1;
     const r0 = Math.max(0,Math.floor(player.y/CELL)-1), r1 = Math.min(ROWS-1,Math.floor((player.y+player.h)/CELL)+1);
     for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
-      const arr = level.objects.get(objKey(c,r));
+      const arr = cellObjs(c,r);
       if(!arr) continue;
       for(const o of arr){
         if(o.type!=='block') continue;
+        if(boxSeparated(c*CELL+(o.ox||0), r*CELL+(o.oy||0))) continue;
         if(!hitboxOverlapsPoly(playerHitbox(), polyBlock(c,r,o.ox,o.oy))) continue;
         const by=r*CELL+(o.oy||0);
         const cameFromAbove = (prevY+player.h) <= by+1 && dy>=0;
@@ -1976,7 +2060,7 @@ function spikeHit(){
   const ph = playerHitbox();
   for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
     const sp = spikeAt(c,r);
-    if(sp && hitboxOverlapsPoly(ph, polySpike(c,r,sp.rot,sp.ox,sp.oy))) return true;
+    if(sp && !boxSeparated(c*CELL+(sp.ox||0), r*CELL+(sp.oy||0)) && hitboxOverlapsPoly(ph, polySpike(c,r,sp.rot,sp.ox,sp.oy))) return true;
   }
   return false;
 }
@@ -2089,13 +2173,23 @@ function physicsStep(held, pe, dt){
 
   const deadCollision = solveBlocksAxis(dx,dy);
   // le joueur ne doit jamais sortir de la carte, ni par le bas ni par le haut (toujours visible)
-  if(player.y + player.h > PLAYH) return {dead:true, won:false};
-  if(player.y < 0) return {dead:true, won:false};
-  if(deadCollision) return {dead:true, won:false};
-  if(spikeHit()) return {dead:true, won:false};
+  let hit = false;
+  if(simNoDeath){
+    // partie sans mort : on traverse les obstacles (le contact est seulement signalé) et le
+    // joueur reste dans la carte
+    if(player.y + player.h > PLAYH){ player.y = PLAYH - player.h - 0.5; player.vy = 0; player.grounded = true; hit = true; }
+    if(player.y < 0){ player.y = 0.5; player.vy = 0; player.grounded = true; hit = true; }
+    if(deadCollision || spikeHit()) hit = true;
+  } else {
+    if(player.y + player.h > PLAYH) return {dead:true, won:false};
+    if(player.y < 0) return {dead:true, won:false};
+    if(deadCollision) return {dead:true, won:false};
+    if(spikeHit()) return {dead:true, won:false};
+  }
 
   checkPortals();
   checkPadsOrbs(pe);
+  if(hit) return {dead:false, won:player.x >= level.length*CELL, hit:true};
 
   if(player.x >= level.length*CELL) return {dead:false, won:true};
   return {dead:false, won:false};
@@ -2117,10 +2211,17 @@ function simFrame(held, pe){
   }
   return r;
 }
+let simNoDeath = false;   // lu par physicsStep, activé uniquement pendant un pas du vrai jeu
+let noDeathRun = false;   // partie lancée avec « 🛡 Sans mort »
+let hitCount = 0, wasHit = false;
 function update(){
   const held = isHeld();
   const edge = pressedEdge;
+  simNoDeath = noDeathRun;
   const r = physicsStep(held, edge, SUB_DT);
+  simNoDeath = false;
+  if(r.hit && !wasHit) hitCount++;
+  wasHit = !!r.hit;
   pressedEdge = false;
   if(edge) frameEdge = true;
   subCount++;
@@ -2142,7 +2243,7 @@ function forEachBlockUnderPlayerX(fn, r0, r1){
   r0 = Math.max(0, r0); r1 = Math.min(ROWS-1, r1);
   const c0 = Math.floor(player.x/CELL)-1, c1 = Math.floor((player.x+player.w)/CELL)+1;
   for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
-    const arr = level.objects.get(objKey(c,r));
+    const arr = cellObjs(c,r);
     if(!arr) continue;
     for(const o of arr){
       if(o.type!=='block') continue;
@@ -2192,9 +2293,15 @@ function freshSimPlayer(){
     triggered:new Set(), swingT:null, grounded:false, wasGroundedPrev:false,
   };
 }
+// l'ensemble des objets déjà déclenchés est partagé entre un état et ses copies, et n'est
+// réellement copié qu'au moment où une copie déclenche un nouvel objet (rare)
+function markTriggered(key){
+  if(player.trigShared){ player.triggered = new Set(player.triggered); player.trigShared = false; }
+  player.triggered.add(key);
+}
 function cloneSimPlayer(p){
   const c = Object.assign({}, p);
-  c.triggered = new Set(p.triggered);
+  p.trigShared = true; c.trigShared = true;
   c.swingT = p.swingT ? Object.assign({}, p.swingT) : null;
   return c;
 }
@@ -2224,13 +2331,13 @@ function reconstructPath(state){
 // de difficulté, comme fortement pénalisants quand on s'en approche).
 const MAX_CPS = 10;
 const MIN_FRAMES_BETWEEN_PRESSES = Math.round(60/MAX_CPS);
-function runAiAnalysis(onProgress){
+function runAiAnalysis(onProgress, maxFrontier){
   return new Promise(resolve=>{
     // pas de limite arbitraire indépendante de la taille du niveau : on borne seulement par le
     // temps que prendrait le niveau à la vitesse la plus lente possible (portail x0.5, plus une
     // petite marge) — ainsi un niveau très long est quand même intégralement analysé.
     const maxFrames = Math.ceil((level.length*CELL) / (BASE_SPEED*0.5)) + 200;
-    const MAX_FRONTIER = 400;
+    const MAX_FRONTIER = maxFrontier || 400;
     const CHUNK_MS = 20;
     const savedPlayer = player;
     let frontier = [{ p: freshSimPlayer(), heldPrev:false, parent:null, framesSincePress:MIN_FRAMES_BETWEEN_PRESSES }];
@@ -2389,20 +2496,61 @@ function findPressSegments(heldSeq){
   }
   return segs;
 }
-function fullLevelWins(heldSeq){
+// état du joueur au début de chaque image (snaps[i] = avant l'image i) pour une séquence donnée :
+// permet de rejouer à partir de n'importe quelle image sans tout resimuler depuis le début
+function buildSnaps(seq){
   const savedPlayer = player;
   player = freshSimPlayer();
+  const snaps = [cloneSimPlayer(player)];
   let won = false;
-  const cap = heldSeq.length + 200;
+  const cap = seq.length + 200;
   for(let i=0;i<cap;i++){
-    const held = !!heldSeq[i];
-    const pe = held && !heldSeq[i-1];
-    const r = simFrame(held, pe);
+    const held = !!seq[i];
+    const r = simFrame(held, held && !seq[i-1]);
     if(r.dead) break;
+    snaps.push(cloneSimPlayer(player));
     if(r.won){ won = true; break; }
   }
   player = savedPlayer;
-  return won;
+  return { snaps, won };
+}
+// deux états strictement identiques : la suite sera identique si les appuis le sont
+function samePlayerState(a, b){
+  for(const k in a){
+    if(k==='triggered' || k==='trigShared' || k==='swingT') continue;
+    if(a[k]!==b[k]) return false;
+  }
+  for(const k in b){ if(!(k in a) && b[k]!==undefined && k!=='trigShared') return false; }
+  if(!!a.swingT !== !!b.swingT) return false;
+  if(a.swingT && (a.swingT.framesLeft!==b.swingT.framesLeft || a.swingT.target!==b.swingT.target || a.swingT.startDir!==b.swingT.startDir)) return false;
+  if(a.triggered!==b.triggered){
+    if(a.triggered.size!==b.triggered.size) return false;
+    for(const k of a.triggered) if(!b.triggered.has(k)) return false;
+  }
+  return true;
+}
+// rejoue `trial` (identique à la séquence de référence avant l'image s et après l'image e) en
+// partant de snaps[s] ; s'arrête dès que la trajectoire redevient exactement celle de référence
+// (la fin est alors forcément la même, gagnante). Renvoie les nouveaux instantanés, ou null.
+function trialWinsFrom(trial, s, e, snaps){
+  const savedPlayer = player;
+  player = cloneSimPlayer(snaps[s]);
+  const recorded = [];
+  let result = null;
+  const cap = trial.length + 200;
+  for(let i=s;i<cap;i++){
+    const held = !!trial[i];
+    const r = simFrame(held, held && !trial[i-1]);
+    if(r.dead) break;
+    recorded.push(cloneSimPlayer(player));
+    if(r.won){ result = snaps.slice(0, s+1).concat(recorded); break; }
+    if(i>e && i+1<snaps.length && samePlayerState(player, snaps[i+1])){
+      result = snaps.slice(0, s+1).concat(recorded, snaps.slice(i+2));
+      break;
+    }
+  }
+  player = savedPlayer;
+  return result;
 }
 // la recherche exhaustive trouve N'IMPORTE QUELLE séquence qui marche, pas forcément la plus
 // naturelle : elle peut retenir des appuis inutiles (des petits sauts sur du plat qui ne servent
@@ -2414,7 +2562,10 @@ function fullLevelWins(heldSeq){
 function simplifyHeldSeqAsync(heldSeq, onProgress){
   return new Promise(resolve=>{
     const segs = findPressSegments(heldSeq);
-    const seq = heldSeq.slice();
+    let seq = heldSeq.slice();
+    const base = buildSnaps(seq);
+    if(!base.won){ resolve(seq); return; }
+    let snaps = base.snaps;
     let idx = 0;
     function tick(){
       const t0 = performance.now();
@@ -2422,7 +2573,8 @@ function simplifyHeldSeqAsync(heldSeq, onProgress){
         const [s,e] = segs[idx];
         const trial = seq.slice();
         for(let i=s;i<=e;i++) trial[i] = false;
-        if(fullLevelWins(trial)){ for(let i=s;i<=e;i++) seq[i] = false; }
+        const newSnaps = trialWinsFrom(trial, s, e, snaps);
+        if(newSnaps){ seq = trial; snaps = newSnaps; }
         idx++;
         if(performance.now()-t0>20) break;
       }
@@ -2445,11 +2597,20 @@ function heldAtTime(intervals, t){
   for(const [a,b] of intervals) if(t>=a && t<b) return true;
   return false;
 }
-function fineReplaySurvivesGeneric(heldAtFn, cutoffTime, fineFrom, subDt){
+// séquence de référence + ses instantanés : un rejouage qui ne diffère qu'à partir de l'image
+// `fromFrame` repart directement de là (résultat identique, sans resimuler tout le début)
+let replayBase = null;
+function fineReplaySurvivesGeneric(heldAtFn, cutoffTime, fineFrom, subDt, fromFrame){
   const savedPlayer = player;
-  player = freshSimPlayer();
-  let ok = true;
   let t = 0, prevHeld = false;
+  const start = (replayBase && fromFrame>0) ? Math.min(Math.floor(fromFrame), replayBase.snaps.length-1) : 0;
+  if(start>0){
+    player = cloneSimPlayer(replayBase.snaps[start]);
+    t = start; prevHeld = !!replayBase.seq[start-1];
+  } else {
+    player = freshSimPlayer();
+  }
+  let ok = true;
   while(t < cutoffTime){
     const dt = t < fineFrom ? SUB_DT : subDt;
     const held = heldAtFn(t);
@@ -2473,9 +2634,10 @@ const MS_PER_FRAME = 1000/60;
 // résolution fine que juste autour de lui (et pas depuis le début du niveau).
 function refineBoundary(buildHeldAtFn, cutoffAt, lo, hi, basePos){
   const fineFrom = basePos + Math.min(lo,hi) - 3;
+  const fromFrame = Math.floor(Math.min(basePos + Math.min(lo,hi,0), fineFrom)) - 1;
   for(let i=0;i<9;i++){
     const mid = (lo+hi)/2;
-    const ok = fineReplaySurvivesGeneric(buildHeldAtFn(mid), cutoffAt(mid), fineFrom, FINE_SUB_DT);
+    const ok = fineReplaySurvivesGeneric(buildHeldAtFn(mid), cutoffAt(mid), fineFrom, FINE_SUB_DT, fromFrame);
     if(ok) lo = mid; else hi = mid;
   }
   return lo;
@@ -2501,7 +2663,8 @@ function edgeToleranceMs(intervals, segIndex, whichEdge){
     else { if(seg[1]+shift <= seg[0]) return false; } // on ne peut pas relâcher avant d'avoir appuyé
     const shifted = shiftedIntervals(shift);
     const cutoff = shifted[segIndex][1] + BUFFER;
-    return fineReplaySurvivesGeneric(t=>heldAtTime(shifted, t), cutoff, Infinity, 1);
+    const edgePos = whichEdge==='start' ? seg[0] : seg[1];
+    return fineReplaySurvivesGeneric(t=>heldAtTime(shifted, t), cutoff, Infinity, 1, Math.floor(edgePos + Math.min(shift,0)) - 1);
   }
   let fwd = 0, fwdBounded = false;
   for(let d=1; d<=MAX_DELTA; d++){
@@ -2616,6 +2779,7 @@ function estimateHumanDifficultyAsync(heldSeq, path, onProgress){
     // toujours la trajectoire même quand la section est en réalité confortable à jouer. On ne les
     // mesure donc PAS appui par appui, mais comme des sections entières (stretchToleranceMs plus
     // haut) — sinon l'IA les déclarait à tort "sans aucune difficulté".
+    replayBase = { seq: heldSeq, snaps: buildSnaps(heldSeq).snaps };
     const allSegs = findPressSegments(heldSeq);
     const segs = allSegs.filter(seg=>{
       const m = path[seg[0]].mode;
@@ -2675,6 +2839,7 @@ function estimateHumanDifficultyAsync(heldSeq, path, onProgress){
         costs.sort((a,b)=>b-a);
         const worst = costs.slice(0, K);
         const points = Math.max(0, Math.round(worst.reduce((s,c)=>s+c,0)*10)/10);
+        replayBase = null;
         resolve({ points, marks, segCount:items.length });
       }
     }
@@ -2682,7 +2847,13 @@ function estimateHumanDifficultyAsync(heldSeq, path, onProgress){
   });
 }
 function analyzeLevel(onProgress){
-  return runAiAnalysis(p=>{ if(onProgress) onProgress(p*0.55); }).then(search=>{
+  buildCellCache();
+  // recherche rapide d'abord ; si elle échoue, une recherche bien plus large confirme (ou non)
+  // le blocage avant de déclarer le niveau injouable
+  return runAiAnalysis(p=>{ if(onProgress) onProgress(p*0.55); })
+  .then(first=> first.possible ? first : runAiAnalysis(p=>{ if(onProgress) onProgress(0.55*p); }, 2000)
+    .then(wide=> wide.possible ? wide : (wide.blockedX>=first.blockedX ? wide : first)))
+  .then(search=>{
     if(!search.possible){
       return { possible:false, path:search.path, blockedX:search.blockedX, marks:[] };
     }
@@ -2877,7 +3048,7 @@ function loadTrailSettings(){
     return {
       enabled: !!(s && s.enabled),
       durationMs: (s && Number.isFinite(s.durationMs)) ? Math.max(100, Math.min(5000, s.durationMs)) : 800,
-      style: (s && s.style==='fluid') ? 'fluid' : 'hitbox',
+      style: (s && (s.style==='fluid' || s.style==='box')) ? s.style : 'hitbox',
       color: (s && /^#[0-9a-fA-F]{6}$/.test(s.color)) ? s.color : '#ff1919',
     };
   } catch(e){ return { enabled:false, durationMs:800, style:'hitbox', color:'#ff1919' }; }
@@ -3076,7 +3247,40 @@ function renderKeybindRows(){
     wrap.appendChild(row);
   });
 }
+const SKIN_MODES = [
+  ['cube','⬛ Cube'],['ship','🚀 Vaisseau'],['ball','⚪ Balle'],['ufo','🛸 UFO'],
+  ['wave','〽 Vague'],['robot','🤖 Robot'],['spider','🕷 Araignée'],['swing','🟢 Swing'],
+];
+function renderSkinRows(){
+  const wrap = document.getElementById('skinRows');
+  wrap.innerHTML = '';
+  for(const [m,label] of SKIN_MODES){
+    const lab = document.createElement('label');
+    const span = document.createElement('span'); span.textContent = label;
+    const inp = document.createElement('input'); inp.type = 'color';
+    inp.value = playerColors[m] || PORTAL_INFO['mode_'+m].color;
+    inp.addEventListener('input', ()=>{
+      playerColors[m] = inp.value;
+      localStorage.setItem(SKIN_STORE_KEY, JSON.stringify(playerColors));
+      render();
+    });
+    lab.appendChild(span); lab.appendChild(inp);
+    wrap.appendChild(lab);
+  }
+}
+document.getElementById('resetSkins').addEventListener('click', ()=>{
+  playerColors = {};
+  localStorage.removeItem(SKIN_STORE_KEY);
+  renderSkinRows(); render();
+});
+document.querySelectorAll('#settingsTabs button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#settingsTabs button').forEach(x=>x.classList.toggle('on', x===b));
+    document.querySelectorAll('#settingsModal .stab').forEach(s=>{ s.hidden = s.dataset.tab!==b.dataset.tab; });
+  });
+});
 document.getElementById('openSettings').addEventListener('click', ()=>{
+  renderSkinRows();
   renderKeybindRows();
   renderDifficultyTable();
   const vSlider = document.getElementById('volumeSlider');
@@ -3107,7 +3311,7 @@ document.getElementById('trailDurationInput').addEventListener('change', e=>{
   saveTrailSettings();
 });
 document.getElementById('trailStyleSelect').addEventListener('change', e=>{
-  trailStyle = (e.target.value==='fluid') ? 'fluid' : 'hitbox';
+  trailStyle = (e.target.value==='fluid' || e.target.value==='box') ? e.target.value : 'hitbox';
   saveTrailSettings();
 });
 document.getElementById('trailColorInput').addEventListener('input', e=>{
