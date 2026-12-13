@@ -970,3 +970,51 @@ Decor.dessinerAmbiance = function (c) {
   } catch (e) { }
   return r;
 };
+
+// ---------- murs de l'arène : arête intérieure éclairée côté lumière, runes gravées qui luisent dans le mur ----------
+const RUNE_MUR = { temple: '255,200,120', ruines: '170,255,140', glace: '150,215,255', metal: '255,170,90', volcan: '255,110,40', neant: '190,130,255' };
+let _murCv = null, _murCle = '';
+function calqueRunesMur(th) {
+  const cle = th + '|' + Arene.kind + '|' + W + 'x' + H; if (_murCv && _murCle === cle) return _murCv;
+  _murCle = cle; if (!_murCv) _murCv = document.createElement('canvas'); _murCv.width = W; _murCv.height = H;
+  const x = _murCv.getContext('2d'), col = RUNE_MUR[th] || RUNE_MUR.temple, rnd = RNG(hashStr('mur' + cle));
+  x.clearRect(0, 0, W, H); x.lineCap = 'round'; x.lineJoin = 'round';
+  const glyphe = (px, py, ang) => {
+    x.save(); x.translate(px, py); x.rotate(ang); const s = 6, f = rnd.int(0, 5);
+    x.beginPath();
+    if (f === 0) { x.moveTo(0, -s); x.lineTo(0, s); x.moveTo(-s * .6, -s * .3); x.lineTo(s * .6, s * .3); }
+    else if (f === 1) { x.moveTo(-s * .6, s); x.lineTo(0, -s); x.lineTo(s * .6, s); }
+    else if (f === 2) { x.arc(0, 0, s * .6, 0, TAU); x.moveTo(0, -s); x.lineTo(0, s); }
+    else if (f === 3) { x.moveTo(-s * .6, -s); x.lineTo(s * .6, -s * .2); x.lineTo(-s * .6, s * .4); x.lineTo(s * .6, s); }
+    else if (f === 4) { x.moveTo(0, -s); x.lineTo(s * .6, 0); x.lineTo(0, s); x.lineTo(-s * .6, 0); x.closePath(); }
+    else { x.moveTo(-s * .6, -s); x.lineTo(-s * .6, s); x.moveTo(s * .6, -s); x.lineTo(s * .6, s); x.moveTo(-s * .6, 0); x.lineTo(s * .6, 0); }
+    x.strokeStyle = `rgba(${col},.35)`; x.lineWidth = 4; x.stroke();
+    x.strokeStyle = `rgba(${col},.95)`; x.lineWidth = 1.5; x.stroke();
+    x.restore();
+  };
+  if (Arene.kind === 'cercle') { const R = AR.h / 2 + 12, n = Math.round(TAU * R / 70); for (let i = 0; i < n; i++) { const a = i * TAU / n; glyphe(CX + Math.cos(a) * R, CY + Math.sin(a) * R, a + Math.PI / 2); } }
+  else {
+    const o = 11;
+    for (let px = AR.x + 60; px < AR.x + AR.w - 40; px += 92) { glyphe(px, AR.y - o, 0); glyphe(px + 46, AR.y + AR.h + o, Math.PI); }
+    for (let py = AR.y + 60; py < AR.y + AR.h - 40; py += 92) { glyphe(AR.x - o, py, -Math.PI / 2); glyphe(AR.x + AR.w + o, py + 46, Math.PI / 2); }
+  }
+  return _murCv;
+}
+const _areneMur = dessinerArene;
+dessinerArene = function (c) {
+  const r = _areneMur.apply(this, arguments);
+  try {
+    if (G.p && G.etat !== 'menu' && !G.opts.effetsReduits) {
+      const th = Decor.themeActif(), cl = CLE_LUM[th] || CLE_LUM.temple, col = REFLET_COUL[th] || REFLET_COUL.temple;
+      // runes qui respirent lentement
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .35 + .2 * Math.sin((G.t || 0) * .9);
+      c.drawImage(calqueRunesMur(th), 0, 0); c.restore();
+      // arête intérieure : claire du côté de la lumière, sombre de l'autre
+      const bb = Arene.bb(), cx = CX, cy = CY, R = Math.max(bb.w, bb.h) * .6;
+      const g = c.createLinearGradient(cx + cl[0] * R, cy + cl[1] * R, cx - cl[0] * R, cy - cl[1] * R);
+      g.addColorStop(0, col + '.55)'); g.addColorStop(.5, col + '.12)'); g.addColorStop(1, 'rgba(0,0,0,.35)');
+      c.save(); cheminArene(c); c.strokeStyle = g; c.lineWidth = 2.5; c.stroke(); c.restore();
+    }
+  } catch (e) { }
+  return r;
+};
