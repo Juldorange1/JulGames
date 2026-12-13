@@ -1123,3 +1123,78 @@ function dessinerInvocBelle(c, m) {
     return true;
   } catch (e) { return false; }
 }
+
+// ---------- barre de vie du colosse : reflet vitré, ombre intérieure, éclat qui glisse, repères de phase en losanges dorés ----------
+const _hudBarreBoss = dessinerHUD;
+dessinerHUD = function (c) {
+  const r = _hudBarreBoss.apply(this, arguments);
+  try {
+    const b = G.boss, def = G.def;
+    if (!b || !def || b.mort || G.opts.effetsReduits || jaugeMode()) return r;
+    const bw = 640, bx = W / 2 - bw / 2, by = 40, h = 14, k = clamp(b.hp / b.hpMax, 0, 1), fw = bw * k, t = G.t;
+    c.save();
+    // ombre intérieure en bas, reflet en haut
+    const gI = c.createLinearGradient(0, by, 0, by + h); gI.addColorStop(0, 'rgba(255,255,255,.28)'); gI.addColorStop(.3, 'rgba(255,255,255,.05)'); gI.addColorStop(.7, 'rgba(0,0,0,0)'); gI.addColorStop(1, 'rgba(0,0,0,.4)');
+    c.fillStyle = gI; c.fillRect(bx, by, fw, h);
+    // éclat qui glisse le long de la partie pleine
+    if (fw > 20) {
+      const sxp = bx + ((t * 160) % (fw + 120)) - 60;
+      c.beginPath(); c.rect(bx, by, fw, h); c.clip();
+      c.globalCompositeOperation = 'lighter';
+      const gS = c.createLinearGradient(sxp - 40, 0, sxp + 40, 0); gS.addColorStop(0, 'rgba(255,255,255,0)'); gS.addColorStop(.5, 'rgba(255,255,255,.22)'); gS.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gS; c.fillRect(sxp - 40, by, 80, h);
+      // pulsation quand le colosse est presque à terre
+      if (k < .25) { c.globalAlpha = .25 + .2 * Math.sin(t * 8); c.fillStyle = '#ff6a50'; c.fillRect(bx, by, fw, h); }
+      c.restore(); c.save();
+    }
+    // bord lumineux au bout de la vie
+    if (k > 0 && k < 1) { c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(bx + fw - 1.5, by, 1.5, h); c.globalCompositeOperation = 'source-over'; }
+    // repères de phase : petits losanges dorés au-dessus et au-dessous du trait
+    const n = def.phases.length;
+    for (let i = 1; i < n; i++) {
+      const x = bx + bw * (1 - i / n), passe = k < 1 - i / n;
+      c.fillStyle = passe ? 'rgba(120,100,70,.9)' : '#e2c27e'; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 1;
+      for (const yy of [by - 3, by + h + 3]) { c.beginPath(); c.moveTo(x, yy - 4); c.lineTo(x + 3.5, yy); c.lineTo(x, yy + 4); c.lineTo(x - 3.5, yy); c.closePath(); c.fill(); c.stroke(); }
+    }
+    c.restore();
+  } catch (e) { }
+  return r;
+};
+
+// ---------- impacts des tirs du héros sur le colosse : éclair blanc, anneau et éclats tournés vers le tireur ----------
+const Impacts = { l: [], dernier: 0 };
+const _frappeImpact = G.frappe;
+G.frappe = function (tg, dmg, o) {
+  try {
+    const cible = tg && (tg.proxy || tg);
+    if (o && o.x !== undefined && cible && cible === G.boss && !o.continu && G.etat === 'combat' && !G.opts.effetsReduits && G.t - Impacts.dernier > .045) {
+      Impacts.dernier = G.t;
+      const a = G.p ? ang(o.x, o.y, G.p.x, G.p.y) : 0;
+      // point d'impact sur le bord du colosse, du côté du tir
+      const ab = ang(cible.x, cible.y, o.x, o.y), dd = Math.min(Math.hypot(o.x - cible.x, o.y - cible.y), cible.r || 30);
+      Impacts.l.push({ x: cible.x + Math.cos(ab) * dd, y: cible.y + Math.sin(ab) * dd, a, t: G.t, crit: false });
+      if (Impacts.l.length > 24) Impacts.l.shift();
+    }
+  } catch (e) { }
+  return _frappeImpact.apply(this, arguments);
+};
+const _fxImpacts = dessinerFx;
+dessinerFx = function (c) {
+  const r = _fxImpacts.apply(this, arguments);
+  try {
+    if (!Impacts.l.length) return r;
+    c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    Impacts.l = Impacts.l.filter(q => G.t - q.t < .22);
+    for (const q of Impacts.l) {
+      const u = (G.t - q.t) / .22, e = 1 - u;
+      c.globalAlpha = e; c.drawImage(glow('rgba(255,240,210,.9)', 14 + 10 * u), q.x - 14 - 10 * u, q.y - 14 - 10 * u);
+      c.strokeStyle = `rgba(255,250,235,${e})`; c.lineWidth = 2 * e + .5; c.beginPath(); c.arc(q.x, q.y, 4 + 14 * u, 0, TAU); c.stroke();
+      for (let i = -2; i <= 2; i++) {
+        const aa = q.a + i * .35, l0 = 4 + 10 * u, l1 = l0 + 9 * e;
+        c.beginPath(); c.moveTo(q.x + Math.cos(aa) * l0, q.y + Math.sin(aa) * l0); c.lineTo(q.x + Math.cos(aa) * l1, q.y + Math.sin(aa) * l1); c.stroke();
+      }
+    }
+    c.restore();
+  } catch (e) { }
+  return r;
+};
