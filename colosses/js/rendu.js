@@ -305,18 +305,42 @@ function dessinerVaisseau(c, x, y, a, r, col, al, p) {
   const fl = Math.sin(G.t * 9 + x * .01) * 3 * k;
   const per = a + Math.PI / 2, sx = Math.cos(per) * 9 * k, sy = Math.sin(per) * 9 * k;
   const L = (bouge ? 26 : 18) * k, ex = Math.cos(ca) * L, ey = Math.sin(ca) * L;
-  const gc = c.createLinearGradient(0, 0, ex, ey);
   const SK = p ? { a: equipe('armure'), c: equipe('cape'), v: skin('v_cyan') } : null; // (plus d'apparences de visière)
+  // cape en tissu : une onde parcourt le tissu de l'épaule vers le bas, elle s'évase, des plis et un ourlet festonné
+  const pc = ca + Math.PI / 2, pcx = Math.cos(pc), pcy = Math.sin(pc), dx = Math.cos(ca), dy = Math.sin(ca), N = 8, vite = bouge ? 11 : 5, amp = (bouge ? 3.2 : 1.6) * k;
+  const centre = u => { const o = Math.sin(G.t * vite - u * 5 + x * .01) * amp * u; return [sx * (1 - u) * 0 + dx * L * u + pcx * o, dy * L * u + pcy * o]; };
+  const larg = u => (9 + 4.5 * u) * k;
+  const capeChemin = () => {
+    c.beginPath(); c.moveTo(sx, sy);
+    for (let i = 1; i <= N; i++) { const u = i / N, [cx, cy] = centre(u), w = larg(u); c.lineTo(cx + pcx * w, cy + pcy * w); }
+    const [hx, hy] = centre(1), w1 = larg(1);
+    for (let j = 1; j <= 3; j++) { const v0 = 1 - (j - .5) / 3, v1 = 1 - j / 3, mX = hx + pcx * w1 * (2 * v0 - 1) + dx * 2.6 * k, mY = hy + pcy * w1 * (2 * v0 - 1) + dy * 2.6 * k; c.quadraticCurveTo(mX, mY, hx + pcx * w1 * (2 * v1 - 1), hy + pcy * w1 * (2 * v1 - 1)); }
+    for (let i = N; i >= 1; i--) { const u = i / N, [cx, cy] = centre(u), w = larg(u); c.lineTo(cx - pcx * w, cy - pcy * w); }
+    c.lineTo(-sx, -sy); c.closePath();
+  };
+  const gc = c.createLinearGradient(0, 0, ex, ey);
   gc.addColorStop(0, p ? SK.c.c[0] : col); gc.addColorStop(1, p ? SK.c.c[1] : 'rgba(0,0,0,0)');
-  c.fillStyle = gc; c.beginPath(); c.moveTo(sx, sy);
-  c.quadraticCurveTo(ex * .6 + sx + Math.cos(per) * fl, ey * .6 + sy + Math.sin(per) * fl, ex + Math.cos(per) * 6 * k, ey + Math.sin(per) * 6 * k);
-  c.lineTo(ex - Math.cos(per) * 6 * k, ey - Math.sin(per) * 6 * k);
-  c.quadraticCurveTo(ex * .6 - sx - Math.cos(per) * fl, ey * .6 - sy - Math.sin(per) * fl, -sx, -sy); c.closePath(); c.fill();
-  if (SK && SK.c.motif) {
+  capeChemin(); c.fillStyle = gc; c.fill();
+  if (p) {
     c.save(); c.clip();
-    if (SK.c.motif === 'etoiles') { c.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 6; i++) { const u = (i * .17 + .1) % 1; c.fillRect(ex * u + Math.sin(i * 7) * 5 * k, ey * u + Math.cos(i * 5) * 5 * k, 1.6, 1.6); } }
-    else if (SK.c.motif === 'flammes') { c.globalCompositeOperation = 'lighter'; c.drawImage(glow('rgba(255,140,40,.6)', 14 * k), ex - 14 * k, ey - 14 * k); }
-    else { c.strokeStyle = '#ffd86b'; c.lineWidth = 1.5; c.stroke(); }
+    // plis : bandes sombres qui suivent l'onde, et un reflet sur un bord
+    c.lineCap = 'round';
+    for (const f of [-.45, .1, .55]) {
+      c.beginPath(); for (let i = 1; i <= N; i++) { const u = i / N, [cx, cy] = centre(u), w = larg(u) * f; i === 1 ? c.moveTo(cx + pcx * w, cy + pcy * w) : c.lineTo(cx + pcx * w, cy + pcy * w); }
+      c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 2.2 * k; c.stroke();
+    }
+    c.beginPath(); for (let i = 1; i <= N; i++) { const u = i / N, [cx, cy] = centre(u), w = larg(u) * .8; i === 1 ? c.moveTo(cx + pcx * w, cy + pcy * w) : c.lineTo(cx + pcx * w, cy + pcy * w); }
+    c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 1.6 * k; c.stroke();
+    // ombre portée du corps sur le haut de la cape
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(dx * 3 * k, dy * 3 * k, 9 * k, 6 * k, ca, 0, TAU); c.fill();
+    c.restore();
+    capeChemin(); c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 1; c.stroke();
+  }
+  if (SK && SK.c.motif) {
+    c.save(); capeChemin(); c.clip();
+    if (SK.c.motif === 'etoiles') { c.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 6; i++) { const u = (i * .17 + .1) % 1, [cx, cy] = centre(u); c.fillRect(cx + Math.sin(i * 7) * 5 * k, cy + Math.cos(i * 5) * 5 * k, 1.6, 1.6); } }
+    else if (SK.c.motif === 'flammes') { c.globalCompositeOperation = 'lighter'; const [hx, hy] = centre(1); c.drawImage(glow('rgba(255,140,40,.6)', 16 * k), hx - 16 * k, hy - 16 * k); }
+    else { capeChemin(); c.strokeStyle = '#ffd86b'; c.lineWidth = 1.5; c.stroke(); }
     c.restore();
   }
   c.rotate(a);
