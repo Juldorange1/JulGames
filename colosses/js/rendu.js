@@ -947,9 +947,27 @@ function dessinerHUD(c) {
   }
   if (G.banner) {
     const bn = G.banner, k = bn.t / bn.dur, a = Math.min(1, bn.t * 5, (1 - k) * 4);
-    c.globalAlpha = a; c.textAlign = 'center';
-    texteOmbre(c, bn.txt, W / 2, 150, bn.col, `900 34px ${POLICE}`, 7);
-    c.globalAlpha = 1;
+    if (typeof texteGrave === 'function' && !G.opts.effetsReduits) {
+      // titre orné : bande sombre fondue, traits dorés qui s'étirent avec un losange, texte gravé qui se pose
+      const y = 150, e = 1 - (1 - Math.min(1, bn.t * 4)) ** 3, sc = 1 + .25 * (1 - e);
+      c.save(); c.globalAlpha = a;
+      c.font = `700 36px ${POLICE_ER}`; const tw = Math.min(W - 160, c.measureText(bn.txt).width), lw = (tw / 2 + 60) * e;
+      const gB = c.createLinearGradient(W / 2 - lw - 80, 0, W / 2 + lw + 80, 0);
+      gB.addColorStop(0, 'rgba(0,0,0,0)'); gB.addColorStop(.2, 'rgba(6,4,10,.62)'); gB.addColorStop(.8, 'rgba(6,4,10,.62)'); gB.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = gB; c.fillRect(W / 2 - lw - 80, y - 34, (lw + 80) * 2, 68);
+      for (const dy of [-30, 30]) {
+        const gL = c.createLinearGradient(W / 2 - lw, 0, W / 2 + lw, 0); gL.addColorStop(0, 'rgba(226,194,126,0)'); gL.addColorStop(.5, 'rgba(226,194,126,.9)'); gL.addColorStop(1, 'rgba(226,194,126,0)');
+        c.fillStyle = gL; c.fillRect(W / 2 - lw, y + dy, lw * 2, 1.5);
+        c.fillStyle = '#e2c27e'; c.beginPath(); c.moveTo(W / 2, y + dy - 4); c.lineTo(W / 2 + 4, y + dy + .75); c.lineTo(W / 2, y + dy + 5.5); c.lineTo(W / 2 - 4, y + dy + .75); c.closePath(); c.fill();
+      }
+      c.translate(W / 2, y); c.scale(sc, sc);
+      texteGrave(c, bn.txt, 0, 2, 36, bn.col, a, bn.col);
+      c.restore();
+    } else {
+      c.globalAlpha = a; c.textAlign = 'center';
+      texteOmbre(c, bn.txt, W / 2, 150, bn.col, `900 34px ${POLICE}`, 7);
+      c.globalAlpha = 1;
+    }
   }
 }
 
