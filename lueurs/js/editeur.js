@@ -202,7 +202,7 @@ function panneauGauche() {
     for (const q of GENERATEURS[m.cle].params) {
       const change = (v) => { memoriser(); m.p[q.k] = v; refaireCases(false); };
       if (q.choix) g.append(choix({ libelle: q.nom, valeur: m.p[q.k], options: q.choix.map((t, i) => ({ v: q.min + i, t })), change }));
-      else g.append(pas({ libelle: q.nom, valeur: m.p[q.k], min: q.min, max: q.max, pas: q.pas || 1, format: (v) => v + (q.unite || ''), change }));
+      else g.append(pas({ libelle: q.nom, valeur: m.p[q.k], min: q.min, max: q.max, pas: q.pas || 1, libre: [q.min, q.max * 3], format: (v) => v + (q.unite || ''), change }));
     }
   }
   g.append(h('p', { class: 'doux' }, texteNbZones()));

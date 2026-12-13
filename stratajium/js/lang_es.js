@@ -81,6 +81,7 @@ I18N.addLang('es', 'Español', {
     /* 1195 */ "Tesoro", "Ya has reclutado un guardia", "Tienes {n} de maná más", "Hay que matar un guardia más de lo normal para vencerte", "Ya has colocado un guardia y un soldado",
     /* 1200 */ "Tu puntuación ahora mismo, sobre 1000.", "Tu puntuación si ganas ahora, sobre 1000.", "Cada turno, cada maná gastado, cada activación y cada pieza perdida te cuestan puntos; el criterio del desafío cuenta triple. Llegar a 1000 es imposible.", "Tu mejor puntuación: {n} / 1000", "Puntuación del robot: {n}", "Puntuación del robot: calculando…", "Deshacer ilimitado. Nada cuenta.", "Practicar", "Puntuación: {n} / 1000",
     /* 1210 */ "Tus puntos de desafío dependen sobre todo de este valor, pero también de tus turnos, tu maná gastado, tus activaciones y tus piezas perdidas: el máximo es imposible de alcanzar.", "Robot: {x}", "derrotado", "Robot: calculando…", "Repasar toda la partida jugada a jugada", "Analizando…",
+    /* 1210 */ "Siguiente enigma", "Empezar de nuevo",
   ],
   T: {
     bh: ["Hidra", "Jefe, 4 puntos de vida. Cada vez que pierde un punto de vida, le crece una nueva cabeza (un secuaz) a su lado. Un turno de cada dos, muerde a una de tus unidades pegadas a ella."],

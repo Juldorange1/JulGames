@@ -81,6 +81,7 @@ I18N.addLang('de', 'Deutsch', {
     /* 1195 */ "Schatz", "Du hast schon eine Wache rekrutiert", "Du hast {n} Mana mehr", "Um dich zu besiegen, muss eine Wache mehr als üblich getötet werden", "Du hast schon eine Wache und einen Soldaten aufgestellt",
     /* 1200 */ "Deine Punktzahl im Moment, von 1000.", "Deine Punktzahl, wenn du jetzt gewinnst, von 1000.", "Jede Runde, jedes ausgegebene Mana, jede Aktivierung und jede verlorene Figur kosten dich Punkte; das Kriterium der Herausforderung zählt dreifach. 1000 zu erreichen ist unmöglich.", "Deine beste Punktzahl: {n} / 1000", "Punktzahl des Roboters: {n}", "Punktzahl des Roboters: wird berechnet…", "Unbegrenzt zurücknehmen. Nichts zählt.", "Üben", "Punktzahl: {n} / 1000",
     /* 1210 */ "Deine Herausforderungspunkte hängen vor allem von diesem Wert ab, aber auch von deinen Runden, deinem ausgegebenen Mana, deinen Aktivierungen und deinen verlorenen Figuren: Das Maximum ist unerreichbar.", "Roboter: {x}", "besiegt", "Roboter: wird berechnet…", "Die ganze Partie Zug für Zug ansehen", "Analyse…",
+    /* 1210 */ "Nächstes Rätsel", "Neu starten",
   ],
   T: {
     bh: ["Hydra", "Boss, 4 Lebenspunkte. Jedes Mal, wenn sie einen Lebenspunkt verliert, wächst neben ihr ein neuer Kopf (ein Scherge). Jeden zweiten Zug beißt sie eine deiner Figuren neben ihr."],
