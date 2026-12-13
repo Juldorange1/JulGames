@@ -898,10 +898,11 @@ function dessinerHUD(c) {
     }
     c.restore();
   }
-  if (G.opts.fps) { c.textAlign = 'right'; c.fillStyle = '#7dffb0'; c.fillText(Math.round(G.fps || 0) + ' i/s', W - 16, 54); c.textAlign = 'left'; }
+  if (G.opts.fps) { c.textAlign = 'right'; c.fillStyle = '#7dffb0'; c.fillText(Math.round(G.fps || 0) + ' i/s', W - 16, 66); c.textAlign = 'left'; }
   const rels = G.reliques ? G.reliques() : [];
   if (rels.length) { c.textAlign = 'left'; c.font = `16px Segoe UI Emoji, ${POLICE}`; rels.forEach((id, i) => c.fillText(RELIQUES[id].ico, 16 + i * 22, 72)); }
-  c.textAlign = 'right'; c.font = `600 16px ${POLICE}`; c.fillStyle = '#ddd';
+  if (G.etat !== 'menu') cadreOrne(c, W - 136, 4, 128, 46);
+  c.textAlign = 'right'; c.font = `700 17px ${POLICE}`; c.fillStyle = '#f0dca8';
   if (G.opts.chrono !== false) c.fillText(fmtTemps(G.chrono), W - 16, 18);
   if (false) {
     const s = G.succesFile[0], x = SUCCES[s.id], a = Math.min(1, s.t * 4, (3 - s.t) * 3);
