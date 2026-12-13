@@ -275,7 +275,6 @@ function calqueHors() {
     if (th === 'glace') cristal(q.x, q.y, r.range(12, 26), l => hsl(200, 60, l, .9));
     else if (th === 'neant') k < .6 ? cristal(q.x, q.y, r.range(10, 22), l => hsl(270, 60, l, .85)) : pierre(q.x, q.y, r.range(8, 18), 14);
     else if (th === 'metal') k < .5 ? caisse(q.x, q.y, r.range(9, 16)) : pierre(q.x, q.y, r.range(6, 14), 22);
-    else if (k < .3) colonne(q.x, q.y, r.range(14, 22));
     else { const n = r.int(2, 5); for (let i = 0; i < n; i++) pierre(q.x + r.range(-18, 18), q.y + r.range(-14, 14), r.range(5, 14), th === 'volcan' ? 14 : 24); }
     if (th === 'ruines' && r() < .6) for (let i = 0; i < 6; i++) { x.fillStyle = hsl(r.range(80, 130), 40, r.range(14, 28), .6); x.beginPath(); x.ellipse(q.x + r.range(-26, 26), q.y + r.range(-20, 20), r.range(5, 14), r.range(3, 7), r() * 3, 0, TAU); x.fill(); }
     if (th === 'volcan' && r() < .5) { x.globalCompositeOperation = 'lighter'; x.drawImage(glow('rgba(255,100,30,.35)', 30), q.x - 30, q.y - 30); x.globalCompositeOperation = 'source-over'; }
@@ -326,5 +325,61 @@ dessinerTirsEnnemis = function (c) {
       c.restore();
     }
   } catch (e) { }
+  return r;
+};
+
+// ---------- vie autour des personnages : poussière des pas, volutes d'énergie des colosses ----------
+const POUSS_COUL = { temple: '150,130,105', ruines: '110,120,90', glace: '210,225,240', metal: '120,125,135', volcan: '70,55,50', neant: '110,90,150' };
+const Vie = { poussieres: [], volutes: [], pasJ: 0, pasB: 0, voluteT: 0, bx: null, by: null, jx: null, jy: null, bAir: false };
+function majVie(dt) {
+  const P = Vie.poussieres, V = Vie.volutes;
+  for (const q of P) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .92; q.vy *= .92; }
+  for (const q of V) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx += Math.sin(q.t * 3 + q.ph) * 8 * dt; }
+  Vie.poussieres = P.filter(q => q.t < q.dur).slice(-120); Vie.volutes = V.filter(q => q.t < q.dur).slice(-90);
+  const p = G.p, b = G.boss;
+  const nuage = (x, y, n, rr, v) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = v * (.4 + Math.random() * .6); Vie.poussieres.push({ x: x + Math.cos(a) * rr * .3, y: y + Math.sin(a) * rr * .2, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, r: rr * (.5 + Math.random() * .5), t: 0, dur: .6 + Math.random() * .5 }); } };
+  if (p && p.hp > 0) {
+    const v = Vie.jx === null ? 0 : Math.hypot(p.x - Vie.jx, p.y - Vie.jy) / Math.max(dt, 1e-3); Vie.jx = p.x; Vie.jy = p.y;
+    Vie.pasJ -= dt; if (v > 90 && v < 900 && p.saut <= 0 && Vie.pasJ <= 0) { Vie.pasJ = .2; nuage(p.x, p.y + 9, 2, 9, 25); }
+  }
+  if (b && !b.mort && b.r && !(b.spectral > 0)) {
+    const v = Vie.bx === null ? 0 : Math.hypot(b.x - Vie.bx, b.y - Vie.by) / Math.max(dt, 1e-3); Vie.bx = b.x; Vie.by = b.y;
+    Vie.pasB -= dt; if (v > 40 && v < 1500 && !b.air && Vie.pasB <= 0) { Vie.pasB = .28; nuage(b.x, b.y + b.r * .6, 3, b.r * .5, 40); }
+    if (Vie.bAir && !b.air) nuage(b.x, b.y + b.r * .4, 14, b.r * .7, 140); // atterrissage
+    Vie.bAir = !!b.air;
+    Vie.voluteT -= dt;
+    if (Vie.voluteT <= 0) { Vie.voluteT = .12; const a = Math.random() * TAU, d = b.r * (.4 + Math.random() * .5); Vie.volutes.push({ x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d * .8 - (b.haut || 0), vx: (Math.random() - .5) * 14, vy: -18 - Math.random() * 22, r: 5 + Math.random() * 7, t: 0, dur: 1.1 + Math.random() * .7, ph: Math.random() * 6, hue: b.def ? b.def.hue : 30 }); }
+  } else { Vie.bx = null; Vie.bAir = false; }
+}
+function dessinerPoussieres(c) {
+  if (!Vie.poussieres.length) return;
+  const col = POUSS_COUL[Decor.themeActif()] || POUSS_COUL.temple;
+  c.save();
+  for (const q of Vie.poussieres) { const k = q.t / q.dur, a = (1 - k) * .28, rr = q.r * (1 + k * 1.4); c.globalAlpha = a; c.drawImage(glow(`rgba(${col},.9)`, rr), q.x - rr, q.y - rr); }
+  c.restore();
+}
+function dessinerVolutes(c) {
+  if (!Vie.volutes.length) return;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (const q of Vie.volutes) { const k = q.t / q.dur, a = Math.sin(k * Math.PI) * .32, rr = q.r * (1 + k); c.globalAlpha = a; c.drawImage(glow(hsl(q.hue, 85, 60, .8), rr), q.x - rr, q.y - rr); }
+  c.restore();
+}
+let _vieT = null;
+const _pilVie = dessinerPiliers;
+dessinerPiliers = function (c) {
+  const r = _pilVie.apply(this, arguments);
+  try {
+    if (G.p && G.etat !== 'menu' && !G.opts.effetsReduits) {
+      const now = G.t || 0, dt = _vieT === null ? 0 : clamp(now - _vieT, 0, .05); _vieT = now;
+      if (dt > 0 && G.etat === 'combat') majVie(dt);
+      dessinerPoussieres(c);
+    }
+  } catch (e) { }
+  return r;
+};
+const _bossVie = dessinerBoss;
+dessinerBoss = function (c, b) {
+  const r = _bossVie.apply(this, arguments);
+  try { if (c === ctx && G.etat !== 'menu' && !G.opts.effetsReduits && b === G.boss) dessinerVolutes(c); } catch (e) { }
   return r;
 };
