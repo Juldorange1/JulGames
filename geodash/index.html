@@ -3153,54 +3153,58 @@ function getSaved(){
 }
 function setSaved(obj){ localStorage.setItem(STORE_KEY, JSON.stringify(obj)); }
 
-// ---------- Niveau de base (le même pour tout le monde) : « Mini-Vague Infernale » ----------
-// Entièrement en mini-vague. Construit à partir d'un VRAI trajet joué avec la physique du jeu
-// (suite d'appuis tirée d'un hasard à graine fixe, donc identique pour tous) : les portails sont
-// posés sur ce trajet, puis les blocs et piques sont placés seulement là où ils laissent ce trajet
-// passer avec une petite marge. Le niveau est donc toujours faisable, mais très serré.
-const BASE_LEVEL_NAME = 'Mini-Vague Infernale';
+// ---------- Niveau de base (le même pour tout le monde) : « Épreuves de la Vague » ----------
+// Une suite de 15 courtes épreuves de mini-vague numérotées (un point de sauvegarde numéroté avant
+// chacune, pour pouvoir s'entraîner à partir de n'importe laquelle), séparées par de petites
+// zones de repos sans obstacle. Chaque épreuve a son thème (couloir, piliers, tunnel, champ de
+// piques…), sa vitesse, et la difficulté monte doucement d'une épreuve à l'autre.
+// Construit à partir d'un VRAI trajet joué avec la physique du jeu (hasard à graine fixe, donc
+// identique pour tous) : blocs et piques ne sont posés que là où ils laissent ce trajet passer
+// avec une marge, donc le niveau est toujours faisable.
+const BASE_LEVEL_NAME = 'Épreuves de la Vague';
 function buildBaseLevel(){
-  let seed = 20261214;
+  let seed = 7020;
   const rnd = ()=>{ seed=(seed+0x6D2B79F5)|0; let t=Math.imul(seed^(seed>>>15),1|seed);
     t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
-  const pick = a=>a[Math.floor(rnd()*a.length)];
   const ri = (a,b)=>a+Math.floor(rnd()*(b-a+1));
-  const LEN = 1200;
+  const TRIALS = [
+    {style:'couloir', speed:1,   td:0.10, n:30},
+    {style:'piliers', speed:1,   td:0.15, n:30},
+    {style:'spam',    speed:1,   td:0.15, n:24},
+    {style:'piques',  speed:1.2, td:0.20, n:30},
+    {style:'couloir', speed:0.8, td:0.35, n:26},   // lente mais précise
+    {style:'ouvert',  speed:1.4, td:0.25, n:32},
+    {style:'piliers', speed:1.7, td:0.30, n:36},
+    {style:'spam',    speed:1.2, td:0.35, n:26},
+    {style:'couloir', speed:1.2, td:0.40, n:32},
+    {style:'piques',  speed:0.8, td:0.45, n:26},   // lente mais précise
+    {style:'couloir', speed:2,   td:0.40, n:40},
+    {style:'piliers', speed:1.4, td:0.45, n:34},
+    {style:'spam',    speed:0.8, td:0.50, n:24},   // lente mais précise
+    {style:'piques',  speed:1.4, td:0.50, n:32},
+    {style:'couloir', speed:1,   td:0.55, n:38},   // finale
+  ];
+  const REST = 8;
+  let LEN = 9 + REST;
+  for(const t of TRIALS) LEN += t.n + REST;
+  LEN += 4;
   const lvl = { name:BASE_LEVEL_NAME, length:LEN, objects:new Map(), musicUrl:'', ceilingHeight:1,
-    bgTop:'#2a0f3a', bgBottom:'#0b0614' };
+    bgTop:'#0f2a3a', bgBottom:'#060c14' };
   const add = (c,r,o)=>{ const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
   for(let c=0;c<LEN;c++){ add(c,GROUND_ROW,{type:'block'}); add(c,0,{type:'block'}); }
   add(3,8,{type:'portal',portal:'mode_wave'});
   add(5,8,{type:'portal',portal:'size_mini'});
 
-  // plan : des sections aux vitesses et obstacles variés, dont la difficulté t monte
-  // RÉGULIÈREMENT du début (0) à la fin (1) : marges, piques, rythme et vitesse en dépendent.
-  // Toutes les 3 ou 4 sections, une partie plus LENTE mais plus PRÉCISE (marges plus fines).
-  const sections = [];
-  let col = 9, prevStyle = '', prevSpeed = 0, untilPrecise = ri(2,3);
-  while(col < LEN-14){
-    // tout le niveau est dur : de 0,55 au début jusqu'à 1 à la fin
-    const t = 0.55 + 0.45*Math.min(1, (col-9)/(LEN-30));
-    const precise = --untilPrecise<=0;
-    let style, speed, td = t;
-    if(precise){
-      untilPrecise = ri(3,4);
-      style = rnd()<0.5 ? 'spam' : 'couloir';
-      do speed = pick([0.7,0.8,0.9]); while(speed===prevSpeed);
-      td = Math.min(1, t+0.15);
-    } else {
-      const styles = ['couloir','piliers','ouvert','piques','spam','couloir','piques'];
-      do style = pick(styles); while(style===prevStyle);
-      const pool = t<0.7 ? [1.2,1.4,1.7] : (t<0.85 ? [1.4,1.7,2] : [1.7,2,2.3]);
-      do speed = pick(pool); while(speed===prevSpeed);
-      if(style==='spam') speed = Math.min(speed, 1.4);
-    }
-    const n = Math.min(ri(28,44), LEN-12-col);
-    sections.push({start:col, end:col+n, style, speed, t:td, precise,
-      mb: Math.round(9-6*td), ms: Math.round(7-5*td),
-      segMin: 4+Math.round(2*(1-td)), segMax: 7+Math.round(8*(1-td)),
-      narrow: style==='spam' && td>0.45 && rnd()<td});
-    prevSpeed = speed; prevStyle = style; col += n;
+  const sections = [];   // épreuves (les zones de repos sont entre elles)
+  let col = 9 + REST;
+  for(const t of TRIALS){
+    const td = t.td, spam = t.style==='spam';
+    // point de sauvegarde numéroté au milieu de la zone de repos qui précède l'épreuve
+    add(col-REST+3, 8, {type:'checkpoint'});
+    sections.push({start:col, end:col+t.n, style:t.style, speed:t.speed, t:td,
+      mb: spam ? 0.5 : Math.round(10-7*td), ms: spam ? 3 : Math.round(8-5*td),
+      segMin: 5+Math.round(3*(1-td)), segMax: 9+Math.round(8*(1-td)), narrow:false});
+    col += t.n + REST;
   }
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
 
@@ -3230,6 +3234,8 @@ function buildBaseLevel(){
       left--;
       if(player.mode==='wave' && cx > 6*CELL){
         let lo = CELL+14, hi = 9*CELL-14;
+        // zone de repos : on revient vers le milieu de l'écran pour aborder l'épreuve suivante
+        if(!sec){ lo = 4*CELL; hi = 6*CELL; }
         if(sec && sec.style==='spam'){
           // tunnel de 2 cases, ou (une fois sur deux) d'UNE seule case : zigzags minuscules
           if(spamMid===null || spamMid.s!==sec){
@@ -3350,11 +3356,6 @@ function buildBaseLevel(){
         else if(r===1 && spikeClear(c,r,2)>=s.ms) add(c,r,{type:'spike',rot:2});
       }
     }
-  }
-  // dernier bout : un long couloir serré jusqu'à l'arrivée
-  for(let c=(sections.length?sections[sections.length-1].end:LEN-12); c<LEN-3; c++){
-    if(portalCols.has(c)) continue;
-    for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=3) add(c,r,{type:'block'});
   }
   return lvl;
 }
