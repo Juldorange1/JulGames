@@ -93,11 +93,17 @@ HZ.rect.up = function (h, dt) { const avant = h.boom; _fxRectUp.call(this, h, dt
 HZ.rect.draw = function (h, c) {
   if (!h.boom) {
     const k = clamp(h.t / h.warn, 0, 1), urg = k > .8;
-    c.fillStyle = `rgba(${AL},${.1 + .18 * k})`; c.fillRect(h.x, h.y, h.w, h.h);
-    c.save(); c.beginPath(); c.rect(h.x, h.y, h.w, h.h); c.clip();
-    c.strokeStyle = `rgba(${AL},${.18 + .2 * k})`; c.lineWidth = 8; const dec = (G.t * 40) % 28;
-    for (let s = -h.h; s < h.w + h.h; s += 28) { c.beginPath(); c.moveTo(h.x + s + dec, h.y); c.lineTo(h.x + s + dec - h.h, h.y + h.h); c.stroke(); }
-    c.restore();
+    // sol assombri, plus rouge vers les bords ; le cœur se remplit depuis le centre (plus de rayures diagonales)
+    c.fillStyle = `rgba(${AL},${.07 + .1 * k})`; c.fillRect(h.x, h.y, h.w, h.h);
+    const e = Math.min(22, h.w * .25, h.h * .25);
+    if (e > 2) {
+      c.save(); c.globalAlpha = .45 + .4 * k;
+      for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[h.x, 0, h.x + e, 0, h.x, h.y, e, h.h], [h.x + h.w, 0, h.x + h.w - e, 0, h.x + h.w - e, h.y, e, h.h], [0, h.y, 0, h.y + e, h.x, h.y, h.w, e], [0, h.y + h.h, 0, h.y + h.h - e, h.x, h.y + h.h - e, h.w, e]]) {
+        const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(${AL},.35)`); g.addColorStop(1, `rgba(${AL},0)`); c.fillStyle = g; c.fillRect(rx, ry, rw, rh);
+      }
+      c.restore();
+    }
+    const cw = h.w * k, ch = h.h * k; c.fillStyle = `rgba(${AL},${.1 + .1 * k})`; c.fillRect(h.x + (h.w - cw) / 2, h.y + (h.h - ch) / 2, cw, ch);
     c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = urg && (G.t * 20 | 0) % 2 ? '#fff' : ROUGE; c.lineWidth = 3; c.shadowColor = ROUGE; c.shadowBlur = 8;
     c.strokeRect(h.x + 1.5, h.y + 1.5, h.w - 3, h.h - 3); c.restore();
   } else {

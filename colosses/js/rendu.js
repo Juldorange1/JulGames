@@ -58,6 +58,9 @@ const Decor = {
   },
   themeActif() { return Arene.carte === 'glace' ? 'glace' : Arene.carte === 'lave' ? 'volcan' : Arene.carte === 'tenebres' ? 'neant' : this.theme; },
   brulure(x, y, r) {
+    // plus de marque permanente au sol : l'image de brûlure faisait des ovales gris (jugés moches) ;
+    // la trace ronde qui s'efface (splendeur.js, Traces) suffit
+    return;
     if (!this.dx) return;
     const t = tex(['scorch_01', 'scorch_02', 'scorch_03'][Math.floor(R() * 3)], '#0a0604');
     if (t) { this.dx.save(); this.dx.translate(x, y); this.dx.rotate(R() * TAU); this.dx.globalAlpha = .55; this.dx.drawImage(t, -r * 1.2, -r * 1.2, r * 2.4, r * 2.4); this.dx.restore(); return; }
@@ -856,7 +859,14 @@ function dessinerHUD(c) {
     for (const t of def.traits) { icoDessin(c, TRAITS[t].ico, tx + 8, by + 7, 18); tx += 22; }
     if (b.atkNomT > 0 && !b.mort && b.last) {
       c.globalAlpha = Math.min(1, b.atkNomT); c.textAlign = 'center';
-      texteOmbre(c, ATK[b.main ? b.main.id : b.last].nom, W / 2, by + 30, '#fff', `700 16px ${POLICE}`, 3); c.globalAlpha = 1;
+      // nom de l'attaque sur un bandeau sombre bordé de deux filets dorés qui s'effacent vers les bords
+      const nomA = ATK[b.main ? b.main.id : b.last].nom, yy = by + 30; c.font = `700 16px ${POLICE}`; const tw = c.measureText(nomA).width, bw2 = tw + 70, x0 = W / 2 - bw2 / 2;
+      const gb = c.createLinearGradient(x0, 0, x0 + bw2, 0); gb.addColorStop(0, 'rgba(8,6,10,0)'); gb.addColorStop(.18, 'rgba(8,6,10,.78)'); gb.addColorStop(.82, 'rgba(8,6,10,.78)'); gb.addColorStop(1, 'rgba(8,6,10,0)');
+      c.fillStyle = gb; c.fillRect(x0, yy - 12, bw2, 24);
+      const gl = c.createLinearGradient(x0, 0, x0 + bw2, 0); gl.addColorStop(0, 'rgba(226,194,126,0)'); gl.addColorStop(.5, 'rgba(226,194,126,.75)'); gl.addColorStop(1, 'rgba(226,194,126,0)');
+      c.fillStyle = gl; c.fillRect(x0, yy - 12, bw2, 1); c.fillRect(x0, yy + 11, bw2, 1);
+      c.fillStyle = '#e2c27e'; for (const sx of [-1, 1]) { const dx = W / 2 + sx * (tw / 2 + 14); c.beginPath(); c.moveTo(dx, yy - 4); c.lineTo(dx + 4, yy); c.lineTo(dx, yy + 4); c.lineTo(dx - 4, yy); c.closePath(); c.fill(); }
+      texteOmbre(c, nomA, W / 2, yy + 1, '#fff4dc', `700 16px ${POLICE}`, 3); c.globalAlpha = 1;
     }
   }
   // ---------- infos en haut à gauche : un cadre, une ligne par info, rien ne se chevauche ----------

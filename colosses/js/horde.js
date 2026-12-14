@@ -986,12 +986,22 @@ dessinerHUD = function (c) {
     const T = Horde.temps(), niv = Horde.niveau(T), k = (T % 30) / 30, n = G.minions.filter(m => m.horde && !m.dead).length;
     c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
     const x = W / 2, y = 26;
+    if (typeof cadreOrne === 'function') cadreOrne(c, x - 168, 2, 336, 84);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = `900 28px ${typeof POLICE_ER !== 'undefined' ? POLICE_ER : POLICE}`; c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.75)';
-    const titre = fmtTemps(T); c.strokeText(titre, x, y); c.fillStyle = '#ffd98a'; c.fillText(titre, x, y);
+    const titre = fmtTemps(T); c.strokeText(titre, x, y);
+    let gt = '#ffd98a'; try { gt = c.createLinearGradient(0, y - 14, 0, y + 14); gt.addColorStop(0, '#fff3cf'); gt.addColorStop(.55, '#ffd98a'); gt.addColorStop(1, '#c8923e'); } catch (e) { }
+    c.fillStyle = gt; c.fillText(titre, x, y);
     const bw = 300, bx = x - bw / 2, by = y + 20;
-    c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(bx - 2, by - 2, bw + 4, 10);
+    // jauge de menace : logement creusé, liquide dégradé avec reflet, graduations en quarts, éclat au bout
+    c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(bx - 2, by - 2, bw + 4, 10);
     const g = c.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#ffcf6a'); g.addColorStop(1, '#ff5a3a');
     c.fillStyle = g; c.fillRect(bx, by, bw * k, 6);
+    c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(bx, by, bw * k, 2);
+    c.fillStyle = 'rgba(0,0,0,.5)'; for (let i = 1; i < 4; i++) c.fillRect(bx + bw * i / 4 - 1, by, 2, 6);
+    c.strokeStyle = 'rgba(226,194,126,.55)'; c.lineWidth = 1; c.strokeRect(bx - 2.5, by - 2.5, bw + 5, 11);
+    if (k > .01 && typeof glow === 'function') { c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(glow('rgba(255,160,80,.8)', 10), bx + bw * k - 10, by + 3 - 10); c.restore(); }
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeStyle = 'rgba(0,0,0,.75)';
     c.font = `700 17px ${POLICE}`; c.lineWidth = 3;
     const sous = 'Menace ' + niv + ' · ' + n + ' ' + (n > 1 ? 'ennemis' : 'ennemi');
     c.strokeText(sous, x, by + 20); c.fillStyle = '#efe6d2'; c.fillText(sous, x, by + 20);

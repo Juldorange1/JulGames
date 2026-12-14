@@ -85,7 +85,7 @@ const Debris = {
       c.globalAlpha = f;
       const y = q.y - q.z;
       if (q.type === 'goutte') {
-        if (q.sol) { c.fillStyle = q.col; c.globalAlpha = f * .75; c.beginPath(); c.ellipse(q.x, q.y, q.taille * 1.6, q.taille * .8, q.rot, 0, TAU); c.fill(); }
+        if (q.sol) { c.fillStyle = q.col; c.globalAlpha = f * .75; c.beginPath(); c.arc(q.x, q.y, q.taille, 0, TAU); c.fill(); }
         else { c.fillStyle = q.col; c.beginPath(); c.arc(q.x, y, q.taille * .7, 0, TAU); c.fill(); }
       } else if (q.type === 'etincelle') {
         if (q.sol) continue;
@@ -136,7 +136,7 @@ function debrisExplosion(x, y, r, col) {
   const n = Math.min(14, Math.round(r / 10)) * (G.opts && G.opts.effetsReduits ? .5 : 1);
   for (let i = 0; i < n; i++) Debris.ajout(Object.assign(jet(x, y, R() * TAU, Math.PI, r * 1.2, r * 3), { type: 'eclat', col: i % 3 ? '#3a3436' : '#5a4e48', z: 4, vz: R.range(200, 420), taille: R.range(2, 4.5), vie: 1.8 }));
   for (let i = 0; i < Math.min(5, 1 + r / 40); i++) Debris.ajout({ type: 'volute', x: x + R.range(-r, r) * .4, y: y + R.range(-r, r) * .4, vx: R.range(-20, 20), vy: R.range(-45, -15), r: r * R.range(.18, .3), vr2: r * .35, col: 'rgba(48,42,46,.9)', a: .35, vie: 1.5 });
-  Debris.ajout({ type: 'anneauSol', x, y, r: r * 1.3, col: 'rgba(200,190,170,.8)', vie: .55 });
+  // (plus d'anneau gris aplati au sol après les explosions : il faisait des petits ovales jugés moches)
   for (let i = 0; i < Math.min(8, r / 15); i++) Debris.ajout({ type: 'braise', x: x + R.range(-r, r) * .5, y: y + R.range(-r, r) * .5, vx: R.range(-60, 60), vy: R.range(-120, -40), taille: R.range(1.5, 2.6), col: col && col[0] === '#' ? col : '#ffb347', vie: 1 });
 }
 
