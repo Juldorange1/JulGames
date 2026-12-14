@@ -3476,7 +3476,9 @@ function hslHex(h,s,l){
 const BASE_LEVELS = [
   { // couloirs de pentes à 45° (à x1,4 la vague file pile à 45°), tunnels en biais, piliers ;
     // couleurs qui tournent comme à travers un prisme d'une épreuve à l'autre
-    name:'Vague Prismatique', seed:9911, td:0.6, deadlyP:0.6, startSize:'mini',
+    name:'Vague Prismatique', seed:9911, td:0.6, tdM:0.8, deadlyP:0.6, startSize:'mini',
+    // colonnes où le joueur est mort en jouant (mode Sans mort) : marges élargies autour
+    ease:[133,137,150,165,173,238,515,822,830,840,1092,1129,1193,1201,1231,1280],
     bgTop:'#1d1240', bgBottom:'#070611',
     palette:(i)=>{ const h = 255 + i*13;
       return { block:[hslHex(h,45,20), hslHex(h,60,38)], slope:[hslHex(h,45,24), hslHex(h,65,44)],
@@ -3493,7 +3495,8 @@ const BASE_LEVELS = [
   },
   { // les fonds marins : la vague change d'ANGLE à chaque épreuve (portails d'angle), alterne
     // taille normale et mini, et doit se faufiler par des PORTES dans des murs de corail
-    name:'Abysse', seed:4242, td:0.68, deadlyP:0.5, startSize:'normal',
+    name:'Abysse', seed:4242, td:0.68, tdM:0.8, deadlyP:0.5, startSize:'normal',
+    ease:[15,16,23,24,29,51,110,151,169,225,301,302,303,305,388,470,540,587,614,715,765,823,866,878,879,880,881,882,919],
     bgTop:'#04404a', bgBottom:'#010a12',
     palette:(i,n)=>{ const d = i/Math.max(1,n-1);   // on descend : de plus en plus sombre
       return { block:[hslHex(195,55,16-6*d), hslHex(185,60,32-10*d)], slope:[hslHex(190,55,20-6*d), hslHex(178,65,38-10*d)],
@@ -3525,21 +3528,25 @@ function buildBaseLevel(idx){
   if(cfg.startSize==='mini') add(3,8,{type:'portal',portal:'size_mini'});   // même case : impossible à rater
 
   // difficulté ÉQUILIBRÉE : les mêmes marges et le même rythme dans toutes les épreuves
-  const td = cfg.td;
+  const td = cfg.td, tdM = cfg.tdM || cfg.td;
+  // endroits de mort : +12 px de marge des 4 colonnes avant jusqu'à la colonne d'après
+  const easeAt = c=>{ for(const d of (cfg.ease||[])) if(c>=d-4 && c<=d+1) return 12; return 0; };
   const sections = [];
   let col = 12, curSize = cfg.startSize;
   for(const t of TRIALS){
     const spam = t.style==='spam';
     const sec = {start:col, end:col+t.n, style:t.style, speed:t.speed, angle:t.angle, t:td,
       // marge élargie aux grandes vitesses : le TEMPS pour réagir reste le même partout
-      mb: spam ? 0.5 : Math.round(9-6*td+12*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*td+12*Math.max(0,t.speed-1.1)),
+      // (les marges suivent tdM ; le trajet, lui, ne dépend que de td → les morts notées restent
+      // au même endroit quand on règle les marges)
+      mb: spam ? 0.5 : Math.round(9-6*tdM+12*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*tdM+12*Math.max(0,t.speed-1.1)),
       segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), deadlyP: cfg.deadlyP,
       size: t.size && t.size!==curSize ? t.size : null};
     if(t.size) curSize = t.size;
     sections.push(sec);
     col += t.n;
   }
-  const secMS = s=>s.ms + ((s.style==='couloir' || s.style==='piques') ? 10 : 0);
+  const secMS = (s,c)=>s.ms + ((s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
 
   // joue le trajet de référence avec la vraie physique
@@ -3671,11 +3678,12 @@ function buildBaseLevel(idx){
   for(const s of sections){
     // marges (px) entre le trajet et un bloc / une pique ; les couloirs et les champs de piques
     // (bien plus mortels à marge égale, d'après les morts notées en jouant) ont plus de place
-    const extra = s.style==='couloir' ? 10 : (s.style==='piques' ? 10 : 0);
-    const MB = s.mb+extra, MS = s.ms+extra;
+    const extra = s.style==='couloir' ? 3 : (s.style==='piques' ? 3 : 0);
+    let MB = s.mb+extra, MS = s.ms+extra;
     let pillarIn = ri(2,4), pillarTop = rnd()<0.5;
     for(let c=s.start; c<s.end; c++){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
+      MB = s.mb+extra+easeAt(c); MS = s.ms+extra+easeAt(c);
       if(s.style==='couloir'){
         // murs pleins collés au trajet ; la passe finale les hérisse de piques (ou, faute de
         // place, de pentes) → même largeur de passage que dans les couloirs de pentes
@@ -3717,7 +3725,7 @@ function buildBaseLevel(idx){
         }
       } else if(s.style==='piliers'){
         // couloir large autour des piliers : pas de grand vide entre deux piliers
-        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+28) add(c,r,{type:'block'});
+        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+14) add(c,r,{type:'block'});
         if(--pillarIn>0) continue;
         pillarIn = Math.max(2, Math.round(2*s.speed/1.1));   // plus espacés quand ça va vite (même temps entre deux)
         pillarTop = !pillarTop;
@@ -3741,7 +3749,7 @@ function buildBaseLevel(idx){
       } else if(s.style==='portes'){
         // murs de piques tournées vers le joueur, percés d'une seule porte là où passe le trajet,
         // dans un couloir large (pas de grand vide entre deux portes)
-        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+28) add(c,r,{type:'block'});
+        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+14) add(c,r,{type:'block'});
         if(--pillarIn>0) continue;
         pillarIn = Math.max(2, Math.round(ri(2,3)*s.speed/1.1));
         for(let r=1;r<=8;r++) if(!has(c,r) && spikeOK(c,r,3,MS)) add(c,r,{type:'spike',rot:3});
@@ -3756,13 +3764,13 @@ function buildBaseLevel(idx){
       for(let r=1;r<=8;r++){
         if(has(c,r) || rnd()>0.95) continue;
         const below = isBlock(c,r+1), above = isBlock(c,r-1);
-        if(below && spikeOK(c,r,0,secMS(s))) add(c,r,{type:'spike',rot:0});
-        else if(above && spikeOK(c,r,2,secMS(s))) add(c,r,{type:'spike',rot:2});
+        if(below && spikeOK(c,r,0,secMS(s,c))) add(c,r,{type:'spike',rot:0});
+        else if(above && spikeOK(c,r,2,secMS(s,c))) add(c,r,{type:'spike',rot:2});
         else if(below || above){
           // pas la place pour une pique : une pente comble le jeu laissé par les blocs (qui
           // n'occupent que des cases entières) → le passage garde la même largeur partout
           const opts = (below ? [0,1] : []).concat(above ? [2,3] : []);
-          const ok = opts.filter(rot=>polyClear(polySlope(c,r,rot,0,0), secMS(s)));
+          const ok = opts.filter(rot=>polyClear(polySlope(c,r,rot,0,0), secMS(s,c)));
           if(ok.length){
             const o = {type:'slope', rot: ok[Math.floor(rnd()*ok.length)]};
             if(rnd()<s.deadlyP) o.deadly = true;
