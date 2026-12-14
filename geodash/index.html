@@ -201,9 +201,10 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
       </div>
       <div class="grp">
         <button id="playBtn" class="primary">▶ Tester</button>
+        <button id="watchBtn" title="Regarder le robot finir le niveau en passant au milieu des passages, le plus loin possible des dangers">🤖 Regarder</button>
         <button id="playSafeBtn" title="Jouer le niveau sans pouvoir mourir : on traverse les obstacles et chaque contact qui aurait été mortel est compté">🛡 Sans mort</button>
         <label title="Vitesse à laquelle le niveau est lancé (pour s'entraîner au ralenti)">Vitesse</label>
-        <select id="gameSpeedSel"><option value="0.4">40 %</option><option value="0.5">50 %</option><option value="0.6">60 %</option><option value="0.7">70 %</option><option value="0.8">80 %</option><option value="0.9">90 %</option><option value="1" selected>100 %</option></select>
+        <input id="gameSpeedIn" type="number" min="1" max="1000" step="any" value="100" style="width:78px;font-size:16px" title="N'importe quelle valeur de 1 à 1000 %"><span style="font-size:16px">%</span>
         <button id="deathsBtn" title="Les endroits où vous seriez mort pendant vos parties « Sans mort » sur ce niveau">☠ Mes morts</button>
       </div>
       <div class="grp">
@@ -2117,7 +2118,7 @@ function render(){
   // HUD
   if(mode==='play' || mode==='dead' || mode==='win'){
     const pct = progressPercentAt(player.x);
-    hud.textContent = (gameSpeed!==1 ? '⏱ '+Math.round(gameSpeed*100)+' %  —  ' : '') + pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : '');
+    hud.textContent = (botSeq ? '🤖 Robot  —  ' : '') + (gameSpeed!==1 ? '⏱ '+Math.round(gameSpeed*100)+' %  —  ' : '') + pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : '');
   } else {
     hud.textContent = 'Édition — '+level.length+' cases';
     const ld = document.getElementById('lenInput');
@@ -2302,7 +2303,7 @@ function startPlay(){
   mode = 'play';
   paused = false;
   document.getElementById('pauseMenu').style.display = 'none';
-  lastRunPath = [];
+  lastRunPath = []; botSub = 0;
   hitCount = 0; wasHit = false; hitFlashT = null; hitMarks = []; deathMark = null;
   buildCellCache();
   if(chunkLevelRef!==level || mode!=='play' || !chunkFresh){ clearChunkCache(); chunkLevelRef = level; chunkFresh = true; }
@@ -2345,8 +2346,8 @@ function backToEdit(){
   exitFullscreen();
   render();
 }
-document.getElementById('playBtn').addEventListener('click', ()=>{ noDeathRun = false; startPlay(); });
-document.getElementById('playSafeBtn').addEventListener('click', ()=>{ noDeathRun = true; recordDeathRun(); startPlay(); });
+document.getElementById('playBtn').addEventListener('click', ()=>{ noDeathRun = false; botSeq = null; startPlay(); });
+document.getElementById('playSafeBtn').addEventListener('click', ()=>{ noDeathRun = true; botSeq = null; recordDeathRun(); startPlay(); });
 document.getElementById('deathsBtn').addEventListener('click', ()=>{
   refreshDeathsModal();
   document.getElementById('deathsModal').style.display = 'flex';
@@ -2372,6 +2373,7 @@ document.getElementById('restartBtn').addEventListener('click', startPlay);
 
 function triggerPress(){
   if(mode==='play'){
+    if(botSeq) return;   // c'est le robot qui joue
     if(!isHeld()) pressedEdge = true;
   } else if(mode==='win' || (mode==='dead' && performance.now()-deadAt >= 500)){
     startPlay();
@@ -3000,14 +3002,21 @@ function refreshDeathsModal(){
   document.getElementById('deathsTop').innerHTML = cells.length ? cells.map(e=>
     '<div>☠ '+e.n+' — à '+Math.round(100*e.c/tot)+' % du niveau (case '+e.c+')</div>').join('') : '<div>Aucune mort notée pour ce niveau.</div>';
 }
+let botSeq = null, botSub = 0;   // 🤖 Regarder : séquence d'appuis du robot rejouée
 let simNoDeath = false;   // lu par physicsStep, activé uniquement pendant un pas du vrai jeu
 let noDeathRun = false;   // partie lancée avec « 🛡 Sans mort »
 let hitCount = 0, wasHit = false;
 var hitFlashT = null;
 var hitMarks = [];   // croix rouges laissées un instant là où on serait mort (mode Sans mort)
 function update(){
-  const held = isHeld();
-  const edge = pressedEdge;
+  let held = isHeld(), edge = pressedEdge;
+  if(botSeq){
+    // robot : rejoue exactement sa séquence (même découpage que simFrame : appui au 1er sous-pas)
+    const fi = Math.floor(botSub/SUBSTEPS);
+    held = !!botSeq[fi];
+    edge = held && botSub%SUBSTEPS===0 && !botSeq[fi-1];
+    botSub++;
+  }
   simNoDeath = noDeathRun;
   const r = physicsStep(held, edge, SUB_DT);
   simNoDeath = false;
@@ -3727,13 +3736,162 @@ document.getElementById('analyzeBtn').addEventListener('click', async ()=>{
 });
 document.getElementById('analyzeCloseBtn').addEventListener('click', clearAnalysis);
 
-let gameSpeed = parseFloat(localStorage.getItem('geodash_vitesse')) || 1;
-document.getElementById('gameSpeedSel').value = String(gameSpeed);
-if(!document.getElementById('gameSpeedSel').value){ gameSpeed = 1; document.getElementById('gameSpeedSel').value = '1'; }
-document.getElementById('gameSpeedSel').addEventListener('change', e=>{
-  gameSpeed = parseFloat(e.target.value) || 1;
-  try{ localStorage.setItem('geodash_vitesse', String(gameSpeed)); }catch(err){}
+// ---------- 🤖 Regarder : un robot finit le niveau au MILIEU des passages ----------
+// Même recherche image par image que l'analyse (appuyé / relâché à chaque image, même physique),
+// mais chaque branche paie un coût à chaque image selon sa distance aux dangers (piques, pentes
+// mortelles, murs) : on garde les branches les plus éloignées des dangers, et parmi celles qui
+// finissent le niveau on prend la moins chère — le tracé qu'un humain parfait suivrait.
+const BOT_R = 70;   // au-delà de cette distance (px), un danger ne gêne plus
+let botHaz = null;
+function buildBotHazards(){
+  botHaz = [];
+  for(let c=0;c<=level.length+2;c++){
+    const list = [];
+    for(let r=0;r<ROWS;r++){
+      const arr = cellObjs(c,r); if(!arr) continue;
+      for(const o of arr){
+        let pts = null, kind = o.type;
+        if(o.type==='spike') pts = polySpike(c,r,o.rot,o.ox,o.oy);
+        else if(o.type==='slope') pts = polySlope(c,r,o.rot,o.ox,o.oy);
+        else if(o.type==='block') pts = polyBlock(c,r,o.ox,o.oy);
+        if(!pts) continue;
+        let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+        for(const q of pts){ if(q.x<x0)x0=q.x; if(q.x>x1)x1=q.x; if(q.y<y0)y0=q.y; if(q.y>y1)y1=q.y; }
+        list.push({kind, deadly: o.type!=='slope' || !!o.deadly, pts, x0,x1,y0,y1});
+      }
+    }
+    botHaz.push(list);
+  }
+}
+function segDist(px,py,a,b){
+  const dx=b.x-a.x, dy=b.y-a.y, L=dx*dx+dy*dy;
+  let t = L ? ((px-a.x)*dx+(py-a.y)*dy)/L : 0; t = t<0?0:(t>1?1:t);
+  const ex=a.x+t*dx-px, ey=a.y+t*dy-py; return Math.sqrt(ex*ex+ey*ey);
+}
+function pointPolyDist(px,py,pts){
+  let d=1e9; for(let i=0;i<pts.length;i++){ const v=segDist(px,py,pts[i],pts[(i+1)%pts.length]); if(v<d) d=v; } return d;
+}
+function shapePolyDist(h, pts){
+  if(h.type==='circle') return pointPolyDist(h.cx,h.cy,pts)-h.r;
+  if(h.type==='ellipse') return pointPolyDist(h.cx,h.cy,pts)-(h.rx+h.ry)/2;
+  let d=1e9;
+  for(const q of h.pts){ const v=pointPolyDist(q.x,q.y,pts); if(v<d) d=v; }
+  for(const q of pts){ const v=pointPolyDist(q.x,q.y,h.pts); if(v<d) d=v; }
+  return d;
+}
+function botDangerCost(p){
+  const flying = p.mode==='wave' || p.mode==='ship' || p.mode==='ufo' || p.mode==='swing';
+  const h = hitboxShapeAt(p.mode, p.x+p.w/2, p.y+p.h/2, p.w, p.h);
+  const c0 = Math.max(0, Math.floor((p.x-BOT_R)/CELL)), c1 = Math.min(botHaz.length-1, Math.floor((p.x+p.w+BOT_R)/CELL));
+  let cost = 0;
+  for(let c=c0;c<=c1;c++) for(const z of botHaz[c]){
+    if(z.x0 > p.x+p.w+BOT_R || z.x1 < p.x-BOT_R || z.y0 > p.y+p.h+BOT_R || z.y1 < p.y-BOT_R) continue;
+    if(z.kind==='slope' && !z.deadly && !flying) continue;
+    if(z.kind==='block' && !flying){
+      // en mode à gravité, poser le pied sur un bloc est normal : seul un mur sur le côté gêne
+      if(!(z.y0 < p.y+p.h-3 && z.y1 > p.y+3) || z.x0 < p.x+p.w/2) continue;
+    }
+    const d = Math.max(0, shapePolyDist(h, z.pts));
+    if(d < BOT_R){ const k = (BOT_R-d)/BOT_R; cost += k*k*(z.kind==='block'?0.7:1); }
+  }
+  return cost;
+}
+let botCache = { key:null, seq:null };
+let botRunning = false;
+function computeBotSeq(onProgress){
+  return new Promise(resolve=>{
+    buildCellCache(); buildBotHazards();
+    const maxFrames = Math.ceil((level.length*CELL) / (BASE_SPEED*0.5)) + 200;
+    const MAX_FRONTIER = 700, savedPlayer = player;
+    let frontier = [{ p: freshSimPlayer(), heldPrev:false, parent:null, framesSincePress:MIN_FRAMES_BETWEEN_PRESSES, cost:0 }];
+    let winners = [], f = 0;
+    function tick(){
+      const t0 = performance.now();
+      while(f<maxFrames && frontier.length>0 && !winners.length){
+        const seen = new Map();
+        for(const state of frontier){
+          for(const holdChoice of [false, true]){
+            const pe = holdChoice && !state.heldPrev;
+            if(pe && state.framesSincePress < MIN_FRAMES_BETWEEN_PRESSES) continue;
+            const clone = cloneSimPlayer(state.p);
+            player = clone;
+            const r = simFrame(holdChoice, pe);
+            if(r.dead) continue;
+            const framesSincePress = pe ? 0 : Math.min(MIN_FRAMES_BETWEEN_PRESSES, state.framesSincePress+1);
+            // petit coût par changement d'appui : pas de tremblote inutile
+            const cost = state.cost + botDangerCost(clone) + (holdChoice!==state.heldPrev ? 0.15 : 0);
+            const entry = { p:clone, heldPrev:holdChoice, parent:state, framesSincePress, cost };
+            if(r.won){ winners.push(entry); continue; }
+            const key = searchStateKey(clone, holdChoice)+'|'+(framesSincePress>=MIN_FRAMES_BETWEEN_PRESSES?1:0);
+            const prev = seen.get(key);
+            if(!prev || prev.cost > cost) seen.set(key, entry);
+          }
+        }
+        frontier = Array.from(seen.values());
+        f++;
+        if(frontier.length>MAX_FRONTIER){
+          // moitié : les moins chères ; moitié : réparties en hauteur dans chaque catégorie (pour
+          // ne jamais perdre une façon de passer plus loin)
+          const groups = new Map();
+          for(const e of frontier){
+            const gk = e.p.mode+'|'+Math.sign(e.p.gravDir)+'|'+(e.heldPrev?1:0);
+            let g = groups.get(gk); if(!g){ g = []; groups.set(gk, g); } g.push(e);
+          }
+          const chosen = new Set();
+          const perGroup = Math.max(2, Math.floor(MAX_FRONTIER/2/groups.size));
+          for(const g of groups.values()){
+            g.sort((a,b)=>a.p.y-b.p.y);
+            const s = Math.max(1, g.length/perGroup);
+            for(let i=0;i<perGroup && Math.floor(i*s)<g.length;i++) chosen.add(g[Math.floor(i*s)]);
+          }
+          frontier.sort((a,b)=>a.cost-b.cost);
+          for(const e of frontier){ if(chosen.size>=MAX_FRONTIER) break; chosen.add(e); }
+          frontier = Array.from(chosen);
+        }
+        if(performance.now()-t0 > 25) break;
+      }
+      if(onProgress) onProgress(Math.min(1, f/Math.max(1, estimateLevelDurationFrames())));
+      if(f<maxFrames && frontier.length>0 && !winners.length){ setTimeout(tick, 0); return; }
+      player = savedPlayer;
+      if(!winners.length){ resolve(null); return; }
+      winners.sort((a,b)=>a.cost-b.cost);
+      resolve(reconstructHeldSeq(winners[0]));
+    }
+    tick();
+  });
+}
+function startWatch(seq){
+  noDeathRun = false;
+  botSeq = seq;
+  document.getElementById('startCheckpointSelect').value = '0';
+  startPlay();
+}
+document.getElementById('watchBtn').addEventListener('click', async ()=>{
+  if(botRunning) return;
+  const key = JSON.stringify(serializeLevel());
+  if(botCache.key===key && botCache.seq){ startWatch(botCache.seq); return; }
+  const btn = document.getElementById('watchBtn');
+  botRunning = true; btn.disabled = true;
+  const seq = await computeBotSeq(p=>{ btn.textContent = '🤖 '+Math.min(99, Math.round(p*100))+' %'; });
+  botRunning = false; btn.disabled = false; btn.textContent = '🤖 Regarder';
+  if(!seq){ alert('Le robot ne trouve aucun chemin jusqu\'à la fin : ce niveau semble impossible tel quel (lancez 🔍 Analyser pour voir où ça bloque).'); return; }
+  botCache = { key, seq };
+  startWatch(seq);
 });
+
+let gameSpeed = parseFloat(localStorage.getItem('geodash_vitesse')) || 1;
+if(!(gameSpeed>=0.01 && gameSpeed<=10)) gameSpeed = 1;
+const speedIn = document.getElementById('gameSpeedIn');
+speedIn.value = String(Math.round(gameSpeed*10000)/100);
+function applySpeedInput(){
+  let v = parseFloat(String(speedIn.value).replace(',', '.'));
+  if(!(v>0)) return;
+  v = Math.max(1, Math.min(1000, v));
+  gameSpeed = v/100;
+  try{ localStorage.setItem('geodash_vitesse', String(gameSpeed)); }catch(err){}
+}
+speedIn.addEventListener('input', applySpeedInput);
+speedIn.addEventListener('change', ()=>{ applySpeedInput(); speedIn.value = String(Math.round(gameSpeed*10000)/100); });
 function loop(){
   if(mode!=='play') return;
   const now = performance.now();
