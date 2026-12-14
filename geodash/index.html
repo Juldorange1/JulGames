@@ -3865,7 +3865,7 @@ const BASE_LEVELS = [
   },
   // ---- trois niveaux COURTS et bien plus durs (marges minimales, tunnels serrés, rythme rapide) ----
   { // ~25 s : un volcan, tout va vite
-    name:'Braise', seed:7171, td:0.85, tdM:1.25, hard:true, deadlyP:0.85, startSize:'mini', fx:'braise',
+    name:'Braise', seed:7171, td:0.7, tdM:0.9, hard:true, deadlyP:0.85, startSize:'mini', fx:'braise',
     bgTop:'#8a3214', bgBottom:'#2a0905',
     palette:(i,n)=>({ block:[hslHex(12,30,9), hslHex(14,35,20)], slope:[hslHex(12,30,12), hslHex(16,40,24)],
                       spike:[hslHex(42,100,62), hslHex(18,95,48)] }),
@@ -3874,7 +3874,7 @@ const BASE_LEVELS = [
       .map(([style,speed,angle,size,n])=>({style,speed,angle,size,n})),
   },
   { // ~35 s : nuit polaire sous une aurore boréale, angles qui changent sans cesse
-    name:'Aurore', seed:5353, td:0.85, tdM:1.25, hard:true, deadlyP:0.8, startSize:'mini', fx:'aurore',
+    name:'Aurore', seed:5353, td:0.7, tdM:0.9, hard:true, deadlyP:0.8, startSize:'mini', fx:'aurore',
     bgTop:'#12306a', bgBottom:'#050c22',
     palette:(i,n)=>{ const h = 220 + (i%3)*12;
       return { block:[hslHex(h,35,10), hslHex(h-8,40,22)], slope:[hslHex(h,35,13), hslHex(h-8,45,26)],
@@ -3884,7 +3884,7 @@ const BASE_LEVELS = [
       .map(([style,speed,angle,size,n])=>({style,speed,angle,size,n})),
   },
   { // ~45 s : montagnes de glace, alternance normal / mini et vitesses très variées
-    name:'Givre', seed:8686, td:0.85, tdM:1.25, hard:true, deadlyP:0.8, startSize:'normal', fx:'givre',
+    name:'Givre', seed:8686, td:0.7, tdM:0.9, hard:true, deadlyP:0.8, startSize:'normal', fx:'givre',
     bgTop:'#6a96c4', bgBottom:'#1c3454',
     palette:(i,n)=>({ block:[hslHex(208,40,22), hslHex(200,45,40)], slope:[hslHex(208,40,26), hslHex(198,50,46)],
                       spike:[hslHex(350,85,60), hslHex(330,80,42)] }),
@@ -3924,7 +3924,7 @@ function buildBaseLevel(idx){
       // marge élargie aux grandes vitesses : le TEMPS pour réagir reste le même partout
       // (les marges suivent tdM ; le trajet, lui, ne dépend que de td → les morts notées restent
       // au même endroit quand on règle les marges)
-      mb: spam ? 0.5 : Math.round(9-6*tdM+(cfg.hard?5:12)*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*tdM+(cfg.hard?5:12)*Math.max(0,t.speed-1.1)),
+      mb: spam ? 0.5 : Math.round(9-6*tdM+(cfg.hard?10:12)*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*tdM+(cfg.hard?10:12)*Math.max(0,t.speed-1.1)),
       segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), deadlyP: cfg.deadlyP,
       size: t.size && t.size!==curSize ? t.size : null};
     if(t.size) curSize = t.size;
@@ -3985,7 +3985,7 @@ function buildBaseLevel(idx){
           if(spamMid.y > 8*CELL-10){ spamMid.y = 8*CELL-10; spamMid.vy = -Math.abs(spamMid.vy); }
           if(rnd()<0.02) spamMid.vy = -spamMid.vy;
           // assez haut pour ne jamais dépasser ~7,5 appuis par seconde, même à un angle raide
-          const half = cfg.hard ? Math.max(23-hh, 2.25*v) : Math.max(27-hh, 2.6*v);
+          const half = cfg.hard ? Math.max(25-hh, 2.45*v) : Math.max(27-hh, 2.6*v);
           lo = spamMid.y-half; hi = spamMid.y+half;
         }
         const range = sec ? (sec.style==='spam' ? [4,6] : (sec.style==='pente' ? [7,16] : [sec.segMin, sec.segMax])) : [6,12];
@@ -4112,7 +4112,7 @@ function buildBaseLevel(idx){
         // couloir large autour des piliers : pas de grand vide entre deux piliers
         for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+14) add(c,r,{type:'block'});
         if(--pillarIn>0) continue;
-        pillarIn = Math.max(2, Math.round(2*s.speed/(cfg.hard?1.5:1.1)));   // plus espacés quand ça va vite (même temps entre deux)
+        pillarIn = Math.max(2, Math.round(2*s.speed/(cfg.hard?1.25:1.1)));   // plus espacés quand ça va vite (même temps entre deux)
         pillarTop = !pillarTop;
         const fromTop = pillarTop;
         let last = null;
@@ -4136,7 +4136,7 @@ function buildBaseLevel(idx){
         // dans un couloir large (pas de grand vide entre deux portes)
         for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+14) add(c,r,{type:'block'});
         if(--pillarIn>0) continue;
-        pillarIn = Math.max(2, Math.round(ri(2,3)*s.speed/(cfg.hard?1.5:1.1)));
+        pillarIn = Math.max(2, Math.round(ri(2,3)*s.speed/(cfg.hard?1.25:1.1)));
         for(let r=1;r<=8;r++) if(!has(c,r) && spikeOK(c,r,3,MS)) add(c,r,{type:'spike',rot:3});
       }
     }
@@ -4152,7 +4152,7 @@ function buildBaseLevel(idx){
         // niveaux durs : la pique dépasse du mur le plus possible vers le passage, tant que le
         // trajet passe (elle peut aussi n'en sortir qu'à moitié : le reste est caché dans le mur)
         const hardSpike = (rot, sgn)=>{
-          for(let k=18;k>=-30;k-=2){
+          for(let k=6;k>=-30;k-=2){
             if(polyClear(polySpike(c,r,rot,0,sgn*k), secMS(s,c))){ add(c,r, k ? {type:'spike',rot,oy:sgn*k} : {type:'spike',rot}); return true; }
           }
           return false;
