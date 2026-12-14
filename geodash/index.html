@@ -1518,6 +1518,19 @@ function render(){
 
   ctx.restore();
 
+  // mode « Sans mort » : petit flash rouge discret sur les bords de l'écran à chaque coup qui
+  // aurait été mortel (le centre reste net pour ne pas déconcentrer)
+  if(hitFlashT!==null && mode==='play'){
+    const a = 1 - (performance.now()-hitFlashT)/260;
+    if(a>0){
+      const W = cv.width, H = cv.height;
+      const g = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35, W/2,H/2,Math.max(W,H)*0.75);
+      g.addColorStop(0,'rgba(255,40,60,0)');
+      g.addColorStop(1,'rgba(255,40,60,'+(0.32*a).toFixed(3)+')');
+      ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle = g; ctx.fillRect(0,0,W,H); ctx.restore();
+    } else hitFlashT = null;
+  }
+
   // HUD
   if(mode==='play' || mode==='dead' || mode==='win'){
     const pct = progressPercentAt(player.x);
@@ -1691,7 +1704,7 @@ function startPlay(){
   paused = false;
   document.getElementById('pauseMenu').style.display = 'none';
   lastRunPath = [];
-  hitCount = 0; wasHit = false;
+  hitCount = 0; wasHit = false; hitFlashT = null;
   buildCellCache();
   heldKeys.clear(); mouseHeld = false; pressedEdge = false;
   const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0;
@@ -2004,6 +2017,13 @@ function checkPadsOrbs(pe){
   }
 }
 
+// haut et bas de la hitbox réelle, mesurés depuis player.y
+function hitboxYExtents(){
+  const h = player.h, m = player.mode;
+  if(m==='wave') return {top:h/2-h*0.65/2, bottom:h/2+h*0.65/2};
+  if(m==='ship' || m==='ufo') return {top:h/2-h/3, bottom:h/2+h/3};
+  return {top:0, bottom:h};
+}
 function solveBlocksAxis(dx,dy){
   let dead = false;
   // X
@@ -2035,16 +2055,19 @@ function solveBlocksAxis(dx,dy){
         if(boxSeparated(c*CELL+(o.ox||0), r*CELL+(o.oy||0))) continue;
         if(!hitboxOverlapsPoly(playerHitbox(), polyBlock(c,r,o.ox,o.oy))) continue;
         const by=r*CELL+(o.oy||0);
-        const cameFromAbove = (prevY+player.h) <= by+1 && dy>=0;
-        const cameFromBelow = prevY >= by+CELL-1 && dy<=0;
+        // haut/bas de la VRAIE hitbox (vague, vaisseau, UFO sont plus petits que leur boîte) :
+        // avant, on comparait la boîte entière, donc une vague qui touchait le sol mourait
+        const ext = hitboxYExtents();
+        const cameFromAbove = (prevY+ext.bottom) <= by+1 && dy>=0;
+        const cameFromBelow = prevY+ext.top >= by+CELL-1 && dy<=0;
         // marge de 0.5px : évite un contact exact avec le polygone (qui serait ambigu pour
         // le test de collision) sans pour autant fausser la détection de ligne/case dans
         // isGroundedCheck (un décalage entier aurait décalé le test d'une case, comme le
         // bug corrigé plus haut pour l'araignée)
         if(gravSign()===1 && cameFromAbove){
-          player.y = by - player.h - 0.5; player.vy = 0; player.grounded = true;
+          player.y = by - ext.bottom - 0.5; player.vy = 0; player.grounded = true;
         } else if(gravSign()===-1 && cameFromBelow){
-          player.y = by + CELL + 0.5; player.vy = 0; player.grounded = true;
+          player.y = by + CELL - ext.top + 0.5; player.vy = 0; player.grounded = true;
         } else {
           dead = true;
         }
@@ -2214,13 +2237,14 @@ function simFrame(held, pe){
 let simNoDeath = false;   // lu par physicsStep, activé uniquement pendant un pas du vrai jeu
 let noDeathRun = false;   // partie lancée avec « 🛡 Sans mort »
 let hitCount = 0, wasHit = false;
+var hitFlashT = null;
 function update(){
   const held = isHeld();
   const edge = pressedEdge;
   simNoDeath = noDeathRun;
   const r = physicsStep(held, edge, SUB_DT);
   simNoDeath = false;
-  if(r.hit && !wasHit) hitCount++;
+  if(r.hit && !wasHit){ hitCount++; hitFlashT = performance.now(); }
   wasHit = !!r.hit;
   pressedEdge = false;
   if(edge) frameEdge = true;
@@ -2743,7 +2767,9 @@ function stretchToleranceMs(path, A, B){
     lastCol = c;
     const refRow = Math.max(0, Math.min(ROWS-1, Math.floor((f.y+f.h/2)/CELL)));
     const corridorH = corridorHeightAt(c, refRow);
-    const sideMargin = Math.max(0, (corridorH - f.h)/2); // marge de chaque côté si bien centré
+    // hauteur de la VRAIE hitbox (losange de la vague, triangle du vaisseau), pas de la boîte
+    const hh = f.mode==='wave' ? f.h*0.65 : (f.mode==='ship' ? f.h*2/3 : f.h);
+    const sideMargin = Math.max(0, (corridorH - hh)/2); // marge de chaque côté si bien centré
     const ms = (sideMargin/TYPICAL_SPEED) * MS_PER_FRAME;
     if(ms < minMs) minMs = ms;
   }
@@ -2785,7 +2811,12 @@ function estimateHumanDifficultyAsync(heldSeq, path, onProgress){
       const m = path[seg[0]].mode;
       return m!=='wave' && m!=='ship';
     });
-    const stretches = findModeStretches(path, ['wave','ship']);
+    // une longue section de vague/vaisseau est découpée en tronçons d'une seconde : chacun compte
+    // comme un passage (sinon un niveau entier de vague très serrée ne valait qu'un seul passage)
+    const stretches = [];
+    for(const [A,B] of findModeStretches(path, ['wave','ship'])){
+      for(let a=A; a<=B; a+=60) stretches.push([a, Math.min(B, a+59)]);
+    }
     const items = segs.map(seg=>({type:'press', seg}))
       .concat(stretches.map(st=>({type:'stretch', st})));
     const marks = [];
@@ -2812,6 +2843,10 @@ function estimateHumanDifficultyAsync(heldSeq, path, onProgress){
           const [A,B] = item.st;
           tolMs = stretchToleranceMs(path, A, B);
           x = path[A].x;
+          // rythme des changements de direction dans ce tronçon
+          let flips = 0;
+          for(let i=Math.max(1,A); i<=B; i++) if(!!heldSeq[i]!==!!heldSeq[i-1]) flips++;
+          extraCost = flips>=2 ? cpsCost(2*(B-A+1)/flips) : 0;
         }
         const cost = timingCost(tolMs) + extraCost;
         costs.push(cost);
@@ -3098,15 +3133,207 @@ function getSaved(){
 }
 function setSaved(obj){ localStorage.setItem(STORE_KEY, JSON.stringify(obj)); }
 
+// ---------- Niveau de base (le même pour tout le monde) : « Mini-Vague Infernale » ----------
+// Entièrement en mini-vague. Construit à partir d'un VRAI trajet joué avec la physique du jeu
+// (suite d'appuis tirée d'un hasard à graine fixe, donc identique pour tous) : les portails sont
+// posés sur ce trajet, puis les blocs et piques sont placés seulement là où ils laissent ce trajet
+// passer avec une petite marge. Le niveau est donc toujours faisable, mais très serré.
+const BASE_LEVEL_NAME = 'Mini-Vague Infernale';
+function buildBaseLevel(){
+  let seed = 20261214;
+  const rnd = ()=>{ seed=(seed+0x6D2B79F5)|0; let t=Math.imul(seed^(seed>>>15),1|seed);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
+  const pick = a=>a[Math.floor(rnd()*a.length)];
+  const ri = (a,b)=>a+Math.floor(rnd()*(b-a+1));
+  const LEN = 900;
+  const lvl = { name:BASE_LEVEL_NAME, length:LEN, objects:new Map(), musicUrl:'', ceilingHeight:1,
+    bgTop:'#2a0f3a', bgBottom:'#0b0614' };
+  const add = (c,r,o)=>{ const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
+  for(let c=0;c<LEN;c++){ add(c,GROUND_ROW,{type:'block'}); add(c,0,{type:'block'}); }
+  add(3,8,{type:'portal',portal:'mode_wave'});
+  add(5,8,{type:'portal',portal:'size_mini'});
+
+  // plan : des sections aux vitesses et obstacles variés
+  const STYLES = ['couloir','piques','piliers','spam','couloir','ouvert','piliers','couloir','spam'];
+  const SPEEDS = [0.8,1,1.2,1.4,1.7,2,2.3];
+  const sections = [];
+  let col = 9, prevSpeed = 1, prevStyle = '', gravRev = false;
+  while(col < LEN-14){
+    let style; do style = pick(STYLES); while(style===prevStyle);
+    let speed; do speed = pick(SPEEDS); while(speed===prevSpeed);
+    if(style==='spam') speed = Math.min(speed, 1.4);
+    const n = Math.min(ri(26,48), LEN-12-col);
+    const flipGrav = sections.length>2 && rnd()<0.3;
+    if(flipGrav) gravRev = !gravRev;
+    sections.push({start:col, end:col+n, style, speed, grav: flipGrav ? (gravRev?'grav_reverse':'grav_normal') : null});
+    prevSpeed = speed; prevStyle = style; col += n;
+  }
+  if(gravRev) sections.push({start:col, end:LEN-6, style:'couloir', speed:1, grav:'grav_normal'});
+  const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
+
+  // joue le trajet de référence avec la vraie physique
+  const saveLevel = level, savePlayer = player;
+  level = lvl; cellCacheMap = null;
+  resetPlayer();
+  const boxes = [];             // boîte de la hitbox (losange) à chaque sous-pas
+  const portalCols = new Set([3,5]);
+  const pending = [];
+  for(const s of sections){
+    pending.push({c:s.start, portal:'speed', speedValue:s.speed});
+    if(s.grav) pending.push({c:s.start+1, portal:s.grav});
+  }
+  let dir = 'down', left = 0, spamMid = null, guard = 0, genLastHeld = false, genSincePress = 99;
+  while(guard++ < 400000){
+    const cx = player.x+player.w/2, cy = player.y+player.h/2;
+    // pose le portail suivant juste avant que le joueur ne l'atteigne, centré sur lui
+    while(pending.length && player.x+player.w+BASE_SPEED*player.speedMult*SUB_DT*2 >= pending[0].c*CELL+6){
+      const p = pending.shift();
+      const r = Math.max(1, Math.min(8, Math.floor(cy/CELL)));
+      const o = {type:'portal', portal:p.portal, oy:Math.max(-20, Math.min(20, Math.round(cy-(r*CELL+CELL/2))))};
+      if(p.speedValue) o.speedValue = p.speedValue;
+      add(p.c, r, o); portalCols.add(p.c); cellCacheMap = null;
+    }
+    const sec = sectionAt(cx);
+    if(subCountGen()===0){
+      left--;
+      if(player.mode==='wave' && cx > 6*CELL){
+        let lo = CELL+14, hi = 9*CELL-14;
+        if(sec && sec.style==='spam'){
+          // tunnel de 2 cases, ou (une fois sur deux) d'UNE seule case : zigzags minuscules
+          if(spamMid===null || spamMid.s!==sec){
+            const narrow = rnd()<0.5;
+            spamMid = narrow ? {s:sec, narrow, y:Math.max(1,Math.min(8,Math.floor(cy/CELL)))*CELL+CELL/2}
+                             : {s:sec, narrow, y:Math.max(2*CELL, Math.min(8*CELL, Math.round(cy/CELL)*CELL))};
+          }
+          const half = spamMid.narrow ? 12 : 15;
+          lo = spamMid.y-half; hi = spamMid.y+half;
+        }
+        const range = sec ? ({spam:[4,6], couloir:[4,10], piques:[4,12], piliers:[4,11], ouvert:[4,10]})[sec.style] : [6,12];
+        const v = 6;   // déplacement vertical de la vague par image
+        const look = (sec && sec.style==='spam') ? v : v*1.2;
+        const prevDir = dir;
+        let forced = false;
+        if(left<=0){ dir = dir==='up' ? 'down' : 'up'; left = ri(range[0], range[1]); }
+        if(dir==='up' && cy - look < lo){ dir='down'; left = ri(range[0], range[1]); forced = true; }
+        else if(dir==='down' && cy + look > hi){ dir='up'; left = ri(range[0], range[1]); forced = true; }
+        // jamais plus de ~7,5 appuis par seconde (l'IA et un humain sont limités à 10)
+        const willHeld = (dir==='up') === (player.gravDir>0);
+        if(willHeld && !genLastHeld && genSincePress < 8 && !forced && dir!==prevDir){ dir = prevDir; left = 1; }
+      }
+      genSincePress++;
+    }
+    const held = player.mode==='wave' && cx > 6*CELL && ((dir==='up') === (player.gravDir>0));
+    if(held && !genLastHeld){ genSincePress = 0; }
+    genLastHeld = held;
+    const res = physicsStep(held, false, SUB_DT);
+    genSub++;
+    if(player.mode==='wave' && player.sizeMult<1){
+      const h = hitboxShapeAt('wave', player.x+player.w/2, player.y+player.h/2, player.w, player.h);
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      for(const q of h.pts){ x0=Math.min(x0,q.x); x1=Math.max(x1,q.x); y0=Math.min(y0,q.y); y1=Math.max(y1,q.y); }
+      boxes.push({x0,x1,y0,y1});
+    }
+    if(res.dead || res.won) break;
+  }
+  level = saveLevel; player = savePlayer; cellCacheMap = null; genSub = 0;
+
+  // boîtes du trajet rangées par colonne
+  const byCol = new Map();
+  for(const b of boxes){
+    for(let c=Math.floor(b.x0/CELL); c<=Math.floor(b.x1/CELL); c++){
+      let a=byCol.get(c); if(!a){a=[];byCol.set(c,a);} a.push(b);
+    }
+  }
+  const clearance = (x0,y0,x1,y1)=>{
+    let best = 1e9;
+    for(let c=Math.floor(x0/CELL)-1; c<=Math.floor(x1/CELL)+1; c++){
+      const a = byCol.get(c); if(!a) continue;
+      for(const b of a){
+        const dx = Math.max(0, b.x0-x1, x0-b.x1), dy = Math.max(0, b.y0-y1, y0-b.y1);
+        const d = Math.hypot(dx,dy); if(d<best) best = d;
+      }
+    }
+    return best;
+  };
+  const cellClear = (c,r)=>clearance(c*CELL, r*CELL, c*CELL+CELL, r*CELL+CELL);
+  const spikeClear = (c,r,rot)=>{
+    const p = polySpike(c,r,rot,0,0);
+    return clearance(Math.min(...p.map(q=>q.x)), Math.min(...p.map(q=>q.y)), Math.max(...p.map(q=>q.x)), Math.max(...p.map(q=>q.y)));
+  };
+  const has = (c,r)=>lvl.objects.has(c+','+r);
+  const MB = 3, MS = 2;   // marges (px) entre le trajet et un bloc / une pique
+  for(const s of sections){
+    let pillarIn = ri(2,4);
+    for(let c=s.start; c<s.end; c++){
+      if(portalCols.has(c) || portalCols.has(c-1)) continue;
+      if(s.style==='couloir' || s.style==='spam'){
+        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB) add(c,r,{type:'block'});
+        if(s.style==='couloir'){
+          // piques plantées sur les murs, pointées vers le passage
+          for(let r=1;r<=8;r++){
+            if(has(c,r)) continue;
+            if(has(c,r+1) && rnd()<0.6 && spikeClear(c,r,0)>=MS) add(c,r,{type:'spike',rot:0});
+            else if(has(c,r-1) && rnd()<0.6 && spikeClear(c,r,2)>=MS) add(c,r,{type:'spike',rot:2});
+          }
+        }
+      } else if(s.style==='piliers'){
+        if(--pillarIn>0) continue;
+        pillarIn = ri(3,5);
+        const fromTop = rnd()<0.5;
+        let last = null;
+        for(let k=1;k<=8;k++){
+          const r = fromTop ? k : 9-k;
+          if(cellClear(c,r)<MB) break;
+          add(c,r,{type:'block'}); last = r;
+        }
+        const tip = last===null ? (fromTop?1:8) : (fromTop?last+1:last-1);
+        if(tip>=1 && tip<=8 && !has(c,tip) && spikeClear(c,tip,fromTop?2:0)>=MS) add(c,tip,{type:'spike',rot:fromTop?2:0});
+      } else if(s.style==='piques'){
+        // champ de piques flottantes, orientations variées
+        for(let r=1;r<=8;r++){
+          if(rnd()>0.5) continue;
+          const rot = ri(0,3);
+          if(spikeClear(c,r,rot)>=MS) add(c,r,{type:'spike',rot});
+        }
+      } else if(s.style==='ouvert'){
+        // grands blocs isolés au plus près du trajet
+        for(let r=1;r<=8;r++) if(rnd()<0.35 && cellClear(c,r)>=MB) add(c,r,{type:'block'});
+      }
+    }
+  }
+  // dernier bout : un long couloir serré jusqu'à l'arrivée
+  for(let c=(sections.length?sections[sections.length-1].end:LEN-12); c<LEN-3; c++){
+    if(portalCols.has(c)) continue;
+    for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=MB) add(c,r,{type:'block'});
+  }
+  return lvl;
+}
+let genSub = 0;
+function subCountGen(){ return genSub % SUBSTEPS; }
+
 function refreshLevelsList(){
   const listEl = document.getElementById('levelsList');
   const saved = getSaved();
   const names = Object.keys(saved);
   listEl.innerHTML = '';
-  if(names.length===0){
-    listEl.innerHTML = '<div class="row"><span>(aucun niveau enregistré)</span></div>';
-    return;
+  {
+    // niveau de base, le même pour tout le monde : on le charge puis on peut le modifier et
+    // l'enregistrer sous son propre nom (l'original reste toujours disponible ici)
+    const row = document.createElement('div'); row.className = 'row';
+    const span = document.createElement('span'); span.textContent = '⭐ '+BASE_LEVEL_NAME+' (niveau de base)';
+    const btns = document.createElement('div'); btns.className='btns';
+    const loadB = document.createElement('button'); loadB.textContent='Charger';
+    loadB.addEventListener('click', ()=>{
+      level = buildBaseLevel();
+      cellCacheMap = null;
+      document.getElementById('levelName').value = BASE_LEVEL_NAME;
+      scrollX = 0;
+      syncEditorUI();
+      backToEdit();
+    });
+    btns.appendChild(loadB); row.appendChild(span); row.appendChild(btns); listEl.appendChild(row);
   }
+  if(names.length===0) return;
   names.forEach(name=>{
     const row = document.createElement('div');
     row.className = 'row';
