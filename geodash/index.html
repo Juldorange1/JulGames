@@ -143,6 +143,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
           </optgroup>
           <optgroup label="Vitesse">
             <option value="speed">Vitesse (réglable)</option>
+            <option value="wave_angle">Angle de la vague (réglable)</option>
           </optgroup>
           <optgroup label="Taille">
             <option value="size_mini">Taille mini</option>
@@ -248,6 +249,11 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <label title="Vitesse précise donnée par ce portail (librement réglable, pas juste des paliers x1/x2/x3)">Vitesse du portail</label>
         <input type="range" class="insp-range" id="inspSpeed" min="0.1" max="6" step="0.1" value="1">
         <span id="inspSpeedVal">1.0x</span>
+      </div>
+      <div class="grp" id="inspAngleGrp" style="display:none;">
+        <label title="Angle de déplacement de la vague après ce portail (0° = à plat, 90° = vertical), quelle que soit la vitesse">Angle de la vague</label>
+        <input type="range" class="insp-range" id="inspAngle" min="10" max="80" step="1" value="45">
+        <span id="inspAngleVal">45°</span>
       </div>
       <div class="grp" id="inspSwingGrp" style="display:none;">
         <label title="Vitesse à laquelle cette orbe inverse progressivement la gravité (plus court = plus rapide)">Vitesse d'inversion</label>
@@ -440,6 +446,7 @@ const PORTAL_INFO = {
   grav_normal: {label:'G ↓',   color:'#4da6ff', kind:'grav', value:1},
   grav_reverse:{label:'G ↑',   color:'#ff5c8a', kind:'grav', value:-1},
   speed:       {label:'VITESSE', color:'#ffee66', kind:'speed', value:1},
+  wave_angle:  {label:'ANGLE', color:'#66ffe0', kind:'waveAngle', value:45},
   size_mini:   {label:'mini',  color:'#9d9dff', kind:'size', value:0.6},
   size_normal: {label:'normal',color:'#c9c9ff', kind:'size', value:1},
 };
@@ -696,6 +703,13 @@ function updatePowerVisibility(o){
     document.getElementById('inspSwingSpeed').value = f;
     document.getElementById('inspSwingSpeedVal').textContent = f;
   }
+  const showAngle = (o.type==='portal') && PORTAL_INFO[o.portal] && PORTAL_INFO[o.portal].kind==='waveAngle';
+  document.getElementById('inspAngleGrp').style.display = showAngle ? 'flex' : 'none';
+  if(showAngle){
+    const a = (typeof o.angle==='number') ? o.angle : PORTAL_INFO[o.portal].value;
+    document.getElementById('inspAngle').value = a;
+    document.getElementById('inspAngleVal').textContent = a+'°';
+  }
   const showSpeed = (o.type==='portal') && PORTAL_INFO[o.portal] && PORTAL_INFO[o.portal].kind==='speed';
   document.getElementById('inspSpeedGrp').style.display = showSpeed ? 'flex' : 'none';
   if(showSpeed){
@@ -771,6 +785,12 @@ document.getElementById('inspSpeed').addEventListener('input', e=>{
   if(!selectedObj) return;
   selectedObj.speedValue = parseFloat(e.target.value);
   document.getElementById('inspSpeedVal').textContent = selectedObj.speedValue.toFixed(1)+'x';
+});
+document.getElementById('inspAngle').addEventListener('input', e=>{
+  if(!selectedObj) return;
+  selectedObj.angle = parseInt(e.target.value, 10);
+  document.getElementById('inspAngleVal').textContent = selectedObj.angle+'°';
+  clearAnalysisMarkers();
 });
 document.getElementById('inspKind').addEventListener('change', e=>{
   if(!selectedObj) return;
@@ -1253,7 +1273,7 @@ function drawOrb(x,y,kind,color,color2){
 }
 function drawPortal(x,y,portalKey,color,color2,speedValue){
   const info = PORTAL_INFO[portalKey];
-  if(info.kind==='speed'){
+  if(info.kind==='speed' || info.kind==='waveAngle'){
     // portail de vitesse : une barre sur TOUTE la hauteur (on ne peut pas l'éviter), avec sa
     // valeur écrite dans un cartouche à l'endroit où il a été posé
     ctx.fillStyle = (color||info.color) + '55';
@@ -1269,7 +1289,8 @@ function drawPortal(x,y,portalKey,color,color2,speedValue){
     ctx.fillStyle = color || info.color;
     ctx.font = 'bold 16px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('x'+((typeof speedValue==='number')?speedValue:info.value).toFixed(1), x+CELL/2, y+CELL/2+6);
+    const val = (typeof speedValue==='number') ? speedValue : info.value;
+    ctx.fillText(info.kind==='speed' ? 'x'+val.toFixed(1) : val+'°', x+CELL/2, y+CELL/2+6);
     return;
   }
   // 2 blocs de haut, centré sur la case où il est posé (pas toute la hauteur du niveau) : un
@@ -1486,7 +1507,7 @@ function render(){
           const la = cellObjs(c-1,r);
           drawSlope(x,y,o.rot,o.color,o.color2,o.deadly, !(la && la.some(q=>q.type==='block')));
         }
-        else if(o.type==='portal') drawPortal(x,y,o.portal,o.color,o.color2,o.speedValue);
+        else if(o.type==='portal') drawPortal(x,y,o.portal,o.color,o.color2,o.portal==='wave_angle'?o.angle:o.speedValue);
         else if(o.type==='pad') drawPad(x,y,o.kind,o.color,o.color2);
         else if(o.type==='orb') drawOrb(x,y,o.kind,o.color,o.color2);
         else if(o.type==='checkpoint') drawCheckpoint(x,y,o.color,o.color2,checkpointNumberFor(o));
@@ -1666,6 +1687,7 @@ function computeStateAtX(targetX){
     else if(p.info.kind==='grav') state.gravDir = p.info.value;
     else if(p.info.kind==='speed') state.speedMult = (typeof p.o.speedValue==='number') ? p.o.speedValue : p.info.value;
     else if(p.info.kind==='size') state.sizeMult = p.info.value;
+    else if(p.info.kind==='waveAngle') state.waveAngle = (typeof p.o.angle==='number') ? p.o.angle : p.info.value;
   }
   return state;
 }
@@ -1716,6 +1738,7 @@ function resetPlayer(startX, startState, startCy){
     gravDir: (startState && startState.gravDir) || 1,
     speedMult: (startState && startState.speedMult) || 1,
     sizeMult,
+    waveAngle: startState ? startState.waveAngle : undefined,
     holdFrames: 0,
     triggered: new Set(),
     swingT: null,
@@ -2069,14 +2092,15 @@ function checkPortals(){
       const arr = cellObjs(c,r);
       if(!arr) continue;
       for(const o of arr){
-        if(o.type!=='portal' || o.portal!=='speed') continue;
+        if(o.type!=='portal' || (o.portal!=='speed' && o.portal!=='wave_angle')) continue;
         const key = 'portal:'+c+','+r;
         if(player.triggered.has(key)) continue;
         if(!xr) xr = hitboxXRange();
         const px = c*CELL+(o.ox||0);
         if(xr[1] < px+6 || xr[0] > px+CELL-6) continue;
         markTriggered(key);
-        player.speedMult = (typeof o.speedValue==='number') ? o.speedValue : PORTAL_INFO.speed.value;
+        if(o.portal==='speed') player.speedMult = (typeof o.speedValue==='number') ? o.speedValue : PORTAL_INFO.speed.value;
+        else player.waveAngle = (typeof o.angle==='number') ? o.angle : PORTAL_INFO.wave_angle.value;
       }
     }
   }
@@ -2086,7 +2110,7 @@ function checkPortals(){
     const arr = cellObjs(c,r);
     if(!arr) continue;
     for(const o of arr){
-      if(o.type!=='portal' || o.portal==='speed') continue;
+      if(o.type!=='portal' || o.portal==='speed' || o.portal==='wave_angle') continue;
       const key = 'portal:'+c+','+r;
       if(player.triggered.has(key)) continue;
       if(!hitboxOverlapsPoly(ph, polyPortal(c,r,o.ox,o.oy))) continue;
@@ -2368,7 +2392,9 @@ function physicsStep(held, pe, dt){
     if(pe){ player.vy = -8*player.gravDir; }
     dy = player.vy*dt;
   } else if(player.mode==='wave'){
-    player.vy = (held ? -6 : 6) * player.gravDir;
+    // angle réglable par un portail « Angle de la vague » (sinon vitesse verticale fixe de 6)
+    const wv = (typeof player.waveAngle==='number') ? speed*Math.tan(player.waveAngle*Math.PI/180) : 6;
+    player.vy = (held ? -wv : wv) * player.gravDir;
     dy = player.vy*dt;
   } else if(player.mode==='ship'){
     if(held) player.vy -= GRAVITY*0.9*dt*player.gravDir;
@@ -2544,7 +2570,7 @@ function searchStateKey(p, heldPrev){
   const vyB = Math.round(p.vy/0.4);
   const gB = Math.round(p.gravDir*8);
   const swingB = p.swingT ? ('s'+Math.round(p.swingT.framesLeft/2)) : 'n';
-  return p.mode+'|'+yB+'|'+vyB+'|'+gB+'|'+p.sizeMult+'|'+p.speedMult+'|'+(heldPrev?1:0)+'|'+swingB+'|'+Math.round(p.holdFrames||0)+'|'+(p.robotBoost?1:0);
+  return p.mode+'|'+yB+'|'+vyB+'|'+gB+'|'+p.sizeMult+'|'+p.speedMult+'|'+(p.waveAngle||0)+'|'+(heldPrev?1:0)+'|'+swingB+'|'+Math.round(p.holdFrames||0)+'|'+(p.robotBoost?1:0);
 }
 function reconstructPath(state){
   const rev = [];
@@ -3343,49 +3369,81 @@ function getSaved(){
 }
 function setSaved(obj){ localStorage.setItem(STORE_KEY, JSON.stringify(obj)); }
 
-// ---------- Niveau de base (le même pour tout le monde) : « Vague Prismatique » ----------
-// Niveau ORIGINAL de 26 épreuves de mini-vague enchaînées sans temps mort (un point de sauvegarde
-// numéroté au début de chacune, posé sur le trajet, pour s'entraîner à partir de n'importe
-// laquelle). Thèmes : couloirs de PENTES à 45° (à x1,4 la vague file exactement à 45°) dont
-// beaucoup ont une face rouge mortelle, couloirs bordés de piques, piliers, tunnels, champs de
-// piques ; des épreuves lentes mais précises ; difficulté qui monte régulièrement.
-// Construit à partir d'un VRAI trajet joué avec la physique du jeu (hasard à graine fixe, donc
-// identique pour tous) : blocs, pentes et piques ne sont posés que là où ils laissent ce trajet
-// passer avec une marge, donc le niveau est toujours faisable.
-const BASE_LEVEL_NAME = 'Vague Prismatique';
-function buildBaseLevel(){
-  let seed = 9911;
+// ---------- Niveaux de base (les mêmes pour tout le monde) ----------
+// Deux niveaux ORIGINAUX de vague, chacun avec son ambiance (fond, couleurs des blocs, pentes et
+// piques) et sa façon de jouer. Ils sont construits à partir d'un VRAI trajet joué avec la
+// physique du jeu (hasard à graine fixe, donc identique pour tous) : blocs, pentes et piques ne
+// sont posés que là où ils laissent ce trajet passer avec la MÊME marge partout (difficulté
+// équilibrée : ni passage minuscule, ni grand vide), donc ils sont toujours faisables.
+function hslHex(h,s,l){
+  h=((h%360)+360)%360; s/=100; l/=100;
+  const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l);
+  const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+  const x=v=>Math.round(v*255).toString(16).padStart(2,'0');
+  return '#'+x(f(0))+x(f(8))+x(f(4));
+}
+const BASE_LEVELS = [
+  { // couloirs de pentes à 45° (à x1,4 la vague file pile à 45°), tunnels en biais, piliers ;
+    // couleurs qui tournent comme à travers un prisme d'une épreuve à l'autre
+    name:'Vague Prismatique', seed:9911, td:0.6, deadlyP:0.6, startSize:'mini',
+    bgTop:'#1d1240', bgBottom:'#070611',
+    palette:(i)=>{ const h = 255 + i*13;
+      return { block:[hslHex(h,45,20), hslHex(h,60,38)], slope:[hslHex(h,45,24), hslHex(h,65,44)],
+               spike:[hslHex(330+(i%4)*8,95,62), hslHex(300+(i%4)*8,90,45)] }; },
+    trials:[
+      ['couloir',1],['pente',1.4],['piliers',1.2],['pente',1.4],['spam',1],['piques',1.2],
+      ['couloir',0.8],['pente',1.4],['piliers',1.7],['spam',1.2],['pente',1.4],['piques',0.8],
+      ['couloir',2],['pente',1.4],['piliers',1.4],['spam',0.8],['pente',1.4],['piques',1.7],
+      ['couloir',1.2],['pente',1.4],['couloir',0.8],['piliers',2],['pente',1.4],['spam',1.2],
+      ['couloir',2.3],['pente',1.4],
+    ].map(([style,speed])=>({style,speed,n:style==='spam'?38:(style==='pente'?58:50)})),
+  },
+  { // les fonds marins : la vague change d'ANGLE à chaque épreuve (portails d'angle), alterne
+    // taille normale et mini, et doit se faufiler par des PORTES dans des murs de corail
+    name:'Abysse', seed:4242, td:0.68, deadlyP:0.5, startSize:'normal',
+    bgTop:'#04404a', bgBottom:'#010a12',
+    palette:(i,n)=>{ const d = i/Math.max(1,n-1);   // on descend : de plus en plus sombre
+      return { block:[hslHex(195,55,16-6*d), hslHex(185,60,32-10*d)], slope:[hslHex(190,55,20-6*d), hslHex(178,65,38-10*d)],
+               spike:[hslHex(12+d*10,95,62), hslHex(350,85,45)] }; },
+    trials:[
+      ['portes',1,30,'normal'],['couloir',1.2,60,'mini'],['pente',1,45,'mini'],['portes',1.4,40,'mini'],
+      ['spam',0.8,68,'mini'],['piques',1.2,35,'normal'],['pente',1.7,45,'normal'],['portes',2,25,'mini'],
+      ['couloir',0.9,62,'normal'],['spam',1.2,55,'mini'],['piliers',1.4,50,'mini'],['pente',1.2,45,'mini'],
+      ['portes',1,60,'normal'],['piques',1.7,30,'mini'],['couloir',2.2,35,'mini'],['pente',0.8,45,'mini'],
+      ['spam',1,65,'normal'],['portes',1.6,45,'mini'],['pente',2,45,'mini'],['couloir',1.3,55,'mini'],
+    ].map(([style,speed,angle,size])=>({style,speed,angle,size,n:style==='spam'?36:(style==='pente'?56:48)})),
+  },
+];
+function buildBaseLevel(idx){
+  const cfg = BASE_LEVELS[idx||0];
+  let seed = cfg.seed;
   const rnd = ()=>{ seed=(seed+0x6D2B79F5)|0; let t=Math.imul(seed^(seed>>>15),1|seed);
     t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
   const ri = (a,b)=>a+Math.floor(rnd()*(b-a+1));
-  const P = (style,speed,td,n)=>({style,speed,td:0.3+(td-0.35)*0.8,n:Math.round(n*1.4)});
-  const TRIALS = [
-    P('couloir',1,0.35,34),  P('pente',1.4,0.35,38),  P('piliers',1.2,0.40,32), P('pente',1.4,0.40,36),
-    P('spam',1,0.40,26),     P('piques',1.2,0.45,32), P('couloir',0.8,0.55,28),/* lente */ P('pente',1.4,0.50,40),
-    P('piliers',1.7,0.50,38),P('spam',1.2,0.50,28),   P('pente',1.4,0.55,40),   P('piques',0.8,0.65,28),/* lente */
-    P('couloir',2,0.55,46),  P('pente',1.4,0.60,42),  P('piliers',1.4,0.60,36), P('spam',0.8,0.70,26),/* lente */
-    P('pente',1.4,0.65,44),  P('piques',1.7,0.65,38), P('couloir',1.2,0.70,38), P('pente',1.4,0.75,44),
-    P('couloir',0.8,0.80,30),/* lente */ P('piliers',2,0.75,42), P('pente',1.4,0.80,44), P('spam',1.2,0.85,30),
-    P('couloir',2.3,0.80,48),P('pente',1.4,0.90,46),  /* finale */
-  ];
+  const TRIALS = cfg.trials;
   let LEN = 12;
   for(const t of TRIALS) LEN += t.n;
   LEN += 4;
-  const lvl = { name:BASE_LEVEL_NAME, length:LEN, objects:new Map(), musicUrl:'', ceilingHeight:1,
-    bgTop:'#1d1240', bgBottom:'#070611' };
+  const lvl = { name:cfg.name, length:LEN, objects:new Map(), musicUrl:'', ceilingHeight:1,
+    bgTop:cfg.bgTop, bgBottom:cfg.bgBottom };
   const add = (c,r,o)=>{ const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
   for(let c=0;c<LEN;c++){ add(c,GROUND_ROW,{type:'block'}); add(c,0,{type:'block'}); }
   add(3,8,{type:'portal',portal:'mode_wave'});
-  add(5,8,{type:'portal',portal:'size_mini'});
+  if(cfg.startSize==='mini') add(3,8,{type:'portal',portal:'size_mini'});   // même case : impossible à rater
 
+  // difficulté ÉQUILIBRÉE : les mêmes marges et le même rythme dans toutes les épreuves
+  const td = cfg.td;
   const sections = [];
-  let col = 12;
+  let col = 12, curSize = cfg.startSize;
   for(const t of TRIALS){
-    const td = t.td, spam = t.style==='spam';
-    sections.push({start:col, end:col+t.n, style:t.style, speed:t.speed, t:td,
-      mb: spam ? 0.5 : Math.round(9-6*td), ms: spam ? 3 : Math.round(7-5*td),
-      segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), narrow:false,
-      deadlyP: 0.25+0.6*td});
+    const spam = t.style==='spam';
+    const sec = {start:col, end:col+t.n, style:t.style, speed:t.speed, angle:t.angle, t:td,
+      // marge élargie aux grandes vitesses : le TEMPS pour réagir reste le même partout
+      mb: spam ? 0.5 : Math.round(9-6*td+3*Math.max(0,t.speed-1.2)), ms: spam ? 3 : Math.round(7-5*td+3*Math.max(0,t.speed-1.2)),
+      segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), deadlyP: cfg.deadlyP,
+      size: t.size && t.size!==curSize ? t.size : null};
+    if(t.size) curSize = t.size;
+    sections.push(sec);
     col += t.n;
   }
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
@@ -3395,14 +3453,16 @@ function buildBaseLevel(){
   level = lvl; cellCacheMap = null;
   resetPlayer();
   const boxes = [];             // boîte de la hitbox (losange) à chaque sous-pas
-  const portalCols = new Set([3,5]);
+  const portalCols = new Set([3]);
   const pending = [];
   for(const s of sections){
     pending.push({c:s.start, portal:'speed', speedValue:s.speed});
+    if(typeof s.angle==='number') pending.push({c:s.start+1, portal:'wave_angle', angle:s.angle});
+    if(s.size) pending.push({c:s.start+2, portal: s.size==='mini' ? 'size_mini' : 'size_normal'});
   }
   const trend = {y:200, left:0};
   let dir = 'down', left = 0, spamMid = null, guard = 0, genLastHeld = false, genSincePress = 99;
-  while(guard++ < 400000){
+  while(guard++ < 600000){
     const cx = player.x+player.w/2, cy = player.y+player.h/2;
     // pose le portail suivant juste avant que le joueur ne l'atteigne, centré sur lui
     while(pending.length && player.x+player.w+BASE_SPEED*player.speedMult*SUB_DT*2 >= pending[0].c*CELL+6){
@@ -3410,42 +3470,37 @@ function buildBaseLevel(){
       const r = Math.max(1, Math.min(8, Math.floor(cy/CELL)));
       const o = {type:'portal', portal:p.portal, oy:Math.max(-20, Math.min(20, Math.round(cy-(r*CELL+CELL/2))))};
       if(p.speedValue) o.speedValue = p.speedValue;
+      if(p.angle) o.angle = p.angle;
       add(p.c, r, o); portalCols.add(p.c); cellCacheMap = null;
     }
     const sec = sectionAt(cx);
     if(subCountGen()===0){
       left--;
       if(player.mode==='wave' && cx > 6*CELL){
-        let lo = CELL+14, hi = 9*CELL-14;
-        // zone de repos : on revient vers le milieu de l'écran pour aborder l'épreuve suivante
+        // vitesse verticale réelle de la vague (dépend de l'angle et de la vitesse)
+        const v = (typeof player.waveAngle==='number') ? BASE_SPEED*player.speedMult*Math.tan(player.waveAngle*Math.PI/180) : 6;
+        const hh = player.h*0.65/2;
+        let lo = CELL+hh+8, hi = 9*CELL-hh-8;
         if(!sec){ lo = 4*CELL; hi = 6*CELL; }
         if(sec && sec.style==='spam'){
-          // tunnel de 2 cases, ou (une fois sur deux) d'UNE seule case : zigzags minuscules
-          if(spamMid===null || spamMid.s!==sec){
-            const narrow = sec.narrow;
-            spamMid = narrow ? {s:sec, narrow, y:Math.max(1,Math.min(8,Math.floor(cy/CELL)))*CELL+CELL/2}
-                             : {s:sec, narrow, y:Math.max(2*CELL, Math.min(8*CELL, Math.round(cy/CELL)*CELL))};
-          }
+          if(spamMid===null || spamMid.s!==sec)
+            spamMid = {s:sec, y:Math.max(2*CELL, Math.min(8*CELL, Math.round(cy/CELL)*CELL)), vy:(rnd()<0.5?-1:1)*(0.9+rnd()*0.9)};
           // le tunnel n'est jamais plat : son milieu monte ou descend en continu (tunnel en biais)
-          if(spamMid.vy===undefined) spamMid.vy = (rnd()<0.5?-1:1)*(0.9+rnd()*0.9);
           spamMid.y += spamMid.vy;
           if(spamMid.y < 2*CELL+10){ spamMid.y = 2*CELL+10; spamMid.vy = Math.abs(spamMid.vy); }
           if(spamMid.y > 8*CELL-10){ spamMid.y = 8*CELL-10; spamMid.vy = -Math.abs(spamMid.vy); }
           if(rnd()<0.02) spamMid.vy = -spamMid.vy;
-          const half = spamMid.narrow ? 12 : 15;
+          // assez haut pour ne jamais dépasser ~7,5 appuis par seconde, même à un angle raide
+          const half = Math.max(20-hh-0.5, 2.1*v);
           lo = spamMid.y-half; hi = spamMid.y+half;
         }
-        let range = sec ? (sec.style==='spam' ? [4,6] : (sec.style==='pente' ? [7,16] : [sec.segMin, sec.segMax])) : [6,12];
+        const range = sec ? (sec.style==='spam' ? [4,6] : (sec.style==='pente' ? [7,16] : [sec.segMin, sec.segMax])) : [6,12];
         // jamais de long vol à plat : le trajet vise une hauteur cible qui change souvent, en
-        // allongeant les montées (ou les descentes) vers elle → couloirs en dents de scie qui
-        // traversent tout l'écran
+        // allongeant les montées (ou les descentes) vers elle → couloirs en dents de scie
         if(sec && sec.style!=='spam'){
-          if(trend.left--<=0 || Math.abs(cy-trend.y)<14){
-            trend.y = lo + rnd()*(hi-lo); trend.left = ri(30,70);
-          }
+          if(trend.left--<=0 || Math.abs(cy-trend.y)<14){ trend.y = lo + rnd()*(hi-lo); trend.left = ri(30,70); }
         }
         const towardUp = trend.y < cy;
-        const v = 6;   // déplacement vertical de la vague par image
         const look = (sec && sec.style==='spam') ? v : v*1.2;
         const prevDir = dir;
         let forced = false;
@@ -3467,11 +3522,11 @@ function buildBaseLevel(){
     genLastHeld = held;
     const res = physicsStep(held, false, SUB_DT);
     genSub++;
-    if(player.mode==='wave' && player.sizeMult<1){
+    if(player.mode==='wave'){
       const h = hitboxShapeAt('wave', player.x+player.w/2, player.y+player.h/2, player.w, player.h);
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
       for(const q of h.pts){ x0=Math.min(x0,q.x); x1=Math.max(x1,q.x); y0=Math.min(y0,q.y); y1=Math.max(y1,q.y); }
-      boxes.push({x0,x1,y0,y1});
+      boxes.push({x0,x1,y0,y1,w:player.w});
     }
     if(res.dead || res.won) break;
   }
@@ -3513,10 +3568,14 @@ function buildBaseLevel(){
   const isBlock = (c,r)=> r<=0 || r>=GROUND_ROW || !!lvl.objects.get(c+','+r)?.some(o=>o.type==='block');
   for(const s of sections){
     const MB = s.mb, MS = s.ms;   // marges (px) entre le trajet et un bloc / une pique
-    let pillarIn = ri(2,4);
+    let pillarIn = ri(2,4), pillarTop = rnd()<0.5;
     for(let c=s.start; c<s.end; c++){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
-      if(s.style==='couloir' || s.style==='spam'){
+      if(s.style==='couloir'){
+        // murs pleins collés au trajet ; la passe finale les hérisse de piques (ou, faute de
+        // place, de pentes) → même largeur de passage que dans les couloirs de pentes
+        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB) add(c,r,{type:'block'});
+      } else if(s.style==='spam'){
         // les bords du passage sont des RANGÉES DE PIQUES (pointées vers le passage), avec des
         // blocs derrière : comme la vague glisse sur les murs, des murs nus seraient trop faciles
         const clear = [];
@@ -3524,8 +3583,15 @@ function buildBaseLevel(){
         for(let r=1;r<=8;r++){
           if(!clear[r]) continue;
           const openBelow = r<8 && !clear[r+1], openAbove = r>1 && !clear[r-1];
-          if(openBelow && !openAbove) add(c,r,{type:'spike',rot:2});
-          else if(openAbove && !openBelow) add(c,r,{type:'spike',rot:0});
+          // pique avancée vers le tunnel autant que la marge le permet (jusqu'à 12 px), pour un
+          // tunnel aussi serré que les autres passages
+          const edge = (rot, sgn)=>{
+            let oy = 0;
+            for(let k=12;k>0;k-=2) if(polyClear(polySpike(c,r,rot,0,sgn*k), MS)){ oy = sgn*k; break; }
+            add(c,r,{type:'spike',rot,oy});
+          };
+          if(openBelow && !openAbove) edge(2, 1);
+          else if(openAbove && !openBelow) edge(0, -1);
           else add(c,r,{type:'block'});
         }
       } else if(s.style==='pente'){
@@ -3545,24 +3611,35 @@ function buildBaseLevel(){
           }
         }
       } else if(s.style==='piliers'){
+        // couloir large autour des piliers : pas de grand vide entre deux piliers
+        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+28) add(c,r,{type:'block'});
         if(--pillarIn>0) continue;
-        pillarIn = s.t<0.5 ? ri(2,4) : ri(2,3);
-        const fromTop = rnd()<0.5;
+        pillarIn = 2;
+        pillarTop = !pillarTop;
+        const fromTop = pillarTop;
         let last = null;
         for(let k=1;k<=8;k++){
           const r = fromTop ? k : 9-k;
           if(cellClear(c,r)<MB) break;
-          add(c,r,{type:'block'}); last = r;
+          if(!has(c,r)) add(c,r,{type:'block'});
+          last = r;
         }
         const tip = last===null ? (fromTop?1:8) : (fromTop?last+1:last-1);
         if(tip>=1 && tip<=8 && !has(c,tip) && spikeOK(c,tip,fromTop?2:0,MS)) add(c,tip,{type:'spike',rot:fromTop?2:0});
       } else if(s.style==='piques'){
-        // champ de piques flottantes, orientations variées
+        // champ de piques flottantes, serré et régulier : chaque case libre loin du trajet en
+        // reçoit une (orientations variées) → le passage garde partout la même largeur
         for(let r=1;r<=8;r++){
-          if(rnd()>0.45+0.4*s.t) continue;
-          const rot = ri(0,3);
-          if(spikeOK(c,r,rot,MS)) add(c,r,{type:'spike',rot});
+          const r0 = ri(0,3);
+          for(let k=0;k<4;k++){ const rot=(r0+k)%4; if(spikeOK(c,r,rot,MS)){ add(c,r,{type:'spike',rot}); break; } }
         }
+      } else if(s.style==='portes'){
+        // murs de piques tournées vers le joueur, percés d'une seule porte là où passe le trajet,
+        // dans un couloir large (pas de grand vide entre deux portes)
+        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+28) add(c,r,{type:'block'});
+        if(--pillarIn>0) continue;
+        pillarIn = ri(2,3);
+        for(let r=1;r<=8;r++) if(!has(c,r) && spikeOK(c,r,3,MS)) add(c,r,{type:'spike',rot:3});
       }
     }
   }
@@ -3576,6 +3653,17 @@ function buildBaseLevel(){
         const below = isBlock(c,r+1), above = isBlock(c,r-1);
         if(below && spikeOK(c,r,0,s.ms)) add(c,r,{type:'spike',rot:0});
         else if(above && spikeOK(c,r,2,s.ms)) add(c,r,{type:'spike',rot:2});
+        else if(below || above){
+          // pas la place pour une pique : une pente comble le jeu laissé par les blocs (qui
+          // n'occupent que des cases entières) → le passage garde la même largeur partout
+          const opts = (below ? [0,1] : []).concat(above ? [2,3] : []);
+          const ok = opts.filter(rot=>polyClear(polySlope(c,r,rot,0,0), s.ms));
+          if(ok.length){
+            const o = {type:'slope', rot: ok[Math.floor(rnd()*ok.length)]};
+            if(rnd()<s.deadlyP) o.deadly = true;
+            add(c,r,o);
+          }
+        }
       }
     }
   }
@@ -3586,12 +3674,24 @@ function buildBaseLevel(){
     for(const b of (byCol.get(s.start-1)||[])){
       // le joueur réapparaît avec son bord gauche en tx : on prend l'instant du trajet où
       // c'était le cas (largeur de la mini-vague = 26 × 0,6)
-      const d = Math.abs((b.x0+b.x1)/2 - (tx + 26*0.6/2));
+      const d = Math.abs((b.x0+b.x1)/2 - (tx + b.w/2));
       if(!best || d<best.d) best = {d, cy:(b.y0+b.y1)/2};
     }
     if(!best) continue;
     const r = Math.max(1, Math.min(8, Math.floor(best.cy/CELL)));
     add(s.start-1, r, {type:'checkpoint', oy: Math.round((best.cy-(r*CELL+CELL/2))*10)/10});
+  }
+  Object.defineProperty(lvl, '_ref', {value:boxes, enumerable:false});   // trajet (outils de test)
+  // ambiance : couleurs propres au niveau, qui évoluent d'une épreuve à l'autre
+  for(const [k,arr] of lvl.objects){
+    const c = Number(k.split(',')[0]);
+    let si = 0;
+    for(let q=0;q<sections.length;q++) if(c>=sections[q].start) si = q;
+    const pal = cfg.palette(si, sections.length);
+    for(const o of arr){
+      const cc = o.type==='block' ? pal.block : o.type==='slope' ? pal.slope : o.type==='spike' ? pal.spike : null;
+      if(cc){ o.color = cc[0]; o.color2 = cc[1]; }
+    }
   }
   return lvl;
 }
@@ -3603,23 +3703,23 @@ function refreshLevelsList(){
   const saved = getSaved();
   const names = Object.keys(saved);
   listEl.innerHTML = '';
-  {
-    // niveau de base, le même pour tout le monde : on le charge puis on peut le modifier et
-    // l'enregistrer sous son propre nom (l'original reste toujours disponible ici)
+  // niveaux de base, les mêmes pour tout le monde : on les charge puis on peut les modifier et
+  // les enregistrer sous son propre nom (les originaux restent toujours disponibles ici)
+  BASE_LEVELS.forEach((cfg, bi)=>{
     const row = document.createElement('div'); row.className = 'row';
-    const span = document.createElement('span'); span.textContent = '⭐ '+BASE_LEVEL_NAME+' (niveau de base)';
+    const span = document.createElement('span'); span.textContent = '⭐ '+cfg.name+' (niveau de base)';
     const btns = document.createElement('div'); btns.className='btns';
     const loadB = document.createElement('button'); loadB.textContent='Charger';
     loadB.addEventListener('click', ()=>{
-      level = buildBaseLevel();
+      level = buildBaseLevel(bi);
       cellCacheMap = null;
-      document.getElementById('levelName').value = BASE_LEVEL_NAME;
+      document.getElementById('levelName').value = cfg.name;
       scrollX = 0;
       syncEditorUI();
       backToEdit();
     });
     btns.appendChild(loadB); row.appendChild(span); row.appendChild(btns); listEl.appendChild(row);
-  }
+  });
   if(names.length===0) return;
   names.forEach(name=>{
     const row = document.createElement('div');
