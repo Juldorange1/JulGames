@@ -118,6 +118,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <button id="toolBlock" class="tool active" data-tool="block">🟫 Bloc</button>
         <button id="toolSpike" class="tool" data-tool="spike">🔺 Pique</button>
         <button id="toolSlope" class="tool" data-tool="slope" title="Pente à 45° : on glisse dessus (la vague comme le cube) ; sa face verticale tue comme un mur. Changez son sens avec ↻ Rotation">◢ Pente</button>
+        <button id="toolSlopeDeadly" class="tool" data-tool="slopeDeadly" title="Pente dont la face en pente est ROUGE et mortelle (comme une pique) ; la face verticale tue aussi">◢ Pente mortelle</button>
         <button id="toolRotate" class="tool" data-tool="rotate" title="Cliquez sur un pique ou une pente déjà posé pour le faire pivoter de 90°">↻ Rotation</button>
         <button id="toolErase" class="tool" data-tool="erase">🧹 Effacer</button>
         <button id="toolSelect" class="tool" data-tool="select" title="Cliquez sur un élément posé pour le modifier ; une fois sélectionné, glissez-le pour le repositionner. Ou tracez un cadre sur une zone vide pour sélectionner plusieurs éléments à la fois (couleur commune, suppression groupée, duplication)">🖉 Sélection</button>
@@ -228,6 +229,11 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <label>Rotation</label>
         <button id="inspRotL">↺</button>
         <button id="inspRotR">↻</button>
+      </div>
+      <div class="grp" id="inspDeadlyGrp" style="display:none;">
+        <label title="La face en pente devient rouge et tue au moindre contact, comme une pique">
+          <input type="checkbox" id="inspDeadly" style="width:auto;"> Face en pente mortelle (rouge)
+        </label>
       </div>
       <div class="grp" id="inspKindGrp" style="display:none;">
         <label>Effet</label>
@@ -706,6 +712,8 @@ function showInspector(o){
   document.getElementById('inspColor2').disabled = !o.color2;
   document.getElementById('inspColor2').value = o.color2 || '#ffffff';
   document.getElementById('inspRotGrp').style.display = (o.type==='spike' || o.type==='slope') ? 'flex' : 'none';
+  document.getElementById('inspDeadlyGrp').style.display = (o.type==='slope') ? 'flex' : 'none';
+  document.getElementById('inspDeadly').checked = !!o.deadly;
   const kindGrp = document.getElementById('inspKindGrp');
   const kindSelect = document.getElementById('inspKind');
   if(o.type==='pad' || o.type==='orb'){
@@ -729,6 +737,9 @@ document.getElementById('inspColorReset').addEventListener('click', ()=>{
   if(!selectedObj) return;
   delete selectedObj.color;
   document.getElementById('inspColor').value = defaultColorFor(selectedObj);
+});
+document.getElementById('inspDeadly').addEventListener('change', e=>{
+  if(selectedObj && selectedObj.type==='slope'){ if(e.target.checked) selectedObj.deadly = true; else delete selectedObj.deadly; clearAnalysisMarkers(); }
 });
 document.getElementById('inspRotL').addEventListener('click', ()=>{
   if(selectedObj && (selectedObj.type==='spike' || selectedObj.type==='slope')) selectedObj.rot = (selectedObj.rot+3)%4;
@@ -944,6 +955,7 @@ function placeAt(c,r,erase){
   if(currentTool==='block') addObjectAt(c,r,{type:'block'});
   else if(currentTool==='spike') addObjectAt(c,r,{type:'spike', rot:0});
   else if(currentTool==='slope') addObjectAt(c,r,{type:'slope', rot:0});
+  else if(currentTool==='slopeDeadly') addObjectAt(c,r,{type:'slope', rot:0, deadly:true});
   else if(currentTool==='rotate'){
     const o = findObjectOfType(c,r,'spike') || findObjectOfType(c,r,'slope');
     if(o) o.rot = (o.rot+1)%4;
@@ -1144,7 +1156,7 @@ function slopePts(x,y,rot){
   if(rot===2) return [{x:x,y:y},{x:x+C,y:y},{x:x,y:y+C}];
   return [{x:x,y:y},{x:x+C,y:y},{x:x+C,y:y+C}];
 }
-function drawSlope(x,y,rot,color,color2){
+function drawSlope(x,y,rot,color,color2,deadly,exposedLeft){
   const p = slopePts(x,y,rot||0);
   ctx.beginPath(); ctx.moveTo(p[0].x,p[0].y); ctx.lineTo(p[1].x,p[1].y); ctx.lineTo(p[2].x,p[2].y); ctx.closePath();
   ctx.fillStyle = fillStyleFor(x,y,CELL,CELL,color,color2,'#8a6d4f');
@@ -1153,10 +1165,36 @@ function drawSlope(x,y,rot,color,color2){
   // liseré clair sur la face en pente (celle sur laquelle on glisse)
   const a = (rot===0||rot===2) ? {x:x,y:y+CELL} : {x:x,y:y};
   const b = (rot===0||rot===2) ? {x:x+CELL,y:y} : {x:x+CELL,y:y+CELL};
-  ctx.strokeStyle = (color||color2) ? ((color||color2)+'cc') : '#c9a77c';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = deadly ? '#ff2a3a' : ((color||color2) ? ((color||color2)+'cc') : '#c9a77c');
+  ctx.lineWidth = deadly ? 5 : 3;
   ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  if(deadly){
+    // petites dents rouges le long de la face mortelle
+    const n = slopeNormal(rot||0), t = {x:(b.x-a.x)/CELL, y:(b.y-a.y)/CELL};
+    ctx.fillStyle = '#ff2a3a';
+    for(let k=0;k<4;k++){
+      const u0 = k*0.25, u1 = u0+0.25, um = u0+0.125;
+      ctx.beginPath();
+      ctx.moveTo(a.x+(b.x-a.x)*u0, a.y+(b.y-a.y)*u0);
+      ctx.lineTo(a.x+(b.x-a.x)*um + n.x*5, a.y+(b.y-a.y)*um + n.y*5);
+      ctx.lineTo(a.x+(b.x-a.x)*u1, a.y+(b.y-a.y)*u1);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  // face verticale tournée vers l'arrivée du joueur (à gauche) : mortelle, en rouge
+  if(exposedLeft!==false && ((rot||0)===1 || (rot||0)===2)){
+    ctx.strokeStyle = '#ff2a3a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x+1.5,y); ctx.lineTo(x+1.5,y+CELL); ctx.stroke();
+  }
   ctx.lineWidth = 1;
+}
+// normale (unitaire) de la face en pente, tournée vers le côté libre
+function slopeNormal(rot){
+  const k = Math.SQRT1_2;
+  if(rot===0) return {x:-k,y:-k};
+  if(rot===1) return {x:k,y:-k};
+  if(rot===2) return {x:k,y:k};
+  return {x:-k,y:k};
 }
 // points locaux (centrés sur la case) d'un pique pointant vers le haut, avant rotation
 const SPIKE_LOCAL = [{x:0,y:-CELL/2+2},{x:CELL/2-3,y:CELL/2-2},{x:-CELL/2+3,y:CELL/2-2}];
@@ -1281,7 +1319,8 @@ function allCheckpoints(){
   const list = [];
   for(const [k,arr] of level.objects.entries()){
     const [c] = k.split(',').map(Number);
-    for(const o of arr) if(o.type==='checkpoint') list.push({o, x:c*CELL+(o.ox||0)});
+    const r = Number(k.split(',')[1]);
+    for(const o of arr) if(o.type==='checkpoint') list.push({o, x:c*CELL+(o.ox||0), cy:r*CELL+CELL/2+(o.oy||0)});
   }
   list.sort((a,b)=>a.x-b.x);
   return list;
@@ -1443,7 +1482,10 @@ function render(){
           else drawBlock(x,y,o.color,o.color2);
         }
         else if(o.type==='spike') drawSpike(x,y,o.rot,o.color,o.color2);
-        else if(o.type==='slope') drawSlope(x,y,o.rot,o.color,o.color2);
+        else if(o.type==='slope'){
+          const la = cellObjs(c-1,r);
+          drawSlope(x,y,o.rot,o.color,o.color2,o.deadly, !(la && la.some(q=>q.type==='block')));
+        }
         else if(o.type==='portal') drawPortal(x,y,o.portal,o.color,o.color2,o.speedValue);
         else if(o.type==='pad') drawPad(x,y,o.kind,o.color,o.color2);
         else if(o.type==='orb') drawOrb(x,y,o.kind,o.color,o.color2);
@@ -1662,7 +1704,7 @@ function formatLevelDuration(){
   const seconds = estimateLevelDurationFrames() / 60;
   return seconds.toFixed(1)+' s';
 }
-function resetPlayer(startX, startState){
+function resetPlayer(startX, startState, startCy){
   const baseW=26, baseH=26;
   const sizeMult = (startState && startState.sizeMult) || 1;
   player = {
@@ -1680,10 +1722,18 @@ function resetPlayer(startX, startState){
     wasGroundedPrev: false,
   };
   if(startX!=null){
-    // pose le joueur sur le sol le plus proche sous le point de sauvegarde
-    const c = Math.floor((player.x+player.w/2)/CELL);
-    for(let r=0;r<ROWS;r++){
-      if(isSolidCell(c,r)){ player.y = r*CELL - player.h - 0.5; break; }
+    const flying = ['wave','ship','ufo','swing'].includes(player.mode);
+    if(flying && startCy!=null){
+      // modes qui volent : on repart exactement à la hauteur du point de sauvegarde
+      player.y = startCy - player.h/2;
+    } else {
+      // pose le joueur sur le sol le plus proche SOUS le point de sauvegarde (en partant de sa
+      // hauteur, pas du haut de l'écran : sinon un plafond le faisait apparaître hors du niveau)
+      const c = Math.floor((player.x+player.w/2)/CELL);
+      const rStart = startCy!=null ? Math.max(0, Math.floor(startCy/CELL)) : 0;
+      for(let r=rStart;r<ROWS;r++){
+        if(isSolidCell(c,r)){ player.y = r*CELL - player.h - 0.5; break; }
+      }
     }
   }
 }
@@ -1763,7 +1813,7 @@ function startPlay(){
   if(cpVal>0){
     const list = allCheckpoints();
     const cp = list[cpVal-1];
-    if(cp) resetPlayer(cp.x, computeStateAtX(cp.x));
+    if(cp) resetPlayer(cp.x, computeStateAtX(cp.x), cp.cy);
     else resetPlayer();
   } else {
     resetPlayer();
@@ -2213,6 +2263,29 @@ function solveBlocksAxis(dx,dy){
   return dead;
 }
 
+// pente mortelle : toucher sa face en pente (même en glissant dessus) tue
+function deadlySlopeHit(){
+  const c0 = Math.floor(player.x/CELL)-1, c1 = Math.floor((player.x+player.w)/CELL)+1;
+  const r0 = Math.max(0,Math.floor(player.y/CELL)-1), r1 = Math.min(ROWS-1,Math.floor((player.y+player.h)/CELL)+1);
+  let ph = null;
+  for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
+    const arr = cellObjs(c,r);
+    if(!arr) continue;
+    for(const o of arr){
+      if(o.type!=='slope' || !o.deadly) continue;
+      if(boxSeparated(c*CELL+(o.ox||0)-2, r*CELL+(o.oy||0)-2)) continue;
+      const p = polySlope(c,r,o.rot,o.ox,o.oy), rot = o.rot||0;
+      const x = c*CELL+(o.ox||0), y = r*CELL+(o.oy||0);
+      const A = (rot===0||rot===2) ? {x:x,y:y+CELL} : {x:x,y:y};
+      const B = (rot===0||rot===2) ? {x:x+CELL,y:y} : {x:x+CELL,y:y+CELL};
+      const n = slopeNormal(rot), e = 1;
+      const skin = [A, B, {x:B.x+n.x*e,y:B.y+n.y*e}, {x:A.x+n.x*e,y:A.y+n.y*e}];
+      if(!ph) ph = playerHitbox();
+      if(hitboxOverlapsPoly(ph, skin) || hitboxOverlapsPoly(ph, p)) return true;
+    }
+  }
+  return false;
+}
 function spikeHit(){
   const c0 = Math.floor(player.x/CELL)-1, c1 = Math.floor((player.x+player.w)/CELL)+1;
   const r0 = Math.max(0,Math.floor(player.y/CELL)-1), r1 = Math.min(ROWS-1,Math.floor((player.y+player.h)/CELL)+1);
@@ -2338,12 +2411,13 @@ function physicsStep(held, pe, dt){
     // joueur reste dans la carte
     if(player.y + player.h > PLAYH){ player.y = PLAYH - player.h - 0.5; player.vy = 0; player.grounded = true; hit = true; }
     if(player.y < 0){ player.y = 0.5; player.vy = 0; player.grounded = true; hit = true; }
-    if(deadCollision || spikeHit()) hit = true;
+    if(deadCollision || spikeHit() || deadlySlopeHit()) hit = true;
   } else {
     if(player.y + player.h > PLAYH) return {dead:true, won:false};
     if(player.y < 0) return {dead:true, won:false};
     if(deadCollision) return {dead:true, won:false};
     if(spikeHit()) return {dead:true, won:false};
+    if(deadlySlopeHit()) return {dead:true, won:false};
   }
 
   checkPortals();
@@ -3270,43 +3344,33 @@ function getSaved(){
 function setSaved(obj){ localStorage.setItem(STORE_KEY, JSON.stringify(obj)); }
 
 // ---------- Niveau de base (le même pour tout le monde) : « Vague Prismatique » ----------
-// Niveau ORIGINAL de 17 épreuves de mini-vague numérotées (un point de sauvegarde avant chacune,
-// pour s'entraîner à partir de n'importe laquelle), séparées par de courtes zones de repos.
-// Thèmes : couloirs bordés de piques, PENTES à 45° (à x1,4 la vague file exactement à 45°, on
-// glisse le long des pentes), piliers, tunnels, champs de piques, blocs isolés ; trois épreuves
-// lentes mais précises ; difficulté qui monte régulièrement.
+// Niveau ORIGINAL de 26 épreuves de mini-vague enchaînées sans temps mort (un point de sauvegarde
+// numéroté au début de chacune, posé sur le trajet, pour s'entraîner à partir de n'importe
+// laquelle). Thèmes : couloirs de PENTES à 45° (à x1,4 la vague file exactement à 45°) dont
+// beaucoup ont une face rouge mortelle, couloirs bordés de piques, piliers, tunnels, champs de
+// piques ; des épreuves lentes mais précises ; difficulté qui monte régulièrement.
 // Construit à partir d'un VRAI trajet joué avec la physique du jeu (hasard à graine fixe, donc
 // identique pour tous) : blocs, pentes et piques ne sont posés que là où ils laissent ce trajet
 // passer avec une marge, donc le niveau est toujours faisable.
 const BASE_LEVEL_NAME = 'Vague Prismatique';
 function buildBaseLevel(){
-  let seed = 5150;
+  let seed = 9911;
   const rnd = ()=>{ seed=(seed+0x6D2B79F5)|0; let t=Math.imul(seed^(seed>>>15),1|seed);
     t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
   const ri = (a,b)=>a+Math.floor(rnd()*(b-a+1));
+  const P = (style,speed,td,n)=>({style,speed,td:0.3+(td-0.35)*0.8,n:Math.round(n*1.4)});
   const TRIALS = [
-    {style:'couloir', speed:1,   td:0.35, n:30},
-    {style:'pente',   speed:1.4, td:0.35, n:34},
-    {style:'piliers', speed:1.2, td:0.40, n:30},
-    {style:'spam',    speed:1,   td:0.40, n:24},
-    {style:'pente',   speed:1.4, td:0.45, n:36},
-    {style:'piques',  speed:1.2, td:0.45, n:30},
-    {style:'couloir', speed:0.8, td:0.60, n:26},   // lente mais précise
-    {style:'ouvert',  speed:1.7, td:0.50, n:32},
-    {style:'pente',   speed:1.4, td:0.55, n:38},
-    {style:'spam',    speed:1.2, td:0.55, n:26},
-    {style:'piliers', speed:2,   td:0.55, n:38},
-    {style:'piques',  speed:0.8, td:0.70, n:26},   // lente mais précise
-    {style:'pente',   speed:1.4, td:0.65, n:40},
-    {style:'couloir', speed:2.3, td:0.60, n:44},
-    {style:'spam',    speed:0.8, td:0.75, n:24},   // lente mais précise
-    {style:'pente',   speed:1.4, td:0.80, n:40},
-    {style:'couloir', speed:1.2, td:0.85, n:40},   // finale
+    P('couloir',1,0.35,34),  P('pente',1.4,0.35,38),  P('piliers',1.2,0.40,32), P('pente',1.4,0.40,36),
+    P('spam',1,0.40,26),     P('piques',1.2,0.45,32), P('couloir',0.8,0.55,28),/* lente */ P('pente',1.4,0.50,40),
+    P('piliers',1.7,0.50,38),P('spam',1.2,0.50,28),   P('pente',1.4,0.55,40),   P('piques',0.8,0.65,28),/* lente */
+    P('couloir',2,0.55,46),  P('pente',1.4,0.60,42),  P('piliers',1.4,0.60,36), P('spam',0.8,0.70,26),/* lente */
+    P('pente',1.4,0.65,44),  P('piques',1.7,0.65,38), P('couloir',1.2,0.70,38), P('pente',1.4,0.75,44),
+    P('couloir',0.8,0.80,30),/* lente */ P('piliers',2,0.75,42), P('pente',1.4,0.80,44), P('spam',1.2,0.85,30),
+    P('couloir',2.3,0.80,48),P('pente',1.4,0.90,46),  /* finale */
   ];
-  const REST = 7;
-  let LEN = 9 + REST;
-  for(const t of TRIALS) LEN += t.n + REST;
-  LEN += 3;
+  let LEN = 12;
+  for(const t of TRIALS) LEN += t.n;
+  LEN += 4;
   const lvl = { name:BASE_LEVEL_NAME, length:LEN, objects:new Map(), musicUrl:'', ceilingHeight:1,
     bgTop:'#1d1240', bgBottom:'#070611' };
   const add = (c,r,o)=>{ const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
@@ -3315,14 +3379,14 @@ function buildBaseLevel(){
   add(5,8,{type:'portal',portal:'size_mini'});
 
   const sections = [];
-  let col = 9 + REST;
+  let col = 12;
   for(const t of TRIALS){
     const td = t.td, spam = t.style==='spam';
-    add(col-REST+3, 8, {type:'checkpoint'});   // numéro de l'épreuve
     sections.push({start:col, end:col+t.n, style:t.style, speed:t.speed, t:td,
-      mb: spam ? 0.5 : Math.round(10-7*td), ms: spam ? 3 : Math.round(8-6*td),
-      segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(8*(1-td)), narrow:false});
-    col += t.n + REST;
+      mb: spam ? 0.5 : Math.round(9-6*td), ms: spam ? 3 : Math.round(7-5*td),
+      segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), narrow:false,
+      deadlyP: 0.25+0.6*td});
+    col += t.n;
   }
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
 
@@ -3336,6 +3400,7 @@ function buildBaseLevel(){
   for(const s of sections){
     pending.push({c:s.start, portal:'speed', speedValue:s.speed});
   }
+  const trend = {y:200, left:0};
   let dir = 'down', left = 0, spamMid = null, guard = 0, genLastHeld = false, genSincePress = 99;
   while(guard++ < 400000){
     const cx = player.x+player.w/2, cy = player.y+player.h/2;
@@ -3361,17 +3426,36 @@ function buildBaseLevel(){
             spamMid = narrow ? {s:sec, narrow, y:Math.max(1,Math.min(8,Math.floor(cy/CELL)))*CELL+CELL/2}
                              : {s:sec, narrow, y:Math.max(2*CELL, Math.min(8*CELL, Math.round(cy/CELL)*CELL))};
           }
+          // le tunnel n'est jamais plat : son milieu monte ou descend en continu (tunnel en biais)
+          if(spamMid.vy===undefined) spamMid.vy = (rnd()<0.5?-1:1)*(0.9+rnd()*0.9);
+          spamMid.y += spamMid.vy;
+          if(spamMid.y < 2*CELL+10){ spamMid.y = 2*CELL+10; spamMid.vy = Math.abs(spamMid.vy); }
+          if(spamMid.y > 8*CELL-10){ spamMid.y = 8*CELL-10; spamMid.vy = -Math.abs(spamMid.vy); }
+          if(rnd()<0.02) spamMid.vy = -spamMid.vy;
           const half = spamMid.narrow ? 12 : 15;
           lo = spamMid.y-half; hi = spamMid.y+half;
         }
-        const range = sec ? (sec.style==='spam' ? [4,6] : (sec.style==='pente' ? [7,16] : [sec.segMin, sec.segMax])) : [6,12];
+        let range = sec ? (sec.style==='spam' ? [4,6] : (sec.style==='pente' ? [7,16] : [sec.segMin, sec.segMax])) : [6,12];
+        // jamais de long vol à plat : le trajet vise une hauteur cible qui change souvent, en
+        // allongeant les montées (ou les descentes) vers elle → couloirs en dents de scie qui
+        // traversent tout l'écran
+        if(sec && sec.style!=='spam'){
+          if(trend.left--<=0 || Math.abs(cy-trend.y)<14){
+            trend.y = lo + rnd()*(hi-lo); trend.left = ri(30,70);
+          }
+        }
+        const towardUp = trend.y < cy;
         const v = 6;   // déplacement vertical de la vague par image
         const look = (sec && sec.style==='spam') ? v : v*1.2;
         const prevDir = dir;
         let forced = false;
-        if(left<=0){ dir = dir==='up' ? 'down' : 'up'; left = ri(range[0], range[1]); }
-        if(dir==='up' && cy - look < lo){ dir='down'; left = ri(range[0], range[1]); forced = true; }
-        else if(dir==='down' && cy + look > hi){ dir='up'; left = ri(range[0], range[1]); forced = true; }
+        const segLen = (d)=>{
+          if(!sec || sec.style==='spam') return ri(range[0], range[1]);
+          return ((d==='up')===towardUp) ? ri(range[1], range[1]+8) : ri(range[0], range[0]+2);
+        };
+        if(left<=0){ dir = dir==='up' ? 'down' : 'up'; left = segLen(dir); }
+        if(dir==='up' && cy - look < lo){ dir='down'; left = segLen('down'); forced = true; }
+        else if(dir==='down' && cy + look > hi){ dir='up'; left = segLen('up'); forced = true; }
         // jamais plus de ~7,5 appuis par seconde (l'IA et un humain sont limités à 10)
         const willHeld = (dir==='up') === (player.gravDir>0);
         if(willHeld && !genLastHeld && genSincePress < 8 && !forced && dir!==prevDir){ dir = prevDir; left = 1; }
@@ -3445,7 +3529,8 @@ function buildBaseLevel(){
           else add(c,r,{type:'block'});
         }
       } else if(s.style==='pente'){
-        // couloir en diagonale : murs pleins, puis des pentes à 45° qui épousent le trajet
+        // couloir en diagonale : murs pleins, puis des pentes à 45° qui épousent le trajet, dont
+        // une bonne part à face rouge mortelle (impossible de glisser dessus)
         for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB) add(c,r,{type:'block'});
         for(let r=1;r<=8;r++){
           if(has(c,r)) continue;
@@ -3453,11 +3538,15 @@ function buildBaseLevel(){
           if(isBlock(c,r+1)) opts.push(0,1);
           if(isBlock(c,r-1)) opts.push(2,3);
           const ok = opts.filter(rot=>polyClear(polySlope(c,r,rot,0,0), MS));
-          if(ok.length) add(c,r,{type:'slope', rot: ok[Math.floor(rnd()*ok.length)]});
+          if(ok.length){
+            const o = {type:'slope', rot: ok[Math.floor(rnd()*ok.length)]};
+            if(rnd()<s.deadlyP) o.deadly = true;
+            add(c,r,o);
+          }
         }
       } else if(s.style==='piliers'){
         if(--pillarIn>0) continue;
-        pillarIn = s.t<0.5 ? ri(3,5) : ri(2,4);
+        pillarIn = s.t<0.5 ? ri(2,4) : ri(2,3);
         const fromTop = rnd()<0.5;
         let last = null;
         for(let k=1;k<=8;k++){
@@ -3470,13 +3559,10 @@ function buildBaseLevel(){
       } else if(s.style==='piques'){
         // champ de piques flottantes, orientations variées
         for(let r=1;r<=8;r++){
-          if(rnd()>0.4+0.4*s.t) continue;
+          if(rnd()>0.45+0.4*s.t) continue;
           const rot = ri(0,3);
           if(spikeOK(c,r,rot,MS)) add(c,r,{type:'spike',rot});
         }
-      } else if(s.style==='ouvert'){
-        // blocs isolés au plus près du trajet
-        for(let r=1;r<=8;r++) if(rnd()<0.4 && cellClear(c,r)>=MB) add(c,r,{type:'block'});
       }
     }
   }
@@ -3492,6 +3578,20 @@ function buildBaseLevel(){
         else if(above && spikeOK(c,r,2,s.ms)) add(c,r,{type:'spike',rot:2});
       }
     }
+  }
+  // point de sauvegarde numéroté au début de chaque épreuve, à la hauteur exacte du trajet
+  for(const s of sections){
+    const tx = (s.start-1)*CELL;
+    let best = null;
+    for(const b of (byCol.get(s.start-1)||[])){
+      // le joueur réapparaît avec son bord gauche en tx : on prend l'instant du trajet où
+      // c'était le cas (largeur de la mini-vague = 26 × 0,6)
+      const d = Math.abs((b.x0+b.x1)/2 - (tx + 26*0.6/2));
+      if(!best || d<best.d) best = {d, cy:(b.y0+b.y1)/2};
+    }
+    if(!best) continue;
+    const r = Math.max(1, Math.min(8, Math.floor(best.cy/CELL)));
+    add(s.start-1, r, {type:'checkpoint', oy: Math.round((best.cy-(r*CELL+CELL/2))*10)/10});
   }
   return lvl;
 }
