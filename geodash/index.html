@@ -338,6 +338,8 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <label title="Couleur du ciel en bas de l'écran">(bas)</label>
         <input type="color" id="bgBottomInput" value="#0e0e16">
         <button id="bgReset" title="Revient au décor par défaut">Réinitialiser</button>
+        <label title="Effets visuels animés : décor qui bouge, dangers qui brillent, bords lumineux, petits flashs aux portails">✨ Effets</label>
+        <select id="fxSelect"><option value="">Aucun</option><option value="prisme">Prisme</option><option value="abysse">Abysse</option></select>
       </div>
       <div class="grp">
         <button id="openSettings">⚙ Paramètres</button>
@@ -1170,7 +1172,7 @@ function fillStyleFor(x,y,w,h,color,color2,fallback){
 function drawBlock(x,y,color,color2){
   ctx.fillStyle = fillStyleFor(x,y,CELL,CELL,color,color2,'#8a6d4f');
   ctx.fillRect(x+1,y+1,CELL-2,CELL-2);
-  ctx.strokeStyle = '#5c4a36';
+  ctx.strokeStyle = (color||color2) ? 'rgba(0,0,0,0.35)' : '#5c4a36';
   ctx.strokeRect(x+1,y+1,CELL-2,CELL-2);
   ctx.fillStyle = (color||color2) ? ((color||color2)+'cc') : '#a98b66';
   ctx.fillRect(x+4,y+4,CELL-8,6);
@@ -1180,7 +1182,7 @@ function drawBlock(x,y,color,color2){
 function drawCeiling(x,y,color,color2){
   ctx.fillStyle = fillStyleFor(x,y,CELL,CELL,color,color2,'#8a6d4f');
   ctx.fillRect(x+1,y+1,CELL-2,CELL-2);
-  ctx.strokeStyle = '#5c4a36';
+  ctx.strokeStyle = (color||color2) ? 'rgba(0,0,0,0.35)' : '#5c4a36';
   ctx.strokeRect(x+1,y+1,CELL-2,CELL-2);
   ctx.fillStyle = (color||color2) ? ((color||color2)+'cc') : '#a98b66';
   ctx.fillRect(x+4,y+CELL-10,CELL-8,6);
@@ -1494,6 +1496,208 @@ function drawFluidTrail(frames, alphaAt){
     ctx.stroke();
   }
 }
+// ---------- Effets visuels d'ambiance (réglage du niveau : level.fx) ----------
+// Tout est discret et DERRIÈRE le niveau (ou très transparent devant) : le décor bouge, les
+// dangers brillent légèrement, les bords des blocs sont soulignés — la lecture reste nette.
+const FX_THEMES = {
+  prisme: { glow:'#ff4fd8', edge:'#d7b8ff', player:'#ffffff' },
+  abysse: { glow:'#ff8a5c', edge:'#8ff7ea', player:'#bffcff' },
+};
+let fxFlashes = [];   // petits flashs d'écran {t0, color}
+let fxSparks = [];    // étincelles (monde) {x,y,vx,vy,t0,life,color}
+let fxCheckpointXs = [], fxNextCp = 0;
+const fxGlowCache = new Map();
+function fxGlowSprite(color){
+  let c = fxGlowCache.get(color);
+  if(c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 96;
+  const g = c.getContext('2d');
+  const rg = g.createRadialGradient(48,48,0,48,48,48);
+  rg.addColorStop(0, color+'aa'); rg.addColorStop(0.35, color+'44'); rg.addColorStop(1, color+'00');
+  g.fillStyle = rg; g.fillRect(0,0,96,96);
+  fxGlowCache.set(color, c);
+  return c;
+}
+// pseudo-hasard fixe (le décor est toujours le même à un endroit donné)
+function fxHash(i){ let t = (i*2654435761)>>>0; t ^= t>>>15; t = Math.imul(t, 2246822507)>>>0; t ^= t>>>13; return (t>>>0)/4294967296; }
+function fxTheme(){ return level.fx && FX_THEMES[level.fx] ? FX_THEMES[level.fx] : null; }
+function fxFlash(color){ if(fxTheme()) fxFlashes.push({t0:performance.now(), color}); }
+function fxBurst(x, y, color, n){
+  if(!fxTheme()) return;
+  const t0 = performance.now();
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, v = 1.5+Math.random()*3.5;
+    fxSparks.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, t0, life:350+Math.random()*350, color});
+  }
+}
+// décor d'arrière-plan (espace écran)
+function drawFxBackground(zoom){
+  const th = fxTheme(); if(!th) return;
+  const W = cv.width, H = cv.height, t = performance.now()/1000;
+  const par = (k, x, span)=>{ const v = (x - scrollX*zoom*k) % span; return v<0 ? v+span : v; };
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  if(level.fx==='prisme'){
+    // grands rayons de lumière en biais, dont la teinte tourne doucement avec l'avancée
+    for(let i=0;i<5;i++){
+      const hue = (scrollX*0.03 + i*60 + t*8) % 360;
+      const x0 = par(0.15, i*W*0.45 + Math.sin(t*0.3+i)*60, W*2.2) - W*0.4;
+      ctx.fillStyle = 'hsla('+hue+',90%,60%,0.05)';
+      ctx.beginPath(); ctx.moveTo(x0,0); ctx.lineTo(x0+90,0); ctx.lineTo(x0-H*0.6+160,H); ctx.lineTo(x0-H*0.6,H); ctx.fill();
+    }
+    // éclats de cristal qui flottent au loin (parallaxe)
+    for(let i=0;i<34;i++){
+      const span = W*1.6;
+      const x = par(0.3, fxHash(i)*span, span) - W*0.3;
+      const y = fxHash(i+99)*H + Math.sin(t*0.6+i)*10;
+      const s = 6 + fxHash(i+7)*16, rot = t*(0.2+fxHash(i+3)*0.5) + i;
+      const hue = (i*37 + scrollX*0.03) % 360;
+      ctx.strokeStyle = 'hsla('+hue+',90%,70%,0.16)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for(let k=0;k<3;k++){ const a = rot + k*2.094; ctx[k?'lineTo':'moveTo'](x+Math.cos(a)*s, y+Math.sin(a)*s); }
+      ctx.closePath(); ctx.stroke();
+    }
+  } else if(level.fx==='abysse'){
+    // rayons de lumière qui descendent de la surface et ondulent
+    for(let i=0;i<6;i++){
+      const x0 = par(0.1, i*W*0.3, W*1.8) - W*0.2 + Math.sin(t*0.4+i*1.7)*40;
+      const g = ctx.createLinearGradient(0,0,0,H*0.9);
+      g.addColorStop(0,'rgba(150,255,240,0.09)'); g.addColorStop(1,'rgba(150,255,240,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x0,0); ctx.lineTo(x0+50,0); ctx.lineTo(x0+130,H*0.9); ctx.lineTo(x0-20,H*0.9); ctx.fill();
+    }
+    // reflets ondulants de la surface
+    ctx.strokeStyle = 'rgba(170,255,245,0.07)'; ctx.lineWidth = 2;
+    for(let k=0;k<3;k++){
+      ctx.beginPath();
+      for(let x=0;x<=W;x+=16){ const y = 10+k*12 + Math.sin(x*0.02 + t*1.3 + k*2 + scrollX*0.01)*4; ctx[x?'lineTo':'moveTo'](x,y); }
+      ctx.stroke();
+    }
+    // bulles qui remontent et plancton (parallaxe)
+    for(let i=0;i<46;i++){
+      const span = W*1.4;
+      const x = par(0.35, fxHash(i)*span, span) - W*0.2 + Math.sin(t*1.5+i)*4;
+      const y = ((fxHash(i+50)*H - t*(14+fxHash(i+5)*26)) % (H+20) + H+20) % (H+20) - 10;
+      const r = 1.5 + fxHash(i+11)*4;
+      ctx.strokeStyle = 'rgba(190,255,250,0.22)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(200,255,230,0.25)';
+    for(let i=0;i<60;i++){
+      const span = W*1.3;
+      const x = par(0.55, fxHash(i+300)*span, span) - W*0.15;
+      const y = fxHash(i+400)*H + Math.sin(t*0.7+i)*6;
+      ctx.fillRect(x, y, 1.6, 1.6);
+    }
+  }
+  // traits de vitesse quand ça va vite
+  if((mode==='play') && player && player.speedMult>=1.6){
+    const k = Math.min(1, (player.speedMult-1.5)/1);
+    ctx.strokeStyle = 'rgba(255,255,255,'+(0.06*k).toFixed(3)+')'; ctx.lineWidth = 1.5;
+    for(let i=0;i<14;i++){
+      const y = fxHash(i+700)*H, len = 60+fxHash(i+701)*120;
+      const x = W - ((t*900*(0.6+fxHash(i+702)) + fxHash(i+703)*W) % (W+len));
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+len,y); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+// halos derrière les dangers (espace monde, avant les objets)
+function drawFxGlows(startC, endC){
+  const th = fxTheme(); if(!th) return;
+  const t = performance.now()/1000;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(let c=startC;c<endC;c++) for(let r=1;r<ROWS-1;r++){
+    const arr = cellObjs(c,r); if(!arr) continue;
+    for(const o of arr){
+      if(o.type==='spike' || (o.type==='slope' && o.deadly)){
+        const col = o.type==='spike' ? (o.color||th.glow) : '#ff3030';
+        ctx.globalAlpha = 0.28 + 0.1*Math.sin(t*3 + c*0.5);
+        ctx.drawImage(fxGlowSprite(col), c*CELL+(o.ox||0)-28, r*CELL+(o.oy||0)-28, 96, 96);
+      } else if(o.type==='portal'){
+        ctx.globalAlpha = 0.35;
+        ctx.drawImage(fxGlowSprite((PORTAL_INFO[o.portal]||{}).color||'#ffffff'), c*CELL-28, r*CELL-28, 96, 96);
+      }
+    }
+  }
+  ctx.restore();
+}
+// contours lumineux sur les bords des blocs tournés vers le vide (espace monde, après les objets)
+function drawFxEdges(startC, endC){
+  const th = fxTheme(); if(!th) return;
+  const solid = (c,r)=>{ if(r<0||r>=ROWS) return true; const a = cellObjs(c,r); return !!(a && a.some(q=>q.type==='block')); };
+  ctx.save();
+  ctx.lineCap = 'round';
+  for(const pass of [0,1]){
+    ctx.strokeStyle = th.edge;
+    ctx.globalAlpha = pass ? 0.85 : 0.18;
+    ctx.lineWidth = pass ? 1.6 : 6;
+    ctx.beginPath();
+    for(let c=startC;c<endC;c++) for(let r=0;r<ROWS;r++){
+      const a = cellObjs(c,r); if(!a) continue;
+      const x = c*CELL, y = r*CELL;
+      const sl = a.find(q=>q.type==='slope' && !q.deadly);
+      if(sl){   // face en pente (non mortelle) soulignée elle aussi
+        if(sl.rot===0 || sl.rot===2){ ctx.moveTo(x,y+CELL); ctx.lineTo(x+CELL,y); }
+        else { ctx.moveTo(x,y); ctx.lineTo(x+CELL,y+CELL); }
+      }
+      if(!a.some(q=>q.type==='block' && !q.ox && !q.oy)) continue;
+      if(!solid(c,r-1)){ ctx.moveTo(x,y+1); ctx.lineTo(x+CELL,y+1); }
+      if(!solid(c,r+1)){ ctx.moveTo(x,y+CELL-1); ctx.lineTo(x+CELL,y+CELL-1); }
+      if(!solid(c-1,r)){ ctx.moveTo(x+1,y); ctx.lineTo(x+1,y+CELL); }
+      if(!solid(c+1,r)){ ctx.moveTo(x+CELL-1,y); ctx.lineTo(x+CELL-1,y+CELL); }
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+// halo du joueur + étincelles (espace monde)
+function drawFxPlayerAndSparks(){
+  const th = fxTheme(); if(!th) return;
+  const now = performance.now();
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  if(mode==='play'){
+    ctx.globalAlpha = 0.5;
+    const s = 70*player.sizeMult+30;
+    ctx.drawImage(fxGlowSprite(th.player), player.x+player.w/2-s/2, player.y+player.h/2-s/2, s, s);
+  }
+  fxSparks = fxSparks.filter(p=>now-p.t0 < p.life);
+  for(const p of fxSparks){
+    const k = (now-p.t0)/p.life, d = (now-p.t0)/16;
+    ctx.globalAlpha = 1-k;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x+p.vx*d-2, p.y+p.vy*d-2, 4, 4);
+  }
+  ctx.restore();
+}
+// premier plan : quelques grosses taches floues (profondeur), flashs et vignette (espace écran)
+function drawFxForeground(zoom){
+  const th = fxTheme(); if(!th) return;
+  const W = cv.width, H = cv.height, t = performance.now()/1000, now = performance.now();
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(let i=0;i<7;i++){
+    const span = W*2;
+    let x = ((fxHash(i+900)*span - scrollX*zoom*1.35) % span + span) % span - W*0.5;
+    const y = fxHash(i+901)*H + Math.sin(t*0.5+i)*20, r = 50+fxHash(i+902)*70;
+    ctx.globalAlpha = 0.07;
+    ctx.drawImage(fxGlowSprite(level.fx==='prisme' ? ['#ff4fd8','#6f7bff','#4fffe0'][i%3] : '#7ff5e8'), x-r, y-r, r*2, r*2);
+  }
+  ctx.globalAlpha = 1;
+  fxFlashes = fxFlashes.filter(f=>now-f.t0 < 280);
+  for(const f of fxFlashes){
+    const a = 0.13*(1-(now-f.t0)/280);
+    ctx.fillStyle = f.color; ctx.globalAlpha = a; ctx.fillRect(0,0,W,H);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  const g = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.45, W/2,H/2,Math.max(W,H)*0.8);
+  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,0.38)');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  ctx.restore();
+}
 function render(){
   ctx.clearRect(0,0,cv.width,cv.height);
   // ciel (espace écran, non affecté par le zoom/défilement)
@@ -1503,6 +1707,7 @@ function render(){
   ctx.fillRect(0,0,cv.width,cv.height);
 
   const zoom = currentZoom();
+  drawFxBackground(zoom);
   const offsetY = vOffset();
   ctx.save();
   ctx.translate(0, offsetY);
@@ -1514,6 +1719,7 @@ function render(){
   const visW = cv.width/zoom;
   const startC = Math.max(0, Math.floor(scrollX/CELL)-1);
   const endC = Math.min(level.length, Math.ceil((scrollX+visW)/CELL)+1);
+  drawFxGlows(startC, endC);
 
   for(let c=startC;c<endC;c++){
     for(let r=0;r<ROWS;r++){
@@ -1537,6 +1743,8 @@ function render(){
       }
     }
   }
+
+  drawFxEdges(startC, endC);
 
   // ligne d'arrivée
   const finishX = level.length*CELL;
@@ -1668,9 +1876,11 @@ function render(){
     ctx.restore();
   }
 
+  drawFxPlayerAndSparks();
   if(mode==='play' || mode==='dead' || mode==='win') drawPlayer();
 
   ctx.restore();
+  drawFxForeground(zoom);
 
   // mode « Sans mort » : petit flash rouge discret sur les bords de l'écran à chaque coup qui
   // aurait été mortel (le centre reste net pour ne pas déconcentrer)
@@ -1875,6 +2085,7 @@ function startPlay(){
   lastRunPath = [];
   hitCount = 0; wasHit = false; hitFlashT = null;
   buildCellCache();
+  fxCheckpointXs = allCheckpoints().map(cp=>cp.x).sort((a,b)=>a-b); fxNextCp = 0; fxSparks = []; fxFlashes = [];
   heldKeys.clear(); mouseHeld = false; pressedEdge = false;
   const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0;
   if(cpVal>0){
@@ -2569,8 +2780,22 @@ function update(){
   const held = isHeld();
   const edge = pressedEdge;
   simNoDeath = noDeathRun;
+  const pre = {mode:player.mode, sp:player.speedMult, an:player.waveAngle, sz:player.sizeMult, g:player.gravDir};
   const r = physicsStep(held, edge, SUB_DT);
   simNoDeath = false;
+  // petits flashs d'ambiance : changement de portail, point de sauvegarde passé
+  if(fxTheme()){
+    const pc = player.x+player.w/2, pcy = player.y+player.h/2;
+    let col = null;
+    if(player.speedMult!==pre.sp) col = PORTAL_INFO.speed.color;
+    else if(player.waveAngle!==pre.an) col = PORTAL_INFO.wave_angle.color;
+    else if(player.mode!==pre.mode || player.sizeMult!==pre.sz || player.gravDir!==pre.g) col = '#ffffff';
+    if(col){ fxFlash(col); fxBurst(pc, pcy, col, 16); }
+    while(fxNextCp < fxCheckpointXs.length && pc >= fxCheckpointXs[fxNextCp]){
+      if(pc - fxCheckpointXs[fxNextCp] < 40){ fxFlash('#ffe066'); fxBurst(pc, pcy, '#ffe066', 22); }
+      fxNextCp++;
+    }
+  }
   if(r.hit && !wasHit){ hitCount++; hitFlashT = performance.now(); if(noDeathRun) recordDeath(); }
   wasHit = !!r.hit;
   pressedEdge = false;
@@ -3302,13 +3527,14 @@ function serializeLevel(){
     ceilingHeight: level.ceilingHeight||1,
     bgTop: level.bgTop||'#1a1a2e',
     bgBottom: level.bgBottom||'#0e0e16',
+    fx: level.fx||'',
     objects,
   };
 }
 function deserializeLevel(data){
   const lvl = { name: data.name||'', length: data.length||150, musicUrl: data.musicUrl||'',
     ceilingHeight: data.ceilingHeight||1, bgTop: data.bgTop||'#1a1a2e', bgBottom: data.bgBottom||'#0e0e16',
-    objects: new Map() };
+    fx: data.fx||'', objects: new Map() };
   for(const o of data.objects){
     const copy = Object.assign({}, o);
     delete copy.c; delete copy.r;
@@ -3332,10 +3558,12 @@ function syncEditorUI(){
   document.getElementById('ceilingHeightInput').value = level.ceilingHeight||1;
   document.getElementById('bgTopInput').value = level.bgTop||'#1a1a2e';
   document.getElementById('bgBottomInput').value = level.bgBottom||'#0e0e16';
+  document.getElementById('fxSelect').value = level.fx||'';
   clearAnalysis();
   refreshCheckpointSelect();
 }
 document.getElementById('bgTopInput').addEventListener('input', e=>{ level.bgTop = e.target.value; });
+document.getElementById('fxSelect').addEventListener('change', e=>{ level.fx = e.target.value; });
 document.getElementById('bgBottomInput').addEventListener('input', e=>{ level.bgBottom = e.target.value; });
 document.getElementById('bgReset').addEventListener('click', ()=>{
   level.bgTop = '#1a1a2e'; level.bgBottom = '#0e0e16';
@@ -3478,8 +3706,8 @@ const BASE_LEVELS = [
     // couleurs qui tournent comme à travers un prisme d'une épreuve à l'autre
     name:'Vague Prismatique', seed:9911, td:0.6, tdM:0.8, deadlyP:0.6, startSize:'mini',
     // colonnes où le joueur est mort en jouant (mode Sans mort) : marges élargies autour
-    ease:[133,137,150,165,173,238,515,822,830,840,1092,1129,1193,1201,1231,1280],
-    bgTop:'#1d1240', bgBottom:'#070611',
+    ease:[16,16,17,17,21,21,25,25,28,123,124,133,137,144,150,156,165,173,202,238,249,250,262,273,284,293,429,439,505,515,517,579,611,726,732,736,763,768,772,822,830,832,840,877,898,917,918,954,957,976,1035,1048,1092,1120,1123,1129,1188,1193,1201,1231,1280],
+    bgTop:'#1d1240', bgBottom:'#070611', fx:'prisme',
     palette:(i)=>{ const h = 255 + i*13;
       return { block:[hslHex(h,45,20), hslHex(h,60,38)], slope:[hslHex(h,45,24), hslHex(h,65,44)],
                spike:[hslHex(330+(i%4)*8,95,62), hslHex(300+(i%4)*8,90,45)] }; },
@@ -3496,8 +3724,8 @@ const BASE_LEVELS = [
   { // les fonds marins : la vague change d'ANGLE à chaque épreuve (portails d'angle), alterne
     // taille normale et mini, et doit se faufiler par des PORTES dans des murs de corail
     name:'Abysse', seed:4242, td:0.68, tdM:0.8, deadlyP:0.5, startSize:'normal',
-    ease:[15,16,23,24,29,51,110,151,169,225,301,302,303,305,388,470,540,587,614,715,765,823,866,878,879,880,881,882,919],
-    bgTop:'#04404a', bgBottom:'#010a12',
+    ease:[15,16,23,24,29,51,63,69,110,122,151,169,176,180,187,225,234,260,301,302,303,305,375,388,470,479,483,495,505,536,540,587,600,614,622,634,666,667,671,672,680,681,715,734,765,823,840,842,855,866,878,879,880,881,882,919,955,959,964,975],
+    bgTop:'#04404a', bgBottom:'#010a12', fx:'abysse',
     palette:(i,n)=>{ const d = i/Math.max(1,n-1);   // on descend : de plus en plus sombre
       return { block:[hslHex(195,55,16-6*d), hslHex(185,60,32-10*d)], slope:[hslHex(190,55,20-6*d), hslHex(178,65,38-10*d)],
                spike:[hslHex(12+d*10,95,62), hslHex(350,85,45)] }; },
@@ -3521,7 +3749,7 @@ function buildBaseLevel(idx){
   for(const t of TRIALS) LEN += t.n;
   LEN += 4;
   const lvl = { name:cfg.name, length:LEN, objects:new Map(), musicUrl:'', ceilingHeight:1,
-    bgTop:cfg.bgTop, bgBottom:cfg.bgBottom };
+    bgTop:cfg.bgTop, bgBottom:cfg.bgBottom, fx:cfg.fx };
   const add = (c,r,o)=>{ const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
   for(let c=0;c<LEN;c++){ add(c,GROUND_ROW,{type:'block'}); add(c,0,{type:'block'}); }
   add(3,8,{type:'portal',portal:'mode_wave'});
@@ -3529,8 +3757,9 @@ function buildBaseLevel(idx){
 
   // difficulté ÉQUILIBRÉE : les mêmes marges et le même rythme dans toutes les épreuves
   const td = cfg.td, tdM = cfg.tdM || cfg.td;
-  // endroits de mort : +12 px de marge des 4 colonnes avant jusqu'à la colonne d'après
-  const easeAt = c=>{ for(const d of (cfg.ease||[])) if(c>=d-4 && c<=d+1) return 12; return 0; };
+  // endroits de mort : marge élargie des 4 colonnes avant jusqu'à la colonne d'après
+  // (plus on y est mort souvent, plus la marge grandit : 10 px pour une mort, jusqu'à 22 px)
+  const easeAt = c=>{ let n = 0; for(const d of (cfg.ease||[])) if(c>=d-4 && c<=d+1) n++; return n ? Math.min(22, 10+4*(n-1)) : 0; };
   const sections = [];
   let col = 12, curSize = cfg.startSize;
   for(const t of TRIALS){
