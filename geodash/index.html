@@ -172,7 +172,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <label title="Nombre de cases de hauteur remplies par 'Plafond plein' (le plafond reste modifiable case par case ensuite, comme le sol)">Hauteur plafond</label>
         <input type="number" id="ceilingHeightInput" min="1" max="4" value="1">
         <label title="Longueur totale du niveau (nombre de cases horizontales que le joueur doit parcourir) — modifiable directement ici pour une valeur précise">Longueur</label>
-        <input type="number" id="lenInput" min="20" max="5000" value="150" style="width:64px;">
+        <input type="number" id="lenInput" min="20" max="5000" value="150" style="width:84px;">
         <span style="font-size:.75em;color:var(--sub);">cases</span>
         <label title="Durée totale estimée pour parcourir le niveau (tient compte des portails de vitesse)">Durée</label>
         <span id="durationDisplay" style="min-width:50px;text-align:center;font-size:.85em;">—</span>
@@ -2064,7 +2064,14 @@ function solveBlocksAxis(dx,dy){
         // le test de collision) sans pour autant fausser la détection de ligne/case dans
         // isGroundedCheck (un décalage entier aurait décalé le test d'une case, comme le
         // bug corrigé plus haut pour l'araignée)
-        if(gravSign()===1 && cameFromAbove){
+        if(player.mode==='wave' && (cameFromAbove || cameFromBelow)){
+          // vague : toucher un mur PAR-DESSUS ou PAR-DESSOUS ne tue pas, elle glisse le long ;
+          // seul un mur percuté de face (passe X ci-dessus) est mortel
+          if(cameFromAbove) player.y = by - ext.bottom - 0.5;
+          else player.y = by + CELL - ext.top + 0.5;
+          player.vy = 0;
+          if((cameFromAbove && gravSign()===1) || (cameFromBelow && gravSign()===-1)) player.grounded = true;
+        } else if(gravSign()===1 && cameFromAbove){
           player.y = by - ext.bottom - 0.5; player.vy = 0; player.grounded = true;
         } else if(gravSign()===-1 && cameFromBelow){
           player.y = by + CELL - ext.top + 0.5; player.vy = 0; player.grounded = true;
@@ -3145,7 +3152,7 @@ function buildBaseLevel(){
     t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
   const pick = a=>a[Math.floor(rnd()*a.length)];
   const ri = (a,b)=>a+Math.floor(rnd()*(b-a+1));
-  const LEN = 900;
+  const LEN = 1200;
   const lvl = { name:BASE_LEVEL_NAME, length:LEN, objects:new Map(), musicUrl:'', ceilingHeight:1,
     bgTop:'#2a0f3a', bgBottom:'#0b0614' };
   const add = (c,r,o)=>{ const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
@@ -3153,22 +3160,34 @@ function buildBaseLevel(){
   add(3,8,{type:'portal',portal:'mode_wave'});
   add(5,8,{type:'portal',portal:'size_mini'});
 
-  // plan : des sections aux vitesses et obstacles variés
-  const STYLES = ['couloir','piques','piliers','spam','couloir','ouvert','piliers','couloir','spam'];
-  const SPEEDS = [0.8,1,1.2,1.4,1.7,2,2.3];
+  // plan : des sections aux vitesses et obstacles variés, dont la difficulté t monte
+  // RÉGULIÈREMENT du début (0) à la fin (1) : marges, piques, rythme et vitesse en dépendent.
+  // Toutes les 3 ou 4 sections, une partie plus LENTE mais plus PRÉCISE (marges plus fines).
   const sections = [];
-  let col = 9, prevSpeed = 1, prevStyle = '', gravRev = false;
+  let col = 9, prevStyle = '', prevSpeed = 0, untilPrecise = ri(2,3);
   while(col < LEN-14){
-    let style; do style = pick(STYLES); while(style===prevStyle);
-    let speed; do speed = pick(SPEEDS); while(speed===prevSpeed);
-    if(style==='spam') speed = Math.min(speed, 1.4);
-    const n = Math.min(ri(26,48), LEN-12-col);
-    const flipGrav = sections.length>2 && rnd()<0.3;
-    if(flipGrav) gravRev = !gravRev;
-    sections.push({start:col, end:col+n, style, speed, grav: flipGrav ? (gravRev?'grav_reverse':'grav_normal') : null});
+    const t = Math.min(1, (col-9)/(LEN-30));
+    const precise = --untilPrecise<=0;
+    let style, speed, td = t;
+    if(precise){
+      untilPrecise = ri(3,4);
+      style = (t>0.15 && rnd()<0.5) ? 'spam' : 'couloir';
+      do speed = pick([0.7,0.8,0.9]); while(speed===prevSpeed);
+      td = Math.min(1, t+0.2);
+    } else {
+      const styles = t<0.15 ? ['couloir','piliers','ouvert','piques'] : ['couloir','piliers','ouvert','piques','spam','couloir'];
+      do style = pick(styles); while(style===prevStyle);
+      const pool = t<0.33 ? [1,1.2,1.4] : (t<0.66 ? [1.2,1.4,1.7,2] : [1.4,1.7,2,2.3]);
+      do speed = pick(pool); while(speed===prevSpeed);
+      if(style==='spam') speed = Math.min(speed, 1.4);
+    }
+    const n = Math.min(ri(28,44), LEN-12-col);
+    sections.push({start:col, end:col+n, style, speed, t:td, precise,
+      mb: Math.round(14-11*td), ms: Math.round(10-8*td),
+      segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(11*(1-td)),
+      narrow: style==='spam' && td>0.45 && rnd()<td});
     prevSpeed = speed; prevStyle = style; col += n;
   }
-  if(gravRev) sections.push({start:col, end:LEN-6, style:'couloir', speed:1, grav:'grav_normal'});
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
 
   // joue le trajet de référence avec la vraie physique
@@ -3180,7 +3199,6 @@ function buildBaseLevel(){
   const pending = [];
   for(const s of sections){
     pending.push({c:s.start, portal:'speed', speedValue:s.speed});
-    if(s.grav) pending.push({c:s.start+1, portal:s.grav});
   }
   let dir = 'down', left = 0, spamMid = null, guard = 0, genLastHeld = false, genSincePress = 99;
   while(guard++ < 400000){
@@ -3201,14 +3219,14 @@ function buildBaseLevel(){
         if(sec && sec.style==='spam'){
           // tunnel de 2 cases, ou (une fois sur deux) d'UNE seule case : zigzags minuscules
           if(spamMid===null || spamMid.s!==sec){
-            const narrow = rnd()<0.5;
+            const narrow = sec.narrow;
             spamMid = narrow ? {s:sec, narrow, y:Math.max(1,Math.min(8,Math.floor(cy/CELL)))*CELL+CELL/2}
                              : {s:sec, narrow, y:Math.max(2*CELL, Math.min(8*CELL, Math.round(cy/CELL)*CELL))};
           }
           const half = spamMid.narrow ? 12 : 15;
           lo = spamMid.y-half; hi = spamMid.y+half;
         }
-        const range = sec ? ({spam:[4,6], couloir:[4,10], piques:[4,12], piliers:[4,11], ouvert:[4,10]})[sec.style] : [6,12];
+        const range = sec ? (sec.style==='spam' ? [4,6] : [sec.segMin, sec.segMax]) : [6,12];
         const v = 6;   // déplacement vertical de la vague par image
         const look = (sec && sec.style==='spam') ? v : v*1.2;
         const prevDir = dir;
@@ -3261,8 +3279,8 @@ function buildBaseLevel(){
     return clearance(Math.min(...p.map(q=>q.x)), Math.min(...p.map(q=>q.y)), Math.max(...p.map(q=>q.x)), Math.max(...p.map(q=>q.y)));
   };
   const has = (c,r)=>lvl.objects.has(c+','+r);
-  const MB = 3, MS = 2;   // marges (px) entre le trajet et un bloc / une pique
   for(const s of sections){
+    const MB = s.mb, MS = s.ms;   // marges (px) entre le trajet et un bloc / une pique
     let pillarIn = ri(2,4);
     for(let c=s.start; c<s.end; c++){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
@@ -3272,13 +3290,13 @@ function buildBaseLevel(){
           // piques plantées sur les murs, pointées vers le passage
           for(let r=1;r<=8;r++){
             if(has(c,r)) continue;
-            if(has(c,r+1) && rnd()<0.6 && spikeClear(c,r,0)>=MS) add(c,r,{type:'spike',rot:0});
-            else if(has(c,r-1) && rnd()<0.6 && spikeClear(c,r,2)>=MS) add(c,r,{type:'spike',rot:2});
+            if(has(c,r+1) && rnd()<0.25+0.45*s.t && spikeClear(c,r,0)>=MS) add(c,r,{type:'spike',rot:0});
+            else if(has(c,r-1) && rnd()<0.25+0.45*s.t && spikeClear(c,r,2)>=MS) add(c,r,{type:'spike',rot:2});
           }
         }
       } else if(s.style==='piliers'){
         if(--pillarIn>0) continue;
-        pillarIn = ri(3,5);
+        pillarIn = s.t<0.5 ? ri(4,6) : ri(3,5);
         const fromTop = rnd()<0.5;
         let last = null;
         for(let k=1;k<=8;k++){
@@ -3291,7 +3309,7 @@ function buildBaseLevel(){
       } else if(s.style==='piques'){
         // champ de piques flottantes, orientations variées
         for(let r=1;r<=8;r++){
-          if(rnd()>0.5) continue;
+          if(rnd()>0.2+0.3*s.t) continue;
           const rot = ri(0,3);
           if(spikeClear(c,r,rot)>=MS) add(c,r,{type:'spike',rot});
         }
@@ -3304,7 +3322,7 @@ function buildBaseLevel(){
   // dernier bout : un long couloir serré jusqu'à l'arrivée
   for(let c=(sections.length?sections[sections.length-1].end:LEN-12); c<LEN-3; c++){
     if(portalCols.has(c)) continue;
-    for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=MB) add(c,r,{type:'block'});
+    for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=3) add(c,r,{type:'block'});
   }
   return lvl;
 }
