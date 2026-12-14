@@ -202,6 +202,8 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
       <div class="grp">
         <button id="playBtn" class="primary">▶ Tester</button>
         <button id="playSafeBtn" title="Jouer le niveau sans pouvoir mourir : on traverse les obstacles et chaque contact qui aurait été mortel est compté">🛡 Sans mort</button>
+        <label title="Vitesse à laquelle le niveau est lancé (pour s'entraîner au ralenti)">Vitesse</label>
+        <select id="gameSpeedSel"><option value="0.4">40 %</option><option value="0.5">50 %</option><option value="0.6">60 %</option><option value="0.7">70 %</option><option value="0.8">80 %</option><option value="0.9">90 %</option><option value="1" selected>100 %</option></select>
         <button id="deathsBtn" title="Les endroits où vous seriez mort pendant vos parties « Sans mort » sur ce niveau">☠ Mes morts</button>
       </div>
       <div class="grp">
@@ -382,7 +384,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <button data-tab="diff">🏆 Difficultés</button>
       </div>
       <div class="stab" data-tab="keys">
-      <p class="desc">Raccourcis actifs dans l'éditeur (pas pendant une partie : là, n'importe quelle touche fait sauter). Cliquez sur un raccourci puis appuyez sur la nouvelle touche.</p>
+      <p class="desc">Raccourcis pour jouer. Pendant une partie, toutes les autres touches, le clic et le toucher font sauter ; Échap met aussi en pause. Cliquez sur un raccourci puis appuyez sur la nouvelle touche.</p>
       <div id="keybindRows"></div>
       <div class="modal-actions">
         <button id="resetKeybinds">Réinitialiser</button>
@@ -446,7 +448,9 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
 // ---------- Constantes ----------
 const CELL = 40, ROWS = 10, PLAYH = ROWS*CELL;
 const GROUND_ROW = ROWS-1;
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const cv = document.getElementById('cv');
+let ctx = cv.getContext('2d');   // remplacé un instant par celui d'une tranche pré-dessinée (voir buildChunk)
+const mainCtx = ctx;
 const stageEl = document.getElementById('stage');
 const fsWrap = document.getElementById('fsWrap');
 const STORE_KEY = 'geodash_levels_v1';
@@ -1172,7 +1176,7 @@ function fillStyleFor(x,y,w,h,color,color2,fallback){
 // dégradé vertical sur toute la hauteur du niveau (même pour tous les blocs) : pas d'effet de damier
 const massFillCache = new Map();
 function massFill(color, color2){
-  const k = (color||'')+'|'+(color2||'');
+  const k = (ctx===mainCtx?'m':'o')+'|'+(color||'')+'|'+(color2||'');
   let g = massFillCache.get(k);
   if(!g){
     const a = color||'#8a6d4f', b = color2||a;
@@ -1272,8 +1276,17 @@ function drawSpike(x,y,rot,color,color2){
   ctx.closePath();
   ctx.fillStyle = fillStyleFor(-CELL/2,-CELL/2,CELL,CELL,color,color2,'#e04b4b');
   ctx.fill();
-  ctx.strokeStyle = '#8f1f1f';
-  ctx.stroke();
+  // relief : la pique est taillée en deux faces (une éclairée, une dans l'ombre), avec une
+  // arête claire et un contour sombre — toujours exactement dans le triangle de collision
+  const T = SPIKE_LOCAL[0], R = SPIKE_LOCAL[1], L = SPIKE_LOCAL[2], M = {x:0, y:R.y};
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath(); ctx.moveTo(T.x,T.y); ctx.lineTo(M.x,M.y); ctx.lineTo(L.x,L.y); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.26)';
+  ctx.beginPath(); ctx.moveTo(T.x,T.y); ctx.lineTo(R.x,R.y); ctx.lineTo(M.x,M.y); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(T.x,T.y+2); ctx.lineTo(M.x,M.y-2); ctx.stroke();
+  ctx.strokeStyle = (color||color2) ? 'rgba(0,0,0,0.5)' : '#8f1f1f'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(T.x,T.y); ctx.lineTo(R.x,R.y); ctx.lineTo(L.x,L.y); ctx.closePath(); ctx.stroke();
   ctx.restore();
 }
 // points locaux d'un pad (trapèze posé au sol de la case)
@@ -1606,6 +1619,15 @@ function fxStars(W, H, zoom, n, t){
     ctx.fillRect(x, y, s, s);
   }
 }
+const fxAuroraSprites = [];
+function fxAuroraSprite(b, col){
+  if(fxAuroraSprites[b]) return fxAuroraSprites[b];
+  const c = document.createElement('canvas'); c.width = 1; c.height = 64;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0,0,0,64);
+  gr.addColorStop(0, col+'0)'); gr.addColorStop(0.3, col+'0.16)'); gr.addColorStop(1, col+'0)');
+  g.fillStyle = gr; g.fillRect(0,0,1,64);
+  return fxAuroraSprites[b] = c;
+}
 function fxDisc(x, y, r, c0, c1){
   const g = ctx.createRadialGradient(x-r*0.3, y-r*0.3, r*0.1, x, y, r);
   g.addColorStop(0, c0); g.addColorStop(1, c1);
@@ -1705,9 +1727,7 @@ function drawFxBackground(zoom){
         const u = sx + scrollX*zoom*0.03;
         const y = H*(0.18+b*0.08) + Math.sin(u*0.004 + t*0.25 + b*2)*H*0.08 + Math.sin(u*0.011 + b)*H*0.03;
         const hgt = H*(0.12 + 0.06*Math.sin(u*0.007 + t*0.4 + b));
-        const g = ctx.createLinearGradient(0,y,0,y+hgt);
-        g.addColorStop(0, col+'0)'); g.addColorStop(0.3, col+'0.16)'); g.addColorStop(1, col+'0)');
-        ctx.fillStyle = g; ctx.fillRect(sx, y, 6, hgt);
+        ctx.drawImage(fxAuroraSprite(b, col), sx, y, 6, hgt);
       }
     }
     fxRidge(W,H,zoom,0.05, 31, 150, 0.20, 0.38, '#0d1c3c', true);
@@ -1743,6 +1763,14 @@ function drawFxBackground(zoom){
   ctx.restore();
 }
 function drawFxGlows(){ }
+const fxPatternCache = new Map();
+function fxPattern(kind){   // motif créé une fois par contexte de dessin
+  const k = (ctx===mainCtx?'m':'o')+kind;
+  if(ctx!==mainCtx) return ctx.createPattern(fxTexture(kind), 'repeat');
+  let p = fxPatternCache.get(k);
+  if(!p){ p = ctx.createPattern(fxTexture(kind), 'repeat'); fxPatternCache.set(k, p); }
+  return p;
+}
 // murs : texture de l'ambiance + bords nets soulignés (espace monde, après les objets)
 function drawFxEdges(startC, endC){
   const th = fxTheme(); if(!th) return;
@@ -1751,9 +1779,13 @@ function drawFxEdges(startC, endC){
   ctx.save();
   // texture
   ctx.beginPath();
-  for(let c=startC;c<endC;c++) for(let r=0;r<ROWS;r++) if(isBlk(c,r)) ctx.rect(c*CELL, r*CELL, CELL, CELL);
+  for(let c=startC;c<endC;c++) for(let r=0;r<ROWS;r++){
+    if(isBlk(c,r)){ ctx.rect(c*CELL, r*CELL, CELL, CELL); continue; }
+    const a = cellObjs(c,r); const sl = a && a.find(q=>q.type==='slope');
+    if(sl){ const p = slopePts(c*CELL, r*CELL, sl.rot); ctx.moveTo(p[0].x,p[0].y); ctx.lineTo(p[1].x,p[1].y); ctx.lineTo(p[2].x,p[2].y); ctx.closePath(); }
+  }
   ctx.globalAlpha = th.texA;
-  ctx.fillStyle = ctx.createPattern(fxTexture(th.tex), 'repeat');
+  ctx.fillStyle = fxPattern(th.tex);
   ctx.fill();
   // bords
   ctx.globalAlpha = 0.8;
@@ -1790,6 +1822,7 @@ function drawFxPlayerAndSparks(){
   }
   ctx.restore();
 }
+let fxVignette = null;
 // petits flashs (très légers) et vignette (espace écran)
 function drawFxForeground(zoom){
   if(!fxTheme()) return;
@@ -1800,17 +1833,80 @@ function drawFxForeground(zoom){
     ctx.fillStyle = f.color; ctx.globalAlpha = 0.06*(1-(now-f.t0)/240); ctx.fillRect(0,0,W,H);
   }
   ctx.globalAlpha = 1;
-  const g = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.45, W/2,H/2,Math.max(W,H)*0.8);
-  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,0.32)');
-  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  if(!fxVignette || fxVignette.W!==W || fxVignette.H!==H){
+    const g = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.45, W/2,H/2,Math.max(W,H)*0.8);
+    g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,0.32)');
+    fxVignette = {W, H, g};
+  }
+  ctx.fillStyle = fxVignette.g; ctx.fillRect(0,0,W,H);
   ctx.restore();
 }
+// dessin des objets d'une case — which : 0 = tous, 1 = seulement les fixes (murs, piques,
+// pentes), 2 = seulement les autres (portails, pads, orbes, points de sauvegarde)
+function drawCellObjs(c, r, which){
+  const arr = cellObjs(c,r);
+  if(!arr) return;
+  for(const o of arr){
+    const fixed = o.type==='block' || o.type==='spike' || o.type==='slope';
+    if((which===1 && !fixed) || (which===2 && fixed)) continue;
+    const x = c*CELL+(o.ox||0), y = r*CELL+(o.oy||0);
+    if(o.type==='block'){
+      if(r < (level.ceilingHeight||1)) drawCeiling(x,y,o.color,o.color2);
+      else drawBlock(x,y,o.color,o.color2);
+    }
+    else if(o.type==='spike') drawSpike(x,y,o.rot,o.color,o.color2);
+    else if(o.type==='slope'){
+      const la = cellObjs(c-1,r);
+      drawSlope(x,y,o.rot,o.color,o.color2,o.deadly, !(la && la.some(q=>q.type==='block')));
+    }
+    else if(o.type==='portal') drawPortal(x,y,o.portal,o.color,o.color2,o.portal==='wave_angle'?o.angle:o.speedValue);
+    else if(o.type==='pad') drawPad(x,y,o.kind,o.color,o.color2);
+    else if(o.type==='orb') drawOrb(x,y,o.kind,o.color,o.color2);
+    else if(o.type==='checkpoint') drawCheckpoint(x,y,o.color,o.color2,checkpointNumberFor(o));
+  }
+}
+// ---- tranches pré-dessinées (8 colonnes chacune) pour les parties ----
+const CHUNK_COLS = 8;
+const chunkCache = new Map();
+function clearChunkCache(){ chunkCache.clear(); }
+function buildChunk(i){
+  const CW = CHUNK_COLS*CELL;
+  const cnv = document.createElement('canvas'); cnv.width = CW; cnv.height = PLAYH;
+  const g = cnv.getContext('2d');
+  const saved = ctx; ctx = g;
+  try{
+    g.translate(-i*CW, 0);
+    const c0 = i*CHUNK_COLS, c1 = c0+CHUNK_COLS;
+    for(let c=c0-1;c<=c1;c++) for(let r=0;r<ROWS;r++) drawCellObjs(c, r, 1);
+    drawFxEdges(c0-1, c1+1);
+  } finally { ctx = saved; }
+  return cnv;
+}
+function getChunk(i){
+  let ch = chunkCache.get(i);
+  if(ch){ chunkCache.delete(i); chunkCache.set(i, ch); return ch; }
+  ch = buildChunk(i);
+  chunkCache.set(i, ch);
+  while(chunkCache.size > 14) chunkCache.delete(chunkCache.keys().next().value);
+  return ch;
+}
+// prépare à l'avance la tranche suivante (au plus une par image)
+function prebuildChunk(i){
+  if(i*CHUNK_COLS >= level.length || chunkCache.has(i)) return false;
+  getChunk(i);
+  return true;
+}
+let skyGrad = null;
 function render(){
   ctx.clearRect(0,0,cv.width,cv.height);
   // ciel (espace écran, non affecté par le zoom/défilement)
-  const grad = ctx.createLinearGradient(0,0,0,cv.height);
-  grad.addColorStop(0, level.bgTop||'#1a1a2e'); grad.addColorStop(1, level.bgBottom||'#0e0e16');
-  ctx.fillStyle = grad;
+  const skyKey = (level.bgTop||'')+'|'+(level.bgBottom||'')+'|'+cv.height;
+  if(!skyGrad || skyGrad.k!==skyKey){
+    const grad = ctx.createLinearGradient(0,0,0,cv.height);
+    grad.addColorStop(0, level.bgTop||'#1a1a2e'); grad.addColorStop(1, level.bgBottom||'#0e0e16');
+    skyGrad = {k:skyKey, g:grad};
+  }
+  ctx.fillStyle = skyGrad.g;
   ctx.fillRect(0,0,cv.width,cv.height);
 
   const zoom = currentZoom();
@@ -1828,30 +1924,18 @@ function render(){
   const endC = Math.min(level.length, Math.ceil((scrollX+visW)/CELL)+1);
   drawFxGlows(startC, endC);
 
-  for(let c=startC;c<endC;c++){
-    for(let r=0;r<ROWS;r++){
-      const arr = cellObjs(c,r);
-      if(!arr) continue;
-      for(const o of arr){
-        const x = c*CELL+(o.ox||0), y = r*CELL+(o.oy||0);
-        if(o.type==='block'){
-          if(r < (level.ceilingHeight||1)) drawCeiling(x,y,o.color,o.color2);
-          else drawBlock(x,y,o.color,o.color2);
-        }
-        else if(o.type==='spike') drawSpike(x,y,o.rot,o.color,o.color2);
-        else if(o.type==='slope'){
-          const la = cellObjs(c-1,r);
-          drawSlope(x,y,o.rot,o.color,o.color2,o.deadly, !(la && la.some(q=>q.type==='block')));
-        }
-        else if(o.type==='portal') drawPortal(x,y,o.portal,o.color,o.color2,o.portal==='wave_angle'?o.angle:o.speedValue);
-        else if(o.type==='pad') drawPad(x,y,o.kind,o.color,o.color2);
-        else if(o.type==='orb') drawOrb(x,y,o.kind,o.color,o.color2);
-        else if(o.type==='checkpoint') drawCheckpoint(x,y,o.color,o.color2,checkpointNumberFor(o));
-      }
-    }
+  if(mode==='edit'){
+    for(let c=startC;c<endC;c++) for(let r=0;r<ROWS;r++) drawCellObjs(c, r, 0);
+    drawFxEdges(startC, endC);
+  } else {
+    // en partie : murs, piques et pentes viennent des tranches pré-dessinées (une simple copie
+    // d'image par tranche au lieu de centaines de formes) → images par seconde stables
+    const CW = CHUNK_COLS*CELL;
+    const i0 = Math.max(0, Math.floor(scrollX/CW)), i1 = Math.floor((scrollX+visW)/CW);
+    for(let i=i0;i<=i1;i++) ctx.drawImage(getChunk(i), i*CW, 0);
+    prebuildChunk(i1+1) || prebuildChunk(i1+2);
+    for(let c=startC;c<endC;c++) for(let r=0;r<ROWS;r++) drawCellObjs(c, r, 2);
   }
-
-  drawFxEdges(startC, endC);
 
   // ligne d'arrivée
   const finishX = level.length*CELL;
@@ -1984,6 +2068,15 @@ function render(){
   }
 
   drawFxPlayerAndSparks();
+  if(mode==='dead' && deathMark){
+    const hs = hitboxShapeAt(deathMark.mode, deathMark.x, deathMark.y, deathMark.w, deathMark.h);
+    ctx.save(); ctx.strokeStyle = '#ff2a40'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    if(hs.type==='circle') ctx.arc(hs.cx, hs.cy, hs.r, 0, Math.PI*2);
+    else if(hs.type==='ellipse') ctx.ellipse(hs.cx, hs.cy, hs.rx, hs.ry, 0, 0, Math.PI*2);
+    else { hs.pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q.x,q.y)); ctx.closePath(); }
+    ctx.stroke(); ctx.restore();
+  }
   // mode Sans mort : contour rouge fin de la hitbox exacte au moment du coup (là où on serait
   // mort), avec un petit point au centre ; il s'efface en 1 s
   if(mode==='play' && hitMarks.length){
@@ -2011,7 +2104,7 @@ function render(){
   // mode « Sans mort » : petit flash rouge discret sur les bords de l'écran à chaque coup qui
   // aurait été mortel (le centre reste net pour ne pas déconcentrer)
   if(hitFlashT!==null && mode==='play'){
-    const a = 1 - (performance.now()-hitFlashT)/450;
+    const a = 1 - (performance.now()-hitFlashT)/160;
     if(a>0){
       const W = cv.width, H = cv.height;
       const g = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.25, W/2,H/2,Math.max(W,H)*0.7);
@@ -2024,7 +2117,7 @@ function render(){
   // HUD
   if(mode==='play' || mode==='dead' || mode==='win'){
     const pct = progressPercentAt(player.x);
-    hud.textContent = pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : '');
+    hud.textContent = (gameSpeed!==1 ? '⏱ '+Math.round(gameSpeed*100)+' %  —  ' : '') + pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : '');
   } else {
     hud.textContent = 'Édition — '+level.length+' cases';
     const ld = document.getElementById('lenInput');
@@ -2204,13 +2297,15 @@ document.getElementById('quitFromPause').addEventListener('click', ()=>{
   backToEdit();
 });
 
+let chunkLevelRef = null, chunkFresh = false;   // les tranches restent valables d'un essai à l'autre
 function startPlay(){
   mode = 'play';
   paused = false;
   document.getElementById('pauseMenu').style.display = 'none';
   lastRunPath = [];
-  hitCount = 0; wasHit = false; hitFlashT = null; hitMarks = [];
+  hitCount = 0; wasHit = false; hitFlashT = null; hitMarks = []; deathMark = null;
   buildCellCache();
+  if(chunkLevelRef!==level || mode!=='play' || !chunkFresh){ clearChunkCache(); chunkLevelRef = level; chunkFresh = true; }
   fxCheckpointXs = allCheckpoints().map(cp=>cp.x).sort((a,b)=>a-b); fxNextCp = 0; fxSparks = []; fxFlashes = [];
   heldKeys.clear(); mouseHeld = false; pressedEdge = false;
   const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0;
@@ -2237,6 +2332,7 @@ function startPlay(){
 }
 function backToEdit(){
   mode = 'edit';
+  chunkFresh = false;
   paused = false;
   document.getElementById('pauseMenu').style.display = 'none';
   if(rafId) cancelAnimationFrame(rafId);
@@ -2277,7 +2373,7 @@ document.getElementById('restartBtn').addEventListener('click', startPlay);
 function triggerPress(){
   if(mode==='play'){
     if(!isHeld()) pressedEdge = true;
-  } else if(mode==='dead' || mode==='win'){
+  } else if(mode==='win' || (mode==='dead' && performance.now()-deadAt >= 500)){
     startPlay();
   }
 }
@@ -2285,24 +2381,21 @@ function triggerPress(){
 // ---------- Entrées : pendant une partie, N'IMPORTE QUELLE touche = clic/saut ----------
 const ARROW_DELTAS = { ArrowUp:{dx:0,dy:-1}, ArrowDown:{dx:0,dy:1}, ArrowLeft:{dx:-1,dy:0}, ArrowRight:{dx:1,dy:0} };
 window.addEventListener('keydown', e=>{
-  if(mode==='edit'){
-    if(ARROW_DELTAS[e.code] && (multiSelection.length>0 || (selectedKey && selectedObj))){
-      const tag = document.activeElement && document.activeElement.tagName;
-      if(tag!=='INPUT' && tag!=='SELECT' && tag!=='TEXTAREA'){
-        const d = ARROW_DELTAS[e.code];
-        e.preventDefault();
-        if(multiSelection.length>0){
-          moveMultiSelectionBy(d.dx*nudgeStep, d.dy*nudgeStep);
-        } else {
-          const [sc,sr] = selectedKey.split(',').map(Number);
-          moveSelectedTo(sc*CELL+(selectedObj.ox||0)+d.dx*nudgeStep, sr*CELL+(selectedObj.oy||0)+d.dy*nudgeStep);
-        }
-        return;
-      }
-    }
-    handleEditorShortcut(e); return;
-  }
   if(document.getElementById('settingsModal').style.display==='flex' || document.getElementById('deathsModal').style.display==='flex') return;
+  if(mode==='edit'){
+    // éditeur : plus aucun raccourci d'édition, seulement ceux qui lancent une partie
+    const tag = document.activeElement && document.activeElement.tagName;
+    if(tag==='INPUT' || tag==='SELECT' || tag==='TEXTAREA' || e.ctrlKey || e.altKey || e.metaKey) return;
+    if(e.code===keybinds.play){ e.preventDefault(); document.getElementById('playBtn').click(); }
+    else if(e.code===keybinds.playSafe){ e.preventDefault(); document.getElementById('playSafeBtn').click(); }
+    return;
+  }
+  // raccourcis de jeu (toutes les autres touches font sauter)
+  if(!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey){
+    if(e.code===keybinds.quit){ e.preventDefault(); paused = false; document.getElementById('pauseMenu').style.display = 'none'; backToEdit(); return; }
+    if(e.code===keybinds.restart){ e.preventDefault(); startPlay(); return; }
+    if(e.code===keybinds.pause && mode==='play'){ e.preventDefault(); togglePause(); return; }
+  }
   if(e.code==='Escape' && mode==='play'){ e.preventDefault(); togglePause(); return; }
   if(paused) return;
   if(e.ctrlKey || e.altKey || e.metaKey) return;
@@ -2460,11 +2553,20 @@ function hitboxOverlapsCircle(h, cx, cy, r){
   return false;
 }
 
+// mort : on voit d'abord OÙ (contour rouge de la hitbox au moment du coup), puis au bout de
+// 0,5 s un clic / une touche relance
+let deathMark = null, deadAt = 0;
 function die(){
   mode = 'dead';
-  msgText.textContent = 'Perdu ! ('+progressPercentAt(player.x)+'%)';
-  msgBtn.textContent = 'Réessayer';
-  msg.style.display = 'flex';
+  deadAt = performance.now();
+  deathMark = {x:player.x+player.w/2, y:player.y+player.h/2, w:player.w, h:player.h, mode:player.mode};
+  const myDeath = deadAt;
+  setTimeout(()=>{
+    if(mode!=='dead' || deadAt!==myDeath) return;
+    msgText.textContent = 'Perdu ! ('+progressPercentAt(player.x)+'%)';
+    msgBtn.textContent = 'Réessayer';
+    msg.style.display = 'flex';
+  }, 500);
 }
 function win(){
   mode = 'win';
@@ -2907,17 +3009,11 @@ function update(){
   const held = isHeld();
   const edge = pressedEdge;
   simNoDeath = noDeathRun;
-  const pre = {mode:player.mode, sp:player.speedMult, an:player.waveAngle, sz:player.sizeMult, g:player.gravDir};
   const r = physicsStep(held, edge, SUB_DT);
   simNoDeath = false;
   // petits flashs d'ambiance : changement de portail, point de sauvegarde passé
   if(fxTheme()){
     const pc = player.x+player.w/2, pcy = player.y+player.h/2;
-    let col = null;
-    if(player.speedMult!==pre.sp) col = PORTAL_INFO.speed.color;
-    else if(player.waveAngle!==pre.an) col = PORTAL_INFO.wave_angle.color;
-    else if(player.mode!==pre.mode || player.sizeMult!==pre.sz || player.gravDir!==pre.g) col = '#ffffff';
-    if(col){ fxFlash(col); fxBurst(pc, pcy, col, 16); }
     while(fxNextCp < fxCheckpointXs.length && pc >= fxCheckpointXs[fxNextCp]){
       if(pc - fxCheckpointXs[fxNextCp] < 40){ fxFlash('#ffe066'); fxBurst(pc, pcy, '#ffe066', 22); }
       fxNextCp++;
@@ -3631,11 +3727,18 @@ document.getElementById('analyzeBtn').addEventListener('click', async ()=>{
 });
 document.getElementById('analyzeCloseBtn').addEventListener('click', clearAnalysis);
 
+let gameSpeed = parseFloat(localStorage.getItem('geodash_vitesse')) || 1;
+document.getElementById('gameSpeedSel').value = String(gameSpeed);
+if(!document.getElementById('gameSpeedSel').value){ gameSpeed = 1; document.getElementById('gameSpeedSel').value = '1'; }
+document.getElementById('gameSpeedSel').addEventListener('change', e=>{
+  gameSpeed = parseFloat(e.target.value) || 1;
+  try{ localStorage.setItem('geodash_vitesse', String(gameSpeed)); }catch(err){}
+});
 function loop(){
   if(mode!=='play') return;
   const now = performance.now();
   if(simLastT===null) simLastT = now;
-  simAcc += Math.min(100, now-simLastT);
+  simAcc += Math.min(100, now-simLastT) * gameSpeed;
   simLastT = now;
   while(simAcc>=SUB_MS && mode==='play'){ update(); simAcc -= SUB_MS; }
   render();
@@ -4309,17 +4412,18 @@ document.getElementById('fileImport').addEventListener('change', e=>{
 
 // ---------- Paramètres : raccourcis clavier (édition uniquement) ----------
 const DEFAULT_KEYBINDS = {
-  block: 'KeyB', spike: 'KeyS', rotate: 'KeyR', erase: 'KeyE', select: 'KeyV',
-  slope: 'KeyL', portal: 'KeyP', pad: 'KeyD', orb: 'KeyO', checkpoint: 'KeyC', play: 'Enter', fillGround: 'KeyG',
+  play:'Enter', playSafe:'KeyS', restart:'KeyR', pause:'KeyP', quit:'KeyQ',
 };
 const ACTION_LABELS = {
-  block:'Outil Bloc', spike:'Outil Pique', slope:'Outil Pente', rotate:'Outil Rotation', erase:'Outil Effacer',
-  select:'Outil Sélection', portal:'Placer le portail sélectionné', pad:'Placer le pad sélectionné',
-  orb:'Placer l\'orbe sélectionné', checkpoint:'Outil Point de sauvegarde',
-  play:'Tester le niveau', fillGround:'Remplir le sol',
+  play:'Lancer « Tester » (depuis l\'éditeur)', playSafe:'Lancer « Sans mort » (depuis l\'éditeur)',
+  restart:'Recommencer', pause:'Pause', quit:'Quitter vers l\'éditeur',
 };
 function loadKeybinds(){
-  try{ return Object.assign({}, DEFAULT_KEYBINDS, JSON.parse(localStorage.getItem(KEYBIND_STORE_KEY))||{}); }
+  try{
+    const st = JSON.parse(localStorage.getItem(KEYBIND_STORE_KEY))||{}, kb = Object.assign({}, DEFAULT_KEYBINDS);
+    for(const a in kb) if(st[a]) kb[a] = st[a];
+    return kb;
+  }
   catch(e){ return Object.assign({}, DEFAULT_KEYBINDS); }
 }
 function saveKeybinds(){ localStorage.setItem(KEYBIND_STORE_KEY, JSON.stringify(keybinds)); }
@@ -4328,26 +4432,6 @@ let keybinds = loadKeybinds();
 function keyLabel(code){
   if(!code) return '(aucune)';
   return code.replace('Key','').replace('Digit','').replace('Arrow','Flèche ');
-}
-function applyEditorAction(action){
-  const map = { block:'toolBlock', spike:'toolSpike', slope:'toolSlope', rotate:'toolRotate', erase:'toolErase',
-    select:'toolSelect', portal:'toolPortal', pad:'toolPad', orb:'toolOrb', checkpoint:'toolCheckpoint',
-    play:'playBtn', fillGround:'fillGround' };
-  const id = map[action];
-  if(id) document.getElementById(id).click();
-}
-function handleEditorShortcut(e){
-  if(document.getElementById('settingsModal').style.display==='flex' || document.getElementById('deathsModal').style.display==='flex') return;
-  if(e.ctrlKey || e.altKey || e.metaKey) return;
-  const tag = document.activeElement && document.activeElement.tagName;
-  if(tag==='INPUT' || tag==='SELECT' || tag==='TEXTAREA') return;
-  for(const action in keybinds){
-    if(keybinds[action]===e.code){
-      e.preventDefault();
-      applyEditorAction(action);
-      return;
-    }
-  }
 }
 function renderKeybindRows(){
   const wrap = document.getElementById('keybindRows');
