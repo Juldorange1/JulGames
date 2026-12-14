@@ -1672,6 +1672,11 @@ function resizeStageForFullscreen(){
 }
 window.addEventListener('resize', resizeStageForFullscreen);
 document.addEventListener('fullscreenchange', resizeStageForFullscreen);
+// en plein écran, le navigateur garde la touche Échap pour lui (il quitte le plein écran sans
+// nous la transmettre) : quitter le plein écran pendant une partie met donc le jeu en pause
+function pauseOnFsExit(){ if(!isFs() && mode==='play' && !paused) togglePause(); }
+document.addEventListener('fullscreenchange', pauseOnFsExit);
+document.addEventListener('webkitfullscreenchange', pauseOnFsExit);
 document.addEventListener('webkitfullscreenchange', resizeStageForFullscreen);
 
 // ---------- Musique Spotify : replace le lecteur éditeur <-> partie ----------
@@ -1689,7 +1694,7 @@ function togglePause(){
   document.getElementById('pauseMenu').style.display = paused ? 'flex' : 'none';
   if(paused) pauseLevelMusic(); else resumeLevelMusic();
   if(rafId) cancelAnimationFrame(rafId);
-  if(!paused){ resetSimClock(); loop(); }
+  if(!paused){ enterFullscreen(); resetSimClock(); loop(); }
 }
 document.getElementById('pauseBtn').addEventListener('click', togglePause);
 document.getElementById('resumeBtn2').addEventListener('click', togglePause);
@@ -2064,13 +2069,21 @@ function solveBlocksAxis(dx,dy){
         // le test de collision) sans pour autant fausser la détection de ligne/case dans
         // isGroundedCheck (un décalage entier aurait décalé le test d'une case, comme le
         // bug corrigé plus haut pour l'araignée)
-        if(player.mode==='wave' && (cameFromAbove || cameFromBelow)){
-          // vague : toucher un mur PAR-DESSUS ou PAR-DESSOUS ne tue pas, elle glisse le long ;
-          // seul un mur percuté de face (passe X ci-dessus) est mortel
-          if(cameFromAbove) player.y = by - ext.bottom - 0.5;
-          else player.y = by + CELL - ext.top + 0.5;
-          player.vy = 0;
-          if((cameFromAbove && gravSign()===1) || (cameFromBelow && gravSign()===-1)) player.grounded = true;
+        if(player.mode==='wave'){
+          // vague : un contact dû au mouvement VERTICAL (dessus, dessous, ou coin arrière d'un
+          // bloc qu'on vient de dépasser) ne tue pas — on recule juste jusqu'au contact exact et
+          // elle glisse le long. Seule la face avant percutée (passe X ci-dessus) est mortel.
+          const poly = polyBlock(c,r,o.ox,o.oy);
+          const yHit = player.y;
+          player.y = prevY;
+          if(hitboxOverlapsPoly(playerHitbox(), poly)){ player.y = yHit; dead = true; continue; }
+          let ok = prevY, bad = yHit;
+          for(let k=0;k<14;k++){
+            const m = (ok+bad)/2; player.y = m;
+            if(hitboxOverlapsPoly(playerHitbox(), poly)) bad = m; else ok = m;
+          }
+          player.y = ok; player.vy = 0;
+          if((dy>0 && gravSign()===1) || (dy<0 && gravSign()===-1)) player.grounded = true;
         } else if(gravSign()===1 && cameFromAbove){
           player.y = by - ext.bottom - 0.5; player.vy = 0; player.grounded = true;
         } else if(gravSign()===-1 && cameFromBelow){
@@ -3166,25 +3179,26 @@ function buildBaseLevel(){
   const sections = [];
   let col = 9, prevStyle = '', prevSpeed = 0, untilPrecise = ri(2,3);
   while(col < LEN-14){
-    const t = Math.min(1, (col-9)/(LEN-30));
+    // tout le niveau est dur : de 0,55 au début jusqu'à 1 à la fin
+    const t = 0.55 + 0.45*Math.min(1, (col-9)/(LEN-30));
     const precise = --untilPrecise<=0;
     let style, speed, td = t;
     if(precise){
       untilPrecise = ri(3,4);
-      style = (t>0.15 && rnd()<0.5) ? 'spam' : 'couloir';
+      style = rnd()<0.5 ? 'spam' : 'couloir';
       do speed = pick([0.7,0.8,0.9]); while(speed===prevSpeed);
-      td = Math.min(1, t+0.2);
+      td = Math.min(1, t+0.15);
     } else {
-      const styles = t<0.15 ? ['couloir','piliers','ouvert','piques'] : ['couloir','piliers','ouvert','piques','spam','couloir'];
+      const styles = ['couloir','piliers','ouvert','piques','spam','couloir','piques'];
       do style = pick(styles); while(style===prevStyle);
-      const pool = t<0.33 ? [1,1.2,1.4] : (t<0.66 ? [1.2,1.4,1.7,2] : [1.4,1.7,2,2.3]);
+      const pool = t<0.7 ? [1.2,1.4,1.7] : (t<0.85 ? [1.4,1.7,2] : [1.7,2,2.3]);
       do speed = pick(pool); while(speed===prevSpeed);
       if(style==='spam') speed = Math.min(speed, 1.4);
     }
     const n = Math.min(ri(28,44), LEN-12-col);
     sections.push({start:col, end:col+n, style, speed, t:td, precise,
-      mb: Math.round(14-11*td), ms: Math.round(10-8*td),
-      segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(11*(1-td)),
+      mb: Math.round(9-6*td), ms: Math.round(7-5*td),
+      segMin: 4+Math.round(2*(1-td)), segMax: 7+Math.round(8*(1-td)),
       narrow: style==='spam' && td>0.45 && rnd()<td});
     prevSpeed = speed; prevStyle = style; col += n;
   }
@@ -3285,14 +3299,16 @@ function buildBaseLevel(){
     for(let c=s.start; c<s.end; c++){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
       if(s.style==='couloir' || s.style==='spam'){
-        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB) add(c,r,{type:'block'});
-        if(s.style==='couloir'){
-          // piques plantées sur les murs, pointées vers le passage
-          for(let r=1;r<=8;r++){
-            if(has(c,r)) continue;
-            if(has(c,r+1) && rnd()<0.25+0.45*s.t && spikeClear(c,r,0)>=MS) add(c,r,{type:'spike',rot:0});
-            else if(has(c,r-1) && rnd()<0.25+0.45*s.t && spikeClear(c,r,2)>=MS) add(c,r,{type:'spike',rot:2});
-          }
+        // les bords du passage sont des RANGÉES DE PIQUES (pointées vers le passage), avec des
+        // blocs derrière : comme la vague glisse sur les murs, des murs nus seraient trop faciles
+        const clear = [];
+        for(let r=1;r<=8;r++) clear[r] = cellClear(c,r)>=MB;
+        for(let r=1;r<=8;r++){
+          if(!clear[r]) continue;
+          const openBelow = r<8 && !clear[r+1], openAbove = r>1 && !clear[r-1];
+          if(openBelow && !openAbove) add(c,r,{type:'spike',rot:2});
+          else if(openAbove && !openBelow) add(c,r,{type:'spike',rot:0});
+          else add(c,r,{type:'block'});
         }
       } else if(s.style==='piliers'){
         if(--pillarIn>0) continue;
@@ -3309,13 +3325,29 @@ function buildBaseLevel(){
       } else if(s.style==='piques'){
         // champ de piques flottantes, orientations variées
         for(let r=1;r<=8;r++){
-          if(rnd()>0.2+0.3*s.t) continue;
+          if(rnd()>0.35+0.35*s.t) continue;
           const rot = ri(0,3);
           if(spikeClear(c,r,rot)>=MS) add(c,r,{type:'spike',rot});
         }
       } else if(s.style==='ouvert'){
         // grands blocs isolés au plus près du trajet
         for(let r=1;r<=8;r++) if(rnd()<0.35 && cellClear(c,r)>=MB) add(c,r,{type:'block'});
+      }
+    }
+  }
+  // les murs ne tuent que de face : on les hérisse de piques partout où le trajet le permet
+  // (dessus et dessous des blocs), pour qu'on ne puisse jamais s'y reposer
+  for(const s of sections){
+    for(let c=s.start; c<s.end; c++){
+      if(portalCols.has(c) || portalCols.has(c-1)) continue;
+      for(let r=1;r<=8;r++){
+        if(has(c,r) || rnd()>0.95) continue;
+        const below = r+1<=8 && lvl.objects.get(c+','+(r+1))?.some(o=>o.type==='block');
+        const above = r-1>=1 && lvl.objects.get(c+','+(r-1))?.some(o=>o.type==='block');
+        if(below && spikeClear(c,r,0)>=s.ms) add(c,r,{type:'spike',rot:0});
+        else if(above && spikeClear(c,r,2)>=s.ms) add(c,r,{type:'spike',rot:2});
+        else if(r===8 && spikeClear(c,r,0)>=s.ms) add(c,r,{type:'spike',rot:0});
+        else if(r===1 && spikeClear(c,r,2)>=s.ms) add(c,r,{type:'spike',rot:2});
       }
     }
   }
