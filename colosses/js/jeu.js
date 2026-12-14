@@ -414,7 +414,7 @@ const G = {
       if (df.format === 'abysses') def.D.S = Math.min(1.9, def.D.S); // toujours esquivable (annonces garanties)
       if (this.mut('colosses')) def.hpMax = Math.round(def.hpMax * 1.4);
       if (this.mode === 'jour' && df.format !== 'abysses') def.hpMax = Math.round(def.hpMax * .6); // défi du jour : court
-      else if (df.format === 'abysses') def.hpMax = Math.round(def.hpMax * .5); // Abysses : boss courts (environ 40 s), c'est leur folie qui est dure
+      else if (df.format === 'abysses') def.hpMax = Math.round(def.hpMax * .65); // Abysses : un peu moins de vie que les parties classiques (.75), ni trop court ni trop long
       else if (this.mode === 'semaine') def.hpMax = Math.round(def.hpMax * .75);
       if (this.mut('nuit')) def.phases.forEach(ph => ph.carte = 'tenebres');
       if (this.mut('patinoire')) def.phases.forEach(ph => ph.carte = 'glace');

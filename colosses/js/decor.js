@@ -76,7 +76,13 @@ texteSol = function () {
     for (const [gx, gy] of carreauxGrille(s, false)) {
       const grille = r() < .1;
       pierre(x, [[gx + 2, gy + 2], [gx + s - 2, gy + 2], [gx + s - 2, gy + s - 2], [gx + 2, gy + s - 2]], dl => hsl(215, 8 + (grille ? 0 : r() * 4), Math.max(5, 17 + dl)), r, 4);
-      if (grille) { x.fillStyle = '#05070a'; for (let k = 0; k < 6; k++) x.fillRect(gx + 12, gy + 12 + k * 10, s - 24, 5); x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(255,120,30,.18)'; for (let k = 0; k < 6; k++) x.fillRect(gx + 12, gy + 13 + k * 10, s - 24, 3); x.globalCompositeOperation = 'source-over'; }
+      if (grille) { // bouche d'évacuation ronde (plus de rayures orange en rectangle)
+        const cx0 = gx + s / 2, cy0 = gy + s / 2, rr = s * .3;
+        x.fillStyle = '#05070a'; x.beginPath(); x.arc(cx0, cy0, rr, 0, TAU); x.fill();
+        x.strokeStyle = 'rgba(140,160,190,.22)'; x.lineWidth = 2; x.beginPath(); x.arc(cx0, cy0, rr + 1.5, Math.PI * .8, Math.PI * 1.7); x.stroke();
+        x.strokeStyle = 'rgba(0,0,0,.7)'; x.beginPath(); x.arc(cx0, cy0, rr + 1.5, -Math.PI * .3, Math.PI * .7); x.stroke();
+        x.strokeStyle = 'hsl(215,10%,20%)'; x.lineWidth = 3; for (let k = 0; k < 8; k++) { const a = k * TAU / 8; x.beginPath(); x.moveTo(cx0 + Math.cos(a) * rr * .25, cy0 + Math.sin(a) * rr * .25); x.lineTo(cx0 + Math.cos(a) * rr, cy0 + Math.sin(a) * rr); x.stroke(); }
+        x.fillStyle = 'hsl(215,10%,22%)'; x.beginPath(); x.arc(cx0, cy0, rr * .28, 0, TAU); x.fill(); }
       else { x.fillStyle = 'rgba(220,230,240,.35)'; for (const [a, b] of [[9, 9], [s - 9, 9], [9, s - 9], [s - 9, s - 9]]) { x.beginPath(); x.arc(gx + a, gy + b, 2.4, 0, TAU); x.fill(); x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); x.arc(gx + a + .8, gy + b + .8, 1.4, 0, TAU); x.fill(); x.fillStyle = 'rgba(220,230,240,.35)'; } }
       if (r() < .18) { const g = x.createRadialGradient(gx + s / 2, gy + s / 2, 2, gx + s / 2, gy + s / 2, s * .6); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(gx, gy, s, s); }
     }
