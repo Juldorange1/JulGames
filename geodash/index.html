@@ -3489,7 +3489,7 @@ const BASE_LEVELS = [
       ['couloir',2.3],['pente',1.4],
     ].map(([style,speed],i)=>({style,speed,n:style==='spam'?38:(style==='pente'?58:50),
       // angles bas (vague plus à plat, plus facile à diriger) sauf dans les couloirs de pentes à 45°
-      angle: style==='pente' ? 45 : [30,25,35,20,30,40][i%6]})),
+      angle: style==='pente' ? 45 : [30,35,40,30,35,40][i%6]})),
   },
   { // les fonds marins : la vague change d'ANGLE à chaque épreuve (portails d'angle), alterne
     // taille normale et mini, et doit se faufiler par des PORTES dans des murs de corail
@@ -3499,10 +3499,10 @@ const BASE_LEVELS = [
       return { block:[hslHex(195,55,16-6*d), hslHex(185,60,32-10*d)], slope:[hslHex(190,55,20-6*d), hslHex(178,65,38-10*d)],
                spike:[hslHex(12+d*10,95,62), hslHex(350,85,45)] }; },
     trials:[
-      ['portes',1,30,'normal'],['couloir',1.2,25,'mini'],['pente',1,45,'mini'],['portes',1.4,40,'mini'],
-      ['spam',0.8,35,'mini'],['piques',1.2,20,'normal'],['pente',1.7,45,'normal'],['portes',2,25,'mini'],
-      ['couloir',0.9,35,'normal'],['spam',1.2,25,'mini'],['piliers',1.4,30,'mini'],['pente',1.2,45,'mini'],
-      ['portes',1,50,'normal'],['piques',1.7,20,'mini'],['couloir',2.2,20,'mini'],['pente',0.8,45,'mini'],
+      ['portes',1,30,'normal'],['couloir',1.2,30,'mini'],['pente',1,45,'mini'],['portes',1.4,40,'mini'],
+      ['spam',0.8,35,'mini'],['piques',1.2,30,'normal'],['pente',1.7,45,'normal'],['portes',2,30,'mini'],
+      ['couloir',0.9,35,'normal'],['spam',1.2,30,'mini'],['piliers',1.4,30,'mini'],['pente',1.2,45,'mini'],
+      ['portes',1,50,'normal'],['piques',1.7,30,'mini'],['couloir',2.2,30,'mini'],['pente',0.8,45,'mini'],
       ['spam',1,30,'normal'],['portes',1.6,35,'mini'],['pente',2,45,'mini'],['couloir',1.3,30,'mini'],
     ].map(([style,speed,angle,size])=>({style,speed,angle,size,n:style==='spam'?36:(style==='pente'?56:48)})),
   },
@@ -3532,7 +3532,7 @@ function buildBaseLevel(idx){
     const spam = t.style==='spam';
     const sec = {start:col, end:col+t.n, style:t.style, speed:t.speed, angle:t.angle, t:td,
       // marge élargie aux grandes vitesses : le TEMPS pour réagir reste le même partout
-      mb: spam ? 0.5 : Math.round(9-6*td+3*Math.max(0,t.speed-1.2)), ms: spam ? 3 : Math.round(7-5*td+3*Math.max(0,t.speed-1.2)),
+      mb: spam ? 0.5 : Math.round(9-6*td+12*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*td+12*Math.max(0,t.speed-1.1)),
       segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), deadlyP: cfg.deadlyP,
       size: t.size && t.size!==curSize ? t.size : null};
     if(t.size) curSize = t.size;
@@ -3555,7 +3555,7 @@ function buildBaseLevel(idx){
       pending.push({c:s.start+1, portal:'wave_angle', angle:s.angle});
       // un second portail d'angle au milieu de l'épreuve (sauf dans les pentes à 45°)
       if(s.style!=='pente'){
-        const a2 = s.angle>=30 ? s.angle-10 : s.angle+10;
+        const a2 = s.angle>=40 ? s.angle-10 : s.angle+5;   // jamais sous 30°
         pending.push({c:s.start+Math.floor((s.end-s.start)/2), portal:'wave_angle', angle:a2});
       }
     }
@@ -3719,7 +3719,7 @@ function buildBaseLevel(idx){
         // couloir large autour des piliers : pas de grand vide entre deux piliers
         for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+28) add(c,r,{type:'block'});
         if(--pillarIn>0) continue;
-        pillarIn = 2;
+        pillarIn = Math.max(2, Math.round(2*s.speed/1.1));   // plus espacés quand ça va vite (même temps entre deux)
         pillarTop = !pillarTop;
         const fromTop = pillarTop;
         let last = null;
@@ -3743,7 +3743,7 @@ function buildBaseLevel(idx){
         // dans un couloir large (pas de grand vide entre deux portes)
         for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+28) add(c,r,{type:'block'});
         if(--pillarIn>0) continue;
-        pillarIn = ri(2,3);
+        pillarIn = Math.max(2, Math.round(ri(2,3)*s.speed/1.1));
         for(let r=1;r<=8;r++) if(!has(c,r) && spikeOK(c,r,3,MS)) add(c,r,{type:'spike',rot:3});
       }
     }
