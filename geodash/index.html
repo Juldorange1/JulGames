@@ -67,7 +67,7 @@
     flex-direction:column;background:rgba(0,0,0,.55);color:#fff;font-size:1.4em;text-align:center;gap:10px;}
   #msg button{font-size:.6em;}
 
-  #levelsList{display:flex;flex-direction:column;gap:4px;max-height:140px;overflow:auto;
+  #levelsList{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;max-height:140px;overflow:auto;
     background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px;}
   #levelsList .row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.85em;}
   #levelsList .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -305,6 +305,8 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <div id="playHint">N'importe quelle touche / clic / tap = sauter — Échap ou ⏸ = pause</div>
         <div id="musicSlotPlay"></div>
         <div id="playControls">
+          <button id="botBackBtn" style="display:none" title="Reculer de 3 secondes (flèche gauche)">⏪ −3 s</button>
+          <button id="botFwdBtn" style="display:none" title="Avancer de 3 secondes (flèche droite)">+3 s ⏩</button>
           <button id="pauseBtn" title="Mettre en pause (Échap)">⏸</button>
           <button id="restartBtn" title="Recommencer">⟲</button>
           <button id="quitBtn" title="Quitter le niveau">✖ Quitter</button>
@@ -314,6 +316,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
           <button id="resumeBtn2">▶ Reprendre</button>
           <button id="quitFromPause">✖ Quitter le niveau</button>
         </div>
+        <div id="botWait" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.8);color:#fff;font-size:26px;z-index:8"></div>
         <div id="msg"><div id="msgText"></div><div><button id="msgBtn"></button></div></div>
       </div>
     </div>
@@ -342,7 +345,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <input type="color" id="bgBottomInput" value="#0e0e16">
         <button id="bgReset" title="Revient au décor par défaut">Réinitialiser</button>
         <label title="Ambiance visuelle : vrai décor animé en plusieurs plans derrière le niveau, murs texturés, bords soulignés, petits flashs aux portails">✨ Effets</label>
-        <select id="fxSelect"><option value="">Aucun</option><option value="prisme">Prisme</option><option value="abysse">Abysse</option><option value="braise">Braise</option><option value="aurore">Aurore</option><option value="givre">Givre</option></select>
+        <select id="fxSelect"><option value="">Aucun</option><option value="prisme">Prisme</option><option value="abysse">Abysse</option><option value="braise">Braise</option><option value="aurore">Aurore</option><option value="givre">Givre</option><option value="eclipse">Éclipse</option></select>
       </div>
       <div class="grp">
         <button id="openSettings">⚙ Paramètres</button>
@@ -1542,8 +1545,9 @@ const FX_THEMES = {
   braise: { edge:'#ffa766', tex:'basalte', texA:0.30 },
   aurore: { edge:'#a6ffe4', tex:'pierre', texA:0.22 },
   givre:  { edge:'#eafcff', tex:'glace', texA:0.30 },
+  eclipse:{ edge:'#ffd9a0', tex:'pierre', texA:0.26 },
 };
-const FX_LABELS = { prisme:'Prisme', abysse:'Abysse', braise:'Braise', aurore:'Aurore', givre:'Givre' };
+const FX_LABELS = { prisme:'Prisme', abysse:'Abysse', braise:'Braise', aurore:'Aurore', givre:'Givre', eclipse:'Éclipse' };
 let fxFlashes = [];   // petits flashs d'écran {t0, color}
 let fxSparks = [];    // étincelles (monde) {x,y,vx,vy,t0,life,color}
 let fxCheckpointXs = [], fxNextCp = 0;
@@ -1749,6 +1753,40 @@ function drawFxBackground(zoom){
       const y = wrap(fxHash(i+151)*H + t*(18+fxHash(i+152)*30), H+10) - 5;
       const s = 1.5+fxHash(i+153)*2;
       ctx.fillRect(x, y, s, s);
+    }
+  }
+  else if(level.fx==='eclipse'){
+    fxStars(W, H, zoom, 130, t);
+    // l'éclipse : disque noir cerclé d'une couronne de fins rayons
+    const ex = wrap(W*0.7 - scrollX*zoom*0.01, W*1.5) - W*0.2, ey = H*0.3, er = H*0.15;
+    ctx.lineWidth = 2;
+    for(let i=0;i<40;i++){
+      const a = i/40*Math.PI*2 + t*0.02, l = er*(1.12 + 0.28*fxHash(i+300) + 0.05*Math.sin(t*0.8+i));
+      ctx.strokeStyle = 'rgba(255,'+(170+Math.round(fxHash(i+301)*50))+',110,0.28)';
+      ctx.beginPath(); ctx.moveTo(ex+Math.cos(a)*er, ey+Math.sin(a)*er); ctx.lineTo(ex+Math.cos(a)*l, ey+Math.sin(a)*l); ctx.stroke();
+    }
+    ctx.fillStyle = '#07040d'; ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,214,150,0.75)'; ctx.lineWidth = 2.5; ctx.stroke();
+    fxRidge(W,H,zoom,0.05, 51, 150, 0.22, 0.34, '#2c1736', true);
+    // temple en ruine : colonnes brisées sur deux plans
+    for(let p=0;p<2;p++){
+      const k = p ? 0.2 : 0.11, span = W*1.5, n = p ? 9 : 12, cw = p ? 26 : 17;
+      ctx.fillStyle = p ? '#140a1c' : '#20112a';
+      for(let i=0;i<n;i++){
+        const x = wrap((i+0.6*fxHash(i+320+p*50))/n*span - scrollX*zoom*k, span) - W*0.2;
+        const h = H*(0.22+fxHash(i+321+p*50)*(p?0.25:0.36));
+        ctx.beginPath(); ctx.moveTo(x,H); ctx.lineTo(x,H-h); ctx.lineTo(x+cw*0.45,H-h-9); ctx.lineTo(x+cw,H-h+6); ctx.lineTo(x+cw,H); ctx.fill();
+        ctx.fillRect(x-5, H-h*0.94, cw+10, 6);
+        if(fxHash(i+322+p*50)<0.35){ ctx.fillRect(x-5, H-h*0.94, span/n*0.8, 9); }
+      }
+    }
+    fxRidge(W,H,zoom,0.26, 52, 60, 0.02, 0.10, '#0c0612', false);
+    // poussière dorée qui flotte
+    for(let i=0;i<40;i++){
+      const x = wrap(fxHash(i+340)*W*1.3 - scrollX*zoom*0.4, W*1.3) - W*0.15;
+      const y = wrap(fxHash(i+341)*H - t*(5+fxHash(i+342)*12), H+10) - 5;
+      ctx.fillStyle = 'rgba(255,205,130,'+(0.25+0.25*Math.sin(t*2+i)).toFixed(2)+')';
+      ctx.fillRect(x, y, 2, 2);
     }
   }
   // traits de vitesse quand ça va vite
@@ -2303,7 +2341,7 @@ function startPlay(){
   mode = 'play';
   paused = false;
   document.getElementById('pauseMenu').style.display = 'none';
-  lastRunPath = []; botSub = 0;
+  lastRunPath = []; botSub = 0; botSnaps = [];
   hitCount = 0; wasHit = false; hitFlashT = null; hitMarks = []; deathMark = null;
   buildCellCache();
   if(chunkLevelRef!==level || mode!=='play' || !chunkFresh){ clearChunkCache(); chunkLevelRef = level; chunkFresh = true; }
@@ -2323,7 +2361,10 @@ function startPlay(){
   document.getElementById('editTools').style.display = 'none';
   document.getElementById('inspector').style.display = 'none';
   document.getElementById('playControls').style.display = 'flex';
-  document.getElementById('playHint').style.display = 'block';
+  const hint = document.getElementById('playHint');
+  hint.style.display = 'block';
+  hint.textContent = botSeq ? '← / → = reculer / avancer de 3 secondes — Échap ou ⏸ = pause' : 'N\'importe quelle touche / clic / tap = sauter — Échap ou ⏸ = pause';
+  for(const id of ['botBackBtn','botFwdBtn']) document.getElementById(id).style.display = botSeq ? '' : 'none';
   placeMusicPlayer();
   playLevelMusic(); // la musique démarre (ou repart de zéro) avec le niveau, à chaque essai
   enterFullscreen();
@@ -2384,14 +2425,28 @@ function triggerPress(){
 const ARROW_DELTAS = { ArrowUp:{dx:0,dy:-1}, ArrowDown:{dx:0,dy:1}, ArrowLeft:{dx:-1,dy:0}, ArrowRight:{dx:1,dy:0} };
 window.addEventListener('keydown', e=>{
   if(document.getElementById('settingsModal').style.display==='flex' || document.getElementById('deathsModal').style.display==='flex') return;
+  if(botRunning) return;
   if(mode==='edit'){
     // éditeur : plus aucun raccourci d'édition, seulement ceux qui lancent une partie
     const tag = document.activeElement && document.activeElement.tagName;
     if(tag==='INPUT' || tag==='SELECT' || tag==='TEXTAREA' || e.ctrlKey || e.altKey || e.metaKey) return;
+    const d = ARROW_DELTAS[e.code];
+    if(d){
+      // flèches : déplacent ce qui est sélectionné
+      if(multiSelection.length>0){ e.preventDefault(); moveMultiSelectionBy(d.dx*nudgeStep, d.dy*nudgeStep); }
+      else if(selectedKey && selectedObj){
+        e.preventDefault();
+        const [sc,sr] = selectedKey.split(',').map(Number);
+        moveSelectedTo(sc*CELL+(selectedObj.ox||0)+d.dx*nudgeStep, sr*CELL+(selectedObj.oy||0)+d.dy*nudgeStep);
+      }
+      return;
+    }
     if(e.code===keybinds.play){ e.preventDefault(); document.getElementById('playBtn').click(); }
     else if(e.code===keybinds.playSafe){ e.preventDefault(); document.getElementById('playSafeBtn').click(); }
     return;
   }
+  // pendant « Regarder » : flèches gauche / droite = 3 secondes en arrière / en avant
+  if(botSeq && (e.code==='ArrowLeft' || e.code==='ArrowRight')){ e.preventDefault(); botSeek(e.code==='ArrowLeft' ? -3 : 3); return; }
   // raccourcis de jeu (toutes les autres touches font sauter)
   if(!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey){
     if(e.code===keybinds.quit){ e.preventDefault(); paused = false; document.getElementById('pauseMenu').style.display = 'none'; backToEdit(); return; }
@@ -3002,7 +3057,7 @@ function refreshDeathsModal(){
   document.getElementById('deathsTop').innerHTML = cells.length ? cells.map(e=>
     '<div>☠ '+e.n+' — à '+Math.round(100*e.c/tot)+' % du niveau (case '+e.c+')</div>').join('') : '<div>Aucune mort notée pour ce niveau.</div>';
 }
-let botSeq = null, botSub = 0;   // 🤖 Regarder : séquence d'appuis du robot rejouée
+let botSeq = null, botSub = 0, botSnaps = [];   // 🤖 Regarder : séquence d'appuis du robot rejouée
 let simNoDeath = false;   // lu par physicsStep, activé uniquement pendant un pas du vrai jeu
 let noDeathRun = false;   // partie lancée avec « 🛡 Sans mort »
 let hitCount = 0, wasHit = false;
@@ -3012,6 +3067,7 @@ function update(){
   let held = isHeld(), edge = pressedEdge;
   if(botSeq){
     // robot : rejoue exactement sa séquence (même découpage que simFrame : appui au 1er sous-pas)
+    if(botSub%240===0 && !botSnaps[botSub/240]) botSnaps[botSub/240] = {p:cloneSimPlayer(player), path:lastRunPath.length, cp:fxNextCp};
     const fi = Math.floor(botSub/SUBSTEPS);
     held = !!botSeq[fi];
     edge = held && botSub%SUBSTEPS===0 && !botSeq[fi-1];
@@ -3783,7 +3839,8 @@ function botDangerCost(p){
   const flying = p.mode==='wave' || p.mode==='ship' || p.mode==='ufo' || p.mode==='swing';
   const h = hitboxShapeAt(p.mode, p.x+p.w/2, p.y+p.h/2, p.w, p.h);
   const c0 = Math.max(0, Math.floor((p.x-BOT_R)/CELL)), c1 = Math.min(botHaz.length-1, Math.floor((p.x+p.w+BOT_R)/CELL));
-  let cost = 0;
+  // seul le danger LE PLUS PROCHE compte : être au centre = l'éloigner le plus possible
+  let near = BOT_R;
   for(let c=c0;c<=c1;c++) for(const z of botHaz[c]){
     if(z.x0 > p.x+p.w+BOT_R || z.x1 < p.x-BOT_R || z.y0 > p.y+p.h+BOT_R || z.y1 < p.y-BOT_R) continue;
     if(z.kind==='slope' && !z.deadly && !flying) continue;
@@ -3791,10 +3848,13 @@ function botDangerCost(p){
       // en mode à gravité, poser le pied sur un bloc est normal : seul un mur sur le côté gêne
       if(!(z.y0 < p.y+p.h-3 && z.y1 > p.y+3) || z.x0 < p.x+p.w/2) continue;
     }
+    const bx = Math.max(0, z.x0-p.x-p.w, p.x-z.x1), by = Math.max(0, z.y0-p.y-p.h, p.y-z.y1);
+    if(bx*bx+by*by >= near*near) continue;
     const d = Math.max(0, shapePolyDist(h, z.pts));
-    if(d < BOT_R){ const k = (BOT_R-d)/BOT_R; cost += k*k*(z.kind==='block'?0.7:1); }
+    if(d < near) near = d;
   }
-  return cost;
+  const k = (BOT_R-near)/BOT_R, e = near<18 ? (18-near)/18 : 0;
+  return k*k + 25*e*e*e;   // frôler un danger coûte très cher
 }
 let botCache = { key:null, seq:null };
 let botRunning = false;
@@ -3802,7 +3862,7 @@ function computeBotSeq(onProgress){
   return new Promise(resolve=>{
     buildCellCache(); buildBotHazards();
     const maxFrames = Math.ceil((level.length*CELL) / (BASE_SPEED*0.5)) + 200;
-    const MAX_FRONTIER = 700, savedPlayer = player;
+    const MAX_FRONTIER = 500, savedPlayer = player;
     let frontier = [{ p: freshSimPlayer(), heldPrev:false, parent:null, framesSincePress:MIN_FRAMES_BETWEEN_PRESSES, cost:0 }];
     let winners = [], f = 0;
     function tick(){
@@ -3851,9 +3911,9 @@ function computeBotSeq(onProgress){
         if(performance.now()-t0 > 25) break;
       }
       if(onProgress) onProgress(Math.min(1, f/Math.max(1, estimateLevelDurationFrames())));
-      if(f<maxFrames && frontier.length>0 && !winners.length){ setTimeout(tick, 0); return; }
+      if(f<maxFrames && frontier.length>0 && !winners.length && !botCancel){ player = savedPlayer; setTimeout(tick, 0); return; }
       player = savedPlayer;
-      if(!winners.length){ resolve(null); return; }
+      if(botCancel || !winners.length){ resolve(null); return; }
       winners.sort((a,b)=>a.cost-b.cost);
       resolve(reconstructHeldSeq(winners[0]));
     }
@@ -3866,15 +3926,42 @@ function startWatch(seq){
   document.getElementById('startCheckpointSelect').value = '0';
   startPlay();
 }
-document.getElementById('watchBtn').addEventListener('click', async ()=>{
+// avance / recule de sec secondes du niveau : on repart de l'état gardé chaque seconde, puis on
+// rejoue la même séquence jusqu'à l'instant voulu
+function botSeek(sec){
+  if(!botSeq || (mode!=='play' && mode!=='win')) return;
+  const target = Math.max(0, botSub + sec*240);
+  if(sec<0){
+    const k = Math.min(Math.floor(target/240), botSnaps.length-1), sn = botSnaps[k];
+    player = cloneSimPlayer(sn.p);
+    botSub = k*240; subCount = 0; frameEdge = false;
+    lastRunPath.length = sn.path; fxNextCp = sn.cp;
+    if(mode==='win'){ mode = 'play'; msg.style.display = 'none'; }
+  }
+  while(botSub<target && mode==='play') update();
+  scrollX = Math.max(0, player.x - 220);
+  fxSparks = []; fxFlashes = [];
+  if(rafId) cancelAnimationFrame(rafId);
+  if(mode==='play' && !paused){ resetSimClock(); loop(); } else render();
+}
+document.getElementById('botBackBtn').addEventListener('click', e=>{ e.currentTarget.blur(); botSeek(-3); });
+document.getElementById('botFwdBtn').addEventListener('click', e=>{ e.currentTarget.blur(); botSeek(3); });
+let botCancel = false;
+document.addEventListener('fullscreenchange', ()=>{ if(botRunning && !isFs()) botCancel = true; });   // Échap pendant le calcul = annuler
+document.getElementById('watchBtn').addEventListener('click', async e=>{
   if(botRunning) return;
+  e.currentTarget.blur();
+  // plein écran TOUT DE SUITE : le navigateur ne l'accepte que juste après le clic, pas après le calcul
+  enterFullscreen();
   const key = JSON.stringify(serializeLevel());
   if(botCache.key===key && botCache.seq){ startWatch(botCache.seq); return; }
-  const btn = document.getElementById('watchBtn');
-  botRunning = true; btn.disabled = true;
-  const seq = await computeBotSeq(p=>{ btn.textContent = '🤖 '+Math.min(99, Math.round(p*100))+' %'; });
-  botRunning = false; btn.disabled = false; btn.textContent = '🤖 Regarder';
-  if(!seq){ alert('Le robot ne trouve aucun chemin jusqu\'à la fin : ce niveau semble impossible tel quel (lancez 🔍 Analyser pour voir où ça bloque).'); return; }
+  const wait = document.getElementById('botWait');
+  botRunning = true; botCancel = false;
+  wait.style.display = 'flex'; wait.textContent = '🤖 Le robot prépare son parcours… 0 %';
+  const seq = await computeBotSeq(p=>{ wait.textContent = '🤖 Le robot prépare son parcours… '+Math.min(99, Math.round(p*100))+' %'; });
+  botRunning = false; wait.style.display = 'none';
+  if(botCancel) return;
+  if(!seq){ exitFullscreen(); alert('Le robot ne trouve aucun chemin jusqu\'à la fin : ce niveau semble impossible tel quel (lancez 🔍 Analyser pour voir où ça bloque).'); return; }
   botCache = { key, seq };
   startWatch(seq);
 });
@@ -4158,6 +4245,22 @@ const BASE_LEVELS = [
             ['spam',1.3,40,null,36],['couloir',1.7,35,null,46]]
       .map(([style,speed,angle,size,n])=>({style,speed,angle,size,n})),
   },
+  { // ~2 min, très dur : surtout de la vague, coupée par des passages en cube et en swing ;
+    // « memo » = couloirs à fausses pistes (deux ouvertures, une seule mène quelque part)
+    name:'Éclipse', seed:3120, td:0.72, tdM:0.95, hard:true, mk:9, deadlyP:0.85, startSize:'mini', fx:'eclipse', modes:true,
+    bgTop:'#4a2148', bgBottom:'#0d0614',
+    palette:(i,n,style)=>{ const h = style==='cube' ? 28 : style==='swing' ? 185 : style==='memo' ? 345 : 275;
+      return { block:[hslHex(h,32,11), hslHex(h,36,24)], slope:[hslHex(h,32,14), hslHex(h,42,28)],
+               spike:[hslHex(40,95,64), hslHex(12,90,48)] }; },
+    trials:[['couloir',1.4,35,44],['memo',1.5,40,52],['pente',1.7,45,44],['cube',1.3,null,60],
+            ['spam',1.4,40,34],['portes',1.7,35,44],['swing',1.2,null,54],['memo',1.7,35,54],
+            ['piliers',1.6,40,42],['couloir',1.8,30,48],['cube',1.5,null,66],['spam',1.5,45,34],
+            ['pente',1.8,45,46],['memo',1.6,40,52],['swing',1.4,null,60],['portes',1.8,40,46],
+            ['piques',1.6,35,42],['spam',1.6,40,34],['cube',1.4,null,60],['couloir',1.9,35,50],
+            ['memo',1.8,40,54],['swing',1.3,null,54],['pente',1.9,45,48],['spam',1.6,45,34],
+            ['piliers',1.8,35,46],['memo',1.9,30,56],['couloir',2,35,56]]
+      .map(([style,speed,angle,n])=>({style,speed,angle,n,size:(style==='cube'||style==='swing')?'normal':'mini'})),
+  },
 ];
 function buildBaseLevel(idx){
   const cfg = BASE_LEVELS[idx||0];
@@ -4189,10 +4292,13 @@ function buildBaseLevel(idx){
       // marge élargie aux grandes vitesses : le TEMPS pour réagir reste le même partout
       // (les marges suivent tdM ; le trajet, lui, ne dépend que de td → les morts notées restent
       // au même endroit quand on règle les marges)
-      mb: spam ? 0.5 : Math.round(9-6*tdM+(cfg.hard?10:12)*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*tdM+(cfg.hard?10:12)*Math.max(0,t.speed-1.1)),
+      mb: spam ? 0.5 : Math.round(9-6*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)),
       segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), deadlyP: cfg.deadlyP,
       size: t.size && t.size!==curSize ? t.size : null};
     if(t.size) curSize = t.size;
+    // cube et swing : marges à part (leur trajet est en arcs, on le corrige moins vite que la vague)
+    if(t.style==='cube'){ sec.mb = 12; sec.ms = 9; }
+    if(t.style==='swing'){ sec.mb = 15; sec.ms = 13; }
     sections.push(sec);
     col += t.n;
   }
@@ -4206,7 +4312,23 @@ function buildBaseLevel(idx){
   const boxes = [];             // boîte de la hitbox (losange) à chaque sous-pas
   const portalCols = new Set([3]);
   const pending = [];
+  const modeOf = s=>s.style==='cube' ? 'cube' : s.style==='swing' ? 'swing' : 'wave';
+  sections.forEach((s,i)=>{
+    if(!cfg.modes) return;
+    // changement de mode : taille, mode, vitesse puis angle, chacun dans sa colonne
+    const m = modeOf(s), pm = i ? modeOf(sections[i-1]) : 'wave';
+    if(pm==='swing' && m!=='swing') pending.push({c:s.start-1, portal:'grav_normal'});
+    let c = s.start;
+    if(s.size) pending.push({c:c++, portal: s.size==='mini' ? 'size_mini' : 'size_normal'});
+    if(m!==pm) pending.push({c:c++, portal:'mode_'+m});
+    pending.push({c:c++, portal:'speed', speedValue:s.speed});
+    if(m==='wave'){
+      pending.push({c:c++, portal:'wave_angle', angle:s.angle});
+      if(s.style!=='pente') pending.push({c:s.start+Math.floor((s.end-s.start)/2), portal:'wave_angle', angle: s.angle>=40 ? s.angle-10 : s.angle+5});
+    }
+  });
   for(const s of sections){
+    if(cfg.modes) break;
     pending.push({c:s.start, portal:'speed', speedValue:s.speed});
     if(typeof s.angle==='number'){
       pending.push({c:s.start+1, portal:'wave_angle', angle:s.angle});
@@ -4221,6 +4343,9 @@ function buildBaseLevel(idx){
   pending.sort((a,b)=>a.c-b.c);
   const trend = {y:200, left:0};
   let dir = 'down', left = 0, spamMid = null, guard = 0, genLastHeld = false, genSincePress = 99;
+  // cube : le sol est construit sous le trajet au fur et à mesure (fl = rangée du sol)
+  let fl = null, flTo = 0, runLeft = 0, swLeft = 0, lastSec = null;
+  const setFloor = (c,L)=>{ for(let r=L;r<GROUND_ROW;r++) add(c,r,{type:'block', floor:1}); cellCacheMap = null; };
   while(guard++ < 600000){
     const cx = player.x+player.w/2, cy = player.y+player.h/2;
     // pose le portail suivant juste avant que le joueur ne l'atteigne, centré sur lui
@@ -4276,18 +4401,52 @@ function buildBaseLevel(idx){
       }
       genSincePress++;
     }
+    let genPe = false;
+    if(sec!==lastSec){ if(lastSec && lastSec.style==='cube'){ dir = 'up'; left = 8; } lastSec = sec; fl = null; }
+    if(player.mode==='cube' && sec && sec.style==='cube'){
+      const rightC = Math.floor((player.x+player.w)/CELL);
+      if(fl===null){ fl = Math.max(5, Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+2)); flTo = Math.floor(player.x/CELL)-1; runLeft = 6; }
+      while(flTo < Math.min(sec.end-1, rightC+1)) setFloor(++flTo, fl);
+      if(subCountGen()===0 && isGroundedCheck() && --runLeft<=0){
+        const opts = [0,0,1,-1].filter(d=>fl+d>=5 && fl+d<=GROUND_ROW);
+        const nl = fl + opts[Math.floor(rnd()*opts.length)], up = (fl-nl)*CELL;
+        const T = (JUMP_V+Math.sqrt(JUMP_V*JUMP_V-2*GRAVITY*up))/GRAVITY;
+        const cl = Math.floor((player.x + BASE_SPEED*player.speedMult*T)/CELL);
+        if(cl+1 < sec.end-1){
+          genPe = true;
+          while(flTo < cl-1) setFloor(++flTo, Math.max(fl, nl));
+          fl = nl; while(flTo < cl+1) setFloor(++flTo, fl);
+          runLeft = rnd()<0.35 ? 1 : ri(4,12);   // parfois deux sauts collés
+        }
+      }
+    } else if(player.mode==='swing' && sec && sec.style==='swing'){
+      // swing : un appui retourne la gravité → suite d'arcs entre deux hauteurs qui bougent
+      if(subCountGen()===0){
+        swLeft--;
+        const g = gravSign(), lo = CELL+30, hi = GROUND_ROW*CELL-30;
+        // distance encore parcourue pendant ~2 images : on retourne avant de toucher un bord
+        const next = cy + player.vy*2 + g*6;
+        const out = (g>0 && next>hi) || (g<0 && next<lo);
+        if(cx < (sec.end-1.8)*CELL && (swLeft<=0 || out)){
+          genPe = true;
+          const room = g>0 ? cy-lo : hi-cy;       // place dans la direction où l'on va partir
+          swLeft = Math.max(9, Math.min(ri(10,21), Math.floor(Math.sqrt(Math.max(0,room)/(GRAVITY*0.3)))));
+        }
+      }
+    }
     const held = player.mode==='wave' && cx > 6*CELL && ((dir==='up') === (player.gravDir>0));
     if(held && !genLastHeld){ genSincePress = 0; }
     genLastHeld = held;
-    const res = physicsStep(held, false, SUB_DT);
+    const res = physicsStep(held, genPe, SUB_DT);
     genSub++;
-    if(player.mode==='wave'){
-      const h = hitboxShapeAt('wave', player.x+player.w/2, player.y+player.h/2, player.w, player.h);
+    if(player.mode==='wave' || cfg.modes && cx > 3*CELL){
+      const h = hitboxShapeAt(player.mode, player.x+player.w/2, player.y+player.h/2, player.w, player.h);
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-      for(const q of h.pts){ x0=Math.min(x0,q.x); x1=Math.max(x1,q.x); y0=Math.min(y0,q.y); y1=Math.max(y1,q.y); }
+      if(h.type==='circle'){ x0=h.cx-h.r; x1=h.cx+h.r; y0=h.cy-h.r; y1=h.cy+h.r; }
+      else for(const q of h.pts){ x0=Math.min(x0,q.x); x1=Math.max(x1,q.x); y0=Math.min(y0,q.y); y1=Math.max(y1,q.y); }
       boxes.push({x0,x1,y0,y1,w:player.w});
     }
-    if(res.dead || res.won) break;
+    if(res.dead || res.won){ genEnd = res; break; }
   }
   level = saveLevel; player = savePlayer; cellCacheMap = null; genSub = 0;
 
@@ -4334,7 +4493,10 @@ function buildBaseLevel(idx){
     for(let c=s.start; c<s.end; c++){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
       MB = s.mb+extra+easeAt(c); MS = s.ms+extra+easeAt(c);
-      if(s.style==='couloir'){
+      if(s.style==='cube'){
+        // le sol existe déjà ; plafond et obstacles seulement là où l'arc des sauts laisse la place
+        for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=MB+16) add(c,r,{type:'block'});
+      } else if(s.style==='couloir' || s.style==='swing' || s.style==='memo'){
         // murs pleins collés au trajet ; la passe finale les hérisse de piques (ou, faute de
         // place, de pentes) → même largeur de passage que dans les couloirs de pentes
         for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB) add(c,r,{type:'block'});
@@ -4406,13 +4568,47 @@ function buildBaseLevel(idx){
       }
     }
   }
+  // fausses pistes (« memo ») : une seconde ouverture s'écarte du vrai chemin et finit sur un mur
+  // de piques quelques cases plus loin → à retenir d'un essai à l'autre
+  const noSpike = new Set();
+  let decoys = 0;
+  for(const s of sections){
+    if(s.style!=='memo') continue;
+    const D = 5;
+    for(let f=s.start+6; f+D<s.end-1; f++){
+      let bad = false;
+      for(let c=f-1;c<=f+D;c++) if(portalCols.has(c) || portalCols.has(c-1)) bad = true;
+      if(bad) continue;
+      const solid = (c,r)=>!!lvl.objects.get(c+','+r)?.some(o=>o.type==='block');
+      // rangées pleines sur toute la longueur : il en faut 3 à la suite (2 ouvertes + la cloison)
+      const full = []; for(let r=1;r<=8;r++){ full[r] = true; for(let c=f+1;c<=f+D;c++) if(!solid(c,r)) full[r] = false; }
+      const open = []; for(let r=1;r<=8;r++) if(!solid(f,r)) open.push(r);
+      if(!open.length) continue;
+      const a = Math.min(...open), b = Math.max(...open), cand = [];
+      for(let r=1;r<=7;r++){
+        if(!full[r] || !full[r+1]) continue;
+        if(r>b && full[r-1]) cand.push(r);          // sous le vrai passage
+        if(r+1<a && full[r+2]) cand.push(r);        // au-dessus
+      }
+      if(!cand.length) continue;
+      cand.sort((x,y)=>Math.abs(x-(a+b)/2)-Math.abs(y-(a+b)/2));
+      const r0 = cand[0];
+      const clearCell = (c,r)=>{ const k = c+','+r, arr = lvl.objects.get(k); if(!arr) return;
+        const rest = arr.filter(o=>o.type!=='block'); if(rest.length) lvl.objects.set(k,rest); else lvl.objects.delete(k); noSpike.add(k); };
+      for(let c=f-1;c<=f;c++) for(let r=Math.min(a,r0); r<=Math.max(b,r0+1); r++) clearCell(c,r);
+      for(let c=f+1;c<f+D;c++) for(const r of [r0,r0+1]) clearCell(c,r);
+      for(const r of [r0,r0+1]){ noSpike.add((f+D-1)+','+r); add(f+D-1, r, {type:'spike', rot:3}); }
+      decoys++;
+      f += D+3;
+    }
+  }
   // les murs ne tuent que de face : on les hérisse de piques partout où le trajet le permet
   // (dessus et dessous des blocs), pour qu'on ne puisse jamais s'y reposer
   for(const s of sections){
     for(let c=s.start; c<s.end; c++){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
       for(let r=1;r<=8;r++){
-        if(has(c,r) || rnd()>0.95) continue;
+        if(has(c,r) || noSpike.has(c+','+r) || rnd()>0.95) continue;
         const below = isBlock(c,r+1), above = isBlock(c,r-1);
         // niveaux durs : la pique dépasse du mur le plus possible vers le passage, tant que le
         // trajet passe (elle peut aussi n'en sortir qu'à moitié : le reste est caché dans le mur)
@@ -4422,8 +4618,9 @@ function buildBaseLevel(idx){
           }
           return false;
         };
-        if(cfg.hard && below && hardSpike(0,-1)){}
-        else if(cfg.hard && above && hardSpike(2,1)){}
+        const tight = cfg.hard && s.style!=='cube' && s.style!=='swing';
+        if(tight && below && hardSpike(0,-1)){}
+        else if(tight && above && hardSpike(2,1)){}
         else if(below && spikeOK(c,r,0,secMS(s,c))) add(c,r,{type:'spike',rot:0});
         else if(above && spikeOK(c,r,2,secMS(s,c))) add(c,r,{type:'spike',rot:2});
         else if(below || above){
@@ -4454,21 +4651,23 @@ function buildBaseLevel(idx){
     const r = Math.max(1, Math.min(8, Math.floor(best.cy/CELL)));
     add(s.start-1, r, {type:'checkpoint', oy: Math.round((best.cy-(r*CELL+CELL/2))*10)/10});
   }
+  Object.defineProperty(lvl, '_gen', {value:{end:genEnd, decoys, sections}, enumerable:false});
   Object.defineProperty(lvl, '_ref', {value:boxes, enumerable:false});   // trajet (outils de test)
   // ambiance : couleurs propres au niveau, qui évoluent d'une épreuve à l'autre
   for(const [k,arr] of lvl.objects){
     const c = Number(k.split(',')[0]);
     let si = 0;
     for(let q=0;q<sections.length;q++) if(c>=sections[q].start) si = q;
-    const pal = cfg.palette(si, sections.length);
+    const pal = cfg.palette(si, sections.length, sections[si].style);
     for(const o of arr){
       const cc = o.type==='block' ? pal.block : o.type==='slope' ? pal.slope : o.type==='spike' ? pal.spike : null;
       if(cc){ o.color = cc[0]; o.color2 = cc[1]; }
+      delete o.floor;
     }
   }
   return lvl;
 }
-let genSub = 0;
+let genSub = 0, genEnd = null;
 function subCountGen(){ return genSub % SUBSTEPS; }
 
 function refreshLevelsList(){
