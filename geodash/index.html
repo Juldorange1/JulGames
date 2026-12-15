@@ -4248,18 +4248,18 @@ const BASE_LEVELS = [
   },
   { // ~2 min, très dur : surtout de la vague, coupée par des passages en cube et en swing ;
     // « memo » = couloirs à fausses pistes (deux ouvertures, une seule mène quelque part)
-    name:'Éclipse', seed:3120, td:0.72, tdM:0.95, hard:true, mk:9, deadlyP:0.85, startSize:'mini', fx:'eclipse', modes:true,
+    name:'Éclipse', seed:3120, td:0.58, tdM:0.5, deadlyP:0.55, startSize:'mini', fx:'eclipse', modes:true,
     bgTop:'#4a2148', bgBottom:'#0d0614',
     palette:(i,n,style)=>{ const h = style==='cube' ? 28 : style==='swing' ? 185 : style==='memo' ? 345 : 275;
       return { block:[hslHex(h,32,11), hslHex(h,36,24)], slope:[hslHex(h,32,14), hslHex(h,42,28)],
                spike:[hslHex(40,95,64), hslHex(12,90,48)] }; },
-    trials:[['couloir',1.4,35,44],['memo',1.5,40,52],['pente',1.7,45,44],['cube',1.3,null,60],
-            ['spam',1.4,40,34],['portes',1.7,35,44],['swing',1.2,null,54],['memo',1.7,35,54],
-            ['piliers',1.6,40,42],['couloir',1.8,30,48],['cube',1.5,null,66],['spam',1.5,45,34],
-            ['pente',1.8,45,46],['memo',1.6,40,52],['swing',1.4,null,60],['portes',1.8,40,46],
-            ['piques',1.6,35,42],['spam',1.6,40,34],['cube',1.4,null,60],['couloir',1.9,35,50],
-            ['memo',1.8,40,54],['swing',1.3,null,54],['pente',1.9,45,48],['spam',1.6,45,34],
-            ['piliers',1.8,35,46],['memo',1.9,30,56],['couloir',2,35,56]]
+    trials:[['couloir',1.2,35,40],['memo',1.3,35,48],['pente',1.4,45,40],['cube',1.5,null,66],
+            ['spam',1.1,40,28],['portes',1.4,35,40],['swing',1.4,null,62],['memo',1.4,35,48],
+            ['piliers',1.3,35,38],['couloir',1.5,30,44],['cube',1.7,null,76],['spam',1.2,40,28],
+            ['pente',1.5,45,40],['memo',1.4,35,48],['swing',1.6,null,70],['portes',1.5,35,40],
+            ['piques',1.3,35,36],['cube',1.6,null,72],['couloir',1.5,35,44],
+            ['memo',1.5,35,48],['swing',1.5,null,66],['pente',1.5,45,40],['spam',1.2,40,28],
+            ['memo',1.5,30,48],['couloir',1.6,35,46]]
       .map(([style,speed,angle,n])=>({style,speed,angle,n,size:(style==='cube'||style==='swing')?'normal':'mini'})),
   },
 ];
@@ -4298,12 +4298,12 @@ function buildBaseLevel(idx){
       size: t.size && t.size!==curSize ? t.size : null};
     if(t.size) curSize = t.size;
     // cube et swing : marges à part (leur trajet est en arcs, on le corrige moins vite que la vague)
-    if(t.style==='cube'){ sec.mb = 12; sec.ms = 9; }
-    if(t.style==='swing'){ sec.mb = 15; sec.ms = 13; }
+    if(t.style==='cube'){ sec.mb = 11; sec.ms = 9; }
+    if(t.style==='swing'){ sec.mb = 14; sec.ms = 13; }
     sections.push(sec);
     col += t.n;
   }
-  const secMS = (s,c)=>s.ms + ((s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
+  const secMS = (s,c)=>s.ms + ((s.style==='couloir' || s.style==='piques' || s.style==='memo') ? 3 : 0) + easeAt(c);
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
 
   // joue le trajet de référence avec la vraie physique
@@ -4417,7 +4417,7 @@ function buildBaseLevel(idx){
           genPe = true;
           while(flTo < cl-1) setFloor(++flTo, Math.max(fl, nl));
           fl = nl; while(flTo < cl+1) setFloor(++flTo, fl);
-          runLeft = rnd()<0.35 ? 1 : ri(4,12);   // parfois deux sauts collés
+          runLeft = rnd()<0.5 ? 1 : ri(3,9);   // parfois deux sauts collés
         }
       }
     } else if(player.mode==='swing' && sec && sec.style==='swing'){
@@ -4488,7 +4488,7 @@ function buildBaseLevel(idx){
   for(const s of sections){
     // marges (px) entre le trajet et un bloc / une pique ; les couloirs et les champs de piques
     // (bien plus mortels à marge égale, d'après les morts notées en jouant) ont plus de place
-    const extra = s.style==='couloir' ? 3 : (s.style==='piques' ? 3 : 0);
+    const extra = (s.style==='couloir' || s.style==='memo') ? 3 : (s.style==='piques' ? 3 : 0);
     let MB = s.mb+extra, MS = s.ms+extra;
     let pillarIn = ri(2,4), pillarTop = rnd()<0.5;
     for(let c=s.start; c<s.end; c++){
@@ -4619,7 +4619,7 @@ function buildBaseLevel(idx){
           }
           return false;
         };
-        const tight = cfg.hard && s.style!=='cube' && s.style!=='swing';
+        const tight = cfg.hard || s.style==='cube' || s.style==='swing';   // cube et swing : piques au plus près
         if(tight && below && hardSpike(0,-1)){}
         else if(tight && above && hardSpike(2,1)){}
         else if(below && spikeOK(c,r,0,secMS(s,c))) add(c,r,{type:'spike',rot:0});
