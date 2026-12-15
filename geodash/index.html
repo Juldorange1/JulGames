@@ -1342,13 +1342,9 @@ const PAD_LOCAL = [{x:-14,y:CELL/2-2},{x:14,y:CELL/2-2},{x:8,y:CELL/2-14},{x:-8,
 const MOVER_COLOR = '#ff5a4d';
 const PIEU_W = 26, PIEU_TIP = 24;
 function isMover(o){ return o.type==='scie' || o.type==='pieu'; }
-// dès que le joueur l'a dépassé (il ne peut plus le toucher), l'obstacle se fige : on voit si la
-// traînée est passée près de lui
-function moverPx(o, x, px){ return px===null ? null : Math.min(px, x+(o.type==='scie' ? (o.R||22) : PIEU_W/2)); }
 // centre (scie) ou pointe (pieu) quand le bord gauche du joueur est en px ; px===null : au repos
 function moverPos(o, c, r, px){
   const x = c*CELL+CELL/2+(o.ox||0);
-  px = moverPx(o, x, px);
   const off = px===null ? 0 : (o.mv||0)*Math.sin(2*Math.PI*((px-x)/CELL/Math.max(1,o.mp||14) + (o.mo||0)));
   return {x, y:r*CELL+CELL/2+(o.oy||0)+off};
 }
@@ -1364,7 +1360,7 @@ function drawMover(o, c, r, px){
   const h = moverShape(o, c, r, px), col = o.color || MOVER_COLOR, col2 = o.color2 || '#7a1420';
   ctx.save();
   if(h.type==='circle'){
-    ctx.translate(h.cx, h.cy); ctx.rotate((moverPx(o, h.cx, px)||0)/34);
+    ctx.translate(h.cx, h.cy); ctx.rotate((px||0)/34);
     ctx.beginPath(); ctx.arc(0,0,h.r,0,Math.PI*2); ctx.fillStyle = col; ctx.fill();
     // dents en creux, à l'intérieur du disque : le bord dessiné reste celui de la collision
     ctx.fillStyle = col2;
