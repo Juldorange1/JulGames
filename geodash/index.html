@@ -2984,6 +2984,20 @@ function physicsStep(held, pe, dt){
     if(player.y + player.h > PLAYH){ player.y = PLAYH - player.h - 0.5; player.vy = 0; player.grounded = true; hit = true; }
     if(player.y < 0){ player.y = 0.5; player.vy = 0; player.grounded = true; hit = true; }
     if(deadCollision || spikeHit() || deadlySlopeHit()) hit = true;
+    // cube, balle, robot, araignée, swing : jamais coincé DANS un mur ou le sol, on ressort à la
+    // place libre la plus proche (d'abord du côté opposé à la gravité) et la partie continue
+    if(deadCollision && player.mode!=='wave' && player.mode!=='ship' && player.mode!=='ufo' && overlapsAnySolid()){
+      const y0 = player.y, g = gravSign();
+      let out = false;
+      for(let d=1; d<PLAYH && !out; d+=1) for(const dir of [-g, g]){
+        const y = y0 + dir*d;
+        if(y < CELL || y+player.h > GROUND_ROW*CELL) continue;
+        player.y = y;
+        if(!overlapsAnySolid()){ out = true; break; }
+      }
+      if(!out) player.y = y0;
+      player.vy = 0;
+    }
   } else {
     if(player.y + player.h > PLAYH) return {dead:true, won:false};
     if(player.y < 0) return {dead:true, won:false};
