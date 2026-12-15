@@ -4375,7 +4375,7 @@ const BASE_LEVELS = [
   },
   { // ~2 min, très dur : de la vague, des passages en cube (sauts espacés : garder appuyé tue) et
     // des épreuves « mobile » pleines de scies et de pieux en mouvement
-    name:'Éclipse', seed:3120, td:0.58, tdM:0.5, deadlyP:0.55, startSize:'normal', fx:'eclipse', modes:true,
+    name:'Éclipse', seed:3120, td:0.58, tdM:0.65, deadlyP:0.55, startSize:'normal', fx:'eclipse', modes:true,
     bgTop:'#4a2148', bgBottom:'#0d0614',
     palette:(i,n,style)=>{ const h = style==='cube' ? 28 : style==='mobile' ? 345 : 275;
       return { block:[hslHex(h,32,11), hslHex(h,36,24)], slope:[hslHex(h,32,14), hslHex(h,42,28)],
@@ -4422,11 +4422,11 @@ function buildBaseLevel(idx){
       size: t.size && t.size!==curSize ? t.size : null};
     if(t.size) curSize = t.size;
     // cube : marges à part (son trajet est en arcs)
-    if(t.style==='cube'){ sec.mb = 9; sec.ms = 6; }
+    if(t.style==='cube'){ sec.mb = 10; sec.ms = 9; }
     sections.push(sec);
     col += t.n;
   }
-  const secMS = (s,c)=>s.ms + (s.style==='mobile' ? 12 : (s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
+  const secMS = (s,c)=>s.ms + (s.style==='mobile' ? 8 : (s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
 
   // joue le trajet de référence avec la vraie physique
@@ -4726,7 +4726,7 @@ function buildBaseLevel(idx){
     }
   }
   // scies et pieux mobiles : tirés au hasard jusqu'à en trouver un qui balaie le trajet mais s'en
-  // écarte juste à temps quand le joueur passe (au moins m px, au plus m+10 : ni injuste, ni décoratif)
+  // écarte juste à temps quand le joueur passe (au moins m px, au plus m+6 en vague, m+10 en cube : ni injuste, ni décoratif)
   let movers = 0;
   const moverClear = (o,c,r,m)=>{
     for(let k=c-2;k<=c+2;k++) for(const b of (byCol.get(k)||[])){
@@ -4741,7 +4741,7 @@ function buildBaseLevel(idx){
   for(const s of sections){
     const cube = s.style==='cube';
     if(!cube && s.style!=='mobile') continue;
-    const m = cube ? 8 : s.ms+7;
+    const m = cube ? 13 : s.ms+3;
     let next = s.start+(cube?9:6);
     for(let c=next; c<s.end-3; c++){
       if(c<next || portalCols.has(c)) continue;
@@ -4751,12 +4751,12 @@ function buildBaseLevel(idx){
       for(let t=0;t<150;t++){
         const pieu = rnd()<0.4, amp = ri(cube?40:50, cube?80:100);
         const o = pieu ? {type:'pieu', rot: rnd()<0.5 ? 0 : 2} : {type:'scie', R:ri(16, cube?22:30)};
-        // un aller-retour dure de 0,9 à 1,6 s, quelle que soit la vitesse de l'épreuve
-        o.mv = amp; o.mp = Math.round((0.9+rnd()*0.7)*60*BASE_SPEED*s.speed/CELL*10)/10; o.mo = Math.round(rnd()*100)/100;
+        // un aller-retour : 0,7 à 1,2 s en vague, 0,9 à 1,6 s en cube, quelle que soit la vitesse
+        o.mv = amp; o.mp = Math.round((cube ? 0.9+rnd()*0.7 : 0.7+rnd()*0.5)*60*BASE_SPEED*s.speed/CELL*10)/10; o.mo = Math.round(rnd()*100)/100;
         const y = py + (rnd()*2-1)*amp*0.9, r = Math.floor(y/CELL);
         if(r<1 || r>8 || isBlock(c,r) || y-amp<CELL*0.6 || y+amp>GROUND_ROW*CELL+CELL*0.4) continue;
         o.oy = Math.round(y-(r*CELL+CELL/2));
-        if(!moverClear(o,c,r,m) || moverClear(o,c,r,m+10)) continue;
+        if(!moverClear(o,c,r,m) || moverClear(o,c,r,m+(cube?10:6))) continue;
         add(c,r,o); movers++;
         next = c + (cube ? ri(7,10) : Math.max(4, Math.round(ri(4,6)*s.speed/1.35)));
         break;
