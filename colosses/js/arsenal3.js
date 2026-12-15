@@ -13,14 +13,15 @@ PRIM.push(
         const o = bout(p, 14), b = pShot(o.x, o.y, p.aim, 640 * ST.pVel, { dmg: 0, r: 6, life: 1.1, col: '#ff6a3c' });
         b.hits = FAUX_HITS;
         b.up = (b, dt) => {
-          const bo = G.boss;
+          // collée au boss ou, en Survie, au premier ennemi touché
+          const bo = G.boss || b.cib || (b.cib = G.cibles().find(t => !(t.spawn > 0) && d2(b.x, b.y, t.x, t.y) < (b.r + t.r * .9) ** 2));
           if (!b.colle) {
             if (bo && !bo.mort && d2(b.x, b.y, bo.x, bo.y) < (b.r + bo.r * .9) ** 2) { b.colle = { dx: b.x - bo.x, dy: b.y - bo.y, t: .9 }; b.vx = b.vy = 0; b.life = 9; Son.play('clic'); }
             else if (b.life <= dt * 1.5) explBombe(b, .5);
           } else {
             b.vx = b.vy = 0; if (bo) { b.x = bo.x + b.colle.dx; b.y = bo.y + b.colle.dy; }
             b.colle.t -= dt; b.col = (b.colle.t * 10 | 0) % 2 ? '#fff0c0' : '#ff3a1a';
-            if (b.colle.t <= 0 || !bo || bo.mort) explBombe(b, 1);
+            if (b.colle.t <= 0 || !bo || bo.mort || bo.dead) explBombe(b, 1);
           }
         };
         Son.play('tir2');

@@ -75,17 +75,10 @@ FORMATS.horde = {
   score: r => Math.round((r.temps || 0) * 10) / 10, fmt: v => fmtTemps(v)
 };
 
-// force des armes contre une foule (dégâts par seconde mesurés par le robot : 8 ennemis autour du héros, sans aucune réduction)
-// 0 = non mesurable par le robot (armes à charger, à rythme) : comptée comme moyenne. Les spéciales sans dégâts aussi.
-const HORDE_MESURE = {"p":{"blaster":104,"pompe":123,"flammes":130,"arc":107,"epee":392,"mitra":133,"laser":118,"boomerang":108,"sniper":112,"orbes":106,"grenades":321,"foudre":256,"faux":495,"jumeaux":109,"shuriken":59,"roquettes":338,"fouet":106,"plasma":87,"aiguilles":113,"railgun":0,"pistolet":127,"rattrape":121,"echo":386,"meteorite":0,"jumelles":140,"ricochets":46,"gravite":234,"croix":125,"surchauffe":68,"iaido":0,"cryo":113,"harpon":87,"mortier":336,"hachettes":118,"chakram":110,"lucioles":102,"lameSpectrale":389,"prisme":109,"foreuse":163,"ronceLance":216,"pacte":138,"marteau":413,"glaive":91,"givreLance":105,"arbalete":117,"dagues":120,"sismique":60,"trident":120,"calice":81,"froleur":94,"couleuvrine":128,"bombeCollante":0,"helice":138,"focale":141,"toupie":136,"croissant":141,"acide":142,"tambour":9,"portee":48,"dosLame":240},"s":{"meteore":325,"tourelle":50,"devast":121,"nova":570,"missiles":82,"lames":130,"javelot":70,"trou":120,"miroir":0,"barrage":203,"gel":0,"clones":68,"lamesCiel":102,"onde":115,"satellite":90,"soin":0,"murForce":0,"supernova":600,"quatre":467,"renvoi":0,"arret":0,"blizzard":110,"colonne":184,"tempeteElec":100,"racines":0,"faille":217,"lumiereSacree":75,"ombres":140,"aimantSpe":0,"pluieMeteores":270,"volee":48,"repousse":175,"tornade":20,"mines":146,"lanceSoleil":77,"orage":78}};
-function hordeForceArmes(ars) {
-  try {
-    const med = o => { const v = Object.values(o).filter(x => x > 20).sort((a, b) => a - b); return v[v.length >> 1] || 1; };
-    const mp = med(HORDE_MESURE.p), ms = med(HORDE_MESURE.s);
-    const P = HORDE_MESURE.p[ars.p] > 20 ? HORDE_MESURE.p[ars.p] : mp, S = HORDE_MESURE.s[ars.s] > 20 ? HORDE_MESURE.s[ars.s] : ms;
-    return clamp((P + .5 * S) / (mp + .5 * ms), .6, 2.8);
-  } catch (e) { return 1; }
-}
+// équilibre des armes en Survie : chaque arme est multipliée pour que toutes retirent à peu près autant de vie par
+// seconde. Mesuré par un robot qui joue vraiment (il se déplace, garde la bonne distance, tire en rythme, charge…) ;
+// les armes de corps à corps et celles qui demandent de l'adresse gardent 10 à 15 % d'avance, car elles sont plus risquées.
+/*HM*/const HORDE_MULT = {"p": {"blaster": 1.19, "pompe": 1.24, "flammes": 0.92, "arc": 0.95, "epee": 1.05, "mitra": 0.99, "laser": 0.91, "boomerang": 1.07, "sniper": 0.9, "orbes": 1.17, "grenades": 0.71, "foudre": 0.56, "faux": 0.86, "jumeaux": 1.13, "shuriken": 1.06, "roquettes": 0.83, "fouet": 1.05, "plasma": 0.66, "aiguilles": 1.27, "railgun": 0.59, "pistolet": 0.98, "rattrape": 0.84, "echo": 0.94, "meteorite": 0.46, "jumelles": 0.86, "ricochets": 1.1, "gravite": 0.89, "croix": 0.49, "surchauffe": 1.48, "iaido": 1.27, "cryo": 1.0, "harpon": 1.51, "mortier": 0.65, "hachettes": 1.03, "chakram": 1.95, "lucioles": 1.25, "lameSpectrale": 1.29, "prisme": 0.82, "foreuse": 0.92, "ronceLance": 1.16, "pacte": 0.9, "marteau": 0.75, "glaive": 0.86, "givreLance": 1.2, "arbalete": 0.75, "dagues": 1.49, "sismique": 0.82, "trident": 1.0, "calice": 1.52, "froleur": 1.17, "couleuvrine": 1.01, "bombeCollante": 0.78, "helice": 0.87, "focale": 0.86, "toupie": 1.68, "croissant": 0.56, "acide": 0.81, "tambour": 0.54, "portee": 1.32, "dosLame": 1.93}, "s": {"meteore": 0.29, "tourelle": 1.14, "devast": 0.74, "nova": 0.4, "missiles": 0.85, "lames": 1.13, "javelot": 0.82, "trou": 1.3, "miroir": 1, "barrage": 1.0, "gel": 1, "clones": 0.92, "lamesCiel": 0.83, "onde": 0.67, "satellite": 0.83, "soin": 1, "murForce": 1, "supernova": 0.15, "quatre": 0.8, "renvoi": 2, "arret": 1, "blizzard": 1.0, "colonne": 1.34, "tempeteElec": 1.09, "racines": 3, "faille": 1.71, "lumiereSacree": 2.58, "ombres": 1.33, "aimantSpe": 1, "pluieMeteores": 1.09, "volee": 3, "repousse": 0.94, "tornade": 3.0, "mines": 0.63, "lanceSoleil": 3, "orage": 2.36}};/*MH*/
 
 const Horde = {
   actif() { return G.mode === 'survie' && G.defi && G.defi.format === 'horde' && G.defi.h; },
@@ -100,7 +93,7 @@ const Horde = {
     try { AV.raz(null); } catch (e) { }
     try { Regions.entrer(null); } catch (e) { } // pas de pièges de région en Survie
     G.lenteur = 1;
-    df.h = { toiles: [], murs: [], quarts: [], cages: [], flaques: rep ? rep.flaques || [] : [], crochets: [], k: rep ? rep.k || 0 : Math.floor((df.temps || 0) * 1.2), jauge: rep ? rep.jauge || 0 : .6, force: hordeForceArmes(G.ars), obus: [], mines: [], rayons: [], sonT: 0, soinT: rep ? rep.soinT || 0 : 0, niv: 0 };
+    df.h = { toiles: [], murs: [], quarts: [], cages: [], flaques: rep ? rep.flaques || [] : [], crochets: [], k: rep ? rep.k || 0 : Math.floor((df.temps || 0) * 1.2), jauge: rep ? rep.jauge || 0 : .6, obus: [], mines: [], rayons: [], sonT: 0, soinT: rep ? rep.soinT || 0 : 0, niv: 0 };
     if (rep) {
       if (G.p) G.p.hp = clamp(rep.pv || G.p.hpMax, 1, G.p.hpMax);
       for (const m of (rep.en || []).filter(o => HORDE[o.type])) G.minions.push(Object.assign(m, { horde: true }));
@@ -421,7 +414,7 @@ G.lancerSurvie = function () {
   const ars = rep && rep.ars ? Object.assign({}, rep.ars) : { p: tirerArme('p'), s: tirerArme('s'), t: tirerArme('t') };
   if (!Save.d.defis.horde || Save.d.defis.horde.cle !== 'horde2') Save.d.defis.horde = { cle: 'horde2', best: null, essais: 0 };
   const record = (Save.d.defis.horde.best || {}).score || 0, depart = Math.max(0, Math.floor(record - 120)); // on commence à son record moins 2 minutes
-  this.defi = { type: 'horde', format: 'horde', cle: 'horde2', mut: [], boss: [{ salle: 10, seed: 777, mega: false, esp: 'sentinelle', ars }], i: 0, depart, temps: rep ? rep.temps || 0 : depart, tues: rep ? rep.tues || 0 : 0, degats: 0, coups: 0, h: null };
+  this.defi = { type: 'horde', format: 'horde', cle: 'horde2', mut: [], boss: [{ salle: 10, seed: 777, mega: false, esp: 'sentinelle', ars }], i: 0, depart, record, temps: rep ? rep.temps || 0 : depart, tues: rep ? rep.tues || 0 : 0, degats: 0, coups: 0, h: null };
   if (!Save.d.defis.horde || Save.d.defis.horde.cle !== 'horde2') Save.d.defis.horde = { cle: 'horde2', best: null, essais: 0 };
   if (!rep) Save.d.defis.horde.essais++;
   Save.write();
@@ -453,25 +446,20 @@ majJoueur = function () {
 
 // ---------- boucle ----------
 const _majMinionHorde = majMinion;
-majMinion = function (m, dt) { if (m && m.horde) { if (Horde.actif()) Horde.maj(m, dt); return; } return _majMinionHorde.apply(this, arguments); };
+majMinion = function (m, dt) { if (m && m.horde) { if (m.fige > 0) { m.fige -= dt; m.flash = Math.max(0, (m.flash || 0) - dt * 6); return; } if (Horde.actif()) Horde.maj(m, dt); return; } return _majMinionHorde.apply(this, arguments); };
 const _majCombatHorde = majCombat;
 majCombat = function (dt) {
   _majCombatHorde.apply(this, arguments);
-  try { if (Horde.actif() && G.etat === 'combat') Horde.majFlux(G.dtE); } catch (e) { console.warn('horde', e); }
+  try { if (Horde.actif() && G.etat === 'combat') Horde.majFlux(G.gelT > 0 ? 0 : G.dtE); } catch (e) { console.warn('horde', e); }
 };
 // sous terre ou en plein saut : intouchable
 const _ciblesHorde = G.cibles;
 G.cibles = function () { const l = _ciblesHorde.apply(this, arguments); return Horde.actif() ? l.filter(m => !(m.horde && (m.sous || m.cache))) : l; };
 
 // ---------- dégâts : partagés quand un coup touche plusieurs ennemis au même instant ----------
-// en Survie, une arme (ou spéciale) bien plus forte que la moyenne contre une foule est réduite jusqu'à 1,3 fois la moyenne ;
-// les autres gardent 100 % de leurs dégâts (on ne retire rien aux autres pour compenser)
 function hordeReduction(o) {
-  if (typeof window !== 'undefined' && window.__hordeBrut) return 1;
-  const M = typeof HORDE_MESURE !== 'undefined' ? HORDE_MESURE : null, ars = G.ars; if (!M || !ars) return 1;
-  const med = l => { const v = Object.values(l).filter(x => x > 20).sort((a, b) => a - b); return v[v.length >> 1] || 1; };
-  const red = (c, id) => { const x = M[c][id]; return x > 20 ? Math.min(1, 1.3 * med(M[c]) / x) : 1; };
-  return o && o.spec ? red('s', ars.s) : o && o.prim ? red('p', ars.p) : red('p', ars.p);
+  const ars = G.ars; if (!ars) return 1;
+  return (o && o.spec ? HORDE_MULT.s[ars.s] : HORDE_MULT.p[ars.p]) || 1;
 }
 const _coupsInstant = { t: -1, ordre: new Map() };
 function rangDansInstant(tg) {
@@ -875,7 +863,7 @@ function dessinerEnnemi(c, m, menu) {
     for (let i = 0; i < 3; i++) { const k = (t * 1.5 + i / 3) % 1; c.fillStyle = 'rgba(200,255,210,.9)'; c.beginPath(); c.arc(lerp(m.x, o.x, k), lerp(m.y, o.y, k), 2.5, 0, TAU); c.fill(); }
     c.restore();
   }
-  if (m.hp < m.hpMax && m.spawn <= 0) { const w = Math.max(26, r * 2.4); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(m.x - w / 2, m.y - r - 12, w, 4); c.fillStyle = m.elite ? '#ffd36a' : hsl(h, 85, 60); c.fillRect(m.x - w / 2, m.y - r - 12, w * Math.max(0, m.hp / m.hpMax), 4); }
+  if (m.hp < m.hpMax && m.spawn <= 0) barreEnnemi(c, m, h);
 }
 const _dessinerMinionHorde = dessinerMinion;
 dessinerMinion = function (c, m) { if (m && m.horde) return dessinerEnnemi(c, m); return _dessinerMinionHorde.apply(this, arguments); };
@@ -958,9 +946,9 @@ dessinerFx = function (c) {
       for (const f of h.flaques || []) {
         const a = Math.min(1, f.t / .3) * Math.min(1, f.vie / .8);
         c.save(); c.globalAlpha = a;
-        const g = c.createRadialGradient(f.x, f.y, 4, f.x, f.y, f.r); g.addColorStop(0, 'rgba(120,230,60,.55)'); g.addColorStop(.8, 'rgba(70,170,30,.4)'); g.addColorStop(1, 'rgba(70,170,30,0)');
-        c.fillStyle = g; c.beginPath(); c.ellipse(f.x, f.y, f.r, f.r * .8, 0, 0, TAU); c.fill();
-        c.strokeStyle = 'rgba(190,255,120,.6)'; c.lineWidth = 2; c.beginPath(); c.ellipse(f.x, f.y, f.r * .85, f.r * .68, 0, 0, TAU); c.stroke();
+        const g = c.createRadialGradient(f.x, f.y, 4, f.x, f.y, f.r); g.addColorStop(0, 'rgba(120,230,60,.38)'); g.addColorStop(.8, 'rgba(70,170,30,.42)'); g.addColorStop(.85, 'rgba(50,130,20,.5)'); g.addColorStop(1, 'rgba(50,130,20,.5)');
+        c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, f.r * .85, 0, TAU); c.fill(); // exactement la zone qui blesse
+        c.strokeStyle = 'rgba(190,255,120,.6)'; c.lineWidth = 2; c.beginPath(); c.arc(f.x, f.y, f.r * .85, 0, TAU); c.stroke();
         for (let i = 0; i < 4; i++) { const k = (G.t * .9 + i / 4 + f.x * .01) % 1, px = f.x + Math.cos(i * 1.9 + f.y) * f.r * .45, py = f.y + Math.sin(i * 1.9 + f.x) * f.r * .35; c.strokeStyle = `rgba(210,255,150,${.7 * (1 - k)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(px, py, 2 + k * 7, 0, TAU); c.stroke(); }
         c.restore();
       }
@@ -983,7 +971,8 @@ dessinerHUD = function (c) {
   const r = _hudHorde.apply(this, arguments);
   try {
     if (!Horde.actif() || !G.p) return r;
-    const T = Horde.temps(), niv = Horde.niveau(T), k = (T % 30) / 30, n = G.minions.filter(m => m.horde && !m.dead).length;
+    const T = Horde.temps(), niv = Horde.niveau(T), rec = G.defi.record || 0, dep = Math.min(G.defi.depart || 0, rec), battu = rec > 0 && T >= rec;
+    const k = battu ? 1 : rec > dep ? clamp((T - dep) / (rec - dep), 0, 1) : 0; // la barre se remplit du départ jusqu'à ton record
     c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
     const x = W / 2, y = 26;
     if (typeof cadreOrne === 'function') cadreOrne(c, x - 168, 2, 336, 84);
@@ -993,9 +982,9 @@ dessinerHUD = function (c) {
     let gt = '#ffd98a'; try { gt = c.createLinearGradient(0, y - 14, 0, y + 14); gt.addColorStop(0, '#fff3cf'); gt.addColorStop(.55, '#ffd98a'); gt.addColorStop(1, '#c8923e'); } catch (e) { }
     c.fillStyle = gt; c.fillText(titre, x, y);
     const bw = 300, bx = x - bw / 2, by = y + 20;
-    // jauge de menace : logement creusé, liquide dégradé avec reflet, graduations en quarts, éclat au bout
+    // jauge du record : logement creusé, liquide dégradé avec reflet, graduations en quarts, éclat au bout ; dorée une fois le record battu
     c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(bx - 2, by - 2, bw + 4, 10);
-    const g = c.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#ffcf6a'); g.addColorStop(1, '#ff5a3a');
+    const g = c.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, battu ? '#fff0b8' : '#ffcf6a'); g.addColorStop(1, battu ? '#ffc93c' : '#ff5a3a');
     c.fillStyle = g; c.fillRect(bx, by, bw * k, 6);
     c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(bx, by, bw * k, 2);
     c.fillStyle = 'rgba(0,0,0,.5)'; for (let i = 1; i < 4; i++) c.fillRect(bx + bw * i / 4 - 1, by, 2, 6);
@@ -1003,7 +992,7 @@ dessinerHUD = function (c) {
     if (k > .01 && typeof glow === 'function') { c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(glow('rgba(255,160,80,.8)', 10), bx + bw * k - 10, by + 3 - 10); c.restore(); }
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeStyle = 'rgba(0,0,0,.75)';
     c.font = `700 17px ${POLICE}`; c.lineWidth = 3;
-    const sous = 'Menace ' + niv + ' · ' + n + ' ' + (n > 1 ? 'ennemis' : 'ennemi');
+    const sous = battu ? 'Record battu : +' + fmtTemps(T - rec) : rec ? 'Record dans ' + fmtTemps(Math.max(0, rec - T)) : 'Premier record à établir';
     c.strokeText(sous, x, by + 20); c.fillStyle = '#efe6d2'; c.fillText(sous, x, by + 20);
     c.restore();
   } catch (e) { }

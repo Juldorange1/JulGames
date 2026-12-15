@@ -640,3 +640,78 @@ html, body { overscroll-behavior: none; }
 .panneau > h2 { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .panneau > h2::before, .panneau > h2::after { content: ''; flex: 0 1 70px; min-width: 14px; height: 7px; background: linear-gradient(90deg, rgba(226,194,126,0), rgba(226,194,126,.85)) center / 100% 1px no-repeat, radial-gradient(circle, #e2c27e 0 2px, transparent 2.5px) right center / 7px 7px no-repeat; }
 .panneau > h2::after { transform: scaleX(-1); }
+
+/* ---------- 83e passe : pages au lieu du défilement ---------- */
+.p-cache { display: none !important; }
+#ecran.serre { padding-top: 10px; padding-bottom: 10px; }
+#ecran.serre .panneau { padding-top: 16px; padding-bottom: 16px; }
+#ecran.serre label.opt { margin: 8px 0; }
+#ecran.serre .panneau p.mini { margin: 6px 0; }
+#ecran.serre .onglets, #ecran.serre .grille-esp { margin-bottom: 8px; }
+.pages { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 10px; }
+.pages .pg { width: 42px; height: 36px; padding: 0 0 4px; font: 700 26px/1 Georgia, serif; color: var(--or-clair); }
+.pages .pg:disabled { opacity: .25; }
+.pages span { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.pages i { width: 11px; height: 11px; transform: rotate(45deg); background: #17120c; border: 1px solid rgba(226,194,126,.6); cursor: pointer; transition: background .15s, box-shadow .15s; }
+.pages i:hover { background: rgba(226,194,126,.5); }
+.pages i.la { background: linear-gradient(135deg, #fff0c0, #d59b3c); box-shadow: 0 0 10px rgba(255,200,100,.7); }
+/* apparition douce des fenêtres */
+.panneau.entre { animation: entrePan .2s ease-out; }
+@keyframes entrePan { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+/* cartes des fenêtres : relief, filet doré en haut, lueur au survol */
+.panneau .succes, .panneau .entree, .panneau .cx-carte, .panneau .cx-w, .panneau .stat, .panneau .bloc, .panneau .skin, .panneau .esp {
+  background: linear-gradient(180deg, rgba(58,46,34,.55), rgba(20,16,12,.72)); border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255,236,196,.14), inset 0 -8px 16px -10px rgba(0,0,0,.6), inset 0 0 0 1px rgba(226,194,126,.15), 0 6px 14px -8px rgba(0,0,0,.8); transition: box-shadow .18s, filter .18s; }
+.panneau .succes:hover, .panneau .entree:hover, .panneau .cx-carte:hover, .panneau .cx-w:hover, .panneau .stat:hover, .panneau .skin:not([disabled]):hover, .panneau .esp:not([disabled]):hover {
+  box-shadow: inset 0 1px 0 rgba(255,236,196,.24), inset 0 0 0 1px rgba(255,214,140,.45), 0 0 18px rgba(255,200,110,.14), 0 8px 18px -8px rgba(0,0,0,.85); filter: brightness(1.12); }
+.panneau .succes { opacity: .72; border: none; }
+.panneau .succes.ok { opacity: 1; background: linear-gradient(180deg, rgba(120,88,34,.62), rgba(44,30,12,.8)); box-shadow: inset 0 1px 0 rgba(255,240,190,.35), inset 0 0 0 1px rgba(255,214,120,.6), 0 0 20px -6px rgba(255,200,100,.5); }
+.panneau .skin.actif, .panneau .esp.actif { background: linear-gradient(180deg, rgba(124,92,38,.6), rgba(46,32,14,.8)); box-shadow: inset 0 1px 0 rgba(255,240,190,.35), inset 0 0 0 2px rgba(255,214,120,.75), 0 0 20px -4px rgba(255,200,100,.45); }
+/* pastilles de couleur : vraies billes de verre serties */
+.panneau .skin .pastille { border: 2px solid #8a6a34; box-shadow: 0 0 0 2px #17110a, 0 3px 8px rgba(0,0,0,.7), inset 0 -8px 12px rgba(0,0,0,.45), inset 0 5px 8px rgba(255,255,255,.4); }
+/* onglets : languettes de métal, l'onglet ouvert est doré et souligné */
+.panneau .onglets button { box-shadow: inset 0 1px 0 rgba(255,236,196,.14), inset 0 -3px 6px rgba(0,0,0,.4); border-radius: 6px 6px 3px 3px; position: relative; font-size: 16px; }
+.panneau .onglets button.actif { background: linear-gradient(180deg, #6b5025, #33250f); border-color: #ecc878; color: #fff0c8; box-shadow: inset 0 1px 0 rgba(255,244,210,.45), 0 0 16px -4px rgba(255,200,100,.6); }
+.panneau .onglets button.actif::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; transform: rotate(45deg); background: #ecc878; box-shadow: 0 0 8px rgba(255,200,100,.8); }
+/* listes de choix et touches du clavier */
+.panneau select { appearance: none; -webkit-appearance: none; font-size: 16px; color: #f2e6cc; border: 1px solid rgba(226,194,126,.45) !important; border-radius: 5px !important; padding: 8px 40px 8px 12px !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M1 2l6 6 6-6' fill='none' stroke='%23ecc878' stroke-width='2.2'/%3E%3C/svg%3E") no-repeat right 14px center, linear-gradient(180deg, #2c231a, #15100b) !important; box-shadow: inset 0 1px 0 rgba(255,236,196,.14), inset 0 -3px 6px rgba(0,0,0,.4); }
+.panneau select:hover { border-color: #ecc878 !important; }
+.panneau select option { background: #17120c; color: #f2e6cc; }
+.panneau kbd { font-size: 16px; padding: 4px 11px 5px; color: #fff3d4; background: linear-gradient(180deg, #4a3d2c, #251c12); border: 1px solid #8a6f42; border-bottom: 4px solid #110c07; border-radius: 7px; box-shadow: inset 0 1px 0 rgba(255,240,205,.35), 0 3px 8px rgba(0,0,0,.55); }
+/* bouton principal : lingot doré avec un reflet qui passe */
+.panneau button.gros { position: relative; overflow: hidden; background: linear-gradient(180deg, #7a5a26, #3b2a10 55%, #2a1d0a); color: #fff2cf; box-shadow: inset 0 1px 0 rgba(255,244,210,.5), inset 0 -4px 8px rgba(0,0,0,.4), 0 8px 22px -8px rgba(0,0,0,.9), 0 0 24px -8px rgba(255,200,100,.6); }
+.panneau button.gros::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 26%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,246,215,.35), transparent); transition: none; pointer-events: none; }
+.panneau button.gros:hover::after { left: 120%; transition: left .6s ease-out; }
+/* aucune petite écriture dans les fenêtres */
+.panneau .succes .sd, .panneau .succes .sdate, .panneau .skin .rar, .panneau .skin .achat, .panneau .skin span:last-child, .panneau .stat span, .panneau .entree p, .panneau .entree .cpt, .panneau .mini, .panneau label.opt, .panneau .esp b, .panneau .esp span, .panneau .bloc p { font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .panneau.entre { animation: none; } .panneau button.gros:hover::after { transition: none; } }
+.deux-col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; }
+.deux-col .touche-l .tch { min-width: 130px; }
+.panneau .cx-txt p, .panneau .cx-a p, .panneau .cx-w p, .panneau .cx-a span, .panneau .cx-cpt, .panneau .cx-phrase, .panneau .cx-cat small, .panneau .cx-a b, .panneau .chip, .panneau h2 small, .panneau .cx-legende b, .panneau .cx-legende p, .panneau label.opt .val, .panneau button.petit, .panneau .aide-t span, .panneau .cx-et { font-size: 16px; }
+/* Affinités : une famille = deux lignes, la liste de ses armes seulement quand on clique dessus */
+.aff-l2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; background: linear-gradient(180deg, rgba(58,46,34,.5), rgba(20,16,12,.7)); box-shadow: inset 0 1px 0 rgba(255,236,196,.14), 0 6px 14px -8px rgba(0,0,0,.8); }
+.aff-l2[data-k] { cursor: pointer; }
+.aff-l2 .aff-tete, .aff-l2 .vues { grid-column: 1 / -1; }
+.aff-l2 small.vues { display: none !important; font-size: 16px !important; line-height: 1.3; }
+.aff-l2.ouverte small.vues { display: block !important; }
+.aff-l2 .aff-pied { margin: 0; }
+.aff-l2 .niv, .aff-l2 .aff-pied small, .aff-l2 button { font-size: 16px; }
+.panneau h4.cx-cat, .panneau .aide-g span { font-size: 17px; }
+#ecran.serre .params { padding: 12px 34px; }
+#ecran.serre .params .onglets button { padding: 8px 20px; }
+#ecran.serre .params label.opt { padding: 9px 16px; margin: 7px 0; }
+#ecran.serre .barre-titre { margin-bottom: 6px; }
+#ecran.serre .eclats { margin: 2px 0; }
+/* la toile ne dépasse jamais la hauteur de l'écran ; fiches du bestiaire plus larges donc moins hautes */
+.aff-toile { max-width: min(100%, calc(100vh - 350px)); width: 100%; justify-self: center; }
+#ecran.serre .cx-grille:not(.petite) { grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); }
+#ecran.serre .cx-chips { margin-top: 4px; }
+.aff-l2 { padding: 7px 12px; margin-bottom: 6px; gap: 2px 14px; }
+#ecran.serre .aff-ctl, #ecran.serre .aff-pied { margin-top: 0; }
+.aff-l2 button.petit { padding: 4px 11px; }
+.aff-l2 { position: relative; }
+.aff-l2.ouverte { z-index: 5; }
+.aff-l2.ouverte small.vues { position: absolute; left: -1px; right: -1px; top: 100%; padding: 8px 12px; background: #1c150e; border: 1px solid var(--or-clair); border-radius: 0 0 6px 6px; box-shadow: 0 12px 24px rgba(0,0,0,.8); }
+.aff-l2:nth-last-child(-n+2).ouverte small.vues { top: auto; bottom: 100%; border-radius: 6px 6px 0 0; }
+#ecran.serre .aff-panneau { padding-top: 10px; padding-bottom: 8px; }

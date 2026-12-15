@@ -37,7 +37,7 @@ PRIM.push(
     tick(w, p, dt, held) {
       const n = cadence(w, dt, held, .55 / ST.pCad), b = G.boss;
       for (let i = 0; i < n; i++) {
-        const d = b ? Math.sqrt(d2(p.x, p.y, b.x, b.y)) - b.r : 0, juste = Math.abs(d - PORTEE_LANCE) < 22, o = bout(p, 16);
+        const cb = b || cibleVisee(p), d = cb ? Math.sqrt(d2(p.x, p.y, cb.x, cb.y)) - cb.r : 0, juste = !!cb && Math.abs(d - PORTEE_LANCE) < 22, o = bout(p, 16);
         pShot(o.x, o.y, p.aim, 1300 * ST.pVel, { dmg: juste ? 112 : 26, r: juste ? 7 : 4, life: .6, kind: 'javelot', col: juste ? '#7dffb0' : '#b8b0a0' });
         Son.play('tir2');
       }
@@ -57,6 +57,12 @@ PRIM.push(
     } }
 );
 const PORTEE_LANCE = 240;
+// en Survie (pas de boss) : l'ennemi le plus proche de la ligne de visée
+function cibleVisee(p) {
+  let best = null, bv = .35;
+  for (const t of G.cibles()) { if (t.spawn > 0) continue; const e = Math.abs(angDiff(p.aim, ang(p.x, p.y, t.x, t.y))); if (e < bv) { bv = e; best = t; } }
+  return best;
+}
 Object.assign(ELEM_ARME, { tambour: 'foudre', portee: 'acier', dosLame: 'ombre' });
 Object.assign(FAMILLE, { tambour: 'magie', portee: 'trait', dosLame: 'lame' });
 if (typeof ICO_CLE !== 'undefined') Object.assign(ICO_CLE, { 'p:tambour': 'speaker', 'p:portee': 'thrown-spear', 'p:dosLame': 'backstab' });
@@ -79,8 +85,8 @@ dessinerAllies = function (c) {
       c.strokeStyle = note === 2 ? '#ffe14d' : note === 1 ? '#9fe4ff' : 'rgba(230,220,200,.75)'; c.lineWidth = note ? 4 : 2; c.beginPath(); c.arc(G.mx, G.my, 18 + 80 * k, 0, TAU); c.stroke();
       c.strokeStyle = 'rgba(255,225,77,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(G.mx, G.my, 18, 0, TAU); c.stroke();
       if (w.serie > 0) { c.fillStyle = '#ffe14d'; for (let i = 0; i < w.serie; i++) { c.beginPath(); c.arc(G.mx - 20 + i * 10, G.my + 34, 3, 0, TAU); c.fill(); } }
-    } else if (id === 'portee' && G.boss) {
-      const d = Math.sqrt(d2(p.x, p.y, G.boss.x, G.boss.y)) - G.boss.r, juste = Math.abs(d - PORTEE_LANCE) < 22;
+    } else if (id === 'portee') {
+      const cb = G.boss || cibleVisee(p), juste = !!cb && Math.abs(Math.sqrt(d2(p.x, p.y, cb.x, cb.y)) - cb.r - PORTEE_LANCE) < 22;
       c.strokeStyle = juste ? 'rgba(125,255,176,.9)' : 'rgba(230,220,200,.35)'; c.lineWidth = juste ? 3 : 1.5; c.setLineDash([10, 8]); c.beginPath(); c.arc(p.x, p.y, PORTEE_LANCE, 0, TAU); c.stroke(); c.setLineDash([]);
     }
     c.restore();

@@ -886,7 +886,7 @@ function dessinerHUD(c) {
       else if (df.format === 'deluge') info += ' · ' + Math.round(df.degats / 100) / 10 + ' k · ' + Math.max(0, Math.ceil(F.duree - G.chrono)) + ' s';
       else if (df.format === 'survie') info += (typeof Pression !== 'undefined' ? ' · pression ' + Pression.niveau : '');
       else if (df.format === 'affront') info += '';
-      else if (df.format === 'horde') info += ' · ' + (df.tues || 0) + ' abattus';
+      else if (df.format === 'horde') info = (df.tues || 0) + ' abattus'; // le nom du mode est déjà juste au-dessus
       else if (df.format === 'chasse') info += ' · parfait ' + fmtPrecis(df.parfait || 0);
       else info += ' · boss ' + (df.i + 1) + '/' + df.boss.length;
       lignes.push({ ico: F.ico, txt: info, col: '#ffd86b' });
@@ -923,7 +923,8 @@ function dessinerHUD(c) {
   if (rels.length) { c.textAlign = 'left'; c.font = `16px Segoe UI Emoji, ${POLICE}`; rels.forEach((id, i) => c.fillText(RELIQUES[id].ico, 16 + i * 22, 72)); }
   if (G.etat !== 'menu') cadreOrne(c, W - 136, 4, 128, 46);
   c.textAlign = 'right'; c.font = `700 17px ${POLICE}`; c.fillStyle = '#f0dca8';
-  if (G.opts.chrono !== false) c.fillText(fmtTemps(G.chrono), W - 16, 18);
+  const enHorde = typeof Horde !== 'undefined' && Horde.actif(); // en Survie, le temps est déjà en haut au centre
+  if (G.opts.chrono !== false && !enHorde) c.fillText(fmtTemps(G.chrono), W - 16, 18);
   if (false) {
     const s = G.succesFile[0], x = SUCCES[s.id], a = Math.min(1, s.t * 4, (3 - s.t) * 3);
     c.globalAlpha = a; c.fillStyle = 'rgba(20,14,34,.92)'; c.fillRect(W - 330, 70, 314, 54); c.strokeStyle = '#ffd86b'; c.lineWidth = 2; c.strokeRect(W - 330, 70, 314, 54);
@@ -931,7 +932,7 @@ function dessinerHUD(c) {
     c.font = `700 16px ${POLICE}`; c.fillStyle = '#ffd86b'; c.fillText('SUCCÈS DÉBLOQUÉ', W - 280, 84);
     c.font = `800 16px ${POLICE}`; c.fillStyle = '#fff'; c.fillText(x.nom, W - 280, 108, 290); c.globalAlpha = 1;
   }
-  c.font = `16px ${POLICE}`; c.fillStyle = '#8a8496'; c.fillText('Échap : pause', W - 16, 38);
+  c.font = `16px ${POLICE}`; c.fillStyle = '#8a8496'; c.fillText('Échap : pause', W - 16, enHorde ? 28 : 38);
   if (p) {
     const y0 = 736;
     c.textAlign = 'left'; c.font = `800 16px ${POLICE}`; c.fillStyle = '#fff';
