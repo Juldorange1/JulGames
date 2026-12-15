@@ -120,10 +120,12 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <button id="toolSpike" class="tool" data-tool="spike">🔺 Pique</button>
         <button id="toolSlope" class="tool" data-tool="slope" title="Pente à 45° : on glisse dessus (la vague comme le cube) ; sa face verticale tue comme un mur. Changez son sens avec ↻ Rotation">◢ Pente</button>
         <button id="toolSlopeDeadly" class="tool" data-tool="slopeDeadly" title="Pente dont la face en pente est ROUGE et mortelle (comme une pique) ; la face verticale tue aussi">◢ Pente mortelle</button>
+        <button id="toolScie" class="tool" data-tool="scie" title="Scie mortelle qui monte et descend toute seule ; réglez sa taille, sa course et son rythme avec 🖉 Sélection">⚙ Scie</button>
+        <button id="toolPieu" class="tool" data-tool="pieu" title="Pieu mortel qui sort du sol (ou du plafond, avec ↻ Rotation) et rentre tout seul ; réglez sa course et son rythme avec 🖉 Sélection">⬆ Pieu</button>
         <button id="toolRotate" class="tool" data-tool="rotate" title="Cliquez sur un pique ou une pente déjà posé pour le faire pivoter de 90°">↻ Rotation</button>
         <button id="toolErase" class="tool" data-tool="erase">🧹 Effacer</button>
         <button id="toolSelect" class="tool" data-tool="select" title="Cliquez sur un élément posé pour le modifier ; une fois sélectionné, glissez-le pour le repositionner. Ou tracez un cadre sur une zone vide pour sélectionner plusieurs éléments à la fois (couleur commune, suppression groupée, duplication)">🖉 Sélection</button>
-        <button id="toolCheckpoint" class="tool" data-tool="checkpoint" title="Point de sauvegarde : permet de tester le niveau en partant d'ici (numéroté automatiquement de gauche à droite)">🚩 Point de sauvegarde</button>
+        <button id="toolCheckpoint" class="tool" data-tool="checkpoint" title="Point de sauvegarde : permet de tester le niveau en partant d'ici (numéroté automatiquement de gauche à droite)">🚩 Sauvegarde</button>
       </div>
       <div class="grp">
         <label>Portail</label>
@@ -259,6 +261,16 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <label title="Angle de déplacement de la vague après ce portail (0° = à plat, 90° = vertical), quelle que soit la vitesse">Angle de la vague</label>
         <input type="range" class="insp-range" id="inspAngle" min="10" max="80" step="1" value="45">
         <span id="inspAngleVal">45°</span>
+      </div>
+      <div class="grp" id="inspMoveGrp" style="display:none;">
+        <span id="inspSizeGrp"><label>Taille</label>
+        <input type="range" class="insp-range" id="inspMR" min="10" max="60" step="1" value="22"> <span id="inspMRVal"></span></span>
+        <label>Course</label>
+        <input type="range" class="insp-range" id="inspMV" min="0" max="160" step="4" value="60"> <span id="inspMVVal"></span>
+        <label>Un aller-retour</label>
+        <input type="range" class="insp-range" id="inspMP" min="4" max="40" step="0.5" value="14"> <span id="inspMPVal"></span>
+        <label>Décalage</label>
+        <input type="range" class="insp-range" id="inspMO" min="0" max="1" step="0.01" value="0"> <span id="inspMOVal"></span>
       </div>
       <div class="grp" id="inspSwingGrp" style="display:none;">
         <label title="Vitesse à laquelle cette orbe inverse progressivement la gravité (plus court = plus rapide)">Vitesse d'inversion</label>
@@ -529,16 +541,18 @@ function objKey(c,r){ return c+','+r; }
 // cache de la grille en tableau (accès direct par numéro de case) pendant une partie ou une
 // analyse : la simulation interroge des milliers de cases par seconde. Les tableaux d'objets
 // sont partagés avec level.objects ; le cache est reconstruit si des cases sont créées/vidées.
+let movCols = null;   // obstacles mobiles rangés par colonne (null : aucun dans le niveau)
 let cellCache = null, cellCacheMap = null, cellCacheSize = -1, cellCacheCols = 0;
 function buildCellCache(){
   let maxC = level.length+4;
   for(const k of level.objects.keys()){ const c = parseInt(k,10); if(c+1>maxC) maxC = c+1; }
   cellCacheCols = maxC;
-  cellCache = new Array(maxC*ROWS);
+  cellCache = new Array(maxC*ROWS); movCols = null;
   for(const [k,arr] of level.objects){
     const i = k.indexOf(',');
     const c = parseInt(k.slice(0,i),10), r = parseInt(k.slice(i+1),10);
     if(c>=0 && c<maxC && r>=0 && r<ROWS) cellCache[c*ROWS+r] = arr;
+    for(const o of arr) if(isMover(o)){ if(!movCols) movCols = []; (movCols[c] = movCols[c]||[]).push({o,c,r}); }
   }
   cellCacheMap = level.objects; cellCacheSize = level.objects.size;
 }
@@ -630,7 +644,7 @@ document.getElementById('nudgeStepInput').addEventListener('change', e=>{
   e.target.value = v;
   nudgeStep = v;
 });
-const OBJ_TYPE_LABELS = { block:'Bloc', spike:'Pique', slope:'Pente', portal:'Portail', pad:'Pad', orb:'Orbe', checkpoint:'Point de sauvegarde' };
+const OBJ_TYPE_LABELS = { block:'Bloc', spike:'Pique', slope:'Pente', portal:'Portail', pad:'Pad', orb:'Orbe', checkpoint:'Point de sauvegarde', scie:'Scie mobile', pieu:'Pieu mobile' };
 function defaultColorFor(o){
   if(o.type==='block' || o.type==='slope') return '#8a6d4f';
   if(o.type==='spike') return '#e04b4b';
@@ -638,6 +652,7 @@ function defaultColorFor(o){
   if(o.type==='orb') return ORB_INFO[o.kind].color;
   if(o.type==='portal') return PORTAL_INFO[o.portal].color;
   if(o.type==='checkpoint') return '#ffd23f';
+  if(isMover(o)) return MOVER_COLOR;
   return '#ffffff';
 }
 let selectedObj = null;
@@ -739,6 +754,14 @@ function updatePowerVisibility(o){
     document.getElementById('inspAngle').value = a;
     document.getElementById('inspAngleVal').textContent = a+'°';
   }
+  document.getElementById('inspMoveGrp').style.display = isMover(o) ? 'flex' : 'none';
+  document.getElementById('inspSizeGrp').style.display = o.type==='scie' ? '' : 'none';
+  if(isMover(o)){
+    for(const [id,k,txt] of MOVE_FIELDS){
+      document.getElementById(id).value = o[k]||0;
+      document.getElementById(id+'Val').textContent = txt(o[k]||0);
+    }
+  }
   const showSpeed = (o.type==='portal') && PORTAL_INFO[o.portal] && PORTAL_INFO[o.portal].kind==='speed';
   document.getElementById('inspSpeedGrp').style.display = showSpeed ? 'flex' : 'none';
   if(showSpeed){
@@ -754,7 +777,7 @@ function showInspector(o){
   document.getElementById('inspUseColor2').checked = !!o.color2;
   document.getElementById('inspColor2').disabled = !o.color2;
   document.getElementById('inspColor2').value = o.color2 || '#ffffff';
-  document.getElementById('inspRotGrp').style.display = (o.type==='spike' || o.type==='slope') ? 'flex' : 'none';
+  document.getElementById('inspRotGrp').style.display = (o.type==='spike' || o.type==='slope' || o.type==='pieu') ? 'flex' : 'none';
   document.getElementById('inspDeadlyGrp').style.display = (o.type==='slope') ? 'flex' : 'none';
   document.getElementById('inspDeadly').checked = !!o.deadly;
   const kindGrp = document.getElementById('inspKindGrp');
@@ -785,10 +808,12 @@ document.getElementById('inspDeadly').addEventListener('change', e=>{
   if(selectedObj && selectedObj.type==='slope'){ if(e.target.checked) selectedObj.deadly = true; else delete selectedObj.deadly; clearAnalysisMarkers(); }
 });
 document.getElementById('inspRotL').addEventListener('click', ()=>{
-  if(selectedObj && (selectedObj.type==='spike' || selectedObj.type==='slope')) selectedObj.rot = (selectedObj.rot+3)%4;
+  if(selectedObj && selectedObj.type==='pieu') selectedObj.rot = selectedObj.rot===2 ? 0 : 2;
+  else if(selectedObj && (selectedObj.type==='spike' || selectedObj.type==='slope')) selectedObj.rot = (selectedObj.rot+3)%4;
 });
 document.getElementById('inspRotR').addEventListener('click', ()=>{
-  if(selectedObj && (selectedObj.type==='spike' || selectedObj.type==='slope')) selectedObj.rot = (selectedObj.rot+1)%4;
+  if(selectedObj && selectedObj.type==='pieu') selectedObj.rot = selectedObj.rot===2 ? 0 : 2;
+  else if(selectedObj && (selectedObj.type==='spike' || selectedObj.type==='slope')) selectedObj.rot = (selectedObj.rot+1)%4;
 });
 document.getElementById('inspUseColor2').addEventListener('change', e=>{
   if(!selectedObj) return;
@@ -819,6 +844,15 @@ document.getElementById('inspAngle').addEventListener('input', e=>{
   if(!selectedObj) return;
   selectedObj.angle = parseInt(e.target.value, 10);
   document.getElementById('inspAngleVal').textContent = selectedObj.angle+'°';
+  clearAnalysisMarkers();
+});
+const cases = v=>String(Math.round(v*10)/10).replace('.', ',')+' case'+(v>=2?'s':'');
+const MOVE_FIELDS = [['inspMR','R',v=>cases(v*2/CELL)], ['inspMV','mv',v=>'± '+cases(v/CELL)],
+  ['inspMP','mp',v=>cases(v)], ['inspMO','mo',v=>Math.round(v*100)+' %']];
+for(const [id,k,txt] of MOVE_FIELDS) document.getElementById(id).addEventListener('input', e=>{
+  if(!selectedObj || !isMover(selectedObj)) return;
+  selectedObj[k] = parseFloat(e.target.value);
+  document.getElementById(id+'Val').textContent = txt(selectedObj[k]);
   clearAnalysisMarkers();
 });
 document.getElementById('inspKind').addEventListener('change', e=>{
@@ -1005,8 +1039,11 @@ function placeAt(c,r,erase){
   else if(currentTool==='spike') addObjectAt(c,r,{type:'spike', rot:0});
   else if(currentTool==='slope') addObjectAt(c,r,{type:'slope', rot:0});
   else if(currentTool==='slopeDeadly') addObjectAt(c,r,{type:'slope', rot:0, deadly:true});
+  else if(currentTool==='scie') addObjectAt(c,r,{type:'scie', R:22, mv:60, mp:14, mo:0});
+  else if(currentTool==='pieu') addObjectAt(c,r,{type:'pieu', rot: r<ROWS/2 ? 2 : 0, mv:60, mp:14, mo:0});
   else if(currentTool==='rotate'){
-    const o = findObjectOfType(c,r,'spike') || findObjectOfType(c,r,'slope');
+    const o = findObjectOfType(c,r,'spike') || findObjectOfType(c,r,'slope'), pi = findObjectOfType(c,r,'pieu');
+    if(!o && pi) pi.rot = pi.rot===2 ? 0 : 2;
     if(o) o.rot = (o.rot+1)%4;
   }
   else if(currentTool==='portal'){
@@ -1296,6 +1333,70 @@ function drawSpike(x,y,rot,color,color2){
 }
 // points locaux d'un pad (trapèze posé au sol de la case)
 const PAD_LOCAL = [{x:-14,y:CELL/2-2},{x:14,y:CELL/2-2},{x:8,y:CELL/2-14},{x:-8,y:CELL/2-14}];
+// ---------- Obstacles MOBILES (scies et pieux) ----------
+// Leur hauteur ne dépend que de l'avancée du joueur : toujours le même mouvement à chaque essai,
+// aussi en partant d'un point de sauvegarde, au ralenti ou quand le robot recule de 3 secondes.
+const MOVER_COLOR = '#ff5a4d';
+const PIEU_W = 26, PIEU_TIP = 24;
+function isMover(o){ return o.type==='scie' || o.type==='pieu'; }
+// centre (scie) ou pointe (pieu) quand le bord gauche du joueur est en px ; px===null : au repos
+function moverPos(o, c, r, px){
+  const x = c*CELL+CELL/2+(o.ox||0);
+  const off = px===null ? 0 : (o.mv||0)*Math.sin(2*Math.PI*((px-x)/CELL/Math.max(1,o.mp||14) + (o.mo||0)));
+  return {x, y:r*CELL+CELL/2+(o.oy||0)+off};
+}
+// forme exacte, la même pour le dessin et pour la collision
+function moverShape(o, c, r, px){
+  const p = moverPos(o, c, r, px);
+  if(o.type==='scie') return {type:'circle', cx:p.x, cy:p.y, r:o.R||22};
+  const s = o.rot===2 ? -1 : 1, base = o.rot===2 ? 0 : PLAYH, w = PIEU_W/2;   // vient du plafond / du sol
+  const sh = s>0 ? Math.min(base, p.y+PIEU_TIP) : Math.max(base, p.y-PIEU_TIP);
+  return {type:'poly', pts:[{x:p.x,y:p.y},{x:p.x+w,y:sh},{x:p.x+w,y:base},{x:p.x-w,y:base},{x:p.x-w,y:sh}]};
+}
+function drawMover(o, c, r, px){
+  const h = moverShape(o, c, r, px), col = o.color || MOVER_COLOR, col2 = o.color2 || '#7a1420';
+  ctx.save();
+  if(h.type==='circle'){
+    ctx.translate(h.cx, h.cy); ctx.rotate((px===null ? 0 : px)/34);
+    ctx.beginPath(); ctx.arc(0,0,h.r,0,Math.PI*2); ctx.fillStyle = col; ctx.fill();
+    // dents en creux, à l'intérieur du disque : le bord dessiné reste celui de la collision
+    ctx.fillStyle = col2;
+    for(let i=0;i<8;i++){
+      ctx.rotate(Math.PI/4);
+      ctx.beginPath(); ctx.moveTo(h.r*0.94,0); ctx.lineTo(h.r*0.6,h.r*0.34); ctx.lineTo(h.r*0.6,-h.r*0.06); ctx.closePath(); ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(0,0,h.r*0.42,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0,0,h.r*0.16,0,Math.PI*2); ctx.fillStyle = '#fff3d6'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0,0,h.r-1,0,Math.PI*2); ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 2; ctx.stroke();
+  } else {
+    const p = h.pts;
+    ctx.beginPath(); p.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q.x,q.y)); ctx.closePath();
+    const g = ctx.createLinearGradient(p[4].x,0,p[1].x,0); g.addColorStop(0,col); g.addColorStop(1,col2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+}
+// éditeur : au repos, avec sa course en pointillés
+function drawMoverEdit(o, c, r){
+  const p = moverPos(o, c, r, null), a = o.mv||0;
+  drawMover(o, c, r, null);
+  ctx.save(); ctx.strokeStyle = o.color || MOVER_COLOR; ctx.lineWidth = 2; ctx.setLineDash([5,5]);
+  ctx.beginPath(); ctx.moveTo(p.x,p.y-a); ctx.lineTo(p.x,p.y+a); ctx.stroke(); ctx.setLineDash([]);
+  for(const y of [p.y-a,p.y+a]){ ctx.beginPath(); ctx.moveTo(p.x-9,y); ctx.lineTo(p.x+9,y); ctx.stroke(); }
+  ctx.restore();
+}
+function forMovers(c0, c1, fn){ if(movCols) for(let c=Math.max(0,c0);c<=c1;c++) if(movCols[c]) for(const m of movCols[c]) fn(m); }
+function moverHit(){
+  if(!movCols) return false;
+  const ph = playerHitbox(), c = Math.floor(player.x/CELL); let hit = false;
+  forMovers(c-3, c+3, m=>{
+    if(hit) return;
+    const h = moverShape(m.o, m.c, m.r, player.x);
+    hit = h.type==='circle' ? hitboxOverlapsCircle(ph, h.cx, h.cy, h.r) : hitboxOverlapsPoly(ph, h.pts);
+  });
+  return hit;
+}
 function drawPad(x,y,kind,color,color2){
   const info = PAD_INFO[kind];
   ctx.save();
@@ -1902,6 +2003,7 @@ function drawCellObjs(c, r, which){
     else if(o.type==='portal') drawPortal(x,y,o.portal,o.color,o.color2,o.portal==='wave_angle'?o.angle:o.speedValue);
     else if(o.type==='pad') drawPad(x,y,o.kind,o.color,o.color2);
     else if(o.type==='orb') drawOrb(x,y,o.kind,o.color,o.color2);
+    else if(isMover(o)){ if(mode==='edit') drawMoverEdit(o,c,r); }
     else if(o.type==='checkpoint' && (mode==='edit' || noDeathRun)) drawCheckpoint(x,y,o.color,o.color2,checkpointNumberFor(o));
   }
 }
@@ -1972,6 +2074,8 @@ function render(){
     // d'image par tranche au lieu de centaines de formes) → images par seconde stables
     const CW = CHUNK_COLS*CELL;
     const i0 = Math.max(0, Math.floor(scrollX/CW)), i1 = Math.floor((scrollX+visW)/CW);
+    // obstacles mobiles d'abord : ils sortent de derrière les murs
+    forMovers(startC-2, endC+2, m=>drawMover(m.o, m.c, m.r, player.x));
     for(let i=i0;i<=i1;i++) ctx.drawImage(getChunk(i), i*CW, 0);
     prebuildChunk(i1+1) || prebuildChunk(i1+2);
     for(let c=startC;c<endC;c++) for(let r=0;r<ROWS;r++) drawCellObjs(c, r, 2);
@@ -2190,7 +2294,10 @@ function computeStateAtX(targetX){
   const portals = [];
   for(const [k,arr] of level.objects.entries()){
     const c = parseInt(k.split(',')[0],10);
-    for(const o of arr) if(o.type==='portal') portals.push({x:c*CELL+(o.ox||0), info:PORTAL_INFO[o.portal], o});
+    // un seul portail agit par case en jeu (le premier) : pareil ici, sinon on repartait d'un
+    // point de sauvegarde en taille mini alors qu'on joue en taille normale
+    const o = arr.find(o=>o.type==='portal');
+    if(o) portals.push({x:c*CELL+(o.ox||0), info:PORTAL_INFO[o.portal], o});
   }
   portals.sort((a,b)=>a.x-b.x);
   const state = { mode:'cube', gravDir:1, speedMult:1, sizeMult:1 };
@@ -2983,7 +3090,7 @@ function physicsStep(held, pe, dt){
     // joueur reste dans la carte
     if(player.y + player.h > PLAYH){ player.y = PLAYH - player.h - 0.5; player.vy = 0; player.grounded = true; hit = true; }
     if(player.y < 0){ player.y = 0.5; player.vy = 0; player.grounded = true; hit = true; }
-    if(deadCollision || spikeHit() || deadlySlopeHit()) hit = true;
+    if(deadCollision || spikeHit() || deadlySlopeHit() || moverHit()) hit = true;
     // cube, balle, robot, araignée, swing : jamais coincé DANS un mur ou le sol, on ressort à la
     // place libre la plus proche (d'abord du côté opposé à la gravité) et la partie continue
     if(deadCollision && player.mode!=='wave' && player.mode!=='ship' && player.mode!=='ufo' && overlapsAnySolid()){
@@ -3004,6 +3111,7 @@ function physicsStep(held, pe, dt){
     if(deadCollision) return {dead:true, won:false};
     if(spikeHit()) return {dead:true, won:false};
     if(deadlySlopeHit()) return {dead:true, won:false};
+    if(moverHit()) return {dead:true, won:false};
   }
 
   checkPortals();
@@ -3868,6 +3976,11 @@ function botDangerCost(p){
     const d = Math.max(0, shapePolyDist(h, z.pts));
     if(d < near) near = d;
   }
+  if(movCols) forMovers(c0-1, c1+1, m=>{
+    const s = moverShape(m.o, m.c, m.r, p.x);
+    const d = s.type==='circle' ? (h.type==='circle' ? Math.hypot(h.cx-s.cx,h.cy-s.cy)-h.r : h.type==='ellipse' ? Math.hypot(h.cx-s.cx,h.cy-s.cy)-(h.rx+h.ry)/2 : pointPolyDist(s.cx,s.cy,h.pts))-s.r : shapePolyDist(h, s.pts);
+    if(d < near) near = Math.max(0, d);
+  });
   const k = (BOT_R-near)/BOT_R, e = near<18 ? (18-near)/18 : 0;
   return k*k + 25*e*e*e;   // frôler un danger coûte très cher
 }
@@ -4194,15 +4307,10 @@ function hslHex(h,s,l){
   const x=v=>Math.round(v*255).toString(16).padStart(2,'0');
   return '#'+x(f(0))+x(f(8))+x(f(4));
 }
-// embranchements des épreuves « choix » : v = en vague, c = en cube. Après l'ouverture (FORK_OPEN
-// cases), deux tunnels identiques ; le mauvais finit sur un mur de piques à la case « dead », trop
-// loin pour être vu au moment de choisir (l'écran montre ~18 cases devant le joueur)
-const FORK_OPEN = 7;
-const FORK = { v:{len:FORK_OPEN+24, dead:21}, c:{len:FORK_OPEN+30, dead:21} };
 const BASE_LEVELS = [
   { // couloirs de pentes à 45° (à x1,4 la vague file pile à 45°), tunnels en biais, piliers ;
     // couleurs qui tournent comme à travers un prisme d'une épreuve à l'autre
-    name:'Vague Prismatique', seed:9911, td:0.6, tdM:0.8, deadlyP:0.6, startSize:'mini',
+    name:'Vague Prismatique', seed:9911, td:0.6, tdM:0.8, deadlyP:0.6, startSize:'normal',
     // colonnes où le joueur est mort en jouant (mode Sans mort) : marges élargies autour
     ease:[16,16,17,17,21,21,25,25,28,123,124,133,137,144,150,156,165,173,202,238,249,250,262,273,284,293,429,439,505,515,517,579,611,726,732,736,763,768,772,822,830,832,840,877,898,917,918,954,957,976,1035,1048,1092,1120,1123,1129,1188,1193,1201,1231,1280],
     bgTop:'#3a2378', bgBottom:'#0c0824', fx:'prisme',
@@ -4237,7 +4345,7 @@ const BASE_LEVELS = [
   },
   // ---- trois niveaux COURTS et bien plus durs (marges minimales, tunnels serrés, rythme rapide) ----
   { // ~25 s : un volcan, tout va vite
-    name:'Braise', seed:7171, td:0.7, tdM:0.9, hard:true, deadlyP:0.85, startSize:'mini', fx:'braise',
+    name:'Braise', seed:7171, td:0.7, tdM:0.9, hard:true, deadlyP:0.85, startSize:'normal', fx:'braise',
     bgTop:'#8a3214', bgBottom:'#2a0905',
     palette:(i,n)=>({ block:[hslHex(12,30,9), hslHex(14,35,20)], slope:[hslHex(12,30,12), hslHex(16,40,24)],
                       spike:[hslHex(42,100,62), hslHex(18,95,48)] }),
@@ -4246,7 +4354,7 @@ const BASE_LEVELS = [
       .map(([style,speed,angle,size,n])=>({style,speed,angle,size,n})),
   },
   { // ~35 s : nuit polaire sous une aurore boréale, angles qui changent sans cesse
-    name:'Aurore', seed:5353, td:0.6, tdM:0.6, deadlyP:0.6, startSize:'mini', fx:'aurore',
+    name:'Aurore', seed:5353, td:0.6, tdM:0.6, deadlyP:0.6, startSize:'normal', fx:'aurore',
     bgTop:'#12306a', bgBottom:'#050c22',
     palette:(i,n)=>{ const h = 220 + (i%3)*12;
       return { block:[hslHex(h,35,10), hslHex(h-8,40,22)], slope:[hslHex(h,35,13), hslHex(h-8,45,26)],
@@ -4256,7 +4364,7 @@ const BASE_LEVELS = [
       .map(([style,speed,angle,size,n])=>({style,speed,angle,size,n})),
   },
   { // ~45 s : montagnes de glace, alternance normal / mini et vitesses très variées
-    name:'Givre', seed:8686, td:0.6, tdM:0.6, deadlyP:0.6, startSize:'mini', fx:'givre',
+    name:'Givre', seed:8686, td:0.6, tdM:0.6, deadlyP:0.6, startSize:'normal', fx:'givre',
     bgTop:'#6a96c4', bgBottom:'#1c3454',
     palette:(i,n)=>({ block:[hslHex(208,40,22), hslHex(200,45,40)], slope:[hslHex(208,40,26), hslHex(198,50,46)],
                       spike:[hslHex(350,85,60), hslHex(330,80,42)] }),
@@ -4265,22 +4373,19 @@ const BASE_LEVELS = [
             ['spam',1.3,40,null,36],['couloir',1.7,35,null,46]]
       .map(([style,speed,angle,size,n])=>({style,speed,angle,size,n})),
   },
-  { // ~2 min, très dur : de la vague, des passages en cube, et des « choix » à connaître par cœur
-    // (deux tunnels identiques, un seul mène quelque part)
-    name:'Éclipse', seed:3120, td:0.58, tdM:0.5, deadlyP:0.55, startSize:'mini', fx:'eclipse', modes:true,
+  { // ~2 min, très dur : de la vague, des passages en cube (sauts espacés : garder appuyé tue) et
+    // des épreuves « mobile » pleines de scies et de pieux en mouvement
+    name:'Éclipse', seed:3120, td:0.58, tdM:0.5, deadlyP:0.55, startSize:'normal', fx:'eclipse', modes:true,
     bgTop:'#4a2148', bgBottom:'#0d0614',
-    palette:(i,n,style)=>{ const h = style==='cube' ? 28 : style==='choix' ? 345 : 275;
+    palette:(i,n,style)=>{ const h = style==='cube' ? 28 : style==='mobile' ? 345 : 275;
       return { block:[hslHex(h,32,11), hslHex(h,36,24)], slope:[hslHex(h,32,14), hslHex(h,42,28)],
-               spike:[hslHex(40,95,64), hslHex(12,90,48)] }; },
-    trials:[['couloir',1.2,35,40],['choix',1.3,40,'vv'],['pente',1.4,45,40],['cube',1.5,null,72],
-            ['choix',1.4,40,'vc'],['portes',1.4,35,40],['spam',1.1,40,28],['cube',1.6,null,78],
-            ['choix',1.5,40,'vvv'],['piliers',1.3,35,38],['couloir',1.5,30,44],['choix',1.4,40,'cv'],
-            ['pente',1.5,45,40],['cube',1.7,null,84],['choix',1.5,45,'vcv'],['piques',1.3,35,36],
-            ['spam',1.2,40,28],['choix',1.6,45,'vvvv'],['couloir',1.6,35,46]]
-      .map(([style,speed,angle,n])=>{
-        const t = {style, speed, angle, n, size: style==='cube' ? 'normal' : 'mini'};
-        if(style==='choix'){ t.forks = n; t.n = 1 + [...n].reduce((a,k)=>a+FORK[k].len, 0); }
-        return t; }),
+               spike:[hslHex(40,95,64), hslHex(12,90,48)], mover:[hslHex(350,90,58), hslHex(335,75,24)] }; },
+    trials:[['couloir',1.2,35,40],['mobile',1.2,40,58],['pente',1.4,45,40],['cube',1.5,null,96],
+            ['mobile',1.3,35,62],['portes',1.4,35,40],['spam',1.1,40,28],['cube',1.6,null,104],
+            ['mobile',1.4,40,66],['piliers',1.3,35,38],['couloir',1.5,30,44],['mobile',1.35,45,62],
+            ['pente',1.5,45,40],['cube',1.7,null,112],['mobile',1.5,35,68],['piques',1.3,35,36],
+            ['spam',1.2,40,28],['mobile',1.6,40,76],['couloir',1.6,35,46]]
+      .map(([style,speed,angle,n])=>({style,speed,angle,n})),
   },
 ];
 function buildBaseLevel(idx){
@@ -4298,7 +4403,6 @@ function buildBaseLevel(idx){
   const add = (c,r,o)=>{ const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
   for(let c=0;c<LEN;c++){ add(c,GROUND_ROW,{type:'block'}); add(c,0,{type:'block'}); }
   add(3,8,{type:'portal',portal:'mode_wave'});
-  if(cfg.startSize==='mini') add(3,8,{type:'portal',portal:'size_mini'});   // même case : impossible à rater
 
   // difficulté ÉQUILIBRÉE : les mêmes marges et le même rythme dans toutes les épreuves
   const td = cfg.td, tdM = cfg.tdM || cfg.td;
@@ -4318,29 +4422,12 @@ function buildBaseLevel(idx){
       size: t.size && t.size!==curSize ? t.size : null};
     if(t.size) curSize = t.size;
     // cube : marges à part (son trajet est en arcs)
-    if(t.style==='cube'){ sec.mb = 11; sec.ms = 9; }
-    if(t.style==='choix'){
-      // le bon côté de chaque embranchement est tiré une fois pour toutes (graine fixe)
-      sec.forks = []; let f = col + 1 + FORK_OPEN, same = 0;
-      for(const k of t.forks){
-        let top = rnd()<0.5;
-        const prev = sec.forks.at(-1);
-        if(prev && prev.top===top && ++same>1){ top = !top; same = 0; }
-        sec.forks.push({f, kind:k, top, end:f+FORK[k].len-FORK_OPEN, dead:f+FORK[k].dead});
-        f += FORK[k].len;
-      }
-    }
+    if(t.style==='cube'){ sec.mb = 9; sec.ms = 6; }
     sections.push(sec);
     col += t.n;
   }
-  const secMS = (s,c)=>s.ms + ((s.style==='couloir' || s.style==='piques' || s.style==='choix') ? 3 : 0) + easeAt(c);
+  const secMS = (s,c)=>s.ms + (s.style==='mobile' ? 12 : (s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
-
-  // « choix » : sol (rangée 8) et cloison (rangée 4) posés d'abord, le cube roule dessus
-  for(const s of sections) if(s.forks) for(let c=s.start;c<s.end;c++){
-    add(c,8,{type:'block'});
-    if(s.forks.some(k=>c>=k.f && c<k.end)) add(c,4,{type:'block'});
-  }
 
   // joue le trajet de référence avec la vraie physique
   const saveLevel = level, savePlayer = player;
@@ -4360,8 +4447,7 @@ function buildBaseLevel(idx){
     pending.push({c:c++, portal:'speed', speedValue:s.speed});
     if(m==='wave'){
       pending.push({c:c++, portal:'wave_angle', angle:s.angle});
-      if(s.style!=='pente' && s.style!=='choix') pending.push({c:s.start+Math.floor((s.end-s.start)/2), portal:'wave_angle', angle: s.angle>=40 ? s.angle-10 : s.angle+5});
-      for(const k of (s.forks||[])) if(k.kind==='c') pending.push({c:k.f+2, portal:'mode_cube'}, {c:k.end-3, portal:'mode_wave'});
+      if(s.style!=='pente' && s.style!=='mobile') pending.push({c:s.start+Math.floor((s.end-s.start)/2), portal:'wave_angle', angle: s.angle>=40 ? s.angle-10 : s.angle+5});
     }
   });
   for(const s of sections){
@@ -4398,10 +4484,8 @@ function buildBaseLevel(idx){
     // pose le portail suivant juste avant que le joueur ne l'atteigne, centré sur lui
     while(pending.length && player.x+player.w+BASE_SPEED*player.speedMult*SUB_DT*2 >= pending[0].c*CELL+6){
       const p = pending.shift();
-      // dans les « choix », portails au milieu : leur position ne doit pas trahir le bon tunnel
-      const mid = sections.some(s=>s.forks && p.c>=s.start && p.c<s.end);
-      const r = mid ? 4 : Math.max(1, Math.min(8, Math.floor(cy/CELL)));
-      const o = {type:'portal', portal:p.portal, oy: mid ? 0 : Math.max(-20, Math.min(20, Math.round(cy-(r*CELL+CELL/2))))};
+      const r = Math.max(1, Math.min(8, Math.floor(cy/CELL)));
+      const o = {type:'portal', portal:p.portal, oy: Math.max(-20, Math.min(20, Math.round(cy-(r*CELL+CELL/2))))};
       if(p.speedValue) o.speedValue = p.speedValue;
       if(p.angle) o.angle = p.angle;
       add(p.c, r, o); portalCols.add(p.c); cellCacheMap = null;
@@ -4415,12 +4499,6 @@ function buildBaseLevel(idx){
         const hh = player.h*0.65/2;
         let lo = CELL+hh+8, hi = 9*CELL-hh-8;
         if(!sec){ lo = 4*CELL; hi = 6*CELL; }
-        if(sec && sec.forks){
-          // vise le bon tunnel dès l'ouverture, et y reste jusqu'à la suivante
-          const k = sec.forks.find(k=>cx < k.end*CELL) || sec.forks.at(-1);
-          lo = (k.top?1:5)*CELL+hh+13; hi = (k.top?4:8)*CELL-hh-13;
-          if(cy<lo){ dir = 'down'; left = 3; } else if(cy>hi){ dir = 'up'; left = 3; }
-        }
         if(sec && sec.style==='spam'){
           if(spamMid===null || spamMid.s!==sec)
             spamMid = {s:sec, y:Math.max(2*CELL, Math.min(8*CELL, Math.round(cy/CELL)*CELL)), vy:(rnd()<0.5?-1:1)*(0.9+rnd()*0.9)};
@@ -4460,7 +4538,7 @@ function buildBaseLevel(idx){
     if(sec!==lastSec){ if(lastSec && lastSec.style==='cube'){ dir = 'up'; left = 8; } lastSec = sec; fl = null; }
     if(player.mode==='cube' && sec && sec.style==='cube'){
       const rightC = Math.floor((player.x+player.w)/CELL);
-      if(fl===null){ fl = Math.max(5, Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+2)); flTo = Math.floor(player.x/CELL)-1; runLeft = 6; }
+      if(fl===null){ fl = Math.max(5, Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+2)); flTo = Math.floor(player.x/CELL)-1; runLeft = 14; }
       while(flTo < Math.min(sec.end-1, rightC+1)) setFloor(++flTo, fl);
       if(subCountGen()===0 && isGroundedCheck() && --runLeft<=0){
         const opts = [0,0,1,-1].filter(d=>fl+d>=5 && fl+d<=GROUND_ROW);
@@ -4471,15 +4549,8 @@ function buildBaseLevel(idx){
           genPe = true;
           while(flTo < cl-1) setFloor(++flTo, Math.max(fl, nl));
           fl = nl; while(flTo < cl+1) setFloor(++flTo, fl);
-          runLeft = rnd()<0.5 ? 1 : ri(3,9);   // parfois deux sauts collés
+          runLeft = ri(13,28);   // sauts espacés (0,2 à 0,5 s) : garder appuyé fait retomber sur les piques
         }
-      }
-    } else if(player.mode==='cube' && sec && sec.forks){
-      // cube dans un tunnel : sol plat, sauts calés pour finir avant le portail de vague
-      const k = sec.forks.find(k=>cx < k.end*CELL);
-      if(k && subCountGen()===0 && isGroundedCheck() && --runLeft<=0){
-        const land = player.x + BASE_SPEED*player.speedMult*2*JUMP_V/GRAVITY;
-        if(land+player.w < (k.end-3)*CELL){ genPe = true; runLeft = rnd()<0.4 ? 1 : ri(3,10); }
       }
     }
     const held = player.mode==='wave' && cx > 6*CELL && ((dir==='up') === (player.gravDir>0));
@@ -4492,7 +4563,7 @@ function buildBaseLevel(idx){
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
       if(h.type==='circle'){ x0=h.cx-h.r; x1=h.cx+h.r; y0=h.cy-h.r; y1=h.cy+h.r; }
       else for(const q of h.pts){ x0=Math.min(x0,q.x); x1=Math.max(x1,q.x); y0=Math.min(y0,q.y); y1=Math.max(y1,q.y); }
-      boxes.push({x0,x1,y0,y1,w:player.w});
+      boxes.push({x0,x1,y0,y1,w:player.w,px:player.x});
     }
     if(res.dead || res.won){ genEnd = res; break; }
   }
@@ -4539,23 +4610,14 @@ function buildBaseLevel(idx){
     let MB = s.mb+extra, MS = s.ms+extra;
     let pillarIn = ri(2,4), pillarTop = rnd()<0.5;
     for(let c=s.start; c<s.end; c++){
-      if(s.forks){
-        // tunnels : rangées 1-3 et 5-7 (cloison en 4 et sol en 8 déjà posés)
-        const k = s.forks.find(k=>c>=k.f && c<k.end);
-        if(!k) continue;                                  // ouverture : tout est libre
-        const m = s.mb+(k.kind==='c' ? 4 : 3);
-        for(let i=0;i<3;i++){
-          add(c,(k.top?5:1)+i,{type:'block'});            // l'autre tunnel est copié plus bas
-          const r = (k.top?1:5)+i;
-          if(!portalCols.has(c) && !portalCols.has(c-1) && cellClear(c,r)>=m) add(c,r,{type:'block'});
-        }
-        continue;
-      }
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
       MB = s.mb+extra+easeAt(c); MS = s.ms+extra+easeAt(c);
       if(s.style==='cube'){
         // le sol existe déjà ; plafond et obstacles seulement là où l'arc des sauts laisse la place
         for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=MB+16) add(c,r,{type:'block'});
+      } else if(s.style==='mobile'){
+        // couloir large : ce sont les scies et les pieux (posés plus bas) qui le resserrent
+        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+26) add(c,r,{type:'block'});
       } else if(s.style==='couloir'){
         // murs pleins collés au trajet ; la passe finale les hérisse de piques (ou, faute de
         // place, de pentes) → même largeur de passage que dans les couloirs de pentes
@@ -4628,18 +4690,13 @@ function buildBaseLevel(idx){
       }
     }
   }
-  // ouverture avant chaque embranchement : aucune pique, pour ne pas trahir le bon côté
-  const noSpike = new Set();
-  let decoys = 0;
-  for(const s of sections) if(s.forks) for(let c=s.start;c<s.end;c++)
-    if(!s.forks.some(k=>c>=k.f && c<k.end)) for(let r=1;r<=8;r++) noSpike.add(c+','+r);
   // les murs ne tuent que de face : on les hérisse de piques partout où le trajet le permet
   // (dessus et dessous des blocs), pour qu'on ne puisse jamais s'y reposer
   for(const s of sections){
     for(let c=s.start; c<s.end; c++){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
       for(let r=1;r<=8;r++){
-        if(has(c,r) || noSpike.has(c+','+r) || rnd()>0.95) continue;
+        if(has(c,r) || rnd()>0.95) continue;
         const below = isBlock(c,r+1), above = isBlock(c,r-1);
         // niveaux durs : la pique dépasse du mur le plus possible vers le passage, tant que le
         // trajet passe (elle peut aussi n'en sortir qu'à moitié : le reste est caché dans le mur)
@@ -4668,23 +4725,48 @@ function buildBaseLevel(idx){
       }
     }
   }
-  // mauvais tunnel : copie exacte du bon (mêmes murs, mêmes piques), puis un mur de piques
-  for(const s of sections) for(const k of (s.forks||[])){
-    const from = k.top?1:5, to = k.top?5:1;
-    for(let c=k.f;c<k.end;c++) for(let i=0;i<3;i++){
-      const dst = c+','+(to+i);
-      const keep = (lvl.objects.get(dst)||[]).filter(o=>o.type==='portal');
-      if(c<k.dead) for(const o of (lvl.objects.get(c+','+(from+i))||[])) if(o.type!=='portal' && o.type!=='checkpoint') keep.push(Object.assign({}, o));
-      if(c===k.dead) keep.push({type:'spike', rot:3});
-      if(c>k.dead) keep.push({type:'block'});
-      if(keep.length) lvl.objects.set(dst, keep); else lvl.objects.delete(dst);
+  // scies et pieux mobiles : tirés au hasard jusqu'à en trouver un qui balaie le trajet mais s'en
+  // écarte juste à temps quand le joueur passe (au moins m px, au plus m+10 : ni injuste, ni décoratif)
+  let movers = 0;
+  const moverClear = (o,c,r,m)=>{
+    for(let k=c-2;k<=c+2;k++) for(const b of (byCol.get(k)||[])){
+      const h = moverShape(o,c,r,b.px);
+      if(h.type==='circle'){
+        const dx = Math.max(0,b.x0-h.cx,h.cx-b.x1), dy = Math.max(0,b.y0-h.cy,h.cy-b.y1);
+        if(dx*dx+dy*dy < (h.r+m)*(h.r+m)) return false;
+      } else if(polyPolyIntersect([{x:b.x0-m,y:b.y0-m},{x:b.x1+m,y:b.y0-m},{x:b.x1+m,y:b.y1+m},{x:b.x0-m,y:b.y1+m}], h.pts)) return false;
     }
-    decoys++;
+    return true;
+  };
+  for(const s of sections){
+    const cube = s.style==='cube';
+    if(!cube && s.style!=='mobile') continue;
+    const m = cube ? 8 : s.ms+7;
+    let next = s.start+(cube?9:6);
+    for(let c=next; c<s.end-3; c++){
+      if(c<next || portalCols.has(c)) continue;
+      const at = (byCol.get(c)||[]).filter(b=>Math.abs((b.x0+b.x1)/2-(c*CELL+CELL/2))<4);
+      if(!at.length) continue;
+      const py = (at[0].y0+at[0].y1)/2;
+      for(let t=0;t<150;t++){
+        const pieu = rnd()<0.4, amp = ri(cube?40:50, cube?80:100);
+        const o = pieu ? {type:'pieu', rot: rnd()<0.5 ? 0 : 2} : {type:'scie', R:ri(16, cube?22:30)};
+        // un aller-retour dure de 0,9 à 1,6 s, quelle que soit la vitesse de l'épreuve
+        o.mv = amp; o.mp = Math.round((0.9+rnd()*0.7)*60*BASE_SPEED*s.speed/CELL*10)/10; o.mo = Math.round(rnd()*100)/100;
+        const y = py + (rnd()*2-1)*amp*0.9, r = Math.floor(y/CELL);
+        if(r<1 || r>8 || isBlock(c,r) || y-amp<CELL*0.6 || y+amp>GROUND_ROW*CELL+CELL*0.4) continue;
+        o.oy = Math.round(y-(r*CELL+CELL/2));
+        if(!moverClear(o,c,r,m) || moverClear(o,c,r,m+10)) continue;
+        add(c,r,o); movers++;
+        next = c + (cube ? ri(7,10) : Math.max(4, Math.round(ri(4,6)*s.speed/1.35)));
+        break;
+      }
+    }
   }
   // colonnes libérées par les portails inutiles retirés : on referme le mur
   for(const c of freedCols){
     const s = sections.find(s=>c>=s.start && c<s.end);
-    if(!s || s.forks || s.style==='cube') continue;
+    if(!s || s.style==='cube') continue;
     for(const x of [c,c+1]) if(x<s.end && !portalCols.has(x) && !portalCols.has(x-1))
       for(let r=1;r<=8;r++) if(!has(x,r) && cellClear(x,r)>=s.mb+14) add(x,r,{type:'block'});
   }
@@ -4702,7 +4784,7 @@ function buildBaseLevel(idx){
     const r = Math.max(1, Math.min(8, Math.floor(best.cy/CELL)));
     add(s.start-1, r, {type:'checkpoint', oy: Math.round((best.cy-(r*CELL+CELL/2))*10)/10});
   }
-  Object.defineProperty(lvl, '_gen', {value:{end:genEnd, decoys, sections}, enumerable:false});
+  Object.defineProperty(lvl, '_gen', {value:{end:genEnd, movers, sections}, enumerable:false});
   Object.defineProperty(lvl, '_ref', {value:boxes, enumerable:false});   // trajet (outils de test)
   // ambiance : couleurs propres au niveau, qui évoluent d'une épreuve à l'autre
   for(const [k,arr] of lvl.objects){
@@ -4711,7 +4793,7 @@ function buildBaseLevel(idx){
     for(let q=0;q<sections.length;q++) if(c>=sections[q].start) si = q;
     const pal = cfg.palette(si, sections.length, sections[si].style);
     for(const o of arr){
-      const cc = o.type==='block' ? pal.block : o.type==='slope' ? pal.slope : o.type==='spike' ? pal.spike : null;
+      const cc = o.type==='block' ? pal.block : o.type==='slope' ? pal.slope : o.type==='spike' ? pal.spike : isMover(o) ? pal.mover : null;
       if(cc){ o.color = cc[0]; o.color2 = cc[1]; }
       delete o.floor;
     }
@@ -4730,8 +4812,8 @@ function refreshLevelsList(){
   // les enregistrer sous son propre nom (les originaux restent toujours disponibles ici)
   // rangés par sorte : 2 longs, 3 courts, 1 Insane Demon, puis les niveaux du joueur
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
-  const GROUPS = {0:'2 niveaux longs', 2:'3 niveaux courts', 5:'Insane Demon — vague et cube, chemins à connaître par cœur'};
-  const DUR = ['2:45','2:03','0:25','0:36','0:47','2:03'];
+  const GROUPS = {0:'2 niveaux longs', 2:'3 niveaux courts', 5:'Insane Demon — vague et cube, obstacles en mouvement'};
+  const DUR = ['2:45','2:03','0:25','0:36','0:47','1:59'];
   BASE_LEVELS.forEach((cfg, bi)=>{
     if(GROUPS[bi]) title(GROUPS[bi]);
     const row = document.createElement('div'); row.className = 'row';
