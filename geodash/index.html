@@ -67,12 +67,13 @@
     flex-direction:column;background:rgba(0,0,0,.55);color:#fff;font-size:1.4em;text-align:center;gap:10px;}
   #msg button{font-size:.6em;}
 
-  #levelsList{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;max-height:140px;overflow:auto;
+  #levelsList{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 24px;max-height:260px;overflow:auto;
     background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px;}
-  #levelsList .row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.85em;}
-  #levelsList .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #levelsList .lvTitle{grid-column:1/-1;color:var(--accent);font-weight:bold;font-size:16px;}
+  #levelsList .row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:16px;}
+  #levelsList .row span{overflow-wrap:anywhere;}
   #levelsList .row .btns{display:flex;gap:4px;}
-  #levelsList .row .btns button{padding:2px 8px;font-size:.8em;}
+  #levelsList .row .btns button{padding:2px 8px;font-size:16px;}
   small.hint{color:var(--sub);}
   #fileImport{display:none;}
 
@@ -4677,9 +4678,14 @@ function refreshLevelsList(){
   listEl.innerHTML = '';
   // niveaux de base, les mêmes pour tout le monde : on les charge puis on peut les modifier et
   // les enregistrer sous son propre nom (les originaux restent toujours disponibles ici)
+  // rangés par sorte : 2 longs, 3 courts, 1 Insane Demon, puis les niveaux du joueur
+  const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
+  const GROUPS = {0:'2 niveaux longs', 2:'3 niveaux courts', 5:'Insane Demon — vague, cube et swing'};
+  const DUR = ['2:45','2:03','0:25','0:36','0:47','2:10'];
   BASE_LEVELS.forEach((cfg, bi)=>{
+    if(GROUPS[bi]) title(GROUPS[bi]);
     const row = document.createElement('div'); row.className = 'row';
-    const span = document.createElement('span'); span.textContent = '⭐ '+cfg.name+' (niveau de base)';
+    const span = document.createElement('span'); span.textContent = '⭐ '+cfg.name+' — '+DUR[bi];
     const btns = document.createElement('div'); btns.className='btns';
     const loadB = document.createElement('button'); loadB.textContent='Charger';
     loadB.addEventListener('click', ()=>{
@@ -4693,6 +4699,7 @@ function refreshLevelsList(){
     btns.appendChild(loadB); row.appendChild(span); row.appendChild(btns); listEl.appendChild(row);
   });
   if(names.length===0) return;
+  title('Mes niveaux enregistrés');
   names.forEach(name=>{
     const row = document.createElement('div');
     row.className = 'row';
