@@ -66,6 +66,9 @@
   #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
     flex-direction:column;background:rgba(0,0,0,.55);color:#fff;font-size:1.4em;text-align:center;gap:10px;}
   #msg button{font-size:.6em;}
+  /* perdu : petit bandeau en haut, sans voile, pour bien voir la traînée et les obstacles */
+  #msg.perdu{inset:10px auto auto 50%;transform:translateX(-50%);flex-direction:row;gap:14px;padding:8px 16px;border-radius:10px;background:rgba(10,8,16,.8);font-size:20px;white-space:nowrap;}
+  #msg.perdu button{font-size:16px;}
 
   #levelsList{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 24px;max-height:260px;overflow:auto;
     background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px;}
@@ -1339,9 +1342,13 @@ const PAD_LOCAL = [{x:-14,y:CELL/2-2},{x:14,y:CELL/2-2},{x:8,y:CELL/2-14},{x:-8,
 const MOVER_COLOR = '#ff5a4d';
 const PIEU_W = 26, PIEU_TIP = 24;
 function isMover(o){ return o.type==='scie' || o.type==='pieu'; }
+// dès que le joueur l'a dépassé (il ne peut plus le toucher), l'obstacle se fige : on voit si la
+// traînée est passée près de lui
+function moverPx(o, x, px){ return px===null ? null : Math.min(px, x+(o.type==='scie' ? (o.R||22) : PIEU_W/2)); }
 // centre (scie) ou pointe (pieu) quand le bord gauche du joueur est en px ; px===null : au repos
 function moverPos(o, c, r, px){
   const x = c*CELL+CELL/2+(o.ox||0);
+  px = moverPx(o, x, px);
   const off = px===null ? 0 : (o.mv||0)*Math.sin(2*Math.PI*((px-x)/CELL/Math.max(1,o.mp||14) + (o.mo||0)));
   return {x, y:r*CELL+CELL/2+(o.oy||0)+off};
 }
@@ -1357,7 +1364,7 @@ function drawMover(o, c, r, px){
   const h = moverShape(o, c, r, px), col = o.color || MOVER_COLOR, col2 = o.color2 || '#7a1420';
   ctx.save();
   if(h.type==='circle'){
-    ctx.translate(h.cx, h.cy); ctx.rotate((px===null ? 0 : px)/34);
+    ctx.translate(h.cx, h.cy); ctx.rotate((moverPx(o, h.cx, px)||0)/34);
     ctx.beginPath(); ctx.arc(0,0,h.r,0,Math.PI*2); ctx.fillStyle = col; ctx.fill();
     // dents en creux, à l'intérieur du disque : le bord dessiné reste celui de la collision
     ctx.fillStyle = col2;
@@ -2192,7 +2199,7 @@ function render(){
   // traînée LIVE pendant la partie (optionnelle, réglable dans les Paramètres) : même code
   // couleur que le tracé de l'éditeur (rouge/blanc/violet), mais qui s'estompe avec l'âge de
   // chaque image plutôt que de rester affichée en entier après coup.
-  if(mode==='play' && trailLiveEnabled && lastRunPath.length>0){
+  if(mode!=='edit' && trailLiveEnabled && lastRunPath.length>0){   // reste affichée après la mort
     const durFrames = Math.max(1, Math.round(trailLiveDurationMs/MS_PER_FRAME));
     const start = Math.max(0, lastRunPath.length-durFrames);
     ctx.save();
@@ -2730,6 +2737,7 @@ function die(){
     if(mode!=='dead' || deadAt!==myDeath) return;
     msgText.textContent = 'Perdu ! ('+progressPercentAt(player.x)+'%)';
     msgBtn.textContent = 'Réessayer';
+    msg.classList.add('perdu');
     msg.style.display = 'flex';
   }, 500);
 }
@@ -2737,6 +2745,7 @@ function win(){
   mode = 'win';
   msgText.textContent = noDeathRun ? '🛡 Fin du niveau sans mort — '+hitCount+' contact'+(hitCount>1?'s':'')+' qui auraient été mortels' : '🎉 Niveau terminé !';
   msgBtn.textContent = 'Rejouer';
+  msg.classList.remove('perdu');
   msg.style.display = 'flex';
 }
 msgBtn.addEventListener('click', startPlay);
@@ -4388,6 +4397,8 @@ const BASE_LEVELS = [
       .map(([style,speed,angle,n])=>({style,speed,angle,n})),
   },
 ];
+const JUMP_PRE = 44;       // sous-pas simulés avant chaque saut du cube
+const JUMP_WINDOW = 16;    // largeur visée pour déclencher un saut du cube, en sous-pas (16 = 67 ms, réelle : 64 à 80)
 function buildBaseLevel(idx){
   const cfg = BASE_LEVELS[idx||0];
   let seed = cfg.seed;
@@ -4478,6 +4489,7 @@ function buildBaseLevel(idx){
   let dir = 'down', left = 0, spamMid = null, guard = 0, genLastHeld = false, genSincePress = 99;
   // cube : le sol est construit sous le trajet au fur et à mesure (fl = rangée du sol)
   let fl = null, flTo = 0, runLeft = 0, lastSec = null;
+  const cubeRing = [], jumps = [];   // sauts du trajet : état du joueur 44 sous-pas avant chacun
   const setFloor = (c,L)=>{ for(let r=L;r<GROUND_ROW;r++) add(c,r,{type:'block', floor:1}); cellCacheMap = null; };
   while(guard++ < 600000){
     const cx = player.x+player.w/2, cy = player.y+player.h/2;
@@ -4547,12 +4559,15 @@ function buildBaseLevel(idx){
         const cl = Math.floor((player.x + BASE_SPEED*player.speedMult*T)/CELL);
         if(cl+1 < sec.end-1){
           genPe = true;
+          if(cubeRing.length>=JUMP_PRE) jumps.push({p:cubeRing[cubeRing.length-JUMP_PRE], x:player.x, land:player.x+BASE_SPEED*player.speedMult*T, fl, nl, w:player.w});
+          while(flTo < Math.min(cl-1, rightC+3)) setFloor(++flTo, fl);   // place pour la pique qui borne le saut
           while(flTo < cl-1) setFloor(++flTo, Math.max(fl, nl));
           fl = nl; while(flTo < cl+1) setFloor(++flTo, fl);
           runLeft = ri(13,28);   // sauts espacés (0,2 à 0,5 s) : garder appuyé fait retomber sur les piques
         }
       }
     }
+    if(player.mode==='cube' && cfg.modes){ cubeRing.push(cloneSimPlayer(player)); if(cubeRing.length>60) cubeRing.shift(); }
     const held = player.mode==='wave' && cx > 6*CELL && ((dir==='up') === (player.gravDir>0));
     if(held && !genLastHeld){ genSincePress = 0; }
     genLastHeld = held;
@@ -4763,6 +4778,53 @@ function buildBaseLevel(idx){
       }
     }
   }
+  // sauts du cube : deux piques au sol bornent chaque saut — une juste après l'appel (trop tard) et
+  // une juste avant l'atterrissage (trop tôt) — réglées au pixel avec la vraie physique pour que la
+  // fenêtre de clic mesurée par l'analyseur tombe entre 64 et 80 ms
+  if(jumps.length){
+    const saveL = level, saveP = player;
+    level = lvl; buildCellCache();
+    // change une case en gardant le cache à jour (le reconstruire à chaque essai serait trop lent)
+    const setCell = (key, a)=>{
+      if(a && a.length) lvl.objects.set(key,a); else lvl.objects.delete(key);
+      const [c,r] = key.split(',').map(Number); cellCache[c*ROWS+r] = a && a.length ? a : undefined; cellCacheSize = lvl.objects.size;
+    };
+    const survives = (j, d)=>{
+      player = cloneSimPlayer(j.p);
+      for(let n=0; n<600 && player.x < j.land+46; n++) if(physicsStep(false, n===JUMP_PRE-1+d, SUB_DT).dead) return false;
+      return true;
+    };
+    const reach = (j, sgn)=>{ let d = 0; while(d<36 && survives(j, sgn*(d+1))) d++; return d; };
+    const put = (x, r)=>{   // pique au sol centrée en x, à la place de celles qu'elle toucherait
+      const c = Math.floor(x/CELL), old = [];
+      for(let k=c-1;k<=c+1;k++){
+        const key = k+','+r, a = lvl.objects.get(key); if(!a) continue;
+        const keep = a.filter(o=>!((o.type==='spike' || o.type==='slope') && (k===c || Math.abs(k*CELL+CELL/2+(o.ox||0)-x)<30)));
+        if(keep.length!==a.length){ old.push([key,a]); setCell(key,keep); }
+      }
+      const key = c+','+r, had = lvl.objects.get(key), o = {type:'spike', rot:0, ox:Math.round(x-(c*CELL+CELL/2))};
+      setCell(key, (had||[]).concat(o));
+      return ()=>{ setCell(key,had); for(const [k2,a] of old) setCell(k2,a); };
+    };
+    for(const j of jumps){
+      const e0 = reach(j,-1), l0 = reach(j,1);
+      let e = Math.min(e0, JUMP_WINDOW/2), l = Math.min(l0, JUMP_WINDOW-e); e = Math.min(e0, JUMP_WINDOW-l);
+      // trop tard : la pique avance vers le joueur tant que le saut le plus tardif passe encore
+      const squeeze = (from, to, r, d)=>{
+        const dir = Math.sign(to-from); let best = null;
+        for(let x=from; (to-x)*dir>0; x+=dir){
+          const undo = put(x, r), ok = survives(j, d) && survives(j, 0);
+          undo();
+          if(ok) best = x; else if(best!==null) break;
+        }
+        if(best!==null) put(best, r);
+      };
+      if(l0>l) squeeze(Math.round(j.x+j.w+70), Math.round(j.x+j.w), j.fl-1, l);
+      if(e0>e) squeeze(Math.round(j.land-75), Math.round(j.land+j.w/2), j.nl-1, -e);
+      j.win = [reach(j,-1), reach(j,1)];
+    }
+    level = saveL; player = saveP; cellCacheMap = null;
+  }
   // colonnes libérées par les portails inutiles retirés : on referme le mur
   for(const c of freedCols){
     const s = sections.find(s=>c>=s.start && c<s.end);
@@ -4771,7 +4833,8 @@ function buildBaseLevel(idx){
       for(let r=1;r<=8;r++) if(!has(x,r) && cellClear(x,r)>=s.mb+14) add(x,r,{type:'block'});
   }
   // point de sauvegarde numéroté au début de chaque épreuve, à la hauteur exacte du trajet
-  for(const s of sections){
+  // (sauf la première : le départ du niveau est juste à côté)
+  for(const s of sections.slice(1)){
     const tx = (s.start-1)*CELL;
     let best = null;
     for(const b of (byCol.get(s.start-1)||[])){
@@ -4784,7 +4847,7 @@ function buildBaseLevel(idx){
     const r = Math.max(1, Math.min(8, Math.floor(best.cy/CELL)));
     add(s.start-1, r, {type:'checkpoint', oy: Math.round((best.cy-(r*CELL+CELL/2))*10)/10});
   }
-  Object.defineProperty(lvl, '_gen', {value:{end:genEnd, movers, sections}, enumerable:false});
+  Object.defineProperty(lvl, '_gen', {value:{end:genEnd, movers, sections, jumps}, enumerable:false});
   Object.defineProperty(lvl, '_ref', {value:boxes, enumerable:false});   // trajet (outils de test)
   // ambiance : couleurs propres au niveau, qui évoluent d'une épreuve à l'autre
   for(const [k,arr] of lvl.objects){
