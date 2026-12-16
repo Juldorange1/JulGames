@@ -493,7 +493,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=11"></script>
+<script src="spectacle.js?v=15"></script>
 <script>
 (function(){
 "use strict";
@@ -1390,7 +1390,8 @@ function moverShape(o, c, r, px){
   return {type:'poly', pts:[{x:p.x,y:p.y},{x:p.x+w,y:sh},{x:p.x+w,y:base},{x:p.x-w,y:base},{x:p.x-w,y:sh}]};
 }
 function drawMover(o, c, r, px){
-  const h = moverShape(o, c, r, px), col = o.color || MOVER_COLOR, col2 = o.color2 || '#7a1420';
+  const h = moverShape(o, c, r, px); if(spOn){ showMover(o, c, h); return; }
+  const col = o.color || MOVER_COLOR, col2 = o.color2 || '#7a1420';
   ctx.save();
   if(h.type==='circle'){
     ctx.translate(h.cx, h.cy); ctx.rotate((px||0)/34);
@@ -2046,9 +2047,10 @@ function showReady(){
   if(!level.look || !level.look.on || showQual==='off' || !window.Spectacle) return false;
   if(!spTried){ spTried = true; try{ spEngine = Spectacle.creer(glcv); }catch(e){ spEngine = null; } }
   if(!spEngine) return false;
-  const noms = [...new Set((level.look.actes||[]).map(a=>a.s).concat(level.look.actes && level.look.actes.length ? [] : ['couronne']))];
-  spEngine.preparer(noms);
-  return spEngine.pret(noms);
+  const l = level.look.actes && level.look.actes.length ? level.look.actes : [{s:'couronne'}], noms = [...new Set(l.map(a=>a.s))].filter(n=>Spectacle.BASE[n]);
+  const motifs = [...new Set(l.filter(a=>Spectacle.BASE[a.s]).map(a=>typeof a.m==='number' ? a.m : Spectacle.BASE[a.s][4]))];
+  spEngine.preparer(noms, motifs);
+  return spEngine.pret(noms, motifs);
 }
 function showBegin(){
   if(!spCv){ spCv = document.createElement('canvas'); spCtx = spCv.getContext('2d'); }
@@ -2058,7 +2060,7 @@ function showBegin(){
   if(glcv.width!==W || glcv.height!==H){ glcv.width = spCv.width = W; glcv.height = spCv.height = H; }
   if(spCv.width!==W){ spCv.width = W; spCv.height = H; }
   if(!spShown){ glcv.style.display = 'block'; spShown = true; }
-  spActs = lookActes();
+  spActs = lookActes(); spDangers = [];
   // grille des murs : refaite à chaque image dans l'éditeur, une seule fois par partie
   if(mode==='edit' || spGridFor!==level.objects){
     const w = level.length, d = new Uint8Array(w*ROWS);
@@ -2102,7 +2104,7 @@ function showEnd(){
   const uv = (x,y)=>[(x-scrollX)*zoom/W, 1-(y*zoom+vOffset())/H];
   spWaves = spWaves.filter(w=>now-w.t<750);
   const deadK = mode==='dead' ? Math.min(1,(now-deadAt)/500) : 0;
-  spEngine.dessiner({ jeu:spCv, actes:spActs, look:L, t:now/1000, defil:scrollX/400, beat,
+  spEngine.dessiner({ dangers:spDangers, cache:play, jeu:spCv, actes:spActs, look:L, t:now/1000, defil:scrollX/400, beat,
     vue:[scrollX/CELL, -vOffset()/zoom/CELL, W/zoom/CELL, H/zoom/CELL],
     jm: play ? [px/CELL, (player.y+player.h/2)/CELL, mode==='dead' ? 1-deadK*0.7 : 1] : [0,0,0], jc:acteAt((play?px:scrollX+W/2)/CELL).a,
     ondes:spWaves.map(w=>{ const k = (now-w.t)/750, p = uv(w.x,w.y); return [p[0], p[1], 0.03+k*1.15, w.k*L.ondes*(1-k)*(1-k)]; }),
@@ -2123,45 +2125,24 @@ function showEnd(){
   }
 }
 const mixHex = (a,b,k)=>{ const x = hexToRgb(a), y = hexToRgb(b), m = (p,q)=>Math.round(p+(q-p)*k); return 'rgb('+m(x.r,y.r)+','+m(x.g,y.g)+','+m(x.b,y.b)+')'; };
-// image toute faite d'une pique (par couleur) : copiée ensuite, très rapide
-const spSpikes = new Map();
-function showSpikeImg(h, st){
-  const cle = h+st; let im = spSpikes.get(cle); if(im) return im;
-  if(spSpikes.size>90) spSpikes.clear();
-  const S = 6, C = CELL; im = document.createElement('canvas'); im.width = im.height = C*S; const g = im.getContext('2d'); g.scale(S,S); g.translate(C/2,C/2);
-  const [T,Rr,Lf] = SPIKE_LOCAL, b = Rr.y, t = T.y, ht = b-t, demi = Rr.x;
-  const poly = p=>{ g.beginPath(); p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1])); g.closePath(); }, tri = ()=>poly([[T.x,T.y],[Rr.x,Rr.y],[Lf.x,Lf.y]]);
-  const cl = k=>mixHex(h,'#ffffff',k), so = k=>mixHex(h,'#07020c',k), bord = (y,s)=>s*demi*(y-t)/ht;   // x du bord à la hauteur y
-  const gr = g.createLinearGradient(0,t,0,b); gr.addColorStop(0,cl(0.25)); gr.addColorStop(0.45,h); gr.addColorStop(1,so(0.7));
-  tri(); g.fillStyle = gr; g.fill(); g.save(); tri(); g.clip();
-  const face = (p,c)=>{ poly(p); g.fillStyle = c; g.fill(); }, trait = (p,c,l)=>{ g.beginPath(); p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1])); g.strokeStyle = c; g.lineWidth = l; g.stroke(); };
-  if(st===1){          // éclat d'obsidienne fissuré, braise au cœur
-    face([[0,t],[demi,b],[3,b],[-2,0]],so(0.62)); face([[0,t],[-2,0],[-5,b],[-demi,b]],so(0.28));
-    for(const p of [[[-1,t+9],[2,-3],[-3,4],[2,b]],[[2,-3],[7,5],[6,b]],[[-3,4],[-9,9],[-8,b]]]){ trait(p,h,2.4); trait(p,cl(0.65),0.9); }
-  } else if(st===2){   // cristal taillé
-    face([[0,t],[demi,b],[8,b],[4,2]],so(0.55)); face([[0,t],[4,2],[-3,6]],cl(0.5)); face([[0,t],[-3,6],[-10,b],[-demi,b]],cl(0.12)); face([[4,2],[8,b],[-10,b],[-3,6]],so(0.25)); trait([[0,t],[4,2],[8,b]],cl(0.7),0.8); trait([[0,t],[-3,6],[-10,b]],cl(0.8),0.8); trait([[4,2],[-3,6]],cl(0.6),0.7);
-  } else if(st===3){   // laiton rivé
-    face([[0,t],[demi,b],[0,b]],so(0.42)); for(let y=t+13;y<b-3;y+=6){ trait([[bord(y,-1),y],[bord(y,1),y]],so(0.75),1.6); trait([[bord(y,-1),y+1.2],[bord(y,1),y+1.2]],cl(0.45),0.6); } g.beginPath(); g.arc(0,b-9,3.6,0,7); g.fillStyle = so(0.8); g.fill(); g.beginPath(); g.arc(0,b-9.4,2.4,0,7); g.fillStyle = cl(0.5); g.fill();
-  } else if(st===4){   // lame de vide
-    face([[0,t],[demi,b],[-demi,b]],so(0.86)); const v = g.createRadialGradient(0,b,1,0,b,ht); v.addColorStop(0,h); v.addColorStop(0.55,so(0.7)); v.addColorStop(1,'rgba(0,0,0,0)'); tri(); g.fillStyle = v; g.fill(); for(let k=0;k<4;k++) trait([[bord(b-3-k*5,-0.75),b-3-k*5],[bord(b-3-k*5,0.75),b-3-k*5]],cl(0.2+k*0.12),0.9);
-  } else if(st===5){   // hologramme : triangles emboîtés
-    face([[0,t],[demi,b],[-demi,b]],so(0.74)); for(let k=1;k<4;k++){ const y0 = t+k*8.5, y1 = b-k*2.6; trait([[0,y0],[bord(y1,1)-k*3.2,y1],[-bord(y1,1)+k*3.2,y1],[0,y0],[1,y0+2]],k===3?cl(0.7):h,k===3?1.8:1.3); }
-  } else if(st===6){   // vitrail
-    const p = [-1,-0.5,-0.12,0.2,0.6,1]; for(let k=0;k<5;k++){ face([[0,t],[p[k]*demi,b],[p[k+1]*demi,b]],[h,so(0.42),cl(0.4),so(0.28),mixHex(h,'#ff5a1e',0.45)][k]); } for(let k=1;k<5;k++) trait([[0,t],[p[k]*demi,b]],so(0.88),1.3); trait([[bord(5,-1),5],[bord(5,1),5]],so(0.88),1.3);
-  } else {             // joyau serti (couronne) / lame rituelle (singularité)
-    face([[0,t],[demi,b],[2,b-4],[0,4]],so(0.5)); face([[0,t],[0,4],[-2,b-4],[-demi,b]],cl(0.1)); face([[0,4],[demi,b],[-demi,b]],so(0.68)); trait([[0,t],[0,4],[demi,b]],cl(0.5),0.8); trait([[0,4],[-demi,b]],cl(0.5),0.8);
-    face([[0,st===7?1:3],[4.5,9],[0,15],[-4.5,9]],so(0.85)); face([[0,st===7?3:5],[3,9],[0,13],[-3,9]],st===7?'#fff3d0':cl(0.55)); if(st===7) face([[0,5],[1,9],[0,12],[-1,9]],so(0.9));
-  }
-  // contour lumineux, entièrement À L'INTÉRIEUR du triangle de collision
-  tri(); g.strokeStyle = cl(0.42); g.lineWidth = 3.2; g.lineJoin = 'miter'; g.stroke(); g.restore();
-  spSpikes.set(cle, im); return im;
+// obstacles envoyés au moteur : il les dessine en volume, dans la forme EXACTE de leur collision
+let spDangers = []; const spRgb = new Map();
+function showRgb(h){ let v = spRgb.get(h); if(!v){ const q = hexToRgb(h); v = [q.r/255,q.g/255,q.b/255]; if(spRgb.size>200) spRgb.clear(); spRgb.set(h,v); } return v; }
+function showPush(a, o, cx, cy, vals){
+  const i = spActs.indexOf(a), l = spDangers[i] || (spDangers[i] = []), q = level.look.couleurs && o.color ? showRgb(o.color) : a.h;
+  l.push(vals[0], cx/CELL, cy/CELL, ((cx*0.137+cy*0.071)%1+1)%1, vals[1], vals[2], vals[3], vals[4], q[0], q[1], q[2]);
+}
+function showMover(o, c, h){
+  const a = acteAt(c+0.5);
+  if(h.type==='circle'){ showPush(a, o, h.cx, h.cy, [1, h.r/CELL, 0, 0, 0]); spDangers[spActs.indexOf(a)][spDangers[spActs.indexOf(a)].length-8] = ((c*0.618)%1+1)%1; return; }
+  const p = h.pts, sy = p[2].y>=p[0].y ? 1 : -1; showPush(a, o, p[0].x, p[0].y, [2, PIEU_W/2/CELL, Math.abs(p[2].y-p[0].y)/CELL, PIEU_TIP/CELL, sy]); spDangers[spActs.indexOf(a)][spDangers[spActs.indexOf(a)].length-8] = ((c*0.618)%1+1)%1;
 }
 function showObj(o, c, r, x, y){
   const L = level.look, free = !o.ox && !o.oy;
   if(o.type==='block') return free;
   const a = acteAt((x+CELL/2)/CELL), H = L.couleurs && o.color ? o.color : a.H;
   if(o.type==='spike'){
-    ctx.save(); ctx.translate(x+CELL/2, y+CELL/2); ctx.rotate((o.rot||0)*Math.PI/2); ctx.drawImage(showSpikeImg(H, a.motif), -CELL/2, -CELL/2, CELL, CELL); ctx.restore();
+    showPush(a, o, x+CELL/2, y+CELL/2, [0, o.rot||0, 0, 0, 0]);
     return true;
   }
   if(o.type==='slope'){
@@ -2169,10 +2150,7 @@ function showObj(o, c, r, x, y){
     const rot = o.rot||0, la = cellObjs(c-1,r), n = slopeNormal(rot);
     const A = (rot===0||rot===2) ? {x, y:y+CELL} : {x, y}, B = (rot===0||rot===2) ? {x:x+CELL, y} : {x:x+CELL, y:y+CELL};
     if(o.deadly){
-      ctx.fillStyle = H; ctx.beginPath(); ctx.moveTo(A.x,A.y);
-      for(let k=0;k<5;k++){ const u = (k+0.5)/5, v = (k+1)/5; ctx.lineTo(A.x+(B.x-A.x)*u+n.x*4.5, A.y+(B.y-A.y)*u+n.y*4.5); ctx.lineTo(A.x+(B.x-A.x)*v, A.y+(B.y-A.y)*v); }
-      ctx.lineTo(B.x-n.x*4, B.y-n.y*4); ctx.lineTo(A.x-n.x*4, A.y-n.y*4); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = mixHex(H,'#ffffff',0.6); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke();
+      showPush(a, o, x+CELL/2, y+CELL/2, [3, n.x, n.y, 0, 0]);
     }
     if(rot===1 || rot===2) if(!(la && la.some(q=>q.type==='block'))){ ctx.strokeStyle = H; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x+1.5,y); ctx.lineTo(x+1.5,y+CELL); ctx.stroke(); }
     return true;
@@ -2182,19 +2160,8 @@ function showObj(o, c, r, x, y){
 }
 function showMovers(c0, c1){
   forMovers(c0-2, c1+2, m=>{
-    const a = acteAt(m.c+0.5), H = level.look.couleurs && m.o.color ? m.o.color : a.H;
-    drawMover(Object.assign({}, m.o, {color:H, color2:mixHex(H,'#0a0210',0.72)}), m.c, m.r, player.x);
+    showMover(m.o, m.c, moverShape(m.o, m.c, m.r, player.x));
   });
-  // ils sortent de DERRIÈRE les murs : on efface ce qui tombe dans un mur
-  if(!movCols) return;
-  for(let c=Math.max(0,c0);c<c1;c++){
-    if(!movCols[c] && !movCols[c-1] && !movCols[c+1]) continue;
-    for(let r=0;r<ROWS;r++){
-      const a = cellObjs(c,r); if(!a) continue;
-      if(a.some(o=>o.type==='block' && !o.ox && !o.oy)) ctx.clearRect(c*CELL, r*CELL, CELL, CELL);
-      else { const s = a.find(o=>o.type==='slope' && !o.ox && !o.oy); if(s){ const p = slopePts(c*CELL,r*CELL,s.rot||0); ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.beginPath(); p.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q.x,q.y)); ctx.closePath(); ctx.fill(); ctx.restore(); } }
-    }
-  }
 }
 // portails : même zone de déclenchement qu'avant (toute la hauteur), en rideau de lumière animé
 function showPortal(x, y, o){
@@ -2279,7 +2246,7 @@ const SHOW_CURS = {
   rythme:[['bpm','Tempo (par minute)',60,240,1],['pulse','Pulsations',0,1.5],['camera','Caméra qui bat',0,2],['ondes','Ondes de choc',0,2],['flashs','Flashs',0,1.5],['vitesse','Traits de vitesse',0,2]],
   joueur:[['ruban','Ruban (secondes)',0,3],['rubanL','Épaisseur du ruban',0.4,2.5],['etincelles','Étincelles',0,2]],
 };
-const MOTIFS = ['Filigrane','Lave','Cristal','Rouages','Strates','Alvéoles','Vitrail','Marbre doré'];
+const MOTIFS = ['Filigrane','Lave','Cristal','Rouages','Strates','Alvéoles','Vitrail','Marbre doré','Récif','Glace','Roche enneigée'];
 let showTab = 'decors', showSel = 0;
 function lookEdit(){ if(!level.look) level.look = Object.assign({}, LOOK_DEF, {on:false, actes:[{c:0, s:'couronne'}]}); if(!level.look.actes || !level.look.actes.length) level.look.actes = [{c:0, s:'couronne'}]; return level.look; }
 function showPanelRefresh(){
@@ -4683,6 +4650,7 @@ function hslHex(h,s,l){
 const BASE_LEVELS = [
   { // couloirs de pentes à 45° (à x1,4 la vague file pile à 45°), tunnels en biais, piliers ;
     // couleurs qui tournent comme à travers un prisme d'une épreuve à l'autre
+    actes:[[0,'prisme'],[5,'prisme',{A:'#b8ffe6',B:'#1fb8a0',C:'#04262c',H:'#ff5a5a'}],[9,'nebuleuse'],[14,'prisme',{A:'#ffe2c4',B:'#ff5a8a',C:'#300a22',H:'#8af0ff'}],[18,'tunnel'],[22,'prisme',{A:'#cfe6ff',B:'#3a6bff',C:'#081238',H:'#ffb03a'}]],
     name:'Vague Prismatique', seed:9911, td:0.6, tdM:0.8, deadlyP:0.6, startSize:'normal',
     // colonnes où le joueur est mort en jouant (mode Sans mort) : marges élargies autour
     ease:[16,16,17,17,21,21,25,25,28,123,124,133,137,144,150,156,165,173,202,238,249,250,262,273,284,293,429,439,505,515,517,579,611,726,732,736,763,768,772,822,830,832,840,877,898,917,918,954,957,976,1035,1048,1092,1120,1123,1129,1188,1193,1201,1231,1280],
@@ -4702,6 +4670,7 @@ const BASE_LEVELS = [
   },
   { // les fonds marins : la vague change d'ANGLE à chaque épreuve (portails d'angle), alterne
     // taille normale et mini, et doit se faufiler par des PORTES dans des murs de corail
+    actes:[[0,'abysse'],[7,'abysse',{A:'#8fd4ff',B:'#2458d8',C:'#050f34',H:'#ff9a4a'}],[14,'abysse',{A:'#d7a2ff',B:'#6a2cd0',C:'#0e0626',H:'#7dffb0'}]],
     name:'Abysse', seed:4242, td:0.68, tdM:0.8, deadlyP:0.5, startSize:'normal',
     ease:[15,16,23,24,29,51,63,69,110,122,151,169,176,180,187,225,234,260,301,302,303,305,375,388,470,479,483,495,505,536,540,587,600,614,622,634,666,667,671,672,680,681,715,734,765,823,840,842,855,866,878,879,880,881,882,919,955,959,964,975],
     bgTop:'#0a6a76', bgBottom:'#021a22', fx:'abysse',
@@ -4718,6 +4687,7 @@ const BASE_LEVELS = [
   },
   // ---- trois niveaux COURTS et bien plus durs (marges minimales, tunnels serrés, rythme rapide) ----
   { // ~25 s : un volcan, tout va vite
+    actes:[[0,'volcan'],[3,'tempete'],[5,'volcan',{A:'#ffd27a',B:'#ff2a3c',C:'#24060c',H:'#8af4ff'}]],
     name:'Braise', seed:7171, td:0.7, tdM:0.9, hard:true, deadlyP:0.85, startSize:'normal', fx:'braise',
     bgTop:'#8a3214', bgBottom:'#2a0905',
     palette:(i,n)=>({ block:[hslHex(12,30,9), hslHex(14,35,20)], slope:[hslHex(12,30,12), hslHex(16,40,24)],
@@ -4727,6 +4697,7 @@ const BASE_LEVELS = [
       .map(([style,speed,angle,size,n])=>({style,speed,angle,size,n})),
   },
   { // ~35 s : nuit polaire sous une aurore boréale, angles qui changent sans cesse
+    actes:[[0,'aurore'],[4,'aurore',{A:'#ff9ad8',B:'#4a7dff',C:'#140f38',H:'#ffd05a'}]],
     name:'Aurore', seed:5353, td:0.6, tdM:0.6, deadlyP:0.6, startSize:'normal', fx:'aurore',
     bgTop:'#12306a', bgBottom:'#050c22',
     palette:(i,n)=>{ const h = 220 + (i%3)*12;
@@ -4737,6 +4708,7 @@ const BASE_LEVELS = [
       .map(([style,speed,angle,size,n])=>({style,speed,angle,size,n})),
   },
   { // ~45 s : montagnes de glace, alternance normal / mini et vitesses très variées
+    actes:[[0,'givre'],[4,'givre',{A:'#ffe0d0',B:'#c878c0',C:'#33204e',H:'#49e0ff'}],[8,'aurore',{A:'#8affea',B:'#5a8cff',C:'#081c38',H:'#ff5f86'}]],
     name:'Givre', seed:8686, td:0.6, tdM:0.6, deadlyP:0.6, startSize:'normal', fx:'givre',
     bgTop:'#6a96c4', bgBottom:'#1c3454',
     palette:(i,n)=>({ block:[hslHex(208,40,22), hslHex(200,45,40)], slope:[hslHex(208,40,26), hslHex(198,50,46)],
