@@ -30,6 +30,7 @@
     border-radius:8px;overflow:hidden;touch-action:none;}
   canvas{display:block;width:100%;height:auto;background:#101018;cursor:crosshair;}
 
+  #chapitre{position:absolute;left:0;right:0;top:11%;text-align:center;font:italic 34px Georgia,serif;letter-spacing:.06em;color:#fff3d6;text-shadow:0 2px 12px #000,0 0 3px #000;opacity:0;pointer-events:none;z-index:4;}
   #glcv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;}
   #showPanel{display:none;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:16px;}
   /* panneau ouvert : seulement les réglages et l'aperçu, sans rien à faire défiler */
@@ -144,7 +145,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <button id="toolPieu" class="tool" data-tool="pieu" title="Pieu mortel qui sort du sol (ou du plafond, avec ↻ Rotation) et rentre tout seul ; réglez sa course et son rythme avec 🖉 Sélection">⬆ Pieu</button>
         <select id="trapType" title="Grands pièges et serpent géant">
           <option value="pendule">Pendule à hache</option><option value="croix">Hélice</option><option value="orbite">Orbite</option><option value="etau">Étau de pierre</option>
-          <option value="arche">Serpent : arche</option><option value="traverse">Serpent : traversée</option><option value="frappe">Serpent : frappe</option><option value="poursuite">Serpent : poursuite</option>
+          <option value="arche">Serpent : arche</option><option value="traverse">Serpent : traversée</option><option value="frappe">Serpent : frappe</option><option value="anneaux">Serpent : anneaux</option><option value="poursuite">Serpent : poursuite</option>
         </select>
         <button id="toolPiege" class="tool" data-tool="piege" title="Pose le piège choisi ; réglez sa taille, sa course, son rythme et son moment avec 🖉 Sélection">🐍 Placer</button>
         <button id="toolRotate" class="tool" data-tool="rotate" title="Cliquez sur un pique ou une pente déjà posé pour le faire pivoter de 90°">↻ Rotation</button>
@@ -353,7 +354,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     <div id="fsWrap">
       <div id="stage">
         <canvas id="cv" width="960" height="400"></canvas>
-        <canvas id="glcv" width="960" height="400"></canvas>
+        <div id="chapitre"></div><canvas id="glcv" width="960" height="400"></canvas>
         <div id="hud"></div>
         <div id="playHint">N'importe quelle touche / clic / tap = sauter — Échap ou ⏸ = pause</div>
         <div id="musicSlotPlay"></div>
@@ -614,7 +615,7 @@ function buildCellCache(){
     const i = k.indexOf(',');
     const c = parseInt(k.slice(0,i),10), r = parseInt(k.slice(i+1),10);
     if(c>=0 && c<maxC && r>=0 && r<ROWS) cellCache[c*ROWS+r] = arr;
-    for(const o of arr) if(WIDE_REACH[o.type]) movWide.push({o,c,r,reach:o.k==='poursuite' ? (o.mp||7)*3+16 : WIDE_REACH[o.type]});
+    for(const o of arr) if(WIDE_REACH[o.type]) movWide.push({o,c,r,reach:reachOf(o)});
     else if(isMover(o)){ if(!movCols) movCols = []; (movCols[c] = movCols[c]||[]).push({o,c,r}); }
   }
   cellCacheMap = level.objects; cellCacheSize = level.objects.size;
@@ -1107,7 +1108,7 @@ function placeAt(c,r,erase){
   else if(currentTool==='piege'){
     const k = document.getElementById('trapType').value, rot = r<ROWS/2 ? 2 : 0;
     addObjectAt(c,r, k==='pendule' ? {type:k, R:140, mv:50, mp:10, mo:0} : k==='croix' ? {type:k, R:70, mv:0, mp:12, mo:0} : k==='orbite' ? {type:k, R:60, mv:0, mp:11, mo:0}
-      : k==='etau' ? {type:k, R:38, mv:80, mp:9, mo:0} : {type:'serpent', k, rot, R:30, mv:170, mp:k==='arche'?10:7, mo:0.4});
+      : k==='etau' ? {type:k, R:38, mv:80, mp:9, mo:0} : k==='anneaux' ? {type:'serpent', k, rot, R:32, mv:0, mp:7, mo:-0.5, inv:rot===2, ys:Array.from({length:61},(_,i)=>Math.round((rot===2?75:325)+35*Math.sin(i/5)))} : {type:'serpent', k, rot, R:30, mv:170, mp:k==='arche'?10:7, mo:0.4});
   }
   else if(currentTool==='rotate'){
     const o = findObjectOfType(c,r,'spike') || findObjectOfType(c,r,'slope'), pi = findObjectOfType(c,r,'pieu') || findObjectOfType(c,r,'serpent');
@@ -1427,8 +1428,11 @@ function moverShape(o, c, r, px){
 // Chaque forme renvoyée ici est à la fois celle du dessin et celle de la collision.
 const WIDE_REACH = {pendule:6, croix:4, orbite:5, etau:2, serpent:26};
 const PEND_W = 38, PEND_P = 30, CROIX_W = 8, ORBE_R = 14, ETAU_W = 30, ETAU_TIP = 14;
-const SNAKE_V = 1.6, SNAKE_LEN = 15*CELL, SNAKE_STEP = 5;
-const phaseOf = (o,x,px)=>px===null ? (o.mo||0) : (px-x)/CELL/Math.max(1,o.mp||14) + (o.mo||0);
+const SNAKE_V = 1.6, SNAKE_LEN = 48*CELL, SNAKE_STEP = 5;
+const snakeLong = o=>o.len || (o.k==='traverse' ? 20*CELL : o.k==='anneaux' ? 150*CELL : SNAKE_LEN);
+// portée d'un obstacle large, en colonnes
+const reachOf = o=>o.type!=='serpent' ? (WIDE_REACH[o.type]||2) : o.k==='poursuite' ? (o.mp||7)*3+16 : o.k==='anneaux' ? (o.ys ? o.ys.length : 0)+6 : WIDE_REACH.serpent;
+const phaseOf = (o,x,px)=>px===null ? (o.mo||0) : (px-x)/CELL/Math.max(1,o.mp||14)*(o.inv?-1:1) + (o.mo||0);
 function barPts(x, y, ca, sa, L, w, tip){   // barre à deux pointes, centrée
   const f = (a,b)=>({x:x+a*ca-b*sa, y:y+a*sa+b*ca});
   return [f(L,0),f(L-tip,w),f(-L+tip,w),f(-L,0),f(-L+tip,-w),f(L-tip,-w)];
@@ -1460,8 +1464,27 @@ function moverShapes(o, c, r, px, zone){
 // contours de la tête (en rayons de corps ; x vers l'avant, y vers le dos), partagés avec le dessin
 const TETE = { X:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.05,2.25,2.36], H:[.70,.78,.88,.94,.97,1.0,.84,.68,.56,.42,.16], B:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.09,.02],
   LX:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.0,2.15], LH:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.16], LB:[-.70,-.74,-.73,-.67,-.59,-.52,-.46,-.40,-.33,-.22], PX:.22, PY:-.11 };
-const snakeGeos = new Map();
+const titresVus = new WeakSet(), snakeGeos = new Map(), snakeYs = new WeakMap();
+// pas réguliers, lissage, léger balancement ; points rangés par colonne pour des collisions rapides
+function snakeTrack(raw, cx, R, sol){
+  const pts = []; let left = 0;
+  for(let i=1;i<raw.length;i++){ const a = raw[i-1], b = raw[i], d = Math.hypot(b[0]-a[0],b[1]-a[1]); let t = left; while(t<d){ pts.push([a[0]+(b[0]-a[0])*t/d, a[1]+(b[1]-a[1])*t/d]); t += SNAKE_STEP; } left = t-d; }
+  for(let k=0;k<3;k++) for(let i=6;i<pts.length-6;i++){ let x=0,y=0; for(let j=-6;j<=6;j++){ x+=pts[i+j][0]; y+=pts[i+j][1]; } pts[i] = [x/13,y/13]; }
+  const q = pts.map((p,i)=>{ const a = pts[Math.max(0,i-2)], b = pts[Math.min(pts.length-1,i+2)], d = Math.hypot(b[0]-a[0],b[1]-a[1])||1, e = 5*Math.sin(i*SNAKE_STEP/46); return [p[0]-(b[1]-a[1])/d*e, p[1]+(b[0]-a[0])/d*e]; });
+  const dedans = p=>p[1]>CELL && p[1]<sol;
+  let s0 = q.findIndex(dedans), s1 = q.length-1; while(s1>0 && !dedans(q[s1])) s1--;
+  const cols = new Map(); for(let i=0;i<q.length;i+=2){ const k = Math.floor(q[i][0]/CELL); let a = cols.get(k); if(!a) cols.set(k, a=[]); a.push(i); }
+  return {pts:q, cols, len:(q.length-1)*SNAKE_STEP, sort:s0*SNAKE_STEP, rentre:s1*SNAKE_STEP, cx, R};
+}
 function snakeGeo(o, c, r){
+  if(o.k==='anneaux'){ // piste enregistrée : une hauteur toutes les demi-cases
+    const v = snakeYs.get(o); if(v && v.c===c && v.ox===(o.ox||0) && v.R===o.R && v.ys===o.ys && v.inv===!!o.inv) return v.g;
+    const x0 = c*CELL+(o.ox||0), R = o.R||32, ys = o.ys||[], S = o.rot===2 ? -1 : 1, bord = S>0 ? PLAYH+R*2 : -R*2, n = ys.length-1, raw = [];
+    for(let i=5;i>=0;i--) raw.push([x0-CELL*1.5, bord+S*i*20]);
+    ys.forEach((y,i)=>raw.push([x0+i*CELL/2, y])); for(let i=0;i<=5;i++) raw.push([x0+n*CELL/2+CELL*1.5, bord+S*i*20]);
+    if(o.inv) raw.reverse();
+    const g = snakeTrack(raw, x0, R, PLAYH-CELL); snakeYs.set(o, {c, ox:o.ox||0, R:o.R, ys:o.ys, inv:!!o.inv, g}); return g;
+  }
   const key = [o.k,o.inv?1:0,o.rot||0,o.mv,o.mp,o.R,c,o.ox||0].join(); let g = snakeGeos.get(key); if(g) return g;
   if(snakeGeos.size>400) snakeGeos.clear();
   const cx = c*CELL+CELL/2+(o.ox||0), w = Math.max(3,o.mp||7)*CELL, H = o.mv||150, R = o.R||30, raw = [], sol = PLAYH-CELL;
@@ -1474,14 +1497,7 @@ function snakeGeo(o, c, r){
   if(o.k==='traverse') for(let i=1;i<=8;i++) pose(w/2, 8*CELL+R*2+i*20);
   if(o.inv) for(const p of raw) p[0] = 2*cx-p[0];
   if(o.rot===2) for(const p of raw) p[1] = PLAYH-p[1];
-  // pas réguliers, puis léger balancement du corps
-  const pts = []; let left = 0;
-  for(let i=1;i<raw.length;i++){ const a = raw[i-1], b = raw[i], d = Math.hypot(b[0]-a[0],b[1]-a[1]); let t = left; while(t<d){ pts.push([a[0]+(b[0]-a[0])*t/d, a[1]+(b[1]-a[1])*t/d]); t += SNAKE_STEP; } left = t-d; }
-  for(let k=0;k<3;k++) for(let i=6;i<pts.length-6;i++){ let x=0,y=0; for(let j=-6;j<=6;j++){ x+=pts[i+j][0]; y+=pts[i+j][1]; } pts[i] = [x/13,y/13]; }
-  const q = pts.map((p,i)=>{ const a = pts[Math.max(0,i-2)], b = pts[Math.min(pts.length-1,i+2)], d = Math.hypot(b[0]-a[0],b[1]-a[1])||1, e = 5*Math.sin(i*SNAKE_STEP/46); return [p[0]-(b[1]-a[1])/d*e, p[1]+(b[0]-a[0])/d*e]; });
-  const dedans = p=>p[1]>CELL && p[1]<sol;
-  let s0 = q.findIndex(dedans), s1 = q.length-1; while(s1>0 && !dedans(q[s1])) s1--;
-  g = {pts:q, len:(q.length-1)*SNAKE_STEP, sort:s0*SNAKE_STEP, rentre:s1*SNAKE_STEP, cx, R}; snakeGeos.set(key,g); return g;
+  g = snakeTrack(raw, cx, R, sol); snakeGeos.set(key,g); return g;
 }
 function snakeAt(g, d){
   const P = g.pts, n = P.length-1, f = d/SNAKE_STEP;
@@ -1500,10 +1516,10 @@ function snakePhase(o, g, px){
     const e = u===null ? 0.9 : (0.34*smooth(-7,-3,u)+0.66*smooth(0,2.2,u))*(1-smooth(4.8,9,u)) + (u>-3 && u<4.8 ? 0.012*Math.sin(u*4) : 0);
     return {d:e*g.len, long:1e5, open:u===null ? 0.8 : 0.10+0.45*smooth(-4,-1,u)+0.32*smooth(0,1,u)-0.75*smooth(3.4,4.6,u), actif:u===null || (u>-7 && u<9)};
   }
-  const d = u===null ? g.len*0.62 : u*SNAKE_V*CELL;
-  return {d, long:o.len||SNAKE_LEN, open:0.16+0.34*Math.pow(Math.max(0,Math.sin(d/CELL*0.75)),2), actif:u===null || (d>0 && d<g.len+(o.len||SNAKE_LEN))};
+  const d = u===null ? g.len*(o.k==='anneaux' ? 1 : 0.62) : o.k==='anneaux' ? ((px-g.cx)/CELL+(o.mo||0)*14)*SNAKE_V*CELL : u*SNAKE_V*CELL, long = snakeLong(o);
+  return {d, long, open:0.16+0.34*Math.pow(Math.max(0,Math.sin(d/CELL*0.75)),2), actif:u===null || (d>0 && d<g.len+long)};
 }
-function snakeRadius(R, s, long){ const q = Math.max(0,long-s)/(6*CELL); return R*(0.80+0.20*smooth(0,3*CELL,s))*(q<1 ? Math.pow(q,0.65) : 1); }
+function snakeRadius(R, s, long){ const q = Math.max(0,long-s)/Math.min(16*CELL,long*0.4); return R*(0.80+0.20*smooth(0,3*CELL,s))*(q<1 ? Math.pow(q,0.8) : 1); }
 // tête : morceaux convexes, posés dans le monde (x,y = nuque ; tx,ty = direction ; sg = côté du dos)
 function headPolys(x, y, tx, ty, sg, R, open){
   const T = TETE, co = Math.cos(open), so = Math.sin(open), W = (a,b)=>({x:x+(a*tx+b*sg*ty)*R, y:y+(a*ty-b*sg*tx)*R});
@@ -1518,13 +1534,10 @@ function headPolys(x, y, tx, ty, sg, R, open){
 function snakeShapes(o, c, r, px, zone){
   if(o.k==='poursuite') return [];   // il suit toujours derrière : il ne peut pas toucher le joueur
   const g = snakeGeo(o,c,r), P = snakePhase(o,g,px); if(!P.actif) return [];
-  const out = [], R = g.R, s1 = Math.min(P.long, P.d+60);
-  for(let s=0;s<s1;s+=8){
-    const i = (P.d-s)/SNAKE_STEP; if(i<0) break;
-    const q = g.pts[Math.min(g.pts.length-1,Math.round(i))];
-    if(i>g.pts.length-1 || zone && (q[0]<zone.x0-R || q[0]>zone.x1+R || q[1]<zone.y0-R || q[1]>zone.y1+R)) continue;
-    out.push({type:'circle', k:'corps', cx:q[0], cy:q[1], r:snakeRadius(R,s,P.long)});
-  }
+  const out = [], R = g.R;
+  const un = i=>{ const s = P.d-i*SNAKE_STEP; if(s<0 || s>=P.long) return; const q = g.pts[i]; if(zone && (q[0]<zone.x0-R || q[0]>zone.x1+R || q[1]<zone.y0-R || q[1]>zone.y1+R)) return; out.push({type:'circle', k:'corps', cx:q[0], cy:q[1], r:snakeRadius(R,s,P.long)}); };
+  if(zone){ for(let k=Math.floor((zone.x0-R)/CELL);k<=Math.floor((zone.x1+R)/CELL);k++){ const a = g.cols.get(k); if(a) for(const i of a) un(i); } }
+  else for(let i=0;i<g.pts.length;i+=2) un(i);
   const h = snakeAt(g,P.d);
   if(!zone || Math.abs(h[0]-(zone.x0+zone.x1)/2)<R*3+(zone.x1-zone.x0)/2 && Math.abs(h[1]-(zone.y0+zone.y1)/2)<R*3+(zone.y1-zone.y0)/2)
     for(const p of headPolys(h[0],h[1],h[2],h[3],snakeSide(o),R,P.open)) out.push({type:'poly', k:'tete', pts:p});
@@ -2269,6 +2282,8 @@ function showEnd(){
   const uv = (x,y)=>[(x-scrollX)*zoom/W, 1-(y*zoom+vOffset())/H];
   spWaves = spWaves.filter(w=>now-w.t<750);
   const deadK = mode==='dead' ? Math.min(1,(now-deadAt)/500) : 0;
+  { // titre de chapitre : une seule fois, pas à chaque nouvel essai
+    const a = acteAt(px/CELL), u = px/CELL-Math.max(3,a.x0), el = document.getElementById('chapitre'), k = play && mode!=='win' && a.src.t && !titresVus.has(a.src) ? smooth(0.5,3,u)*(1-smooth(17,21,u)) : 0; if(k>0 && el.textContent!==a.src.t) el.textContent = a.src.t; el.style.opacity = k; if(u>21) titresVus.add(a.src); }
   spEngine.dessiner({ dangers:spDangers, serpents:spSerpents, doux:dx, cache:play, jeu:spCv, actes:spActs, look:L, t:now/1000, defil:scrollX/400, beat,
     vue:[scrollX/CELL, -vOffset()/zoom/CELL, W/zoom/CELL, H/zoom/CELL],
     jm: play ? [px/CELL, (player.y+player.h/2)/CELL, mode==='dead' ? 1-deadK*0.7 : 1] : [0,0,0], jc:acteAt((play?px:scrollX+W/2)/CELL).a,
@@ -2341,7 +2356,7 @@ function showSnake(o, c, r, px){
   const v = []; let n = 0;
   for(let s=0;s<=long;s+=8){
     const q = at(s); if(q[0]<x0-80 || q[0]>x1+80){ if(n){ v.length && v.push(null); n = 0; } continue; }
-    const rr = Math.max(0.5,o.k==='poursuite' ? snakeRadius(R,s,long) : snakeRadius(R,s,o.k==='frappe'?1e5:(o.len||SNAKE_LEN))), nx = sg*q[3], ny = -sg*q[2], e = 1+10/rr;
+    const rr = Math.max(0.5,o.k==='poursuite' ? snakeRadius(R,s,long) : snakeRadius(R,s,o.k==='frappe'?1e5:snakeLong(o))), nx = sg*q[3], ny = -sg*q[2], e = 1+10/rr;
     v.push([q[0]/CELL,q[1]/CELL,s/R,rr/CELL,nx,ny,e]); n++;
   }
   const h = at(0), a = acteAt(h[0]/CELL);
@@ -4945,16 +4960,19 @@ const BASE_LEVELS = [
             ['spam',1.2,40,28],['mobile',1.6,40,76],['couloir',1.6,35,46]]
       .map(([style,speed,angle,n])=>({style,speed,angle,n})),
   },
-  { // ~1 min 15, très dur : un serpent géant garde le temple ; haches, hélices, étaux de pierre et scies
-    name:'Basilic', seed:6029, td:0.6, tdM:0.65, deadlyP:0.5, startSize:'normal', fx:'eclipse', modes:true,
-    actes:[[0,'jungle'],[3,'antre'],[5,'jungle',{A:'#9fe8ff',B:'#2c7fb8',C:'#04121f',H:'#ff6a3c'}],[8,'antre',{A:'#ffb35a',B:'#b8321f',C:'#1a0806',H:'#ffe04a'}]],
-    poursuites:[0,10],
+  { // très dur, une histoire en cinq chapitres : le gardien du temple s'éveille, et il est partout
+    name:'Basilic', seed:6029, td:0.62, tdM:0.95, mk:7, dur:true, deadlyP:0.6, startSize:'normal', fx:'eclipse', modes:true,
+    actes:[[0,'jungle',{t:"I · Le gardien s'éveille"}],[3,'antre',{t:'II · Sur le dos du serpent'}],[6,'jungle',{A:'#9fe8ff',B:'#2c7fb8',C:'#04121f',H:'#ff6a3c',t:'III · La colère'}],
+           [10,'antre',{A:'#ffb35a',B:'#b8321f',C:'#1a0806',H:'#ffe04a',t:'IV · Au cœur des anneaux'}],[14,'jungle',{A:'#ffc58a',B:'#b0503a',C:'#200d16',H:'#7cf0ff',t:'V · La dernière morsure'}]],
+    poursuites:[0,2,5,8,10,14],
     bgTop:'#1c4a34', bgBottom:'#04120c',
     palette:(i,n,style)=>({ block:[hslHex(150,30,11), hslHex(140,34,22)], slope:[hslHex(150,30,14), hslHex(130,40,26)],
                spike:[hslHex(20,95,60), hslHex(8,90,44)], mover:[hslHex(12,90,58), hslHex(355,75,26)] }),
-    trials:[['couloir',1.3,35,38],['serpent',1.3,40,86],['pente',1.5,45,36],['pieges',1.35,40,74],['cube',1.5,null,70],
-            ['serpent',1.45,35,98],['spam',1.15,40,24],['pieges',1.5,45,82],['portes',1.5,35,34],['serpent',1.6,40,108],['couloir',1.6,35,38]]
-      .map(([style,speed,angle,n])=>({style,speed,angle,n})),
+    // angles et vitesses volontairement inhabituels : ras du sol à toute allure, montagnes russes au ralenti…
+    trials:[['couloir',1.3,35,34],['serpent',1.3,42,84],['couloir',2.1,20,56],['anneaux',1.25,50,72,{cote:1}],['pieges',1.35,38,72,{g:['orbite','frappe','anneau','arche','scie']}],
+            ['cube',1.55,null,66],['couloir',0.8,66,22],['serpent',1.5,45,98],['pente',1.6,45,36],['pieges',1.3,58,70,{g:['frappe','pendule','orbite','arche','croix','anneau','etau']}],
+            ['portes',2,24,50],['pieges',1.6,34,86,{g:['anneau','scie','frappe','orbite','croix','arche'],a2:48}],['anneaux',1.45,44,92,{cote:0}],['serpent',1.7,40,96,{a2:52}],['couloir',1.9,28,56]]
+      .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
 ];
 const JUMP_PRE = 44;       // sous-pas simulés avant chaque saut du cube
@@ -4990,14 +5008,15 @@ function buildBaseLevel(idx){
       // au même endroit quand on règle les marges)
       mb: spam ? 0.5 : Math.round(9-6*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)),
       segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), deadlyP: cfg.deadlyP,
-      size: t.size && t.size!==curSize ? t.size : null};
+      size: t.size && t.size!==curSize ? t.size : null, g:t.g, a2:t.a2, v2:t.v2, cote:t.cote};
     if(t.size) curSize = t.size;
     // cube : marges à part (son trajet est en arcs)
     if(t.style==='cube'){ sec.mb = 10; sec.ms = 9; }
     sections.push(sec);
     col += t.n;
   }
-  const secMS = (s,c)=>s.ms + (s.style==='mobile' || s.style==='pieges' ? 8 : s.style==='serpent' ? 14 : (s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
+  const dur = !!cfg.dur;
+  const secMS = (s,c)=>s.ms + (dur && (s.style==='pieges' || s.style==='anneaux') ? 3 : dur && s.style==='serpent' ? 6 : dur ? 1 : s.style==='mobile' || s.style==='pieges' ? 8 : s.style==='serpent' ? 14 : (s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
 
   // joue le trajet de référence avec la vraie physique
@@ -5018,7 +5037,9 @@ function buildBaseLevel(idx){
     pending.push({c:c++, portal:'speed', speedValue:s.speed});
     if(m==='wave'){
       pending.push({c:c++, portal:'wave_angle', angle:s.angle});
-      if(!['pente','mobile','serpent','pieges'].includes(s.style)) pending.push({c:s.start+Math.floor((s.end-s.start)/2), portal:'wave_angle', angle: s.angle>=40 ? s.angle-10 : s.angle+5});
+      if(s.v2) pending.push({c:s.start+Math.floor((s.end-s.start)/2)-1, portal:'speed', speedValue:s.v2});
+      if(s.a2) pending.push({c:s.start+Math.floor((s.end-s.start)/2), portal:'wave_angle', angle:s.a2});
+      else if(!['pente','mobile','serpent','pieges','anneaux'].includes(s.style)) pending.push({c:s.start+Math.floor((s.end-s.start)/2), portal:'wave_angle', angle: s.angle>=40 ? s.angle-10 : s.angle+5});
     }
   });
   for(const s of sections){
@@ -5071,6 +5092,7 @@ function buildBaseLevel(idx){
         const hh = player.h*0.65/2;
         let lo = CELL+hh+8, hi = 9*CELL-hh-8;
         if(!sec){ lo = 4*CELL; hi = 6*CELL; }
+        if(sec && sec.style==='anneaux'){ if(sec.cote!==-1) hi -= 72; if(sec.cote!==1) lo += 72; }   // la place pour son corps
         if(sec && sec.style==='spam'){
           if(spamMid===null || spamMid.s!==sec)
             spamMid = {s:sec, y:Math.max(2*CELL, Math.min(8*CELL, Math.round(cy/CELL)*CELL)), vy:(rnd()<0.5?-1:1)*(0.9+rnd()*0.9)};
@@ -5178,10 +5200,12 @@ function buildBaseLevel(idx){
   const spikeOK = (c,r,rot,m)=>polyClear(polySpike(c,r,rot,0,0), m);
   const has = (c,r)=>lvl.objects.has(c+','+r);
   const isBlock = (c,r)=> r<=0 || r>=GROUND_ROW || !!lvl.objects.get(c+','+r)?.some(o=>o.type==='block');
+  const hautAt = c=>{ const a = byCol.get(c); if(!a) return 200; let t = 0; for(const b of a) t += (b.y0+b.y1)/2; return t/a.length; };
+  const aCote = (s,q)=>s.cote===0 || s.cote===q;
   for(const s of sections){
     // marges (px) entre le trajet et un bloc / une pique ; les couloirs et les champs de piques
     // (bien plus mortels à marge égale, d'après les morts notées en jouant) ont plus de place
-    const extra = s.style==='couloir' ? 3 : (s.style==='piques' ? 3 : 0);
+    const extra = dur ? 1 : s.style==='couloir' ? 3 : (s.style==='piques' ? 3 : 0);
     let MB = s.mb+extra, MS = s.ms+extra;
     let pillarIn = ri(2,4), pillarTop = rnd()<0.5;
     for(let c=s.start; c<s.end; c++){
@@ -5193,6 +5217,11 @@ function buildBaseLevel(idx){
       } else if(s.style==='mobile'){
         // couloir large : ce sont les scies et les pieux (posés plus bas) qui le resserrent
         for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+26) add(c,r,{type:'block'});
+      } else if(s.style==='anneaux'){
+        // du côté du serpent : le vide, son corps fait le mur ; de l'autre côté : un mur serré
+        for(let r=1;r<=8;r++){ const d = cellClear(c,r), h = hautAt(c); if(d>=MB+(aCote(s,r*CELL+CELL/2>h ? 1 : -1) ? 92 : 20)) add(c,r,{type:'block'}); }
+      } else if(dur && (s.style==='serpent' || s.style==='pieges')){
+        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+(s.style==='serpent'?46:22)) add(c,r,{type:'block'});
       } else if(s.style==='serpent' || s.style==='pieges'){
         // grande salle : la place pour le serpent et les grands pièges
         for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+(s.style==='serpent'?92:48)) add(c,r,{type:'block'});
@@ -5276,6 +5305,7 @@ function buildBaseLevel(idx){
       for(let r=1;r<=8;r++){
         if(has(c,r) || rnd()>0.95) continue;
         const below = isBlock(c,r+1), above = isBlock(c,r-1);
+        if(s.style==='anneaux' && aCote(s, r*CELL+CELL/2>hautAt(c) ? 1 : -1)) continue;   // ici, c'est lui le danger
         // niveaux durs : la pique dépasse du mur le plus possible vers le passage, tant que le
         // trajet passe (elle peut aussi n'en sortir qu'à moitié : le reste est caché dans le mur)
         const hardSpike = (rot, sgn)=>{
@@ -5307,7 +5337,7 @@ function buildBaseLevel(idx){
   // écarte juste à temps quand le joueur passe (au moins m px, au plus m+6 en vague, m+10 en cube : ni injuste, ni décoratif)
   let movers = 0;
   const moverClear = (o,c,r,m)=>{
-    const w = WIDE_REACH[o.type] || 2;
+    const w = reachOf(o);
     for(let k=c-w;k<=c+w;k++) for(const b of (byCol.get(k)||[])) for(const h of moverShapes(o,c,r,b.px,{x0:b.x0-m,x1:b.x1+m,y0:b.y0-m,y1:b.y1+m})){
       if(h.type==='circle'){
         const dx = Math.max(0,b.x0-h.cx,h.cx-b.x1), dy = Math.max(0,b.y0-h.cy,h.cy-b.y1);
@@ -5319,7 +5349,7 @@ function buildBaseLevel(idx){
   for(const s of sections){
     const cube = s.style==='cube';
     if(!cube && s.style!=='mobile') continue;
-    const m = cube ? 13 : s.ms+3;
+    const m = cube ? (dur ? 11 : 13) : s.ms+3;
     let next = s.start+(cube?9:6);
     for(let c=next; c<s.end-3; c++){
       if(c<next || portalCols.has(c)) continue;
@@ -5336,43 +5366,80 @@ function buildBaseLevel(idx){
         o.oy = Math.round(y-(r*CELL+CELL/2));
         if(!moverClear(o,c,r,m) || moverClear(o,c,r,m+(cube?10:6))) continue;
         add(c,r,o); movers++;
-        next = c + (cube ? ri(7,10) : Math.max(4, Math.round(ri(4,6)*s.speed/1.35)));
+        next = c + (cube ? (dur ? ri(6,8) : ri(7,10)) : Math.max(4, Math.round(ri(4,6)*s.speed/1.35)));
         break;
       }
     }
   }
-  // grands pièges et serpent géant : même règle, chaque attaque frôle le trajet sans jamais être injuste
+  // anneaux : le corps du serpent épouse le trajet, au plus près, sur toute l'épreuve
   for(const s of sections){
-    if(s.style!=='pieges' && s.style!=='serpent') continue;
-    const sn = s.style==='serpent', sp = s.speed*60*BASE_SPEED/CELL, rot2 = ()=>rnd()<0.5 ? 0 : 2; let tour = ri(0,5), next = s.start+(sn?11:7), dernier = -99;
-    const genre = sn ? ['arche','scie','frappe','orbite','traverse','scie','arche','croix','frappe','scie'] : ['pendule','croix','scie','etau','orbite','pieu'];
-    for(let c=next;c<s.end-(sn?7:4);c++){
-      if(c<next || portalCols.has(c)) continue;
-      const at = (byCol.get(c)||[]).filter(b=>Math.abs((b.x0+b.x1)/2-(c*CELL+CELL/2))<4); if(!at.length) continue;
-      const py = (at[0].y0+at[0].y1)/2, k = genre[tour%genre.length], grand = ['arche','frappe','traverse'].includes(k); let ok = false;
-      for(let t=0;t<(grand?900:220) && !ok;t++){
-        let o, y = py;
-        const tp = (a,b)=>Math.round((a+rnd()*(b-a))*sp*10)/10, mo = Math.round(rnd()*100)/100;
+    if(s.style!=='anneaux') continue;
+    const c0 = s.start+5, c1 = s.end-4, R = 33;
+    for(const q of (s.cote===0 ? [1,-1] : [s.cote])){
+      const bord = X=>{ let m = -1e9; for(let k=Math.floor((X-64)/CELL);k<=Math.floor((X+64)/CELL);k++) for(const b of (byCol.get(k)||[])){ const dx = Math.max(0,b.x0-X,X-b.x1); if(dx>64) continue; const v = q>0 ? b.y1 : -b.y0, L = R+s.ms+3; m = Math.max(m, v+(dx<L ? Math.sqrt(L*L-dx*dx) : 0)); } return m; };
+      let ys = []; for(let X=c0*CELL;X<=c1*CELL;X+=CELL/2) ys.push(bord(X));
+      for(let k=0;k<1;k++) ys = ys.map((y,i)=>{ let t = 0, n = 0; for(let j=-1;j<=1;j++) if(ys[i+j]!==undefined){ t += ys[i+j]; n++; } return t/n; });
+      const o = {type:'serpent', k:'anneaux', rot:q>0?0:2, R, mv:0, mp:7, mo: s.cote===0 && q>0 ? 1.5 : q<0 && s.cote===0 ? 1.1 : -0.05};
+      if(q<0) o.inv = true;
+      // décalage local : on n'écarte le corps que là où il gênerait vraiment
+      const dec = ys.map(()=>0);
+      for(let t=0;t<60;t++){
+        o.ys = ys.map((y,i)=>Math.round((y+dec[i])*q));
+        const g = snakeGeo(o,c0,5), need = s.ms+R+2; let pire = false;
+        for(let k=c0-2;k<=c1+2;k++) for(const b of (byCol.get(k)||[])){ const x = (b.x0+b.x1)/2; for(let kk=k-2;kk<=k+2;kk++) for(const i of (g.cols.get(kk)||[])){ const p = g.pts[i], dx = Math.max(0,b.x0-p[0],p[0]-b.x1), dy = Math.max(0,b.y0-p[1],p[1]-b.y1); if(dx*dx+dy*dy<need*need){ pire = true; const j = Math.round((p[0]-c0*CELL)/(CELL/2)); for(let z=-1;z<=1;z++) if(dec[j+z]!==undefined) dec[j+z] = Math.max(dec[j+z], Math.min(90, (t+1)*1.5*(1-Math.abs(z)*0.2))); } } }
+        if(!pire) break;
+      }
+      if(moverClear(o,c0,5,Math.max(1,s.ms-1))){ add(c0,5,o); movers++; } else (lvl._rate = lvl._rate||[]).push(s.start);
+    }
+  }
+  // grands pièges et serpent géant : même règle, chaque attaque frôle le trajet sans jamais être injuste
+  const petit = (k,py,sp,rot2)=>{
+    const tp = (a,b)=>Math.round((a+rnd()*(b-a))*sp*10)/10, mo = Math.round(rnd()*100)/100; let o, y;
+    if(k==='pendule'){ o = {type:k, R:ri(90,210), mv:ri(40,68), mp:tp(0.95,1.5), mo}; y = 12; }
+    else if(k==='croix'){ o = {type:k, R:ri(60,100), mv:0, mp:tp(1,1.7), mo}; y = py+(rnd()*2-1)*110; if(rnd()<0.5) o.inv = true; }
+    else if(k==='anneau'){ o = {type:'orbite', R:ri(62,104), mv:0, mp:tp(1.2,2.1), mo}; y = py+(rnd()*2-1)*o.R*0.55; if(rnd()<0.5) o.inv = true; }   // on le traverse par le milieu
+    else if(k==='orbite'){ o = {type:k, R:ri(44,88), mv:0, mp:tp(0.9,1.5), mo}; y = py+(rnd()*2-1)*115; if(rnd()<0.5) o.inv = true; }
+    else if(k==='etau'){ o = {type:k, R:ri(28,40), mv:ri(60,120), mp:tp(0.65,1.15), mo}; y = py+(rnd()*2-1)*30; }
+    else if(k==='pieu'){ o = {type:k, rot:rot2(), mv:ri(55,105), mp:tp(0.55,1), mo}; y = py+(rnd()*2-1)*80; }
+    else { o = {type:'scie', R:ri(22,36), mv:ri(60,115), mp:tp(0.55,1), mo}; y = py+(rnd()*2-1)*95; }
+    return [o,y];
+  };
+  for(const s of sections){
+    if(s.style!=='pieges' && s.style!=='serpent' && !(s.style==='anneaux' && s.cote!==0)) continue;
+    const sn = s.style==='serpent', an = s.style==='anneaux', rot2 = ()=>rnd()<0.5 ? 0 : 2; let tour = 0, next = s.start+(sn?10:6), dernier = -99;
+    const genre = s.g || (an ? ['scie','orbite'] : sn ? ['arche','orbite','frappe','scie','arche','anneau','frappe','orbite'] : ['pendule','croix','scie','etau','orbite','pieu']);
+    const mid = s.start+Math.floor((s.end-s.start)/2);
+    // essaie de poser k autour de la colonne c ; cote : seulement au-dessus (-1) ou au-dessous (1) du trajet
+    const pose = (k,c,tries,cote)=>{
+      if(portalCols.has(c)) return null;
+      const at = (byCol.get(c)||[]).filter(b=>Math.abs((b.x0+b.x1)/2-(c*CELL+CELL/2))<4); if(!at.length) return null;
+      const py = (at[0].y0+at[0].y1)/2, grand = ['arche','frappe','traverse'].includes(k), sp = (s.v2 && c>mid ? s.v2 : s.speed)*60*BASE_SPEED/CELL;
+      for(let t=0;t<tries;t++){
+        let o, y = 5*CELL;
         if(grand){ // il est toujours sorti AVANT que le joueur n'arrive : on le voit venir
-          o = {type:'serpent', k, rot:rot2(), R:ri(27,34), mv:k==='arche'?ri(120,235):ri(120,240), mp:k==='traverse'?ri(4,8):k==='frappe'?ri(5,8):ri(8,12), mo}; y = 5*CELL;
-          if(k!=='frappe' && rnd()<0.5) o.inv = true;
-          if(k==='traverse') o.len = 7*CELL;
-          const a = k==='frappe' ? [0.12,0.42] : k==='arche' ? [(o.mp/2+5)/14, 1.15] : [0.75,1.35]; o.mo = Math.round((a[0]+rnd()*(a[1]-a[0]))*100)/100; }
-        else if(k==='pendule'){ o = {type:k, R:ri(90,210), mv:ri(35,62), mp:tp(1.1,1.7), mo}; y = 12; }
-        else if(k==='croix'){ o = {type:k, R:ri(54,92), mv:0, mp:tp(1.2,2)*(1), mo}; y = py+(rnd()*2-1)*110; }
-        else if(k==='orbite'){ o = {type:k, R:ri(40,80), mv:0, mp:tp(1.1,1.9), mo}; y = py+(rnd()*2-1)*110; }
-        else if(k==='etau'){ o = {type:k, R:ri(30,44), mv:ri(50,110), mp:tp(0.8,1.4), mo}; y = py+(rnd()*2-1)*34; }
-        else if(k==='pieu'){ o = {type:k, rot:rot2(), mv:ri(50,100), mp:tp(0.7,1.2), mo}; y = py+(rnd()*2-1)*80; }
-        else { o = {type:'scie', R:ri(20,32), mv:ri(55,105), mp:tp(0.7,1.2), mo}; y = py+(rnd()*2-1)*90; }
+          o = {type:'serpent', k, rot:rot2(), R:ri(29,36), mv:k==='arche'?ri(100,235):ri(120,245), mp:k==='frappe'?ri(5,9):ri(8,14), mo:0};
+          if(k==='arche' && rnd()<0.5) o.inv = true;
+          const a = k==='frappe' ? [0.12,0.42] : [(o.mp/2+5)/14, 1.3]; o.mo = Math.round((a[0]+rnd()*(a[1]-a[0]))*100)/100;
+        } else [o,y] = petit(k,py,sp,rot2);
+        if(cote && (y-py)*cote<14) continue;
         const r = k==='pendule' ? 0 : Math.max(1,Math.min(8,Math.floor(y/CELL)));
         if(!grand && k!=='pendule' && (y<CELL*1.2 || y>GROUND_ROW*CELL-CELL*0.2 || isBlock(c,r))) continue;
         o.oy = Math.round(y-(r*CELL+CELL/2)); if(grand) delete o.oy;
-        const m = s.ms+(grand?6:4), jeu = grand ? (k==='traverse'?26:11) : 8;
+        const m = s.ms+(grand?3:2), jeu = grand ? 9 : 6;
         if(!moverClear(o,c,r,m) || moverClear(o,c,r,m+jeu)) continue;
-        add(c,r,o); movers++; ok = true; dernier = c;
-        next = c+(grand ? ri(11,13) : sn ? ri(9,11) : Math.max(5,Math.round(ri(5,7)*s.speed/1.35)));
+        add(c,r,o); movers++; return {o,c,y,py,grand};
       }
-      if(ok || c>dernier+16 || rnd()<0.5) tour++;
+      return null;
+    };
+    for(let c=next;c<s.end-(sn?6:4);c++){
+      if(c<next) continue;
+      const k = genre[tour%genre.length], fait = pose(k,c,['arche','frappe','traverse'].includes(k)?700:220, an ? -s.cote : 0);
+      if(fait){
+        tour++; dernier = c; const v = s.speed/1.35;
+        // cibles par paires : une seconde, de l'autre côté du trajet, presque au même endroit
+        if(!fait.grand && !an && k!=='etau' && k!=='pendule'){ const q = fait.y>fait.py ? -1 : 1; for(let d=0;d<3;d++) if(pose(rnd()<0.45?'orbite':rnd()<0.6?'scie':'pieu',c+d,160,q)) break; }
+        next = c+(fait.grand ? ri(6,8) : sn ? ri(6,8) : an ? ri(5,7) : Math.max(4,Math.round(ri(4,5)*v)));
+      } else if(c>dernier+9 || rnd()<0.3) tour++;
     }
   }
   for(const q of (cfg.poursuites||[])){ const s = sections[q]; add(s.start+2, 5, {type:'serpent', k:'poursuite', R:34, mv:0, mp:Math.max(4,Math.floor((s.end-s.start-10)/3)), mo:0}); }
@@ -5475,7 +5542,7 @@ function refreshLevelsList(){
   // rangés par sorte : 2 longs, 3 courts, 1 Insane Demon, puis les niveaux du joueur
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
   const GROUPS = {0:'2 niveaux longs', 2:'3 niveaux courts', 5:'2 Insane Demon — vague et cube, obstacles en mouvement, serpent géant'};
-  const DUR = ['2:45','2:03','0:25','0:36','0:47','1:59','1:16'];
+  const DUR = ['2:45','2:03','0:25','0:36','0:47','1:59','1:46'];
   BASE_LEVELS.forEach((cfg, bi)=>{
     if(GROUPS[bi]) title(GROUPS[bi]);
     const row = document.createElement('div'); row.className = 'row';
