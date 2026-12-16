@@ -1609,41 +1609,29 @@ function moverHit(){
   });
   return hit;
 }
+function drawHalo(cx,cy,r,coul,k){ const g = ctx.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,coul+'88'); g.addColorStop(1,coul+'00'); ctx.save(); ctx.globalAlpha *= k; ctx.fillStyle = g; ctx.fillRect(cx-r,cy-r,r*2,r*2); ctx.restore(); }
+// symbole : une flèche pour un saut, deux pour un grand saut, double sens pour la gravité
+function drawFleche(kind,cx,cy,coul,k){
+  ctx.save(); ctx.strokeStyle = coul; ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath();
+  const f = (y,s)=>{ ctx.moveTo(cx-5*k,y+s*2.5*k); ctx.lineTo(cx,y-s*2.5*k); ctx.lineTo(cx+5*k,y+s*2.5*k); };
+  if(kind==='jumpLow') f(cy,1); else if(kind==='jumpHigh'){ f(cy-3.5*k,1); f(cy+3*k,1); } else { f(cy-4.5*k,1); f(cy+4.5*k,-1); }
+  ctx.stroke(); ctx.restore();
+}
 function drawPad(x,y,kind,color,color2){
-  const info = PAD_INFO[kind];
-  ctx.save();
-  ctx.translate(x+CELL/2,y+CELL/2);
-  ctx.beginPath();
-  ctx.moveTo(PAD_LOCAL[0].x,PAD_LOCAL[0].y);
-  ctx.lineTo(PAD_LOCAL[1].x,PAD_LOCAL[1].y);
-  ctx.lineTo(PAD_LOCAL[2].x,PAD_LOCAL[2].y);
-  ctx.lineTo(PAD_LOCAL[3].x,PAD_LOCAL[3].y);
-  ctx.closePath();
-  ctx.fillStyle = fillStyleFor(-CELL/2,-CELL/2,CELL,CELL,color,color2,info.color);
-  ctx.fill();
-  ctx.strokeStyle = '#1b1b1b';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.fillStyle = '#1b1b1b';
-  ctx.font = 'bold 9px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(info.label, 0, PAD_LOCAL[2].y+9);
-  ctx.restore();
+  const coul = color || PAD_INFO[kind].color, cx = x+CELL/2, cy = y+CELL/2, p = 0.5+0.5*Math.sin(performance.now()/170);
+  drawHalo(cx, cy+12, 34, coul, 0.6+0.4*p);
+  ctx.beginPath(); PAD_LOCAL.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](cx+q.x,cy+q.y)); ctx.closePath();
+  ctx.fillStyle = fillStyleFor(x,y,CELL,CELL,color,color2,coul); ctx.fill();
+  ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = 1.5; ctx.stroke();
+  for(let i=0;i<2;i++){ ctx.save(); ctx.globalAlpha *= 1-((performance.now()/600+i/2)%1); drawFleche(kind==='gravity'?kind:'jumpLow', cx, cy+2-((performance.now()/600+i/2)%1)*22, coul, 1); ctx.restore(); }
 }
 function drawOrb(x,y,kind,color,color2){
-  const info = ORB_INFO[kind];
-  const cx=x+CELL/2, cy=y+CELL/2, r=CELL/2-6;
-  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
-  ctx.fillStyle = color2 ? fillStyleFor(cx-r,cy-r,r*2,r*2,color,color2,info.color)
-    : ((color || info.color) + '33');
-  ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = color || info.color;
-  ctx.stroke();
-  ctx.fillStyle = color || info.color;
-  ctx.font = 'bold 9px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(info.label, cx, cy+3);
+  const coul = color || ORB_INFO[kind].color, cx = x+CELL/2, cy = y+CELL/2, r = CELL/2-6, t = performance.now()/1000, p = 0.5+0.5*Math.sin(t*5);
+  drawHalo(cx, cy, r*2.5, coul, 0.65+0.35*p);
+  const g = ctx.createRadialGradient(cx-4,cy-5,1,cx,cy,r); g.addColorStop(0,'#ffffff'); g.addColorStop(0.35,color2||coul); g.addColorStop(1,'#141018');
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = coul; ctx.stroke();
+  ctx.save(); ctx.globalAlpha *= 0.5*(1-(t%0.9)/0.9); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx,cy,r+(t%0.9)*16,0,Math.PI*2); ctx.stroke(); ctx.restore();
+  drawFleche(kind, cx, cy, '#14101a', 1.15);
 }
 function drawPortal(x,y,portalKey,color,color2,speedValue){
   const info = PORTAL_INFO[portalKey];
@@ -2238,13 +2226,13 @@ function showBegin(){
   if(!spShown){ glcv.style.display = 'block'; spShown = true; }
   spActs = lookActes(); spDangers = []; spSerpents = [];
   // grille des murs : refaite à chaque image dans l'éditeur, une seule fois par partie
-  if(mode==='edit' || spGridFor!==level.objects){
+  if(mode==='edit' || spGridFor!==level.objects || spCasse.size && player.x<spRecul-60){   // recul de 3 s : les murs brisés reviennent
     const w = level.length, d = new Uint8Array(w*ROWS);
     for(let c=0;c<w;c++) for(let r=0;r<ROWS;r++){
       const a = cellObjs(c,r); if(!a) continue;
       for(const o of a){ if(o.ox||o.oy) continue; if(o.type==='block'){ d[r*w+c] = 1; break; } if(o.type==='slope') d[r*w+c] = 2+(o.rot||0); }
     }
-    spEngine.grille(d, w, ROWS); spGridFor = mode==='edit' ? null : level.objects; spTime = null;
+    spEngine.grille(d, w, ROWS); spD = d; spCasse.clear(); spGridFor = mode==='edit' ? null : level.objects; spTime = null;
   }
   ctx = spCtx; ctx.setTransform(W/cv.width,0,0,H/cv.height,0,0);
 }
@@ -2319,6 +2307,7 @@ function showMover(o, c, h){
   const p = h.pts, sy = p[2].y>=p[0].y ? 1 : -1; showPush(a, o, p[0].x, p[0].y, [2, PIEU_W/2/CELL, Math.abs(p[2].y-p[0].y)/CELL, PIEU_TIP/CELL, sy]); spDangers[spActs.indexOf(a)][spDangers[spActs.indexOf(a)].length-8] = ((c*0.618)%1+1)%1;
 }
 // ---------- serpent et pièges : envoi au moteur graphique ----------
+const spCasse = new Set(); let spD = null, spRecul = 0;   // murs brisés par le serpent qui poursuit (visuel, toujours derrière le joueur)
 let spSerpents = []; const spTetes = new WeakMap();
 function showTrap(o, c, r, px){
   const a = acteAt(c+0.5), gr = ((c*0.618)%1+1)%1, i = spActs.indexOf(a), l = spDangers[i] || (spDangers[i] = []), q = level.look.couleurs && o.color ? showRgb(o.color) : a.h;
@@ -2342,8 +2331,19 @@ function showSnake(o, c, r, px){
     // il remonte exactement la trace du joueur ; sa gueule claque juste derrière lui
     const recul = 92+R*1.4+(1-ap)*420+34*Math.sin(u/CELL*0.9)*ap, hx = player.x+player.w/2-recul;
     const yAt = X=>{ if(!P.length) return player.y+player.h/2; let a = 0, b = P.length-1; if(X<=P[0].x) return P[0].y+P[0].h/2; while(b-a>1){ const m = (a+b)>>1; if(P[m].x<=X) a = m; else b = m; } return P[a].y+P[a].h/2; };
-    const lis = X=>{ let t = 0; for(let k=-4;k<=4;k++) t += yAt(X+k*11); return t/9+5*Math.sin(X/46); };
-    open = 0.18+0.62*Math.pow(Math.max(0,Math.sin(u/CELL*0.9)),2)*ap; d = hx; at = s=>{ const X = hx-s*0.80, y = lis(X), y2 = lis(X+14), l = Math.hypot(14,y2-y); return [X, y, 14/l, (y2-y)/l]; };
+    const lis = X=>{ let t = 0; for(let k=-4;k<=4;k++) t += yAt(X+k*11); return Math.max(CELL+R+2, Math.min(GROUND_ROW*CELL-R-2, t/9+5*Math.sin(X/46))); };
+    let brise = 0;
+    open = 0.18+0.62*Math.pow(Math.max(0,Math.sin(u/CELL*0.9)),2)*ap; d = hx; 
+    // la roche trop étroite éclate sous sa poussée
+    for(let X=hx+R*1.9;X>hx-420;X-=20){ const y = lis(Math.min(X,hx+R)), w = level.length;
+      for(let k=Math.floor((X-R)/CELL);k<=Math.floor((X+R)/CELL);k++) for(let r=1;r<=8;r++){
+        if(k<1 || k>=w || (k+1)*CELL>player.x-6 || spCasse.has(k+','+r)) continue;
+        const dx = Math.max(0,k*CELL-X,X-k*CELL-CELL), dy = Math.max(0,r*CELL-y,y-r*CELL-CELL); if(dx*dx+dy*dy>=R*R) continue;
+        const a = cellObjs(k,r); if(!a || !a.some(q=>q.type==='block' || q.type==='slope' || q.type==='spike')) continue;
+        spCasse.add(k+','+r); if(spD[r*w+k]){ spD[r*w+k] = 0; brise++; if(mode==='play' && brise<5){ fxBurst(k*CELL+20,r*CELL+20,'#8d8468',9); fxBurst(k*CELL+20,r*CELL+20,'#3d4a35',9); } }
+      } }
+    spRecul = player.x; if(brise) spEngine.grille(spD, level.length, ROWS);
+    at = s=>{ const X = hx-s*0.80, y = lis(X), y2 = lis(X+14), l = Math.hypot(14,y2-y); return [X, y, 14/l, (y2-y)/l]; };
   } else {
     const g = snakeGeo(o,c,r), P = snakePhase(o,g,px); if(!P.actif){ spTetes.delete(o); return; }
     ({d,long,open} = P); R = g.R; sg = snakeSide(o); at = s=>snakeAt(g,d-s); long = Math.min(long, d+140);
@@ -2363,6 +2363,7 @@ function showSnake(o, c, r, px){
   spSerpents.push({v, acte:spActs.indexOf(a), tete:[h[0]/CELL,h[1]/CELL,h[2],h[3]], par:[R/CELL,open,sg,(c*0.37)%1], cache:o.k!=='poursuite'});
 }
 function showObj(o, c, r, x, y){
+  if(spCasse.size && spCasse.has(c+','+r) && (o.type==='spike' || o.type==='slope' || o.type==='block')) return true;
   const L = level.look, free = !o.ox && !o.oy;
   if(o.type==='block') return free;
   const a = acteAt((x+CELL/2)/CELL), H = L.couleurs && o.color ? o.color : a.H;
@@ -4960,18 +4961,18 @@ const BASE_LEVELS = [
             ['spam',1.2,40,28],['mobile',1.6,40,76],['couloir',1.6,35,46]]
       .map(([style,speed,angle,n])=>({style,speed,angle,n})),
   },
-  { // très dur, une histoire en cinq chapitres : le gardien du temple s'éveille, et il est partout
+  { // très dur, une histoire en cinq chapitres (2 min 07) : le gardien du temple s'éveille, et il est partout
     name:'Basilic', seed:6029, td:0.62, tdM:0.95, mk:7, dur:true, deadlyP:0.6, startSize:'normal', fx:'eclipse', modes:true,
-    actes:[[0,'jungle',{t:"I · Le gardien s'éveille"}],[3,'antre',{t:'II · Sur le dos du serpent'}],[6,'jungle',{A:'#9fe8ff',B:'#2c7fb8',C:'#04121f',H:'#ff6a3c',t:'III · La colère'}],
-           [10,'antre',{A:'#ffb35a',B:'#b8321f',C:'#1a0806',H:'#ffe04a',t:'IV · Au cœur des anneaux'}],[14,'jungle',{A:'#ffc58a',B:'#b0503a',C:'#200d16',H:'#7cf0ff',t:'V · La dernière morsure'}]],
-    poursuites:[0,2,5,8,10,14],
+    actes:[[0,'jungle',{t:"I · Le gardien s'éveille"}],[4,'antre',{t:'II · Sur le dos du serpent'}],[7,'jungle',{A:'#9fe8ff',B:'#2c7fb8',C:'#04121f',H:'#ff6a3c',t:'III · La colère'}],
+           [12,'antre',{A:'#ffb35a',B:'#b8321f',C:'#1a0806',H:'#ffe04a',t:'IV · Au cœur des anneaux'}],[16,'jungle',{A:'#ffc58a',B:'#b0503a',C:'#200d16',H:'#7cf0ff',t:'V · La dernière morsure'}]],
+    poursuites:[0,3,6,9,12,15,17],
     bgTop:'#1c4a34', bgBottom:'#04120c',
     palette:(i,n,style)=>({ block:[hslHex(150,30,11), hslHex(140,34,22)], slope:[hslHex(150,30,14), hslHex(130,40,26)],
                spike:[hslHex(20,95,60), hslHex(8,90,44)], mover:[hslHex(12,90,58), hslHex(355,75,26)] }),
     // angles et vitesses volontairement inhabituels : ras du sol à toute allure, montagnes russes au ralenti…
-    trials:[['couloir',1.3,35,34],['serpent',1.3,42,84],['couloir',2.1,20,56],['anneaux',1.25,50,72,{cote:1}],['pieges',1.35,38,72,{g:['orbite','frappe','anneau','arche','scie']}],
-            ['cube',1.55,null,66],['couloir',0.8,66,22],['serpent',1.5,45,98],['pente',1.6,45,36],['pieges',1.3,58,70,{g:['frappe','pendule','orbite','arche','croix','anneau','etau']}],
-            ['portes',2,24,50],['pieges',1.6,34,86,{g:['anneau','scie','frappe','orbite','croix','arche'],a2:48}],['anneaux',1.45,44,92,{cote:0}],['serpent',1.7,40,96,{a2:52}],['couloir',1.9,28,56]]
+    trials:[['couloir',1.3,35,34],['serpent',1.3,42,74],['orbes',1.3,null,64,{g:['chaine','tremplin']}],['couloir',1.9,22,50],['anneaux',1.25,50,66,{cote:1}],['pieges',1.35,38,62,{g:['orbite','frappe','anneau','arche','scie']}],
+            ['orbes',1.4,null,92,{g:['plafond','zigzag','chaine']}],['couloir',0.8,66,20],['serpent',1.5,45,84],['pente',1.6,45,34],['orbes',1.5,null,96,{g:['catapulte','zigzag','tremplin']}],['pieges',1.3,58,62,{g:['frappe','pendule','orbite','croix','anneau','etau']}],
+            ['portes',2,24,48],['pieges',1.6,34,76,{g:['anneau','scie','frappe','orbite','croix','scie']}],['anneaux',1.45,44,84,{cote:0}],['orbes',1.6,null,100,{g:['zigzag','catapulte','chaine']}],['serpent',1.7,40,84,{a2:52}],['couloir',2.1,26,56]]
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
 ];
@@ -4994,13 +4995,14 @@ function buildBaseLevel(idx){
   add(3,8,{type:'portal',portal:'mode_wave'});
 
   // difficulté ÉQUILIBRÉE : les mêmes marges et le même rythme dans toutes les épreuves
-  const td = cfg.td, tdM = cfg.tdM || cfg.td;
+  const td = cfg.td;
   // endroits de mort : marge élargie des 4 colonnes avant jusqu'à la colonne d'après
   // (plus on y est mort souvent, plus la marge grandit : 10 px pour une mort, jusqu'à 22 px)
   const easeAt = c=>{ let n = 0; for(const d of (cfg.ease||[])) if(c>=d-4 && c<=d+1) n++; return n ? Math.min(22, 10+4*(n-1)) : 0; };
   const sections = [];
   let col = 12, curSize = cfg.startSize;
-  for(const t of TRIALS){
+  TRIALS.forEach((t,i)=>{
+    const pr = i/Math.max(1,TRIALS.length-1), tdM = cfg.dur ? 0.5+0.85*pr : cfg.tdM || cfg.td;   // pr : avancement dans le niveau
     const spam = t.style==='spam';
     const sec = {start:col, end:col+t.n, style:t.style, speed:t.speed, angle:t.angle, t:td,
       // marge élargie aux grandes vitesses : le TEMPS pour réagir reste le même partout
@@ -5008,15 +5010,16 @@ function buildBaseLevel(idx){
       // au même endroit quand on règle les marges)
       mb: spam ? 0.5 : Math.round(9-6*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)),
       segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), deadlyP: cfg.deadlyP,
-      size: t.size && t.size!==curSize ? t.size : null, g:t.g, a2:t.a2, v2:t.v2, cote:t.cote};
+      size: t.size && t.size!==curSize ? t.size : null, pr, g:t.g, a2:t.a2, v2:t.v2, cote:t.cote};
     if(t.size) curSize = t.size;
     // cube : marges à part (son trajet est en arcs)
     if(t.style==='cube'){ sec.mb = 10; sec.ms = 9; }
+    if(t.style==='orbes'){ sec.mb = Math.round(34-17*pr); sec.ms = Math.round(30-13*pr); }
     sections.push(sec);
     col += t.n;
-  }
+  });
   const dur = !!cfg.dur;
-  const secMS = (s,c)=>s.ms + (dur && (s.style==='pieges' || s.style==='anneaux') ? 3 : dur && s.style==='serpent' ? 6 : dur ? 1 : s.style==='mobile' || s.style==='pieges' ? 8 : s.style==='serpent' ? 14 : (s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
+  const secMS = (s,c)=>s.ms + (dur ? Math.round(5*(1-s.pr)) : 0) + (dur && (s.style==='pieges' || s.style==='anneaux') ? Math.round(4-4*s.pr) : dur && s.style==='serpent' ? Math.round(8-8*s.pr) : dur ? Math.round(2-2*s.pr) : s.style==='mobile' || s.style==='pieges' ? 8 : s.style==='serpent' ? 14 : (s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
 
   // joue le trajet de référence avec la vraie physique
@@ -5026,7 +5029,7 @@ function buildBaseLevel(idx){
   const boxes = [];             // boîte de la hitbox (losange) à chaque sous-pas
   const portalCols = new Set([3]);
   const pending = [];
-  const modeOf = s=>s.style==='cube' ? 'cube' : 'wave';
+  const modeOf = s=>s.style==='cube' || s.style==='orbes' ? 'cube' : 'wave';
   sections.forEach((s,i)=>{
     if(!cfg.modes) return;
     // changement de mode : taille, mode, vitesse puis angle, chacun dans sa colonne
@@ -5072,6 +5075,48 @@ function buildBaseLevel(idx){
   let fl = null, flTo = 0, runLeft = 0, lastSec = null;
   const cubeRing = [], jumps = [];   // sauts du trajet : état du joueur 44 sous-pas avant chacun
   const setFloor = (c,L)=>{ for(let r=L;r<GROUND_ROW;r++) add(c,r,{type:'block', floor:1}); cellCacheMap = null; };
+  // épreuves d'orbes : une suite de figures jouées avec la vraie physique ; l'orbe est posée là où
+  // le joueur passe au moment de l'appui, la plateforme là où il retombe
+  let O = null; const appuis = [], etats = {};
+  const FIG = {
+    chaine:   ()=>[['saut'],['orbe','jumpLow',ri(22,26),0.84],['orbe','jumpLow',ri(24,28),0.8],['orbe','jumpLow',ri(24,28),0.86],['pose',18,ri(12,18)]],
+    zigzag:   ()=>[['saut'],['orbe','gravity',13],['orbe','gravity',ri(10,11)],['orbe','gravity',ri(10,11)],['orbe','gravity',ri(10,11)],['pose',10,ri(12,18)]],
+    plafond:  ()=>[['saut'],['orbe','gravity',12],['pose',12,ri(12,18)],['saut'],['orbe','gravity',12],['pose',12,ri(12,18)]],
+    tremplin: ()=>[['pad',1.3],['orbe','jumpLow',ri(28,30),0.8],['orbe','jumpLow',ri(23,25),0.85],['pose',20,ri(12,18)]],
+    catapulte:()=>[['pad',1.2],['orbe','gravity',17],['pose',10,ri(12,16)],['saut'],['orbe','jumpLow',ri(24,27),0.85],['orbe','gravity',15],['pose',14,ri(12,18)]],
+  };
+  const orbesPas = sec=>{
+    const g = player.gravDir>0 ? 1 : -1, vg = player.vy*g, cx = player.x+player.w/2, cy = player.y+player.h/2, v = BASE_SPEED*player.speedMult;
+    if(!O || O.s!==sec) etats[sec.start] = cloneSimPlayer(player), O = {s:sec, sol:null, n:0, run:0, to:0, plan:[['pose',0,10]], tour:0};
+    O.n++;
+    const lc = Math.floor(player.x/CELL), rc = Math.floor((player.x+player.w)/CELL);
+    const sol = n=>{ while(O.to<Math.min(n,sec.end-1)){ O.to++; if(O.g>0) for(let r=O.sol;r<GROUND_ROW;r++) add(O.to,r,{type:'block',floor:1}); else for(let r=O.sol;r>0;r--) add(O.to,r,{type:'block',floor:1}); } cellCacheMap = null; };
+    if(O.sol!==null) sol(rc+1);
+    if(!O.plan.length){
+      if(!isGroundedCheck() || --O.run>0) return false;
+      const noms = sec.g || ['chaine','plafond'], f = FIG[noms[O.tour%noms.length]](), im = f.reduce((t,q)=>t+(q[0]==='orbe' ? q[2] : q[0]==='pose' ? q[1]+22+q[2] : q[0]==='pad' ? 8 : 0), 0);
+      if(player.x+im*v > (sec.end-4)*CELL){ if(noms.length>1 && !O.der){ O.der = 1; O.tour++; O.run = 1; return false; } O.run = 1e9; return false; }
+      O.der = 0; O.tour++; O.plan = f;
+    }
+    const q = O.plan[0], bord = g>0 ? GROUND_ROW*CELL-(player.y+player.h) : player.y-CELL, fin = ()=>{ O.plan.shift(); O.n = 0; };
+    if(q[0]==='saut'){ if(!isGroundedCheck() || --O.run>0) return false;
+      if((g>0 ? player.y-CELL : GROUND_ROW*CELL-player.y-player.h)<124){ O.sol = null; O.n = 0; O.plan.unshift(['pose',20,ri(8,12)]); return false; }   // trop près du bord : on descend d'abord d'un étage
+      O.sol = null; fin(); appuis.push({x:player.x, t:'saut'}); return true; }
+    if(q[0]==='pad'){
+      if(!O.pad){ O.pad = 1; add(rc+1, O.sol-1, {type:'pad', kind:'jumpHigh', power:Math.min(q[1], Math.sqrt(2*GRAVITY*Math.max(40,cy-CELL-44))/JUMP_V)}); cellCacheMap = null; }
+      if(player.vy<-5){ O.pad = 0; O.sol = null; fin(); } return false;
+    }
+    if(q[0]==='orbe'){
+      if(O.n<q[2] && !(vg>0 && bord<52 && O.n>8)) return false;
+      const c = Math.floor(cx/CELL), r = Math.floor(cy/CELL), o = {type:'orb', kind:q[1], ox:Math.round(cx-c*CELL-CELL/2), oy:Math.round(cy-r*CELL-CELL/2)};
+      if(q[1]==='jumpLow') o.power = Math.round(Math.min(q[3], Math.sqrt(2*GRAVITY*Math.max(16,(g>0 ? cy-CELL : GROUND_ROW*CELL-cy)-40))/JUMP_V)*100)/100;
+      add(c,r,o); cellCacheMap = null; fin(); appuis.push({x:player.x, t:q[1]}); return true;
+    }
+    // pose : une plateforme se trouve juste là où il retombe
+    if(vg<=1 || O.n<q[1] && bord>60) return false;
+    O.g = g; O.sol = g>0 ? Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+1) : Math.max(0, Math.floor(player.y/CELL)-1);
+    O.to = lc-1; O.run = q[2]; sol(rc+1); fin(); return false;
+  };
   while(guard++ < 600000){
     const cx = player.x+player.w/2, cy = player.y+player.h/2;
     // pose le portail suivant juste avant que le joueur ne l'atteigne, centré sur lui
@@ -5129,7 +5174,7 @@ function buildBaseLevel(idx){
       genSincePress++;
     }
     let genPe = false;
-    if(sec!==lastSec){ if(lastSec && lastSec.style==='cube'){ dir = 'up'; left = 8; } lastSec = sec; fl = null; }
+    if(sec!==lastSec){ if(lastSec && modeOf(lastSec)==='cube'){ dir = 'up'; left = 8; } lastSec = sec; fl = null; }
     if(player.mode==='cube' && sec && sec.style==='cube'){
       const rightC = Math.floor((player.x+player.w)/CELL);
       if(fl===null){ fl = Math.max(5, Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+2)); flTo = Math.floor(player.x/CELL)-1; runLeft = 14; }
@@ -5149,6 +5194,7 @@ function buildBaseLevel(idx){
         }
       }
     }
+    if(player.mode==='cube' && sec && sec.style==='orbes' && subCountGen()===0) genPe = orbesPas(sec);
     if(player.mode==='cube' && cfg.modes){ cubeRing.push(cloneSimPlayer(player)); if(cubeRing.length>60) cubeRing.shift(); }
     const held = player.mode==='wave' && cx > 6*CELL && ((dir==='up') === (player.gravDir>0));
     if(held && !genLastHeld){ genSincePress = 0; }
@@ -5205,13 +5251,15 @@ function buildBaseLevel(idx){
   for(const s of sections){
     // marges (px) entre le trajet et un bloc / une pique ; les couloirs et les champs de piques
     // (bien plus mortels à marge égale, d'après les morts notées en jouant) ont plus de place
-    const extra = dur ? 1 : s.style==='couloir' ? 3 : (s.style==='piques' ? 3 : 0);
+    const extra = dur ? (s.style==='pente' ? 5 : 1) : s.style==='couloir' ? 3 : (s.style==='piques' ? 3 : 0);
     let MB = s.mb+extra, MS = s.ms+extra;
     let pillarIn = ri(2,4), pillarTop = rnd()<0.5;
     for(let c=s.start; c<s.end; c++){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
       MB = s.mb+extra+easeAt(c); MS = s.ms+extra+easeAt(c);
-      if(s.style==='cube'){
+      if(s.style==='orbes'){
+        for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=MB) add(c,r,{type:'block'});
+      } else if(s.style==='cube'){
         // le sol existe déjà ; plafond et obstacles seulement là où l'arc des sauts laisse la place
         for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=MB+16) add(c,r,{type:'block'});
       } else if(s.style==='mobile'){
@@ -5221,7 +5269,7 @@ function buildBaseLevel(idx){
         // du côté du serpent : le vide, son corps fait le mur ; de l'autre côté : un mur serré
         for(let r=1;r<=8;r++){ const d = cellClear(c,r), h = hautAt(c); if(d>=MB+(aCote(s,r*CELL+CELL/2>h ? 1 : -1) ? 92 : 20)) add(c,r,{type:'block'}); }
       } else if(dur && (s.style==='serpent' || s.style==='pieges')){
-        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+(s.style==='serpent'?46:22)) add(c,r,{type:'block'});
+        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+Math.round(s.style==='serpent' ? 56-36*s.pr : 32-24*s.pr)) add(c,r,{type:'block'});
       } else if(s.style==='serpent' || s.style==='pieges'){
         // grande salle : la place pour le serpent et les grands pièges
         for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+(s.style==='serpent'?92:48)) add(c,r,{type:'block'});
@@ -5299,11 +5347,15 @@ function buildBaseLevel(idx){
   }
   // les murs ne tuent que de face : on les hérisse de piques partout où le trajet le permet
   // (dessus et dessous des blocs), pour qu'on ne puisse jamais s'y reposer
-  for(const s of sections){
-    for(let c=s.start; c<s.end; c++){
+  const betes = [];   // pistes des serpents : rien ne doit traverser leur corps
+  const pres = (x0,y0,x1,y1,m)=>betes.some(g=>{ const M = m+g.R; for(let k=Math.floor((x0-M)/CELL);k<=Math.floor((x1+M)/CELL);k++) for(const i of (g.cols.get(k)||[])){ const p = g.pts[i], dx = Math.max(0,x0-p[0],p[0]-x1), dy = Math.max(0,y0-p[1],p[1]-y1); if(dx*dx+dy*dy<M*M) return true; } return false; });
+  const pieceOrbe = (c,r)=>{ for(let x=c-1;x<=c+1;x++) if((lvl.objects.get(x+','+r)||[]).some(o=>o.type==='pad')) return true; return false; };
+  const herisse = (s,c0,c1)=>{
+    for(let c=c0; c<c1; c++){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
       for(let r=1;r<=8;r++){
         if(has(c,r) || rnd()>0.95) continue;
+        if(betes.length && pres(c*CELL,r*CELL,c*CELL+CELL,r*CELL+CELL,2) || s.style==='orbes' && pieceOrbe(c,r)) continue;
         const below = isBlock(c,r+1), above = isBlock(c,r-1);
         if(s.style==='anneaux' && aCote(s, r*CELL+CELL/2>hautAt(c) ? 1 : -1)) continue;   // ici, c'est lui le danger
         // niveaux durs : la pique dépasse du mur le plus possible vers le passage, tant que le
@@ -5314,7 +5366,7 @@ function buildBaseLevel(idx){
           }
           return false;
         };
-        const tight = cfg.hard || s.style==='cube';   // cube : piques au plus près
+        const tight = cfg.hard || s.style==='cube' || s.style==='orbes';   // cube : piques au plus près
         if(tight && below && hardSpike(0,-1)){}
         else if(tight && above && hardSpike(2,1)){}
         else if(below && spikeOK(c,r,0,secMS(s,c))) add(c,r,{type:'spike',rot:0});
@@ -5332,7 +5384,26 @@ function buildBaseLevel(idx){
         }
       }
     }
-  }
+  };
+  for(const s of sections) herisse(s, s.start, s.end);
+  // le serpent sort d'un vrai trou : la roche est creusée tout le long de son corps, puis les bords sont hérissés
+  const creuse = (s,o,c)=>{
+    const g = snakeGeo(o,c,5), M = g.R+6; let a = 1e9, b = -1e9; betes.push(g);
+    for(const p of g.pts){ if(p[1]<0 || p[1]>PLAYH) continue;
+      for(let k=Math.floor((p[0]-M)/CELL);k<=Math.floor((p[0]+M)/CELL);k++) for(let r=Math.max(1,Math.floor((p[1]-M)/CELL));r<=Math.min(8,Math.floor((p[1]+M)/CELL));r++){
+        const dx = Math.max(0,k*CELL-p[0],p[0]-k*CELL-CELL), dy = Math.max(0,r*CELL-p[1],p[1]-r*CELL-CELL), l = lvl.objects.get(k+','+r);
+        if(!l || dx*dx+dy*dy>=M*M) continue;
+        const reste = l.filter(q=>!['block','spike','slope'].includes(q.type)); if(reste.length===l.length) continue;
+        a = Math.min(a,k); b = Math.max(b,k); if(reste.length) lvl.objects.set(k+','+r,reste); else lvl.objects.delete(k+','+r);
+      } }
+    if(b<a) return;
+    for(let k=a-1;k<=b+1;k++) for(let r=1;r<=8;r++){   // plus rien ne flotte
+      const l = lvl.objects.get(k+','+r); if(!l) continue;
+      const reste = l.filter(q=>!(q.type==='spike' || q.type==='slope') || ((q.type==='spike' ? q.rot===0 : q.rot<2) ? isBlock(k,r+1) : isBlock(k,r-1)));
+      if(reste.length!==l.length){ if(reste.length) lvl.objects.set(k+','+r,reste); else lvl.objects.delete(k+','+r); }
+    }
+    herisse(s, Math.max(s.start,a-1), Math.min(s.end,b+2));
+  };
   // scies et pieux mobiles : tirés au hasard jusqu'à en trouver un qui balaie le trajet mais s'en
   // écarte juste à temps quand le joueur passe (au moins m px, au plus m+6 en vague, m+10 en cube : ni injuste, ni décoratif)
   let movers = 0;
@@ -5389,7 +5460,7 @@ function buildBaseLevel(idx){
         for(let k=c0-2;k<=c1+2;k++) for(const b of (byCol.get(k)||[])){ const x = (b.x0+b.x1)/2; for(let kk=k-2;kk<=k+2;kk++) for(const i of (g.cols.get(kk)||[])){ const p = g.pts[i], dx = Math.max(0,b.x0-p[0],p[0]-b.x1), dy = Math.max(0,b.y0-p[1],p[1]-b.y1); if(dx*dx+dy*dy<need*need){ pire = true; const j = Math.round((p[0]-c0*CELL)/(CELL/2)); for(let z=-1;z<=1;z++) if(dec[j+z]!==undefined) dec[j+z] = Math.max(dec[j+z], Math.min(90, (t+1)*1.5*(1-Math.abs(z)*0.2))); } } }
         if(!pire) break;
       }
-      if(moverClear(o,c0,5,Math.max(1,s.ms-1))){ add(c0,5,o); movers++; } else (lvl._rate = lvl._rate||[]).push(s.start);
+      if(moverClear(o,c0,5,Math.max(1,s.ms-4))){ add(c0,5,o); movers++; creuse(s,o,c0); } else (lvl._rate = lvl._rate||[]).push(s.start);
     }
   }
   // grands pièges et serpent géant : même règle, chaque attaque frôle le trajet sans jamais être injuste
@@ -5410,7 +5481,8 @@ function buildBaseLevel(idx){
     const genre = s.g || (an ? ['scie','orbite'] : sn ? ['arche','orbite','frappe','scie','arche','anneau','frappe','orbite'] : ['pendule','croix','scie','etau','orbite','pieu']);
     const mid = s.start+Math.floor((s.end-s.start)/2);
     // essaie de poser k autour de la colonne c ; cote : seulement au-dessus (-1) ou au-dessous (1) du trajet
-    const pose = (k,c,tries,cote)=>{
+    const places = [];
+    const pose = (k,c,tries,cote,jumeau)=>{
       if(portalCols.has(c)) return null;
       const at = (byCol.get(c)||[]).filter(b=>Math.abs((b.x0+b.x1)/2-(c*CELL+CELL/2))<4); if(!at.length) return null;
       const py = (at[0].y0+at[0].y1)/2, grand = ['arche','frappe','traverse'].includes(k), sp = (s.v2 && c>mid ? s.v2 : s.speed)*60*BASE_SPEED/CELL;
@@ -5421,24 +5493,31 @@ function buildBaseLevel(idx){
           if(k==='arche' && rnd()<0.5) o.inv = true;
           const a = k==='frappe' ? [0.12,0.42] : [(o.mp/2+5)/14, 1.3]; o.mo = Math.round((a[0]+rnd()*(a[1]-a[0]))*100)/100;
         } else [o,y] = petit(k,py,sp,rot2);
+        if(jumeau){ o.R = jumeau.R; o.mv = jumeau.mv; o.mp = jumeau.mp; if(t%2) o.mo = Math.round(((jumeau.mo+0.5)%1)*100)/100; }   // deux scies qui battent ensemble : une porte
         if(cote && (y-py)*cote<14) continue;
         const r = k==='pendule' ? 0 : Math.max(1,Math.min(8,Math.floor(y/CELL)));
         if(!grand && k!=='pendule' && (y<CELL*1.2 || y>GROUND_ROW*CELL-CELL*0.2 || isBlock(c,r))) continue;
         o.oy = Math.round(y-(r*CELL+CELL/2)); if(grand) delete o.oy;
-        const m = s.ms+(grand?3:2), jeu = grand ? 9 : 6;
+        const m = s.ms+Math.round(6*(1-s.pr))+(grand?3:2), jeu = grand ? 10 : 6;
+        // chaque obstacle a sa place : jamais deux mécaniques au même endroit, ni une scie dans le serpent
+        const X = c*CELL+CELL/2, large = k==='arche' ? o.mp*CELL/2+o.R : k==='frappe' ? o.mp*CELL/2+o.R : o.type==='orbite' ? o.R+ORBE_R : o.type==='croix' ? o.R : o.type==='pendule' ? o.R*Math.sin(o.mv*Math.PI/180)+PEND_W : o.type==='etau' ? ETAU_W : o.type==='scie' ? o.R : PIEU_W/2;
+        if(!jumeau && places.some(q=>Math.abs(q.x-X)<q.l+large+64-40*s.pr)) continue;
+        if(!grand && betes.length && pres(X-large,o.type==='pendule'?40:y-(o.mv||o.R),X+large,o.type==='pendule'?360:y+(o.mv||o.R),8)) continue;
         if(!moverClear(o,c,r,m) || moverClear(o,c,r,m+jeu)) continue;
-        add(c,r,o); movers++; return {o,c,y,py,grand};
+        add(c,r,o); movers++; places.push({x:X,l:large}); if(grand) creuse(s,o,c); return {o,c,y,py,grand};
       }
       return null;
     };
+    // le serpent d'abord : c'est lui la vedette ; les mécaniques prennent la place qui reste
+    if(genre.includes('frappe')) for(let c=next+2, n=ri(0,1), f=null;c<s.end-8;c++) if(f = pose(sn && n%2 ? 'arche' : 'frappe',c,500,0) || (sn ? pose(n%2 ? 'frappe' : 'arche',c,500,0) : null)){ n++; c += sn ? ri(12,15) : 24; }
     for(let c=next;c<s.end-(sn?6:4);c++){
       if(c<next) continue;
-      const k = genre[tour%genre.length], fait = pose(k,c,['arche','frappe','traverse'].includes(k)?700:220, an ? -s.cote : 0);
+      const gs = genre.filter(k=>k!=='arche' && k!=='frappe'), k = gs[tour%gs.length], fait = pose(k,c,220, an ? -s.cote : 0);
       if(fait){
         tour++; dernier = c; const v = s.speed/1.35;
-        // cibles par paires : une seconde, de l'autre côté du trajet, presque au même endroit
-        if(!fait.grand && !an && k!=='etau' && k!=='pendule'){ const q = fait.y>fait.py ? -1 : 1; for(let d=0;d<3;d++) if(pose(rnd()<0.45?'orbite':rnd()<0.6?'scie':'pieu',c+d,160,q)) break; }
-        next = c+(fait.grand ? ri(6,8) : sn ? ri(6,8) : an ? ri(5,7) : Math.max(4,Math.round(ri(4,5)*v)));
+        // parfois une porte : deux scies jumelles, une de chaque côté du trajet, au même rythme
+        if(k==='scie' && !an && rnd()<0.35+0.5*s.pr) pose('scie',c,200,fait.y>fait.py ? -1 : 1,fait.o);
+        next = c+Math.round((fait.grand ? 5 : 4)*Math.max(1,v));
       } else if(c>dernier+9 || rnd()<0.3) tour++;
     }
   }
@@ -5493,9 +5572,9 @@ function buildBaseLevel(idx){
   // colonnes libérées par les portails inutiles retirés : on referme le mur
   for(const c of freedCols){
     const s = sections.find(s=>c>=s.start && c<s.end);
-    if(!s || s.style==='cube') continue;
+    if(!s || modeOf(s)==='cube') continue;
     for(const x of [c,c+1]) if(x<s.end && !portalCols.has(x) && !portalCols.has(x-1))
-      for(let r=1;r<=8;r++) if(!has(x,r) && cellClear(x,r)>=s.mb+14) add(x,r,{type:'block'});
+      for(let r=1;r<=8;r++) if(!(betes.length && pres(x*CELL,r*CELL,x*CELL+CELL,r*CELL+CELL,6)) && !has(x,r) && cellClear(x,r)>=s.mb+14) add(x,r,{type:'block'});
   }
   // point de sauvegarde numéroté au début de chaque épreuve, à la hauteur exacte du trajet
   // (sauf la première : le départ du niveau est juste à côté)
@@ -5513,7 +5592,8 @@ function buildBaseLevel(idx){
     add(s.start-1, r, {type:'checkpoint', oy: Math.round((best.cy-(r*CELL+CELL/2))*10)/10});
   }
   if(cfg.actes) lvl.look = Object.assign({}, LOOK_DEF, {actes:cfg.actes.map(([i,s,col])=>Object.assign({c: i ? sections[i].start+0.5 : 0, s}, col||{}))});
-  Object.defineProperty(lvl, '_gen', {value:{end:genEnd, movers, sections, jumps}, enumerable:false});
+  Object.defineProperty(lvl, '_gen', {value:{end:genEnd, movers, sections, jumps, appuis}, enumerable:false});
+  Object.defineProperty(lvl, '_refEtat', {value:etats, enumerable:false});
   Object.defineProperty(lvl, '_ref', {value:boxes, enumerable:false});   // trajet (outils de test)
   // ambiance : couleurs propres au niveau, qui évoluent d'une épreuve à l'autre
   for(const [k,arr] of lvl.objects){
@@ -5542,7 +5622,7 @@ function refreshLevelsList(){
   // rangés par sorte : 2 longs, 3 courts, 1 Insane Demon, puis les niveaux du joueur
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
   const GROUPS = {0:'2 niveaux longs', 2:'3 niveaux courts', 5:'2 Insane Demon — vague et cube, obstacles en mouvement, serpent géant'};
-  const DUR = ['2:45','2:03','0:25','0:36','0:47','1:59','1:46'];
+  const DUR = ['2:45','2:03','0:25','0:36','0:47','1:59','2:07'];
   BASE_LEVELS.forEach((cfg, bi)=>{
     if(GROUPS[bi]) title(GROUPS[bi]);
     const row = document.createElement('div'); row.className = 'row';
