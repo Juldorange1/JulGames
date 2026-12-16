@@ -339,9 +339,10 @@ const GRILLE = `
 uniform sampler2D uG,uF,uDi; uniform vec2 uGS,uSol,uJ; uniform float uJk;
 int typ(ivec2 c){ if(c.y<0||c.y>=int(uGS.y)) return 1; if(c.x<0||c.x>=int(uGS.x)) return (c.y==0||c.y==int(uGS.y)-1)?1:0; return int(texelFetch(uG,c,0).r*255.+.5); }
 float bx(vec2 p){ vec2 d=abs(p-.5)-.5; return length(max(d,0.))+min(max(d.x,d.y),0.); }
+float gBr; // distance à la roche brisée la plus proche
 void dist(vec2 p,out float plein,out float vide){
-  ivec2 c=ivec2(floor(p)); plein=1.; vide=1.;
-  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ ivec2 k=c+ivec2(i,j); int t=typ(k); vec2 f=p-vec2(k); float b=bx(f);
+  ivec2 c=ivec2(floor(p)); plein=1.; vide=1.; gBr=1.;
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ ivec2 k=c+ivec2(i,j); int t=typ(k); vec2 f=p-vec2(k); float b=bx(f); if(t==6){ gBr=min(gBr,b); t=0; }
     if(t==0) vide=min(vide,b); else if(t==1) plein=min(plein,b);
     else { float h = t==2 ? 1.-f.x-f.y : t==3 ? f.x-f.y : t==4 ? f.x+f.y-1. : f.y-f.x; h*=.70711; plein=min(plein,max(b,h)); vide=min(vide,max(b,-h)); } }
 }
@@ -393,15 +394,17 @@ void mati(vec2 w,float h,out vec3 al,out vec3 em,out float sp){
   else if(uPat==10){ al=mix(uC*1.6+vec3(.035),uB*.22,.25)*(.45+1.*fbm3(w*1.4)); em=vec3(0.); float vn=1.-abs(2.*fbm(w*.5+4.)-1.); em=uA*smoothstep(.955,.99,vn)*(.22+.7*fl); sp=.5; }
   else { vec2 s=w*.36; vec2 q=vec2(fbm3(s),fbm3(s+4.)); float f=fbm(s+q*2.2); float v=smoothstep(.92,.975,1.-abs(2.*f-1.)); al=mix(uC*2.*(.5+1.*fbm3(w*1.1))+vec3(.05,.04,.045),uA*vec3(.72,.60,.46),v); sp=mix(.9,1.5,v); vec2 c=med(w,7.); float r=length(c); float l=0.; if(r<2.6){ float a=atan(c.y,c.x)+uT*.05; l=li(r-2.45,.045)+li(r-2.05,.035)+li(r-1.1,.045)+(li(r*cos(mod(a,TAU/3.)-TAU/6.)-.55,.03)+li(r*cos(mod(a+TAU/6.,TAU/3.)-TAU/6.)-.55,.03))*step(r,1.1)+li(abs(fract(a/TAU*28.)-.5)/28.*TAU*r,.03)*step(2.1,r)*step(r,2.4)*.7+.35*smoothstep(.22,.05,r); } em=uA*(l*(.42+.8*pow(max(0.,sin(atan(c.y,c.x)*2.-uT*1.5)),4.))+v*.28+v*1.2*pow(n(s*2.5-uT*.3),3.)); }
 }
+// bord d'un trou : cassure irrégulière au lieu du carré de la case
+void distB(vec2 p,out float pl,out float vi){ dist(p,pl,vi); if(gBr<.5){ float b=gBr, k=smoothstep(.5,.12,b); vec2 id; vec2 v=voro(p*2.1,id); vec4 h=h4(id+7.); vec2 q=p+((h.xy-.5)*.62+(vec2(n(p*6.),n(p*6.+9.))-.5)*.20)*k; dist(q,pl,vi); gBr=b; } }
 void main(){
   vec2 uv=gl_FragCoord.xy/uRes; vec2 w=uV.xy+vec2(uv.x,1.-uv.y)*uV.zw; float px=uV.w/uRes.y;
   float dm=couture(w); if(dm<0.) discard;
-  vec3 c=texelFetch(uF,ivec2(gl_FragCoord.xy),0).rgb; float pl,vi; dist(w,pl,vi); float aa=px*.75;
+  vec3 c=texelFetch(uF,ivec2(gl_FragCoord.xy),0).rgb; float pl,vi; distB(w,pl,vi); float fra=smoothstep(.55,.10,gBr); float aa=px*.75;
   float m=smoothstep(-aa,aa,max(vi,0.)-max(pl,0.)); float dep=max(vi,0.); vec3 r;
   vec3 cj=mix(uA,vec3(1.),.35);
   vec2 dj=uJ-w; vec3 air=c*(1.-.55*exp(-max(pl,0.)*4.5))+mix(uB,uA,.6)*exp(-max(pl,0.)*9.)*.10*uNeon+cj*uJk*.10/(1.+dot(dj,dj)*1.3); r=air;
   if(m>0.){
-    float p2,v2,v3; dist(w+vec2(.02,0.),p2,v2); dist(w+vec2(0.,.02),p2,v3); vec2 g=vec2(v2-vi,v3-vi)/.02; float lg=length(g); g=lg>.2?g/lg:vec2(0.); // vers l'intérieur du mur
+    float p2,v2,v3; distB(w+vec2(.02,0.),p2,v2); distB(w+vec2(0.,.02),p2,v3); vec2 g=vec2(v2-vi,v3-vi)/.02; float lg=length(g); g=lg>.2?g/lg:vec2(0.); // vers l'intérieur du mur
     float D=texture(uDi,w/uGS).r*8.; D=max(0.,max(dep-.1,D-.4));
     bool nat=uPat==1||uPat==2||uPat==4||(uPat>=8&&uPat!=11); float e=.02, dans=nat?1.:smoothstep(.44,.52,dep); float h0=haut(w), hx=haut(w+vec2(e,0.)), hy=haut(w+vec2(0.,e));
     vec3 al,em; float sp; mati(w,h0,al,em,sp); vec3 N=normalize(vec3(-(hx-h0)/e*.26*uRel,-(hy-h0)/e*.26*uRel,1.)); al*=.35+.75*clamp(h0,0.,1.);
@@ -411,6 +414,7 @@ void main(){
     if(uPat==3){ float bo=length(vec2((fract(t*1.5)-.5)/1.5,dep-.28)); ec=mix(uB,uA,.4)*li(dep-.43,.02)*.3; if(bo<.075){ vec2 bd=vec2((fract(t*1.5)-.5)/1.5,dep-.28)/.075; Nc=normalize(vec3(bd.x*vec2(-g.y,g.x)+bd.y*g,.6)); ac=uA*.75; } }
     else if(uPat==5){ ec=mix(uB,uA,.5+.5*sin(t*.4))*(li(dep-.28,.055)*(.25+1.1*pow(max(0.,sin(t*1.1-uT*4.)),6.))*step(.07,abs(fract(t)-.5))); ac=mix(uC*1.4,uB*.18,.4); }
     if(nat){ float co=dep+(fbm3(w*3.5)-.5)*.16; float bi=smoothstep(.26,.04,co); N=normalize(N+vec3(-g*bi*1.5,0.)); al*=1.+.35*bi; }
+    dans=max(dans,fra); if(fra>0.){ float cr=fra*smoothstep(.50,.02,dep); al=mix(al,mix(uC*1.6,vec3(.34,.31,.27),.6)*(.45+.9*fbm3(w*4.)),cr); em*=1.-cr; N=normalize(N+vec3(-g*cr*.9+(vec2(n(w*7.),n(w*7.+5.))-.5)*1.3*cr,0.)); }
     N=normalize(mix(Nc,N,dans)); al=mix(ac,al,dans); em=mix(ec,em*uMotif,dans); sp=mix(1.1,sp,dans);
     // neige posée sur tout ce qui regarde vers le haut
     if(uPat==9||uPat==10){ float ep=.15+.13*n(vec2(w.x*1.7,3.))+.05*n(vec2(w.x*7.,5.)); float ne=smoothstep(.02,-.02,dep-ep)*smoothstep(.45,.65,g.y); float gl=smoothstep(.06,0.,dep-.10-.28*pow(n(vec2(w.x*5.5,8.)),3.))*smoothstep(-.6,-.8,g.y); ne=max(ne,smoothstep(.60,.72,fbm3(w*vec2(1.1,1.7)+5.)-N.y*.18)*.75*step(uPat==10?0.:9.,1.)); al=mix(al,vec3(.78,.86,.96),ne); em*=1.-ne; N=normalize(mix(N,vec3(0.,-.55,.8)+vec3((n(w*9.)-.5)*.25,0.,0.),ne)); sp*=1.-.7*ne; em+=mix(uA,vec3(1.),.5)*gl*.16; al=mix(al,vec3(.7,.85,1.),gl*.6); em+=vec3(1.)*pow(n(w*31.),22.)*ne*1.5; }
@@ -426,7 +430,7 @@ void main(){
     vec3 L3=normalize(vec3(-g,.55)); co+=al*mix(uB,uA,.5)*max(dot(N,L3),0.)*exp(-dep*2.2)*.8; co+=al*mix(uB,vec3(.5),.4)*.30;
     float fal=mix(.20,1.,exp(-D*.40)); vec3 mur=(co*1.55+em)*fal+(em*.55*step(dl2,1.5))*(1.-fal); mur=mix(c*.6,mur,uMur); if(!nat) mur*=1.-.45*li(dep-.49,.05);
     float mx=max(mur.r,max(mur.g,mur.b)); if(mx>.45) mur*=(.45+.33*(1.-exp(-(mx-.45)/.45)))/mx;
-    float tr=smoothstep(.055+px,.02,dep); mur=mix(mur,mix(uA,vec3(1.),.10)*(1.02+.22*uBeat)*uNeon+uA*.06,tr);
+    float tr=smoothstep(.055+px,.02,dep); mur=mix(mur,mix(uA,vec3(1.),.10)*(1.02+.22*uBeat)*uNeon+uA*.06,tr*(1.-fra*.94));
     r=mix(air,mur,m);
   }
   // déchirure lumineuse entre deux mondes
@@ -620,7 +624,7 @@ void main(){
   col=mix(col,vec3(dot(col,vec3(.3,.55,.15))),uGris);
   // tons : garde les couleurs saturées, adoucit seulement les très hautes lumières
   vec3 x=max(col,0.); float mx=max(x.r,max(x.g,x.b)); float tm=mx>.6?1.-.4*exp(-(mx-.6)/.4):mx; col=x*(tm/max(mx,1e-4)); col=mix(col,vec3(tm),.55*smoothstep(1.3,4.,mx));
-  if(uDoux>0.){ float L=dot(col,vec3(.3,.55,.15)); vec3 d=mix(vec3(L),col,.82)*vec3(1.03,.98,.88); float m=max(d.r,max(d.g,d.b)); d*=m>.34?(.34+.30*(1.-exp(-(m-.34)/.38)))/m:1.; col=mix(col,d+vec3(.012,.011,.010),uDoux); }
+  if(uDoux>0.){ float L=dot(col,vec3(.3,.55,.15)); vec3 d=mix(vec3(L),col,.95); float m=max(d.r,max(d.g,d.b)); d*=m>.50?(.50+.24*(1.-exp(-(m-.50)/.30)))/m:1.; col=mix(col,d*.94,uDoux); }
   if(uVit>0.){ float y=floor(uv.y*130.); float s=h(vec2(y,3.)); float t=fract(uv.x*.35+uT*(1.2+s*1.6)+s*7.); float b=abs(uv.y-.5)*2.; col+=vec3(1.)*step(.93,s)*smoothstep(.10,0.,t)*uVit*.16*b; }
   col*=1.-uVi*smoothstep(.35,1.05,length(c*vec2(1.15,1.2)))*.75; col+=(h(gl_FragCoord.xy+fract(uT)*91.)-.5)*uGr*.06; o=vec4(col,1.);
 }`;
@@ -667,7 +671,7 @@ function creer(canvas){
   const tex = (f,w)=>{ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w); return t; };
   // bruit fixe : le décor est toujours le même
   const bruit = tex(gl.LINEAR,gl.REPEAT); { const d=new Uint8Array(256*256*4); let s=12345; for(let i=0;i<d.length;i++){ s=(Math.imul(s,1664525)+1013904223)>>>0; d[i]=s>>>24; } gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,d); }
-  const tGrille = tex(gl.NEAREST,gl.CLAMP_TO_EDGE), tJeu = tex(gl.LINEAR,gl.CLAMP_TO_EDGE), tDist = tex(gl.LINEAR,gl.CLAMP_TO_EDGE); let gVieux = null; let gW=1,gH=1;
+  const tGrille = tex(gl.NEAREST,gl.CLAMP_TO_EDGE), tJeu = tex(gl.LINEAR,gl.CLAMP_TO_EDGE), tDist = tex(gl.LINEAR,gl.CLAMP_TO_EDGE); let gVieux = null, gProf = null; let gW=1,gH=1;
   const cible = ()=>({t:tex(gl.LINEAR,gl.CLAMP_TO_EDGE),f:gl.createFramebuffer(),w:0,h:0});
   const taille = (c,w,h)=>{ w=Math.max(1,w|0); h=Math.max(1,h|0); if(c.w===w&&c.h===h) return; c.w=w; c.h=h; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,c.t);
     if(hdr) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null); else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -681,10 +685,11 @@ function creer(canvas){
     preparer(noms,motifs,serpent){ if(serpent) pSerp(); for(const n of noms) if(SCENES[n]) decor(n); for(const m of motifs){ pMurs(m); pDang(m); } },
     // tout est-il compilé ? (rien ne bloque : en attendant, l'ancien affichage sert)
     pret(noms,motifs,serpent){ if(perdu) return false; let ok=!serpent||pret(pSerp()); for(const k in P) ok=pret(P[k])&&ok; for(const n of noms) if(SCENES[n]) ok=pret(decor(n))&&ok; for(const m of motifs) ok=pret(pMurs(m))&&pret(pDang(m))&&ok; return ok; },
-    grille(d,w,h){ gW=w; gH=h; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tGrille); gl.pixelStorei(gl.UNPACK_ALIGNMENT,1); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,d);
+    grille(d,w,h,xa,xb){ gW=w; gH=h; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tGrille); gl.pixelStorei(gl.UNPACK_ALIGNMENT,1); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,d);
       // profondeur dans les murs (distance au passage le plus proche), recalculée seulement si un mur a changé
-      if(gVieux && gVieux.length===d.length && gVieux.every((v,i)=>v===d[i])) return; gVieux = d;
-      const q = new Uint8Array(w*h); for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(d[y*w+x]===0) continue; let m = 64; for(let j=0;j<h;j++){ const dy=(j-y)*(j-y); if(dy>=m) continue; for(let i=Math.max(0,x-7);i<=Math.min(w-1,x+7);i++) if(d[j*w+i]!==1){ const e=dy+(i-x)*(i-x); if(e<m) m=e; } } q[y*w+x] = Math.min(255,Math.sqrt(m)/8*255); }
+      if(xa===undefined && gVieux && gVieux.length===d.length && gVieux.every((v,i)=>v===d[i])) return; gVieux = d.slice();
+      if(xa===undefined || !gProf || gProf.length!==w*h){ gProf = new Uint8Array(w*h); xa = 0; xb = w-1; } else { xa = Math.max(0,xa-7); xb = Math.min(w-1,xb+7); }
+      const q = gProf; for(let y=0;y<h;y++) for(let x=xa;x<=xb;x++){ if(d[y*w+x]===0 || d[y*w+x]===6){ q[y*w+x] = 0; continue; } let m = 64; for(let j=0;j<h;j++){ const dy=(j-y)*(j-y); if(dy>=m) continue; for(let i=Math.max(0,x-7);i<=Math.min(w-1,x+7);i++) if(d[j*w+i]!==1){ const e=dy+(i-x)*(i-x); if(e<m) m=e; } } q[y*w+x] = Math.min(255,Math.sqrt(m)/8*255); }
       gl.bindTexture(gl.TEXTURE_2D,tDist); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,q); },
     // e : { jeu(canvas 2D), actes:[{x0,x1 (cases),s,a,b,c,motif,prog}], vue:[x,y,w,h en cases], t, defil, beat, look, ondes, flash, zoom, joueur, gris, vitesse }
     dessiner(e){

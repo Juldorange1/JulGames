@@ -519,7 +519,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=20"></script>
+<script src="spectacle.js?v=21"></script>
 <script>
 (function(){
 "use strict";
@@ -1872,6 +1872,35 @@ function fxBurst(x, y, color, n){
     fxSparks.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, t0, life:350+Math.random()*350, color});
   }
 }
+// éboulis : morceaux de roche taillés, qui tournent, tombent, rebondissent et se posent ; un peu de poussière
+let fxDebris = [], fxPous = [];
+function fxEboulis(x, y, n, k, pousse){
+  if(!fxTheme() || !spActs.length) return;
+  const A = acteAt(x/CELL), t0 = performance.now(), m = (i,t)=>Math.round(255*Math.min(1,([0.36,0.33,0.28][i]*0.85+A.c[i]*0.35+A.b[i]*0.06)*t));
+  const c = Math.floor(x/CELL); let r = Math.max(1,Math.floor(y/CELL)); while(r<GROUND_ROW && !(spD && spD[r*level.length+c]===1)) r++;
+  for(let i=0;i<n;i++){
+    const R = (3+Math.pow(Math.random(),1.8)*11)*k, nb = 5+Math.floor(Math.random()*3), pts = [], t = 0.75+Math.random()*0.6;
+    for(let j=0;j<nb;j++){ const a = (j+Math.random()*0.6)/nb*Math.PI*2, q = R*(0.72+Math.random()*0.4); pts.push([Math.cos(a)*q, Math.sin(a)*q*0.85]); }
+    const vy = -0.6-Math.random()*3, y0 = y+(Math.random()-0.5)*CELL*0.8, sol = Math.max(y0+2, r*CELL-R*0.6), g = 0.34;
+    fxDebris.push({x:x+(Math.random()-0.5)*CELL*0.8, y:y0, vx:pousse*(0.4+Math.random()*2.6)+(Math.random()-0.5)*1.2, vy, g, fc:(-vy+Math.sqrt(vy*vy+2*g*(sol-y0)))/g, sol, a:Math.random()*6, va:(Math.random()-0.5)*0.22, pts, t0, life:1100+Math.random()*700,
+      c1:'rgb('+m(0,t)+','+m(1,t)+','+m(2,t)+')', c2:'rgb('+m(0,t*1.75)+','+m(1,t*1.7)+','+m(2,t*1.6)+')', c3:'rgb('+m(0,t*0.35)+','+m(1,t*0.35)+','+m(2,t*0.35)+')'});
+  }
+  fxPous.push({x, y, vx:pousse*0.5, t0, R:(20+Math.random()*16)*k, c:m(0,1.5)+','+m(1,1.45)+','+m(2,1.35)});
+  if(fxDebris.length>130) fxDebris.splice(0,fxDebris.length-130);
+  if(fxPous.length>26) fxPous.splice(0,fxPous.length-26);
+}
+function drawEboulis(now){
+  fxDebris = fxDebris.filter(p=>now-p.t0<p.life); fxPous = fxPous.filter(p=>now-p.t0<1000);
+  for(const p of fxPous){ const k = (now-p.t0)/1000, R = p.R*(0.6+1.5*Math.sqrt(k)), X = p.x+p.vx*k*60, Y = p.y-k*10, g = ctx.createRadialGradient(X,Y,0,X,Y,R); g.addColorStop(0,'rgba('+p.c+','+0.34*(1-k)*(1-k)+')'); g.addColorStop(1,'rgba('+p.c+',0)'); ctx.fillStyle = g; ctx.fillRect(X-R,Y-R,R*2,R*2); }
+  for(const p of fxDebris){
+    const f = (now-p.t0)/16.67, e = f-p.fc, u = Math.min(f,p.fc), h = 9; let y = p.y+p.vy*u+p.g*u*u/2, x = p.x+p.vx*u, a = p.a+p.va*u;
+    if(e>0){ const b = Math.min(e,h*2), q = Math.min(e,h*2+10); y = p.sol-(b<h*2 ? p.g*0.5*b*(h*2-b)*0.28 : 0); x += p.vx*0.35*q; a += p.va*0.4*q; }   // petit rebond, puis il se pose
+    ctx.save(); ctx.globalAlpha = Math.min(1,(p.life-(now-p.t0))/420); ctx.translate(x,y); ctx.rotate(a);
+    const tr = k=>{ ctx.beginPath(); p.pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0]*k,q[1]*k)); ctx.closePath(); };
+    tr(1); ctx.fillStyle = p.c1; ctx.fill(); ctx.strokeStyle = p.c3; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.rotate(-a); ctx.translate(-p.pts[0][0]*0.0-1.2,-1.6); ctx.rotate(a); tr(0.55); ctx.fillStyle = p.c2; ctx.fill(); ctx.restore();
+  }
+}
 // textures des murs (une tuile par ambiance, répétée dans le monde)
 const fxTexCache = {};
 function fxTexture(kind){
@@ -2154,6 +2183,7 @@ function drawFxPlayerAndSparks(){
   if(!fxTheme()) return;
   const now = performance.now();
   ctx.save();
+  drawEboulis(now);
   fxSparks = fxSparks.filter(p=>now-p.t0 < p.life);
   for(const p of fxSparks){
     const k = (now-p.t0)/p.life, d = (now-p.t0)/16;
@@ -2261,7 +2291,7 @@ function showEvents(edge, dead){
 }
 function showEnd(){
   const L = Object.assign({}, LOOK_DEF, level.look), dx = visDoux ? 1 : 0;
-  if(dx){ L.lumiere *= 0.3; L.rayons *= 0.5; L.neon *= 0.75; L.pulse *= 0.3; L.flashs = 0; L.ondes *= 0.5; L.vitesse *= 0.3; L.grain = 0; }
+  if(dx){ L.lumiere *= 0.6; L.rayons *= 0.75; L.neon *= 0.85; L.pulse *= 0.6; L.flashs *= 0.2; L.ondes *= 0.7; L.vitesse *= 0.7; }
   const now = performance.now(), zoom = currentZoom(), W = cv.width, H = cv.height;
   const px = player.x+player.w/2, play = mode!=='edit', T = play ? showTimeAt(player.x) : now/1000;
   const b = T*L.bpm/60, f = ((b%1)+1)%1, mes = Math.floor(b)%4===0, beat = Math.exp(-f*3.4)*(mes?1:0.6)*L.pulse;
@@ -2332,17 +2362,23 @@ function showSnake(o, c, r, px){
     const recul = 92+R*1.4+(1-ap)*420+34*Math.sin(u/CELL*0.9)*ap, hx = player.x+player.w/2-recul;
     const yAt = X=>{ if(!P.length) return player.y+player.h/2; let a = 0, b = P.length-1; if(X<=P[0].x) return P[0].y+P[0].h/2; while(b-a>1){ const m = (a+b)>>1; if(P[m].x<=X) a = m; else b = m; } return P[a].y+P[a].h/2; };
     const lis = X=>{ let t = 0; for(let k=-4;k<=4;k++) t += yAt(X+k*11); return Math.max(CELL+R+2, Math.min(GROUND_ROW*CELL-R-2, t/9+5*Math.sin(X/46))); };
-    let brise = 0;
-    open = 0.18+0.62*Math.pow(Math.max(0,Math.sin(u/CELL*0.9)),2)*ap; d = hx; 
-    // la roche trop étroite éclate sous sa poussée
-    for(let X=hx+R*1.9;X>hx-420;X-=20){ const y = lis(Math.min(X,hx+R)), w = level.length;
+    // la roche trop étroite éclate sous sa poussée : toujours derrière le joueur
+    const w = level.length, neuf = [], solide = (k,r)=>r<1 || r>8 || spD[r*w+k]===1, peut = (k,r)=>k>=1 && k<w && r>=1 && r<=8 && (k+1)*CELL<=player.x-6 && !spCasse.has(k+','+r);
+    const casse = (k,r)=>{ const mur = spD[r*w+k]>0 && spD[r*w+k]<6; spCasse.add(k+','+r); if(mur) spD[r*w+k] = 6; neuf.push([k,r,mur]); };
+    for(let X=hx+R*1.9;X>hx-420;X-=20){ const y = lis(Math.min(X,hx+R));
       for(let k=Math.floor((X-R)/CELL);k<=Math.floor((X+R)/CELL);k++) for(let r=1;r<=8;r++){
-        if(k<1 || k>=w || (k+1)*CELL>player.x-6 || spCasse.has(k+','+r)) continue;
+        if(!peut(k,r)) continue;
         const dx = Math.max(0,k*CELL-X,X-k*CELL-CELL), dy = Math.max(0,r*CELL-y,y-r*CELL-CELL); if(dx*dx+dy*dy>=R*R) continue;
-        const a = cellObjs(k,r); if(!a || !a.some(q=>q.type==='block' || q.type==='slope' || q.type==='spike')) continue;
-        spCasse.add(k+','+r); if(spD[r*w+k]){ spD[r*w+k] = 0; brise++; if(mode==='play' && brise<5){ fxBurst(k*CELL+20,r*CELL+20,'#8d8468',9); fxBurst(k*CELL+20,r*CELL+20,'#3d4a35',9); } }
+        const a = cellObjs(k,r); if(a && a.some(q=>q.type==='block' || q.type==='slope' || q.type==='spike')) casse(k,r);
       } }
-    spRecul = player.x; if(brise) spEngine.grille(spD, level.length, ROWS);
+    // ce qui ne tient plus à rien tombe aussi : piques sans support, blocs isolés
+    for(let i=0;i<neuf.length;i++) for(const [dx,dy] of [[0,-1],[0,1],[1,0],[-1,0]]){
+      const k = neuf[i][0]+dx, r = neuf[i][1]+dy; if(!peut(k,r)) continue;
+      const a = cellObjs(k,r); if(!a) continue;
+      if(a.some(q=>q.type==='block') ? !solide(k-1,r) && !solide(k+1,r) && !solide(k,r-1) && !solide(k,r+1) : a.some(q=>(q.type==='spike' || q.type==='slope') && !solide(k, q.rot===0 || q.type==='slope' && q.rot===1 ? r+1 : r-1))) casse(k,r);
+    }
+    if(neuf.length && mode==='play'){ let z = 0; for(const [k,r,mur] of neuf) if(z++<10) fxEboulis(k*CELL+20, r*CELL+20, mur?6:2, mur?1:0.6, 1); }
+    spRecul = player.x; if(neuf.length){ let a = 1e9, b = -1; for(const q of neuf){ a = Math.min(a,q[0]); b = Math.max(b,q[0]); } spEngine.grille(spD, w, ROWS, a, b); }
     at = s=>{ const X = hx-s*0.80, y = lis(X), y2 = lis(X+14), l = Math.hypot(14,y2-y); return [X, y, 14/l, (y2-y)/l]; };
   } else {
     const g = snakeGeo(o,c,r), P = snakePhase(o,g,px); if(!P.actif){ spTetes.delete(o); return; }
@@ -2350,7 +2386,7 @@ function showSnake(o, c, r, px){
     // sortie ou rentrée dans la roche : éclats, poussière, secousse
     const av = spTetes.get(o); spTetes.set(o,d);
     if(mode==='play' && av!==undefined && Math.abs(d-av)<200) for(const [lim,f] of [[g.sort,1],[g.rentre,0.7]]) if((av-lim)*(d-lim)<=0 && av!==d && !(o.k==='frappe' && lim===g.rentre)){
-      const q = snakeAt(g,lim), A = acteAt(q[0]/CELL); showWave(q[0],q[1],1.3*f); fxBurst(q[0],q[1],'#b9a27a',34); fxBurst(q[0],q[1],'#5d4a33',30); fxBurst(q[0],q[1],A.A,14);
+      const q = snakeAt(g,lim), A = acteAt(q[0]/CELL); showWave(q[0],q[1],0.9*f); for(let z=0;z<3;z++) fxEboulis(q[0]+(z-1)*R*0.8,q[1],Math.round(7*f),0.9,0);
     }
   }
   const v = []; let n = 0;
@@ -3010,7 +3046,7 @@ function startPlay(){
   hitCount = 0; wasHit = false; hitFlashT = null; hitMarks = []; deathMark = null;
   buildCellCache();
   if(chunkLevelRef!==level || mode!=='play' || !chunkFresh){ clearChunkCache(); chunkLevelRef = level; chunkFresh = true; }
-  fxCheckpointXs = allCheckpoints().map(cp=>cp.x).sort((a,b)=>a-b); fxNextCp = 0; fxSparks = []; fxFlashes = [];
+  fxCheckpointXs = allCheckpoints().map(cp=>cp.x).sort((a,b)=>a-b); fxNextCp = 0; fxSparks = []; fxFlashes = []; fxDebris = []; fxPous = [];
   heldKeys.clear(); mouseHeld = false; pressedEdge = false;
   const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0;
   if(cpVal>0){
@@ -4629,7 +4665,7 @@ function botSeek(sec){
   }
   while(botSub<target && mode==='play') update();
   scrollX = Math.max(0, player.x - 220);
-  fxSparks = []; fxFlashes = [];
+  fxSparks = []; fxFlashes = []; fxDebris = []; fxPous = [];
   if(rafId) cancelAnimationFrame(rafId);
   if(mode==='play' && !paused){ resetSimClock(); loop(); } else render();
 }
@@ -4961,7 +4997,7 @@ const BASE_LEVELS = [
             ['spam',1.2,40,28],['mobile',1.6,40,76],['couloir',1.6,35,46]]
       .map(([style,speed,angle,n])=>({style,speed,angle,n})),
   },
-  { // très dur, une histoire en cinq chapitres (2 min 07) : le gardien du temple s'éveille, et il est partout
+  { // très dur, une histoire en cinq chapitres (2 min 12) : le gardien du temple s'éveille, et il est partout
     name:'Basilic', seed:6029, td:0.62, tdM:0.95, mk:7, dur:true, deadlyP:0.6, startSize:'normal', fx:'eclipse', modes:true,
     actes:[[0,'jungle',{t:"I · Le gardien s'éveille"}],[4,'antre',{t:'II · Sur le dos du serpent'}],[7,'jungle',{A:'#9fe8ff',B:'#2c7fb8',C:'#04121f',H:'#ff6a3c',t:'III · La colère'}],
            [12,'antre',{A:'#ffb35a',B:'#b8321f',C:'#1a0806',H:'#ffe04a',t:'IV · Au cœur des anneaux'}],[16,'jungle',{A:'#ffc58a',B:'#b0503a',C:'#200d16',H:'#7cf0ff',t:'V · La dernière morsure'}]],
@@ -4970,9 +5006,9 @@ const BASE_LEVELS = [
     palette:(i,n,style)=>({ block:[hslHex(150,30,11), hslHex(140,34,22)], slope:[hslHex(150,30,14), hslHex(130,40,26)],
                spike:[hslHex(20,95,60), hslHex(8,90,44)], mover:[hslHex(12,90,58), hslHex(355,75,26)] }),
     // angles et vitesses volontairement inhabituels : ras du sol à toute allure, montagnes russes au ralenti…
-    trials:[['couloir',1.3,35,34],['serpent',1.3,42,74],['orbes',1.3,null,64,{g:['chaine','tremplin']}],['couloir',1.9,22,50],['anneaux',1.25,50,66,{cote:1}],['pieges',1.35,38,62,{g:['orbite','frappe','anneau','arche','scie']}],
-            ['orbes',1.4,null,92,{g:['plafond','zigzag','chaine']}],['couloir',0.8,66,20],['serpent',1.5,45,84],['pente',1.6,45,34],['orbes',1.5,null,96,{g:['catapulte','zigzag','tremplin']}],['pieges',1.3,58,62,{g:['frappe','pendule','orbite','croix','anneau','etau']}],
-            ['portes',2,24,48],['pieges',1.6,34,76,{g:['anneau','scie','frappe','orbite','croix','scie']}],['anneaux',1.45,44,84,{cote:0}],['orbes',1.6,null,100,{g:['zigzag','catapulte','chaine']}],['serpent',1.7,40,84,{a2:52}],['couloir',2.1,26,56]]
+    trials:[['couloir',1.3,35,40,{g:['etau','pieu']}],['serpent',1.3,42,74,{g:['arche','etau','frappe','orbite','scie']}],['orbes',1.3,null,68,{g:['chaine','tremplin'],m:['etau','pieu']}],['couloir',1.9,22,56,{g:['etau','pieu'],e:2}],['anneaux',1.25,50,66,{cote:1,e:6}],['pieges',1.35,38,62,{g:['orbite','frappe','anneau','arche','scie']}],
+            ['orbes',1.4,null,94,{g:['plafond','zigzag','chaine']}],['couloir',0.8,66,20],['serpent',1.5,45,84],['pente',1.6,45,62,{g:['scie','pieu'],e:-2}],['orbes',1.5,null,98,{g:['catapulte','zigzag','tremplin']}],['pieges',1.3,58,62,{g:['frappe','pendule','orbite','croix','anneau','etau'],e:4}],
+            ['portes',2,24,48],['pieges',1.6,34,76,{g:['anneau','scie','frappe','orbite','croix','scie'],e:5}],['anneaux',1.45,44,84,{cote:0,e:7}],['orbes',1.6,null,102,{g:['zigzag','catapulte','chaine']}],['serpent',1.7,40,84,{a2:52,e:4}],['couloir',2,26,56,{e:5}]]
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
 ];
@@ -5010,16 +5046,19 @@ function buildBaseLevel(idx){
       // au même endroit quand on règle les marges)
       mb: spam ? 0.5 : Math.round(9-6*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)),
       segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), deadlyP: cfg.deadlyP,
-      size: t.size && t.size!==curSize ? t.size : null, pr, g:t.g, a2:t.a2, v2:t.v2, cote:t.cote};
+      size: t.size && t.size!==curSize ? t.size : null, pr, e:t.e||0, m:t.m, g:t.g, a2:t.a2, v2:t.v2, cote:t.cote};
     if(t.size) curSize = t.size;
     // cube : marges à part (son trajet est en arcs)
     if(t.style==='cube'){ sec.mb = 10; sec.ms = 9; }
     if(t.style==='orbes'){ sec.mb = Math.round(34-17*pr); sec.ms = Math.round(30-13*pr); }
+    if(t.e){ sec.mb += t.e; sec.ms += t.e; }   // e : place en plus (ou en moins) pour cette épreuve
     sections.push(sec);
     col += t.n;
   });
   const dur = !!cfg.dur;
-  const secMS = (s,c)=>s.ms + (dur ? Math.round(5*(1-s.pr)) : 0) + (dur && (s.style==='pieges' || s.style==='anneaux') ? Math.round(4-4*s.pr) : dur && s.style==='serpent' ? Math.round(8-8*s.pr) : dur ? Math.round(2-2*s.pr) : s.style==='mobile' || s.style==='pieges' ? 8 : s.style==='serpent' ? 14 : (s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
+  // on respire au début de chaque épreuve : place en plus autour du point de sauvegarde
+  const respire = (s,c)=>!dur ? 0 : c<s.start+5 ? 22 : c>=s.end-2 ? 14 : 0;
+  const secMS = (s,c)=>s.ms + respire(s,c) + (dur ? Math.round(5*(1-s.pr)) : 0) + (dur && (s.style==='pieges' || s.style==='anneaux') ? Math.round(4-4*s.pr) : dur && s.style==='serpent' ? Math.round(8-8*s.pr) : dur ? Math.round(2-2*s.pr) : s.style==='mobile' || s.style==='pieges' ? 8 : s.style==='serpent' ? 14 : (s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
 
   // joue le trajet de référence avec la vraie physique
@@ -5087,11 +5126,12 @@ function buildBaseLevel(idx){
   };
   const orbesPas = sec=>{
     const g = player.gravDir>0 ? 1 : -1, vg = player.vy*g, cx = player.x+player.w/2, cy = player.y+player.h/2, v = BASE_SPEED*player.speedMult;
-    if(!O || O.s!==sec) etats[sec.start] = cloneSimPlayer(player), O = {s:sec, sol:null, n:0, run:0, to:0, plan:[['pose',0,10]], tour:0};
+    if(!O || O.s!==sec) etats[sec.start] = cloneSimPlayer(player), O = {s:sec, sol:null, n:0, run:0, to:0, plan:[['pose',0,34]], tour:0};
     O.n++;
     const lc = Math.floor(player.x/CELL), rc = Math.floor((player.x+player.w)/CELL);
     const sol = n=>{ while(O.to<Math.min(n,sec.end-1)){ O.to++; if(O.g>0) for(let r=O.sol;r<GROUND_ROW;r++) add(O.to,r,{type:'block',floor:1}); else for(let r=O.sol;r>0;r--) add(O.to,r,{type:'block',floor:1}); } cellCacheMap = null; };
     if(O.sol!==null) sol(rc+1);
+    if(!sec.cp && O.sol!==null && isGroundedCheck()) sec.cp = {x:player.x, cy};
     if(!O.plan.length){
       if(!isGroundedCheck() || --O.run>0) return false;
       const noms = sec.g || ['chaine','plafond'], f = FIG[noms[O.tour%noms.length]](), im = f.reduce((t,q)=>t+(q[0]==='orbe' ? q[2] : q[0]==='pose' ? q[1]+22+q[2] : q[0]==='pad' ? 8 : 0), 0);
@@ -5137,7 +5177,7 @@ function buildBaseLevel(idx){
         const hh = player.h*0.65/2;
         let lo = CELL+hh+8, hi = 9*CELL-hh-8;
         if(!sec){ lo = 4*CELL; hi = 6*CELL; }
-        if(sec && sec.style==='anneaux'){ if(sec.cote!==-1) hi -= 72; if(sec.cote!==1) lo += 72; }   // la place pour son corps
+        if(sec && sec.style==='anneaux'){ const pl = 72+sec.e; if(sec.cote!==-1) hi -= pl; if(sec.cote!==1) lo += pl; }   // la place pour son corps
         if(sec && sec.style==='spam'){
           if(spamMid===null || spamMid.s!==sec)
             spamMid = {s:sec, y:Math.max(2*CELL, Math.min(8*CELL, Math.round(cy/CELL)*CELL)), vy:(rnd()<0.5?-1:1)*(0.9+rnd()*0.9)};
@@ -5256,7 +5296,7 @@ function buildBaseLevel(idx){
     let pillarIn = ri(2,4), pillarTop = rnd()<0.5;
     for(let c=s.start; c<s.end; c++){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
-      MB = s.mb+extra+easeAt(c); MS = s.ms+extra+easeAt(c);
+      MB = s.mb+extra+easeAt(c)+respire(s,c)+(dur && s.g && s.style==='couloir' ? 14 : 0); MS = s.ms+extra+easeAt(c)+respire(s,c);
       if(s.style==='orbes'){
         for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=MB) add(c,r,{type:'block'});
       } else if(s.style==='cube'){
@@ -5450,17 +5490,18 @@ function buildBaseLevel(idx){
       const bord = X=>{ let m = -1e9; for(let k=Math.floor((X-64)/CELL);k<=Math.floor((X+64)/CELL);k++) for(const b of (byCol.get(k)||[])){ const dx = Math.max(0,b.x0-X,X-b.x1); if(dx>64) continue; const v = q>0 ? b.y1 : -b.y0, L = R+s.ms+3; m = Math.max(m, v+(dx<L ? Math.sqrt(L*L-dx*dx) : 0)); } return m; };
       let ys = []; for(let X=c0*CELL;X<=c1*CELL;X+=CELL/2) ys.push(bord(X));
       for(let k=0;k<1;k++) ys = ys.map((y,i)=>{ let t = 0, n = 0; for(let j=-1;j<=1;j++) if(ys[i+j]!==undefined){ t += ys[i+j]; n++; } return t/n; });
-      const o = {type:'serpent', k:'anneaux', rot:q>0?0:2, R, mv:0, mp:7, mo: s.cote===0 && q>0 ? 1.5 : q<0 && s.cote===0 ? 1.1 : -0.05};
+      const o = {type:'serpent', k:'anneaux', rot:q>0?0:2, R, mv:0, mp:7, mo: s.cote===0 && q>0 ? 1.5 : q<0 && s.cote===0 ? Math.round(((s.end-s.start)/SNAKE_V-11)/14*100)/100 : -0.05};
       if(q<0) o.inv = true;
       // décalage local : on n'écarte le corps que là où il gênerait vraiment
       const dec = ys.map(()=>0);
-      for(let t=0;t<60;t++){
+      for(let t=0;t<130;t++){
         o.ys = ys.map((y,i)=>Math.round((y+dec[i])*q));
         const g = snakeGeo(o,c0,5), need = s.ms+R+2; let pire = false;
-        for(let k=c0-2;k<=c1+2;k++) for(const b of (byCol.get(k)||[])){ const x = (b.x0+b.x1)/2; for(let kk=k-2;kk<=k+2;kk++) for(const i of (g.cols.get(kk)||[])){ const p = g.pts[i], dx = Math.max(0,b.x0-p[0],p[0]-b.x1), dy = Math.max(0,b.y0-p[1],p[1]-b.y1); if(dx*dx+dy*dy<need*need){ pire = true; const j = Math.round((p[0]-c0*CELL)/(CELL/2)); for(let z=-1;z<=1;z++) if(dec[j+z]!==undefined) dec[j+z] = Math.max(dec[j+z], Math.min(90, (t+1)*1.5*(1-Math.abs(z)*0.2))); } } }
+        for(let k=c0-2;k<=c1+2;k++) for(const b of (byCol.get(k)||[])){ const x = (b.x0+b.x1)/2; for(let kk=k-2;kk<=k+2;kk++) for(const i of (g.cols.get(kk)||[])){ const p = g.pts[i], dx = Math.max(0,b.x0-p[0],p[0]-b.x1), dy = Math.max(0,b.y0-p[1],p[1]-b.y1); if(dx*dx+dy*dy<need*need){ pire = true; const j = Math.round((p[0]-c0*CELL)/(CELL/2)); for(let z=-1;z<=1;z++) if(dec[j+z]!==undefined) dec[j+z] = Math.max(dec[j+z], Math.min(170, (t+1)*1.5*(1-Math.abs(z)*0.2))); } } }
         if(!pire) break;
       }
-      if(moverClear(o,c0,5,Math.max(1,s.ms-4))){ add(c0,5,o); movers++; creuse(s,o,c0); } else (lvl._rate = lvl._rate||[]).push(s.start);
+      const large = Math.max(1,s.ms-4); for(let t=0;t<24 && !moverClear(o,c0,5,large);t++) o.mo = Math.round((o.mo+(t%2 ? 1 : -1)*(t+1)*0.05)*100)/100;   // l'endroit où sa tête croise le joueur
+      if(moverClear(o,c0,5,large)){ add(c0,5,o); movers++; creuse(s,o,c0); } else (lvl._rate = lvl._rate||[]).push(s.start);
     }
   }
   // grands pièges et serpent géant : même règle, chaque attaque frôle le trajet sans jamais être injuste
@@ -5476,9 +5517,9 @@ function buildBaseLevel(idx){
     return [o,y];
   };
   for(const s of sections){
-    if(s.style!=='pieges' && s.style!=='serpent' && !(s.style==='anneaux' && s.cote!==0)) continue;
+    if(s.style!=='pieges' && s.style!=='serpent' && !(s.style==='orbes' ? s.m : s.g) && !(s.style==='anneaux' && s.cote!==0)) continue;
     const sn = s.style==='serpent', an = s.style==='anneaux', rot2 = ()=>rnd()<0.5 ? 0 : 2; let tour = 0, next = s.start+(sn?10:6), dernier = -99;
-    const genre = s.g || (an ? ['scie','orbite'] : sn ? ['arche','orbite','frappe','scie','arche','anneau','frappe','orbite'] : ['pendule','croix','scie','etau','orbite','pieu']);
+    const genre = s.m || s.style!=='orbes' && s.g || (an ? ['scie','orbite'] : sn ? ['arche','orbite','frappe','scie','arche','anneau','frappe','orbite'] : ['pendule','croix','scie','etau','orbite','pieu']);
     const mid = s.start+Math.floor((s.end-s.start)/2);
     // essaie de poser k autour de la colonne c ; cote : seulement au-dessus (-1) ou au-dessous (1) du trajet
     const places = [];
@@ -5498,13 +5539,14 @@ function buildBaseLevel(idx){
         const r = k==='pendule' ? 0 : Math.max(1,Math.min(8,Math.floor(y/CELL)));
         if(!grand && k!=='pendule' && (y<CELL*1.2 || y>GROUND_ROW*CELL-CELL*0.2 || isBlock(c,r))) continue;
         o.oy = Math.round(y-(r*CELL+CELL/2)); if(grand) delete o.oy;
-        const m = s.ms+Math.round(6*(1-s.pr))+(grand?3:2), jeu = grand ? 10 : 6;
+        const m = s.ms+(s.style==='orbes' ? -4 : Math.round(6*(1-s.pr)))+(grand?3:2), jeu = grand ? 10 : 6;
         // chaque obstacle a sa place : jamais deux mécaniques au même endroit, ni une scie dans le serpent
         const X = c*CELL+CELL/2, large = k==='arche' ? o.mp*CELL/2+o.R : k==='frappe' ? o.mp*CELL/2+o.R : o.type==='orbite' ? o.R+ORBE_R : o.type==='croix' ? o.R : o.type==='pendule' ? o.R*Math.sin(o.mv*Math.PI/180)+PEND_W : o.type==='etau' ? ETAU_W : o.type==='scie' ? o.R : PIEU_W/2;
         if(!jumeau && places.some(q=>Math.abs(q.x-X)<q.l+large+64-40*s.pr)) continue;
         if(!grand && betes.length && pres(X-large,o.type==='pendule'?40:y-(o.mv||o.R),X+large,o.type==='pendule'?360:y+(o.mv||o.R),8)) continue;
         if(!moverClear(o,c,r,m) || moverClear(o,c,r,m+jeu)) continue;
-        add(c,r,o); movers++; places.push({x:X,l:large}); if(grand) creuse(s,o,c); return {o,c,y,py,grand};
+        add(c,r,o); movers++; places.push({x:X,l:large}); if(grand) creuse(s,o,c);
+        if(k==='etau') for(let q=1;q<=8;q++){ const a = lvl.objects.get(c+','+q); if(a){ const b = a.filter(z=>z.type!=='spike' && z.type!=='slope'); if(b.length) lvl.objects.set(c+','+q,b); else lvl.objects.delete(c+','+q); } } /* le mur mobile coulisse sans pique dessus */ return {o,c,y,py,grand};
       }
       return null;
     };
@@ -5516,8 +5558,8 @@ function buildBaseLevel(idx){
       if(fait){
         tour++; dernier = c; const v = s.speed/1.35;
         // parfois une porte : deux scies jumelles, une de chaque côté du trajet, au même rythme
-        if(k==='scie' && !an && rnd()<0.35+0.5*s.pr) pose('scie',c,200,fait.y>fait.py ? -1 : 1,fait.o);
-        next = c+Math.round((fait.grand ? 5 : 4)*Math.max(1,v));
+        if(k==='scie' && !an && rnd()<0.35+0.5*s.pr-s.e*0.06) pose('scie',c,200,fait.y>fait.py ? -1 : 1,fait.o);
+        next = c+Math.round((fait.grand ? 5 : 4)*Math.max(1,v)*(1+Math.max(0,s.e)/14)*(s.style==='orbes' ? 1.8 : 1));
       } else if(c>dernier+9 || rnd()<0.3) tour++;
     }
   }
@@ -5587,6 +5629,7 @@ function buildBaseLevel(idx){
       const d = Math.abs((b.x0+b.x1)/2 - (tx + b.w/2));
       if(!best || d<best.d) best = {d, cy:(b.y0+b.y1)/2};
     }
+    if(s.cp){ const c = Math.floor(s.cp.x/CELL), r = Math.max(1,Math.min(8,Math.floor(s.cp.cy/CELL))); add(c, r, {type:'checkpoint', ox:Math.round(s.cp.x-c*CELL), oy:Math.round((s.cp.cy-(r*CELL+CELL/2))*10)/10}); continue; }   // cube : posé sur sa première plateforme
     if(!best) continue;
     const r = Math.max(1, Math.min(8, Math.floor(best.cy/CELL)));
     add(s.start-1, r, {type:'checkpoint', oy: Math.round((best.cy-(r*CELL+CELL/2))*10)/10});
@@ -5622,7 +5665,7 @@ function refreshLevelsList(){
   // rangés par sorte : 2 longs, 3 courts, 1 Insane Demon, puis les niveaux du joueur
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
   const GROUPS = {0:'2 niveaux longs', 2:'3 niveaux courts', 5:'2 Insane Demon — vague et cube, obstacles en mouvement, serpent géant'};
-  const DUR = ['2:45','2:03','0:25','0:36','0:47','1:59','2:07'];
+  const DUR = ['2:45','2:03','0:25','0:36','0:47','1:59','2:12'];
   BASE_LEVELS.forEach((cfg, bi)=>{
     if(GROUPS[bi]) title(GROUPS[bi]);
     const row = document.createElement('div'); row.className = 'row';
@@ -5793,7 +5836,7 @@ function applyVis(){
   const b = document.getElementById('visDouxBtn'); b.textContent = '🌙 Éclairage adouci : '+(visDoux?'oui':'non'); b.setAttribute('aria-pressed', visDoux); b.style.outline = visDoux ? '3px solid #ffd23f' : '';
   document.getElementById('visLumIn').value = visLum; document.getElementById('visLumVal').textContent = visLum+'%';
   const l = visLum===100 ? '' : 'brightness('+visLum/100+')';
-  glcv.style.filter = l; cv.style.filter = (l+(visDoux ? ' saturate(.82) sepia(.10) brightness(.86)' : '')).trim();
+  glcv.style.filter = l; cv.style.filter = (l+(visDoux ? ' contrast(.95) brightness(.92)' : '')).trim();
   try{ localStorage.setItem('geodash_vue', JSON.stringify({doux:visDoux, lum:visLum})); }catch(e){}
 }
 document.getElementById('visDouxBtn').addEventListener('click', ()=>{ visDoux = !visDoux; applyVis(); });
