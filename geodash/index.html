@@ -493,7 +493,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=8"></script>
+<script src="spectacle.js?v=11"></script>
 <script>
 (function(){
 "use strict";
@@ -2021,12 +2021,12 @@ function drawFxForeground(zoom){
 // ---------- 🎬 Spectacle : rendu par la carte graphique (moteur dans spectacle.js) ----------
 // Réglage du niveau : level.look. Les murs, décors et lumières sont dessinés par le moteur ; ici on ne
 // dessine que le reste (piques, obstacles mobiles, portails, joueur…), avec les formes EXACTES des collisions.
-const LOOK_DEF = { on:true, fond:0.75, murs:1, motifs:1, neon:1, lumiere:0.8, prisme:0, vignette:0.5, grain:0.2,
+const LOOK_DEF = { on:true, fond:0.75, murs:1, motifs:1, relief:1, neon:1, lumiere:0.8, rayons:1, poussiere:1, prisme:0, vignette:0.5, grain:0.2,
   bpm:140, pulse:0.8, camera:0.6, ondes:0.8, flashs:0.3, vitesse:0.7, ruban:0.9, rubanL:1, etincelles:1, couleurs:false };
 const LOOK_STYLES = {
-  doux:{ fond:0.5, murs:1, motifs:0.5, neon:0.8, lumiere:0.5, prisme:0, grain:0, pulse:0.3, camera:0, ondes:0.3, flashs:0.15, vitesse:0.3, etincelles:0.5 },
-  spectacle:{ fond:0.75, murs:1, motifs:1, neon:1, lumiere:0.8, prisme:0, grain:0.2, pulse:0.8, camera:0.6, ondes:0.8, flashs:0.3, vitesse:0.7, etincelles:1 },
-  maximum:{ fond:1, murs:0.94, motifs:1.4, neon:1.2, lumiere:1.2, prisme:0.3, grain:0.3, pulse:1.3, camera:1.5, ondes:1.6, flashs:1, vitesse:1.4, etincelles:1.8 },
+  doux:{ relief:0.7, rayons:0.4, poussiere:0.4, fond:0.5, murs:1, motifs:0.5, neon:0.8, lumiere:0.5, prisme:0, grain:0, pulse:0.3, camera:0, ondes:0.3, flashs:0.15, vitesse:0.3, etincelles:0.5 },
+  spectacle:{ relief:1, rayons:1, poussiere:1, fond:0.75, murs:1, motifs:1, neon:1, lumiere:0.8, prisme:0, grain:0.2, pulse:0.8, camera:0.6, ondes:0.8, flashs:0.3, vitesse:0.7, etincelles:1 },
+  maximum:{ relief:1.5, rayons:1.6, poussiere:1.7, fond:1, murs:0.94, motifs:1.4, neon:1.2, lumiere:1.2, prisme:0.3, grain:0.3, pulse:1.3, camera:1.5, ondes:1.6, flashs:1, vitesse:1.4, etincelles:1.8 },
 };
 const QUAL_KEY = 'geodash_qualite', QUAL_K = { haute:1, moyenne:0.7, legere:0.5 };
 let showQual = 'auto'; try{ showQual = localStorage.getItem(QUAL_KEY) || 'auto'; }catch(e){}
@@ -2104,6 +2104,7 @@ function showEnd(){
   const deadK = mode==='dead' ? Math.min(1,(now-deadAt)/500) : 0;
   spEngine.dessiner({ jeu:spCv, actes:spActs, look:L, t:now/1000, defil:scrollX/400, beat,
     vue:[scrollX/CELL, -vOffset()/zoom/CELL, W/zoom/CELL, H/zoom/CELL],
+    jm: play ? [px/CELL, (player.y+player.h/2)/CELL, mode==='dead' ? 1-deadK*0.7 : 1] : [0,0,0], jc:acteAt((play?px:scrollX+W/2)/CELL).a,
     ondes:spWaves.map(w=>{ const k = (now-w.t)/750, p = uv(w.x,w.y); return [p[0], p[1], 0.03+k*1.15, w.k*L.ondes*(1-k)*(1-k)]; }),
     flash:[spHit.c[0], spHit.c[1], spHit.c[2], play ? fl*fl*spHit.k*L.flashs : 0],
     zoom: play && mode!=='dead' ? 1+0.010*L.camera*beat+0.035*L.camera*fl*fl*(spHit.k?1:0) : 1,
@@ -2124,27 +2125,43 @@ function showEnd(){
 const mixHex = (a,b,k)=>{ const x = hexToRgb(a), y = hexToRgb(b), m = (p,q)=>Math.round(p+(q-p)*k); return 'rgb('+m(x.r,y.r)+','+m(x.g,y.g)+','+m(x.b,y.b)+')'; };
 // image toute faite d'une pique (par couleur) : copiée ensuite, très rapide
 const spSpikes = new Map();
-function showSpikeImg(h){
-  let im = spSpikes.get(h); if(im) return im;
-  if(spSpikes.size>60) spSpikes.clear();
-  const S = 4, C = CELL; im = document.createElement('canvas'); im.width = im.height = C*S; const g = im.getContext('2d'); g.scale(S,S); g.translate(C/2,C/2);
-  const [T,Rr,Lf] = SPIKE_LOCAL, tri = ()=>{ g.beginPath(); g.moveTo(T.x,T.y); g.lineTo(Rr.x,Rr.y); g.lineTo(Lf.x,Lf.y); g.closePath(); };
-  const gr = g.createLinearGradient(0,T.y,0,Rr.y); gr.addColorStop(0,mixHex(h,'#ffffff',0.2)); gr.addColorStop(0.4,h); gr.addColorStop(1,mixHex(h,'#08020c',0.72));
+function showSpikeImg(h, st){
+  const cle = h+st; let im = spSpikes.get(cle); if(im) return im;
+  if(spSpikes.size>90) spSpikes.clear();
+  const S = 6, C = CELL; im = document.createElement('canvas'); im.width = im.height = C*S; const g = im.getContext('2d'); g.scale(S,S); g.translate(C/2,C/2);
+  const [T,Rr,Lf] = SPIKE_LOCAL, b = Rr.y, t = T.y, ht = b-t, demi = Rr.x;
+  const poly = p=>{ g.beginPath(); p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1])); g.closePath(); }, tri = ()=>poly([[T.x,T.y],[Rr.x,Rr.y],[Lf.x,Lf.y]]);
+  const cl = k=>mixHex(h,'#ffffff',k), so = k=>mixHex(h,'#07020c',k), bord = (y,s)=>s*demi*(y-t)/ht;   // x du bord à la hauteur y
+  const gr = g.createLinearGradient(0,t,0,b); gr.addColorStop(0,cl(0.25)); gr.addColorStop(0.45,h); gr.addColorStop(1,so(0.7));
   tri(); g.fillStyle = gr; g.fill(); g.save(); tri(); g.clip();
-  g.fillStyle = 'rgba(0,0,0,0.38)'; g.beginPath(); g.moveTo(T.x,T.y); g.lineTo(Rr.x,Rr.y); g.lineTo(3,Rr.y); g.lineTo(0,2); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(255,255,255,0.20)'; g.beginPath(); g.moveTo(T.x,T.y); g.lineTo(0,2); g.lineTo(-6,Rr.y); g.lineTo(Lf.x,Lf.y); g.closePath(); g.fill();
-  // cœur gravé
-  g.strokeStyle = mixHex(h,'#ffffff',0.25); g.lineWidth = 1.2; g.globalAlpha = 0.7; g.beginPath(); g.moveTo(0,-5); g.lineTo(7,13); g.lineTo(-7,13); g.closePath(); g.stroke(); g.globalAlpha = 1;
+  const face = (p,c)=>{ poly(p); g.fillStyle = c; g.fill(); }, trait = (p,c,l)=>{ g.beginPath(); p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1])); g.strokeStyle = c; g.lineWidth = l; g.stroke(); };
+  if(st===1){          // éclat d'obsidienne fissuré, braise au cœur
+    face([[0,t],[demi,b],[3,b],[-2,0]],so(0.62)); face([[0,t],[-2,0],[-5,b],[-demi,b]],so(0.28));
+    for(const p of [[[-1,t+9],[2,-3],[-3,4],[2,b]],[[2,-3],[7,5],[6,b]],[[-3,4],[-9,9],[-8,b]]]){ trait(p,h,2.4); trait(p,cl(0.65),0.9); }
+  } else if(st===2){   // cristal taillé
+    face([[0,t],[demi,b],[8,b],[4,2]],so(0.55)); face([[0,t],[4,2],[-3,6]],cl(0.5)); face([[0,t],[-3,6],[-10,b],[-demi,b]],cl(0.12)); face([[4,2],[8,b],[-10,b],[-3,6]],so(0.25)); trait([[0,t],[4,2],[8,b]],cl(0.7),0.8); trait([[0,t],[-3,6],[-10,b]],cl(0.8),0.8); trait([[4,2],[-3,6]],cl(0.6),0.7);
+  } else if(st===3){   // laiton rivé
+    face([[0,t],[demi,b],[0,b]],so(0.42)); for(let y=t+13;y<b-3;y+=6){ trait([[bord(y,-1),y],[bord(y,1),y]],so(0.75),1.6); trait([[bord(y,-1),y+1.2],[bord(y,1),y+1.2]],cl(0.45),0.6); } g.beginPath(); g.arc(0,b-9,3.6,0,7); g.fillStyle = so(0.8); g.fill(); g.beginPath(); g.arc(0,b-9.4,2.4,0,7); g.fillStyle = cl(0.5); g.fill();
+  } else if(st===4){   // lame de vide
+    face([[0,t],[demi,b],[-demi,b]],so(0.86)); const v = g.createRadialGradient(0,b,1,0,b,ht); v.addColorStop(0,h); v.addColorStop(0.55,so(0.7)); v.addColorStop(1,'rgba(0,0,0,0)'); tri(); g.fillStyle = v; g.fill(); for(let k=0;k<4;k++) trait([[bord(b-3-k*5,-0.75),b-3-k*5],[bord(b-3-k*5,0.75),b-3-k*5]],cl(0.2+k*0.12),0.9);
+  } else if(st===5){   // hologramme : triangles emboîtés
+    face([[0,t],[demi,b],[-demi,b]],so(0.74)); for(let k=1;k<4;k++){ const y0 = t+k*8.5, y1 = b-k*2.6; trait([[0,y0],[bord(y1,1)-k*3.2,y1],[-bord(y1,1)+k*3.2,y1],[0,y0],[1,y0+2]],k===3?cl(0.7):h,k===3?1.8:1.3); }
+  } else if(st===6){   // vitrail
+    const p = [-1,-0.5,-0.12,0.2,0.6,1]; for(let k=0;k<5;k++){ face([[0,t],[p[k]*demi,b],[p[k+1]*demi,b]],[h,so(0.42),cl(0.4),so(0.28),mixHex(h,'#ff5a1e',0.45)][k]); } for(let k=1;k<5;k++) trait([[0,t],[p[k]*demi,b]],so(0.88),1.3); trait([[bord(5,-1),5],[bord(5,1),5]],so(0.88),1.3);
+  } else {             // joyau serti (couronne) / lame rituelle (singularité)
+    face([[0,t],[demi,b],[2,b-4],[0,4]],so(0.5)); face([[0,t],[0,4],[-2,b-4],[-demi,b]],cl(0.1)); face([[0,4],[demi,b],[-demi,b]],so(0.68)); trait([[0,t],[0,4],[demi,b]],cl(0.5),0.8); trait([[0,4],[-demi,b]],cl(0.5),0.8);
+    face([[0,st===7?1:3],[4.5,9],[0,15],[-4.5,9]],so(0.85)); face([[0,st===7?3:5],[3,9],[0,13],[-3,9]],st===7?'#fff3d0':cl(0.55)); if(st===7) face([[0,5],[1,9],[0,12],[-1,9]],so(0.9));
+  }
   // contour lumineux, entièrement À L'INTÉRIEUR du triangle de collision
-  tri(); g.strokeStyle = mixHex(h,'#ffffff',0.42); g.lineWidth = 3.6; g.lineJoin = 'miter'; g.stroke(); g.restore();
-  spSpikes.set(h, im); return im;
+  tri(); g.strokeStyle = cl(0.42); g.lineWidth = 3.2; g.lineJoin = 'miter'; g.stroke(); g.restore();
+  spSpikes.set(cle, im); return im;
 }
 function showObj(o, c, r, x, y){
   const L = level.look, free = !o.ox && !o.oy;
   if(o.type==='block') return free;
   const a = acteAt((x+CELL/2)/CELL), H = L.couleurs && o.color ? o.color : a.H;
   if(o.type==='spike'){
-    ctx.save(); ctx.translate(x+CELL/2, y+CELL/2); ctx.rotate((o.rot||0)*Math.PI/2); ctx.drawImage(showSpikeImg(H), -CELL/2, -CELL/2, CELL, CELL); ctx.restore();
+    ctx.save(); ctx.translate(x+CELL/2, y+CELL/2); ctx.rotate((o.rot||0)*Math.PI/2); ctx.drawImage(showSpikeImg(H, a.motif), -CELL/2, -CELL/2, CELL, CELL); ctx.restore();
     return true;
   }
   if(o.type==='slope'){
@@ -2223,6 +2240,11 @@ function showRibbon(){
   const pts = []; for(let i=Math.max(0,P.length-N); i<P.length; i++) pts.push([P[i].x+P[i].w/2, P[i].y+P[i].h/2]);
   pts.push([player.x+player.w/2, player.y+player.h/2]);
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for(const sens of [1,-1]){
+    ctx.globalAlpha = 0.5; ctx.lineWidth = 1.1*L.rubanL; const a = acteAt(player.x/CELL); ctx.strokeStyle = mixHex(sens>0?a.A:a.B,'#ffffff',0.25); ctx.beginPath();
+    for(let i=0;i<pts.length;i+=2){ const k = i/pts.length, q = pts[i], e = Math.sin(q[0]*0.07)*sens*9*L.rubanL*Math.sin(Math.PI*k); ctx[i?'lineTo':'moveTo'](q[0], q[1]+e); }
+    ctx.stroke();
+  }
   for(const [w,al,blanc] of [[11,0.16,0],[5.5,0.62,0.12],[2,1,0.8]]){
     for(let i=0;i<pts.length-1;i+=4){
       const k = (i+4)/pts.length, a = acteAt(pts[i][0]/CELL);
@@ -2253,7 +2275,7 @@ function showPlayer(){
 }
 // ---------- panneau « 🎬 Spectacle » de l'éditeur ----------
 const SHOW_CURS = {
-  lumiere:[['fond','Lumière du décor',0,1.5],['lumiere','Halo des lumières',0,2],['murs','Murs opaques',0,1],['motifs','Motifs des murs',0,2],['neon','Contours lumineux',0,2],['prisme','Bords irisés',0,2],['vignette','Coins sombres',0,1.5],['grain','Grain',0,2]],
+  lumiere:[['fond','Lumière du décor',0,1.5],['lumiere','Halo des lumières',0,2],['murs','Murs opaques',0,1],['motifs','Motifs des murs',0,2],['relief','Relief des murs',0,2],['neon','Contours lumineux',0,2],['rayons','Rayons de lumière',0,2],['poussiere','Poussière lumineuse',0,2],['prisme','Bords irisés',0,2],['vignette','Coins sombres',0,1.5],['grain','Grain',0,2]],
   rythme:[['bpm','Tempo (par minute)',60,240,1],['pulse','Pulsations',0,1.5],['camera','Caméra qui bat',0,2],['ondes','Ondes de choc',0,2],['flashs','Flashs',0,1.5],['vitesse','Traits de vitesse',0,2]],
   joueur:[['ruban','Ruban (secondes)',0,3],['rubanL','Épaisseur du ruban',0.4,2.5],['etincelles','Étincelles',0,2]],
 };
@@ -3078,6 +3100,7 @@ function die(){
 }
 function win(){
   mode = 'win';
+  if(spOn){ const x = player.x+player.w/2, y = player.y+player.h/2, c = acteAt(x/CELL); showWave(x, y, 2.6); showFlash(c.a, 0.9); for(const k of [c.A,c.B,c.H,'#ffffff']) fxBurst(x, y, k, 40); }
   msgText.textContent = noDeathRun ? '🛡 Fin du niveau sans mort — '+hitCount+' contact'+(hitCount>1?'s':'')+' qui auraient été mortels' : '🎉 Niveau terminé !';
   msgBtn.textContent = 'Rejouer';
   msg.classList.remove('perdu');
@@ -4728,7 +4751,7 @@ const BASE_LEVELS = [
     name:'Éclipse', seed:3120, td:0.58, tdM:0.65, deadlyP:0.55, startSize:'normal', fx:'eclipse', modes:true,
     // le voyage : [numéro de l'épreuve où commence l'acte, décor, couleurs changées]
     actes:[[0,'couronne'],[3,'tempete'],[4,'nebuleuse'],[7,'astrolabe'],[8,'trounoir'],[11,'tunnel'],
-           [13,'tempete',{A:'#a8dcff',B:'#2a5bff',C:'#060b33',H:'#ff9a3d'}],[14,'fracture'],[17,'singularite']],
+           [13,'tempete',{A:'#78c2ff',B:'#2450ff',C:'#060b33',H:'#ff9a3d'}],[14,'fracture'],[17,'singularite']],
     bgTop:'#4a2148', bgBottom:'#0d0614',
     palette:(i,n,style)=>{ const h = style==='cube' ? 28 : style==='mobile' ? 345 : 275;
       return { block:[hslHex(h,32,11), hslHex(h,36,24)], slope:[hslHex(h,32,14), hslHex(h,42,28)],
