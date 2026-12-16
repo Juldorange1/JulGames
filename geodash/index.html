@@ -20,7 +20,7 @@
   h1{font-size:1.6em;margin:0;}
   a.back{color:var(--sub);text-decoration:none;font-size:.85em;}
   a.back:hover{color:var(--accent);}
-  .wrap{width:100%;max-width:980px;display:flex;flex-direction:column;gap:10px;}
+  .wrap{width:100%;max-width:1330px;display:flex;flex-direction:column;gap:10px;}
   .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
 
   #fsWrap{width:100%;}
@@ -36,7 +36,8 @@
   body.regle .wrap>*:not(#showPanel):not(#fsWrap), body.regle h1{display:none!important;}
   body.regle{padding-top:8px;}
   body.regle .wrap{max-width:1330px;}
-  body.regle #stage{margin:0 auto;}
+  #stage{margin:0 auto;}
+  @media (max-height:980px){ h1{display:none;} } body:has(#inspector[style*='flex']) #barreBas{display:none;}
   #showPanel .ligne{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;}
   #showPanel button,#showPanel select{font-size:16px;padding:5px 10px;}
   #showPanel button.on{background:var(--accent);color:#1b1b1b;border-color:var(--accent);font-weight:bold;}
@@ -64,11 +65,11 @@
   .toolbar .grp{display:flex;gap:4px;align-items:center;border-right:1px solid var(--border);
     padding-right:8px;margin-right:2px;flex-wrap:wrap;}
   .toolbar .grp:last-child{border-right:none;}
-  .toolbar label{font-size:.75em;color:var(--sub);margin-right:2px;}
+  .toolbar label{font-size:16px;color:var(--sub);margin-right:2px;}
 
   button, select, input[type=text], input[type=number]{
     background:var(--panel2);color:var(--text);border:1px solid var(--border);
-    border-radius:6px;padding:6px 10px;font-size:.85em;cursor:pointer;
+    border-radius:6px;padding:5px 9px;font-size:16px;cursor:pointer;
   }
   button:hover{border-color:var(--accent);}
   button.active{background:var(--accent);color:#1b1b1b;border-color:var(--accent);font-weight:bold;}
@@ -86,7 +87,7 @@
   #msg.perdu{inset:10px auto auto 50%;transform:translateX(-50%);flex-direction:row;gap:14px;padding:8px 16px;border-radius:10px;background:rgba(10,8,16,.8);font-size:20px;white-space:nowrap;}
   #msg.perdu button{font-size:16px;}
 
-  #levelsList{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 24px;max-height:260px;overflow:auto;
+  #levelsList{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 24px;max-height:62vh;overflow:auto;
     background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px;}
   #levelsList .lvTitle{grid-column:1/-1;color:var(--accent);font-weight:bold;font-size:16px;}
   #levelsList .row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:16px;}
@@ -99,7 +100,7 @@
   .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;
     align-items:center;justify-content:center;z-index:50;padding:16px;}
   .modal-box{background:var(--panel);border:1px solid var(--border);border-radius:10px;
-    padding:18px 20px;max-width:560px;width:100%;max-height:82vh;overflow:auto;}
+    padding:18px 20px;max-width:560px;width:100%;max-height:96vh;overflow:auto;}
   .stabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
   .stabs button{font-size:16px;padding:6px 10px;}
   .stabs button.on{background:var(--accent,#ffd23f);color:#111;}
@@ -107,9 +108,9 @@
   .skin-grid label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px;}
   .skin-grid input[type=color]{width:56px;height:32px;}
   .modal-box h2{margin:0 0 4px;font-size:1.15em;}
-  .modal-box p.desc{color:var(--sub);font-size:.8em;margin:0 0 14px;}
+  .modal-box p.desc{color:var(--sub);font-size:16px;margin:0 0 14px;}
   .kb-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;
-    border-bottom:1px solid var(--border);font-size:.88em;gap:10px;}
+    border-bottom:1px solid var(--border);font-size:16px;gap:10px;}
   .kb-row:last-child{border-bottom:none;}
   .kb-row button{min-width:90px;}
   #keybindRows{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;}
@@ -141,6 +142,11 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <button id="toolSlopeDeadly" class="tool" data-tool="slopeDeadly" title="Pente dont la face en pente est ROUGE et mortelle (comme une pique) ; la face verticale tue aussi">◢ Pente mortelle</button>
         <button id="toolScie" class="tool" data-tool="scie" title="Scie mortelle qui monte et descend toute seule ; réglez sa taille, sa course et son rythme avec 🖉 Sélection">⚙ Scie</button>
         <button id="toolPieu" class="tool" data-tool="pieu" title="Pieu mortel qui sort du sol (ou du plafond, avec ↻ Rotation) et rentre tout seul ; réglez sa course et son rythme avec 🖉 Sélection">⬆ Pieu</button>
+        <select id="trapType" title="Grands pièges et serpent géant">
+          <option value="pendule">Pendule à hache</option><option value="croix">Hélice</option><option value="orbite">Orbite</option><option value="etau">Étau de pierre</option>
+          <option value="arche">Serpent : arche</option><option value="traverse">Serpent : traversée</option><option value="frappe">Serpent : frappe</option><option value="poursuite">Serpent : poursuite</option>
+        </select>
+        <button id="toolPiege" class="tool" data-tool="piege" title="Pose le piège choisi ; réglez sa taille, sa course, son rythme et son moment avec 🖉 Sélection">🐍 Placer</button>
         <button id="toolRotate" class="tool" data-tool="rotate" title="Cliquez sur un pique ou une pente déjà posé pour le faire pivoter de 90°">↻ Rotation</button>
         <button id="toolErase" class="tool" data-tool="erase">🧹 Effacer</button>
         <button id="toolSelect" class="tool" data-tool="select" title="Cliquez sur un élément posé pour le modifier ; une fois sélectionné, glissez-le pour le repositionner. Ou tracez un cadre sur une zone vide pour sélectionner plusieurs éléments à la fois (couleur commune, suppression groupée, duplication)">🖉 Sélection</button>
@@ -283,13 +289,13 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
       </div>
       <div class="grp" id="inspMoveGrp" style="display:none;">
         <span id="inspSizeGrp"><label>Taille</label>
-        <input type="range" class="insp-range" id="inspMR" min="10" max="60" step="1" value="22"> <span id="inspMRVal"></span></span>
+        <input type="range" class="insp-range" id="inspMR" min="10" max="240" step="1" value="22"> <span id="inspMRVal"></span></span>
         <label>Course</label>
-        <input type="range" class="insp-range" id="inspMV" min="0" max="160" step="4" value="60"> <span id="inspMVVal"></span>
+        <input type="range" class="insp-range" id="inspMV" min="0" max="260" step="1" value="60"> <span id="inspMVVal"></span>
         <label>Un aller-retour</label>
         <input type="range" class="insp-range" id="inspMP" min="4" max="40" step="0.5" value="14"> <span id="inspMPVal"></span>
         <label>Décalage</label>
-        <input type="range" class="insp-range" id="inspMO" min="0" max="1" step="0.01" value="0"> <span id="inspMOVal"></span>
+        <input type="range" class="insp-range" id="inspMO" min="0" max="1.5" step="0.01" value="0"> <span id="inspMOVal"></span>
       </div>
       <div class="grp" id="inspSwingGrp" style="display:none;">
         <label title="Vitesse à laquelle cette orbe inverse progressivement la gravité (plus court = plus rapide)">Vitesse d'inversion</label>
@@ -368,8 +374,9 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
       </div>
     </div>
 
-    <div class="toolbar">
+    <div class="toolbar" id="barreBas">
       <div class="grp">
+        <button id="levelsBtn" class="primary" title="Tous les niveaux : ceux du jeu et les vôtres">📂 Niveaux</button>
         <input type="text" id="levelName" placeholder="Nom du niveau" style="width:160px;">
         <button id="saveBtn">💾 Enregistrer</button>
         <button id="newBtn">🆕 Nouveau</button>
@@ -402,9 +409,13 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
 
     <div id="musicEditSlot"><div id="spotifyPreview" style="display:none;"></div></div>
 
-    <div>
-      <label style="font-size:.85em;color:var(--sub);">Mes niveaux :</label>
+  </div>
+
+  <div class="modal-overlay" id="levelsModal">
+    <div class="modal-box" style="max-width:1080px;">
+      <h2>📂 Niveaux</h2>
       <div id="levelsList"></div>
+      <div class="modal-actions"><button id="levelsClose" class="primary">Fermer</button></div>
     </div>
   </div>
 
@@ -433,6 +444,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <button data-tab="sound">🔊 Son</button>
         <button data-tab="trail">👻 Traînée</button>
         <button data-tab="skins">🎨 Personnages</button>
+        <button data-tab="vue">👁 Affichage</button>
         <button data-tab="diff">🏆 Difficultés</button>
       </div>
       <div class="stab" data-tab="keys">
@@ -481,6 +493,19 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
       <div id="skinRows" class="skin-grid"></div>
       <div class="modal-actions"><button id="resetSkins">Couleurs d'origine</button></div>
       </div>
+      <div class="stab" data-tab="vue" hidden>
+      <h2>👁 Reposer les yeux</h2>
+      <p class="desc">L'éclairage adouci retire les flashs, calme les pulsations et les halos, et rend les couleurs plus douces et un peu plus chaudes. Les niveaux eux-mêmes ne changent pas.</p>
+      <div class="kb-row">
+        <button id="visDouxBtn" aria-pressed="false" style="font-size:18px;padding:10px 16px;">🌙 Éclairage adouci : non</button>
+      </div>
+      <div class="kb-row">
+        <label for="visLumIn">Luminosité</label>
+        <input type="range" id="visLumIn" min="40" max="130" step="5" value="100" style="flex:1;">
+        <span id="visLumVal" style="min-width:56px;text-align:right;">100%</span>
+      </div>
+      <div class="modal-actions"><button id="visReset">Réinitialiser</button></div>
+      </div>
       <div class="stab" data-tab="diff" hidden>
       <h2>🏆 Difficultés Geometry Dash — équivalence en points</h2>
       <p class="desc">Quand vous cliquez sur "🔍 Analyser", l'IA donne une note de difficulté en points (0 et au-delà, sans limite supérieure — plus c'est haut, plus c'est dur). Voici à quoi ça correspond dans l'échelle officielle de Geometry Dash.</p>
@@ -493,7 +518,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=15"></script>
+<script src="spectacle.js?v=20"></script>
 <script>
 (function(){
 "use strict";
@@ -577,18 +602,20 @@ function objKey(c,r){ return c+','+r; }
 // cache de la grille en tableau (accès direct par numéro de case) pendant une partie ou une
 // analyse : la simulation interroge des milliers de cases par seconde. Les tableaux d'objets
 // sont partagés avec level.objects ; le cache est reconstruit si des cases sont créées/vidées.
+let movWide = [];     // pièges larges et serpents (portée de plusieurs colonnes)
 let movCols = null;   // obstacles mobiles rangés par colonne (null : aucun dans le niveau)
 let cellCache = null, cellCacheMap = null, cellCacheSize = -1, cellCacheCols = 0;
 function buildCellCache(){
   let maxC = level.length+4;
   for(const k of level.objects.keys()){ const c = parseInt(k,10); if(c+1>maxC) maxC = c+1; }
   cellCacheCols = maxC;
-  cellCache = new Array(maxC*ROWS); movCols = null;
+  cellCache = new Array(maxC*ROWS); movCols = null; movWide = [];
   for(const [k,arr] of level.objects){
     const i = k.indexOf(',');
     const c = parseInt(k.slice(0,i),10), r = parseInt(k.slice(i+1),10);
     if(c>=0 && c<maxC && r>=0 && r<ROWS) cellCache[c*ROWS+r] = arr;
-    for(const o of arr) if(isMover(o)){ if(!movCols) movCols = []; (movCols[c] = movCols[c]||[]).push({o,c,r}); }
+    for(const o of arr) if(WIDE_REACH[o.type]) movWide.push({o,c,r,reach:o.k==='poursuite' ? (o.mp||7)*3+16 : WIDE_REACH[o.type]});
+    else if(isMover(o)){ if(!movCols) movCols = []; (movCols[c] = movCols[c]||[]).push({o,c,r}); }
   }
   cellCacheMap = level.objects; cellCacheSize = level.objects.size;
 }
@@ -680,7 +707,7 @@ document.getElementById('nudgeStepInput').addEventListener('change', e=>{
   e.target.value = v;
   nudgeStep = v;
 });
-const OBJ_TYPE_LABELS = { block:'Bloc', spike:'Pique', slope:'Pente', portal:'Portail', pad:'Pad', orb:'Orbe', checkpoint:'Point de sauvegarde', scie:'Scie mobile', pieu:'Pieu mobile' };
+const OBJ_TYPE_LABELS = { block:'Bloc', spike:'Pique', slope:'Pente', portal:'Portail', pad:'Pad', orb:'Orbe', checkpoint:'Point de sauvegarde', scie:'Scie mobile', pieu:'Pieu mobile', pendule:'Pendule à hache', croix:'Hélice', orbite:'Orbite', etau:'Étau de pierre', serpent:'Serpent géant' };
 function defaultColorFor(o){
   if(o.type==='block' || o.type==='slope') return '#8a6d4f';
   if(o.type==='spike') return '#e04b4b';
@@ -791,7 +818,7 @@ function updatePowerVisibility(o){
     document.getElementById('inspAngleVal').textContent = a+'°';
   }
   document.getElementById('inspMoveGrp').style.display = isMover(o) ? 'flex' : 'none';
-  document.getElementById('inspSizeGrp').style.display = o.type==='scie' ? '' : 'none';
+  document.getElementById('inspSizeGrp').style.display = o.type!=='pieu' ? '' : 'none';
   if(isMover(o)){
     for(const [id,k,txt] of MOVE_FIELDS){
       document.getElementById(id).value = o[k]||0;
@@ -813,7 +840,7 @@ function showInspector(o){
   document.getElementById('inspUseColor2').checked = !!o.color2;
   document.getElementById('inspColor2').disabled = !o.color2;
   document.getElementById('inspColor2').value = o.color2 || '#ffffff';
-  document.getElementById('inspRotGrp').style.display = (o.type==='spike' || o.type==='slope' || o.type==='pieu') ? 'flex' : 'none';
+  document.getElementById('inspRotGrp').style.display = (o.type==='spike' || o.type==='slope' || o.type==='pieu' || o.type==='serpent') ? 'flex' : 'none';
   document.getElementById('inspDeadlyGrp').style.display = (o.type==='slope') ? 'flex' : 'none';
   document.getElementById('inspDeadly').checked = !!o.deadly;
   const kindGrp = document.getElementById('inspKindGrp');
@@ -844,11 +871,11 @@ document.getElementById('inspDeadly').addEventListener('change', e=>{
   if(selectedObj && selectedObj.type==='slope'){ if(e.target.checked) selectedObj.deadly = true; else delete selectedObj.deadly; clearAnalysisMarkers(); }
 });
 document.getElementById('inspRotL').addEventListener('click', ()=>{
-  if(selectedObj && selectedObj.type==='pieu') selectedObj.rot = selectedObj.rot===2 ? 0 : 2;
+  if(selectedObj && (selectedObj.type==='pieu' || selectedObj.type==='serpent')) selectedObj.rot = selectedObj.rot===2 ? 0 : 2;
   else if(selectedObj && (selectedObj.type==='spike' || selectedObj.type==='slope')) selectedObj.rot = (selectedObj.rot+3)%4;
 });
 document.getElementById('inspRotR').addEventListener('click', ()=>{
-  if(selectedObj && selectedObj.type==='pieu') selectedObj.rot = selectedObj.rot===2 ? 0 : 2;
+  if(selectedObj && (selectedObj.type==='pieu' || selectedObj.type==='serpent')) selectedObj.rot = selectedObj.rot===2 ? 0 : 2;
   else if(selectedObj && (selectedObj.type==='spike' || selectedObj.type==='slope')) selectedObj.rot = (selectedObj.rot+1)%4;
 });
 document.getElementById('inspUseColor2').addEventListener('change', e=>{
@@ -1077,8 +1104,13 @@ function placeAt(c,r,erase){
   else if(currentTool==='slopeDeadly') addObjectAt(c,r,{type:'slope', rot:0, deadly:true});
   else if(currentTool==='scie') addObjectAt(c,r,{type:'scie', R:22, mv:60, mp:14, mo:0});
   else if(currentTool==='pieu') addObjectAt(c,r,{type:'pieu', rot: r<ROWS/2 ? 2 : 0, mv:60, mp:14, mo:0});
+  else if(currentTool==='piege'){
+    const k = document.getElementById('trapType').value, rot = r<ROWS/2 ? 2 : 0;
+    addObjectAt(c,r, k==='pendule' ? {type:k, R:140, mv:50, mp:10, mo:0} : k==='croix' ? {type:k, R:70, mv:0, mp:12, mo:0} : k==='orbite' ? {type:k, R:60, mv:0, mp:11, mo:0}
+      : k==='etau' ? {type:k, R:38, mv:80, mp:9, mo:0} : {type:'serpent', k, rot, R:30, mv:170, mp:k==='arche'?10:7, mo:0.4});
+  }
   else if(currentTool==='rotate'){
-    const o = findObjectOfType(c,r,'spike') || findObjectOfType(c,r,'slope'), pi = findObjectOfType(c,r,'pieu');
+    const o = findObjectOfType(c,r,'spike') || findObjectOfType(c,r,'slope'), pi = findObjectOfType(c,r,'pieu') || findObjectOfType(c,r,'serpent');
     if(!o && pi) pi.rot = pi.rot===2 ? 0 : 2;
     if(o) o.rot = (o.rot+1)%4;
   }
@@ -1374,7 +1406,8 @@ const PAD_LOCAL = [{x:-14,y:CELL/2-2},{x:14,y:CELL/2-2},{x:8,y:CELL/2-14},{x:-8,
 // aussi en partant d'un point de sauvegarde, au ralenti ou quand le robot recule de 3 secondes.
 const MOVER_COLOR = '#ff5a4d';
 const PIEU_W = 26, PIEU_TIP = 24;
-function isMover(o){ return o.type==='scie' || o.type==='pieu'; }
+const MOVER_TYPES = new Set(['scie','pieu','pendule','croix','orbite','etau','serpent']);
+function isMover(o){ return MOVER_TYPES.has(o.type); }
 // centre (scie) ou pointe (pieu) quand le bord gauche du joueur est en px ; px===null : au repos
 function moverPos(o, c, r, px){
   const x = c*CELL+CELL/2+(o.ox||0);
@@ -1389,7 +1422,116 @@ function moverShape(o, c, r, px){
   const sh = s>0 ? Math.min(base, p.y+PIEU_TIP) : Math.max(base, p.y-PIEU_TIP);
   return {type:'poly', pts:[{x:p.x,y:p.y},{x:p.x+w,y:sh},{x:p.x+w,y:base},{x:p.x-w,y:base},{x:p.x-w,y:sh}]};
 }
+// ---------- pièges animés et SERPENT GÉANT ----------
+// Comme les scies : leur position ne dépend QUE de l'endroit où est le joueur (même attaque à chaque essai).
+// Chaque forme renvoyée ici est à la fois celle du dessin et celle de la collision.
+const WIDE_REACH = {pendule:6, croix:4, orbite:5, etau:2, serpent:26};
+const PEND_W = 38, PEND_P = 30, CROIX_W = 8, ORBE_R = 14, ETAU_W = 30, ETAU_TIP = 14;
+const SNAKE_V = 1.6, SNAKE_LEN = 15*CELL, SNAKE_STEP = 5;
+const phaseOf = (o,x,px)=>px===null ? (o.mo||0) : (px-x)/CELL/Math.max(1,o.mp||14) + (o.mo||0);
+function barPts(x, y, ca, sa, L, w, tip){   // barre à deux pointes, centrée
+  const f = (a,b)=>({x:x+a*ca-b*sa, y:y+a*sa+b*ca});
+  return [f(L,0),f(L-tip,w),f(-L+tip,w),f(-L,0),f(-L+tip,-w),f(L-tip,-w)];
+}
+function moverShapes(o, c, r, px, zone){
+  if(o.type==='scie' || o.type==='pieu') return [moverShape(o,c,r,px)];
+  if(o.type==='serpent') return snakeShapes(o, c, r, px, zone);
+  const x = c*CELL+CELL/2+(o.ox||0), y = r*CELL+CELL/2+(o.oy||0), R = o.R||60, ph = phaseOf(o,x,px)*2*Math.PI;
+  if(o.type==='pendule'){
+    const a = (o.mv||0)*Math.PI/180*Math.sin(ph), s = Math.sin(a), k = Math.cos(a), f = (u,v)=>({x:x+u*k+v*s, y:y-u*s+v*k});
+    const pts = [f(-PEND_W,R)]; for(let i=0;i<=14;i++){ const t = Math.PI*(1-i/14); pts.push(f(PEND_W*Math.cos(t), R+PEND_P*Math.sin(t))); }
+    return [{type:'poly', k:'lame', a, x:x+R*s, y:y+R*k, pts:pts.slice(1)}, {type:'poly', k:'tige', a, x:x+R*s/2, y:y+R*k/2, L:R/2, pts:[f(-3,0),f(3,0),f(3,R),f(-3,R)]}];
+  }
+  if(o.type==='croix'){
+    const a = ph, out = [];
+    for(const q of [a, a+Math.PI/2]){ const ca = Math.cos(q), sa = Math.sin(q); out.push({type:'poly', k:'barre', x, y, ca, sa, L:R, pts:barPts(x,y,ca,sa,R,CROIX_W,CROIX_W*2)}); }
+    out.push({type:'circle', k:'moyeu', cx:x, cy:y, r:14}); return out;
+  }
+  if(o.type==='orbite'){
+    const out = []; for(let i=0;i<3;i++){ const a = ph+i*Math.PI*2/3; out.push({type:'circle', k:'boule', cx:x+R*Math.cos(a), cy:y+R*Math.sin(a), r:ORBE_R}); } return out;
+  }
+  // étau : deux mâchoires de pierre qui se referment ensemble autour du passage
+  const g = R+(o.mv||0)*(0.5+0.5*Math.sin(ph)), w = ETAU_W, out = [];
+  for(const s of [1,-1]){ const tip = y+s*g, base = s>0 ? PLAYH : 0, sh = s>0 ? Math.min(base,tip+ETAU_TIP) : Math.max(base,tip-ETAU_TIP);
+    out.push({type:'poly', k:'machoire', pts:[{x:x,y:tip},{x:x+w,y:sh},{x:x+w,y:base},{x:x-w,y:base},{x:x-w,y:sh}]}); }
+  return out;
+}
+// ---- serpent : il suit une piste fixe, tête devant, et tout son corps passe exactement au même endroit ----
+// contours de la tête (en rayons de corps ; x vers l'avant, y vers le dos), partagés avec le dessin
+const TETE = { X:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.05,2.25,2.36], H:[.70,.78,.88,.94,.97,1.0,.84,.68,.56,.42,.16], B:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.09,.02],
+  LX:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.0,2.15], LH:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.16], LB:[-.70,-.74,-.73,-.67,-.59,-.52,-.46,-.40,-.33,-.22], PX:.22, PY:-.11 };
+const snakeGeos = new Map();
+function snakeGeo(o, c, r){
+  const key = [o.k,o.inv?1:0,o.rot||0,o.mv,o.mp,o.R,c,o.ox||0].join(); let g = snakeGeos.get(key); if(g) return g;
+  if(snakeGeos.size>400) snakeGeos.clear();
+  const cx = c*CELL+CELL/2+(o.ox||0), w = Math.max(3,o.mp||7)*CELL, H = o.mv||150, R = o.R||30, raw = [], sol = PLAYH-CELL;
+  const pose = (x,h)=>raw.push([cx+x, sol-h]);
+  for(let i=8;i>0;i--) pose(o.k==='frappe' ? w/2 : -w/2, -i*20-R*2);
+  if(o.k==='frappe') for(let i=0;i<=60;i++){ const a = i/60*Math.PI*0.80; pose(w/2*Math.cos(a), H*Math.pow(Math.sin(Math.min(a,Math.PI/2)),0.85)*(a>Math.PI/2 ? 1-0.22*Math.pow(Math.sin(a-Math.PI/2),2) : 1)); }
+  else if(o.k==='traverse') for(let i=0;i<=60;i++){ const t = i/60, e = t*t*(3-2*t); pose(-w/2+w*e, -R*2+(8*CELL+R*4)*t); }
+  else for(let i=0;i<=80;i++){ const a = i/80*Math.PI; pose(-w/2*Math.cos(a), H*Math.pow(Math.sin(a),0.75)); }
+  if(o.k==='arche') for(let i=1;i<=8;i++) pose(w/2, -i*20-R*2);
+  if(o.k==='traverse') for(let i=1;i<=8;i++) pose(w/2, 8*CELL+R*2+i*20);
+  if(o.inv) for(const p of raw) p[0] = 2*cx-p[0];
+  if(o.rot===2) for(const p of raw) p[1] = PLAYH-p[1];
+  // pas réguliers, puis léger balancement du corps
+  const pts = []; let left = 0;
+  for(let i=1;i<raw.length;i++){ const a = raw[i-1], b = raw[i], d = Math.hypot(b[0]-a[0],b[1]-a[1]); let t = left; while(t<d){ pts.push([a[0]+(b[0]-a[0])*t/d, a[1]+(b[1]-a[1])*t/d]); t += SNAKE_STEP; } left = t-d; }
+  for(let k=0;k<3;k++) for(let i=6;i<pts.length-6;i++){ let x=0,y=0; for(let j=-6;j<=6;j++){ x+=pts[i+j][0]; y+=pts[i+j][1]; } pts[i] = [x/13,y/13]; }
+  const q = pts.map((p,i)=>{ const a = pts[Math.max(0,i-2)], b = pts[Math.min(pts.length-1,i+2)], d = Math.hypot(b[0]-a[0],b[1]-a[1])||1, e = 5*Math.sin(i*SNAKE_STEP/46); return [p[0]-(b[1]-a[1])/d*e, p[1]+(b[0]-a[0])/d*e]; });
+  const dedans = p=>p[1]>CELL && p[1]<sol;
+  let s0 = q.findIndex(dedans), s1 = q.length-1; while(s1>0 && !dedans(q[s1])) s1--;
+  g = {pts:q, len:(q.length-1)*SNAKE_STEP, sort:s0*SNAKE_STEP, rentre:s1*SNAKE_STEP, cx, R}; snakeGeos.set(key,g); return g;
+}
+function snakeAt(g, d){
+  const P = g.pts, n = P.length-1, f = d/SNAKE_STEP;
+  if(f<=0){ const t = [P[4][0]-P[0][0],P[4][1]-P[0][1]], l = Math.hypot(t[0],t[1])||1; return [P[0][0]+t[0]/l*d, P[0][1]+t[1]/l*d, t[0]/l, t[1]/l]; }
+  if(f>=n){ const t = [P[n][0]-P[n-4][0],P[n][1]-P[n-4][1]], l = Math.hypot(t[0],t[1])||1, e = d-n*SNAKE_STEP; return [P[n][0]+t[0]/l*e, P[n][1]+t[1]/l*e, t[0]/l, t[1]/l]; }
+  const i = Math.floor(f), k = f-i, a = P[Math.max(0,i-2)], b = P[Math.min(n,i+3)], l = Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+  return [P[i][0]+(P[i+1][0]-P[i][0])*k, P[i][1]+(P[i+1][1]-P[i][1])*k, (b[0]-a[0])/l, (b[1]-a[1])/l];
+}
+const snakeSide = o=>(o.k==='frappe')!==!!o.inv ? -1 : 1;
+const smooth = (a,b,x)=>{ const t = Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
+// où en est l'attaque : d = chemin parcouru par la tête, open = ouverture de la gueule (radians)
+function snakePhase(o, g, px){
+  const u = px===null ? null : (px-g.cx)/CELL + 2+(o.mo||0)*14;   // cases parcourues depuis le déclenchement
+  if(o.k==='frappe'){
+    // il sort la tête et menace, gueule ouverte, puis se détend d'un coup et se retire
+    const e = u===null ? 0.9 : (0.34*smooth(-7,-3,u)+0.66*smooth(0,2.2,u))*(1-smooth(4.8,9,u)) + (u>-3 && u<4.8 ? 0.012*Math.sin(u*4) : 0);
+    return {d:e*g.len, long:1e5, open:u===null ? 0.8 : 0.10+0.45*smooth(-4,-1,u)+0.32*smooth(0,1,u)-0.75*smooth(3.4,4.6,u), actif:u===null || (u>-7 && u<9)};
+  }
+  const d = u===null ? g.len*0.62 : u*SNAKE_V*CELL;
+  return {d, long:o.len||SNAKE_LEN, open:0.16+0.34*Math.pow(Math.max(0,Math.sin(d/CELL*0.75)),2), actif:u===null || (d>0 && d<g.len+(o.len||SNAKE_LEN))};
+}
+function snakeRadius(R, s, long){ const q = Math.max(0,long-s)/(6*CELL); return R*(0.80+0.20*smooth(0,3*CELL,s))*(q<1 ? Math.pow(q,0.65) : 1); }
+// tête : morceaux convexes, posés dans le monde (x,y = nuque ; tx,ty = direction ; sg = côté du dos)
+function headPolys(x, y, tx, ty, sg, R, open){
+  const T = TETE, co = Math.cos(open), so = Math.sin(open), W = (a,b)=>({x:x+(a*tx+b*sg*ty)*R, y:y+(a*ty-b*sg*tx)*R});
+  const low = (a,b)=>{ const u = a-T.PX, v = b-T.PY; return [T.PX+u*co+v*so, T.PY-u*so+v*co]; }, L = (a,b)=>W(...low(a,b)), out = [];
+  for(let i=0;i<T.X.length-1;i++) out.push([W(T.X[i],T.H[i]),W(T.X[i+1],T.H[i+1]),W(T.X[i+1],T.B[i+1]),W(T.X[i],T.B[i])]);
+  for(let i=0;i<T.LX.length-1;i++) out.push([L(T.LX[i],T.LH[i]),L(T.LX[i+1],T.LH[i+1]),L(T.LX[i+1],T.LB[i+1]),L(T.LX[i],T.LB[i])]);
+  out.push([W(T.PX,T.PY), W(.95,-.105), L(.95,-.105)]);                                   // joue tendue
+  const f = Math.min(1,open/0.5);
+  for(const k of [0,.15]) out.push([W(1.70-k,-.11), W(1.90-k,-.13), W(1.62-k,-.13-.62*f)]); // crochets
+  return out;
+}
+function snakeShapes(o, c, r, px, zone){
+  if(o.k==='poursuite') return [];   // il suit toujours derrière : il ne peut pas toucher le joueur
+  const g = snakeGeo(o,c,r), P = snakePhase(o,g,px); if(!P.actif) return [];
+  const out = [], R = g.R, s1 = Math.min(P.long, P.d+60);
+  for(let s=0;s<s1;s+=8){
+    const i = (P.d-s)/SNAKE_STEP; if(i<0) break;
+    const q = g.pts[Math.min(g.pts.length-1,Math.round(i))];
+    if(i>g.pts.length-1 || zone && (q[0]<zone.x0-R || q[0]>zone.x1+R || q[1]<zone.y0-R || q[1]>zone.y1+R)) continue;
+    out.push({type:'circle', k:'corps', cx:q[0], cy:q[1], r:snakeRadius(R,s,P.long)});
+  }
+  const h = snakeAt(g,P.d);
+  if(!zone || Math.abs(h[0]-(zone.x0+zone.x1)/2)<R*3+(zone.x1-zone.x0)/2 && Math.abs(h[1]-(zone.y0+zone.y1)/2)<R*3+(zone.y1-zone.y0)/2)
+    for(const p of headPolys(h[0],h[1],h[2],h[3],snakeSide(o),R,P.open)) out.push({type:'poly', k:'tete', pts:p});
+  return out;
+}
 function drawMover(o, c, r, px){
+  if(o.type!=='scie' && o.type!=='pieu'){ drawTrap(o, c, r, px); return; }
   const h = moverShape(o, c, r, px); if(spOn){ showMover(o, c, h); return; }
   const col = o.color || MOVER_COLOR, col2 = o.color2 || '#7a1420';
   ctx.save();
@@ -1414,8 +1556,25 @@ function drawMover(o, c, r, px){
   }
   ctx.restore();
 }
+// affichage simple (moteur 🎬 Spectacle coupé)
+function drawTrap(o, c, r, px){
+  if(spOn){ if(o.type==='serpent') showSnake(o,c,r,px); else showTrap(o,c,r,px); return; }
+  const sn = o.type==='serpent', col = o.color || (sn ? '#7d8f3a' : MOVER_COLOR);
+  ctx.save(); ctx.fillStyle = col; ctx.strokeStyle = sn ? '#2c3312' : '#fff3d6'; ctx.lineWidth = 2;
+  for(const h of moverShapes(o,c,r,px)){ ctx.beginPath(); if(h.type==='circle') ctx.arc(h.cx,h.cy,h.r,0,Math.PI*2); else { h.pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q.x,q.y)); ctx.closePath(); } ctx.fill(); if(!sn){ ctx.save(); ctx.clip(); ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); } }
+  ctx.restore();
+}
 // éditeur : au repos, avec sa course en pointillés
 function drawMoverEdit(o, c, r){
+  if(o.type!=='scie' && o.type!=='pieu'){
+    drawTrap(o, c, r, null);
+    ctx.save(); ctx.strokeStyle = o.color || MOVER_COLOR; ctx.lineWidth = 2; ctx.setLineDash([5,5]); ctx.beginPath();
+    const x = c*CELL+CELL/2+(o.ox||0), y = r*CELL+CELL/2+(o.oy||0);
+    if(o.type==='serpent'){ if(o.k!=='poursuite') snakeGeo(o,c,r).pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1])); else { ctx.moveTo(c*CELL,20); ctx.lineTo(c*CELL,PLAYH-20); ctx.moveTo((c+(o.mp||7)*3)*CELL,20); ctx.lineTo((c+(o.mp||7)*3)*CELL,PLAYH-20); } }
+    else if(o.type==='pendule') ctx.arc(x,y,o.R||60,Math.PI/2-(o.mv||0)*Math.PI/180,Math.PI/2+(o.mv||0)*Math.PI/180);
+    else if(o.type!=='etau') ctx.arc(x,y,o.R||60,0,Math.PI*2);
+    ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.restore(); return;
+  }
   const p = moverPos(o, c, r, null), a = o.mv||0;
   drawMover(o, c, r, null);
   ctx.save(); ctx.strokeStyle = o.color || MOVER_COLOR; ctx.lineWidth = 2; ctx.setLineDash([5,5]);
@@ -1423,14 +1582,17 @@ function drawMoverEdit(o, c, r){
   for(const y of [p.y-a,p.y+a]){ ctx.beginPath(); ctx.moveTo(p.x-9,y); ctx.lineTo(p.x+9,y); ctx.stroke(); }
   ctx.restore();
 }
-function forMovers(c0, c1, fn){ if(movCols) for(let c=Math.max(0,c0);c<=c1;c++) if(movCols[c]) for(const m of movCols[c]) fn(m); }
+function forMovers(c0, c1, fn){
+  if(movCols) for(let c=Math.max(0,c0);c<=c1;c++) if(movCols[c]) for(const m of movCols[c]) fn(m);
+  for(const m of movWide) if(m.c+m.reach>=c0 && m.c-m.reach<=c1) fn(m);
+}
 function moverHit(){
-  if(!movCols) return false;
-  const ph = playerHitbox(), c = Math.floor(player.x/CELL); let hit = false;
+  if(!movCols && !movWide.length) return false;
+  const ph = playerHitbox(), c = Math.floor(player.x/CELL), zone = {x0:player.x-2,x1:player.x+player.w+2,y0:player.y-2,y1:player.y+player.h+2}; let hit = false;
   forMovers(c-3, c+3, m=>{
     if(hit) return;
-    const h = moverShape(m.o, m.c, m.r, player.x);
-    hit = h.type==='circle' ? hitboxOverlapsCircle(ph, h.cx, h.cy, h.r) : hitboxOverlapsPoly(ph, h.pts);
+    for(const h of moverShapes(m.o, m.c, m.r, player.x, zone))
+      if(h.type==='circle' ? hitboxOverlapsCircle(ph, h.cx, h.cy, h.r) : hitboxOverlapsPoly(ph, h.pts)){ hit = true; return; }
   });
   return hit;
 }
@@ -2049,8 +2211,9 @@ function showReady(){
   if(!spEngine) return false;
   const l = level.look.actes && level.look.actes.length ? level.look.actes : [{s:'couronne'}], noms = [...new Set(l.map(a=>a.s))].filter(n=>Spectacle.BASE[n]);
   const motifs = [...new Set(l.filter(a=>Spectacle.BASE[a.s]).map(a=>typeof a.m==='number' ? a.m : Spectacle.BASE[a.s][4]))];
-  spEngine.preparer(noms, motifs);
-  return spEngine.pret(noms, motifs);
+  const serp = movWide.some(m=>m.o.type==='serpent');
+  spEngine.preparer(noms, motifs, serp);
+  return spEngine.pret(noms, motifs, serp);
 }
 function showBegin(){
   if(!spCv){ spCv = document.createElement('canvas'); spCtx = spCv.getContext('2d'); }
@@ -2060,7 +2223,7 @@ function showBegin(){
   if(glcv.width!==W || glcv.height!==H){ glcv.width = spCv.width = W; glcv.height = spCv.height = H; }
   if(spCv.width!==W){ spCv.width = W; spCv.height = H; }
   if(!spShown){ glcv.style.display = 'block'; spShown = true; }
-  spActs = lookActes(); spDangers = [];
+  spActs = lookActes(); spDangers = []; spSerpents = [];
   // grille des murs : refaite à chaque image dans l'éditeur, une seule fois par partie
   if(mode==='edit' || spGridFor!==level.objects){
     const w = level.length, d = new Uint8Array(w*ROWS);
@@ -2096,7 +2259,9 @@ function showEvents(edge, dead){
   spLastAct = a.src; spLastMode = player.mode;
 }
 function showEnd(){
-  const L = Object.assign({}, LOOK_DEF, level.look), now = performance.now(), zoom = currentZoom(), W = cv.width, H = cv.height;
+  const L = Object.assign({}, LOOK_DEF, level.look), dx = visDoux ? 1 : 0;
+  if(dx){ L.lumiere *= 0.3; L.rayons *= 0.5; L.neon *= 0.75; L.pulse *= 0.3; L.flashs = 0; L.ondes *= 0.5; L.vitesse *= 0.3; L.grain = 0; }
+  const now = performance.now(), zoom = currentZoom(), W = cv.width, H = cv.height;
   const px = player.x+player.w/2, play = mode!=='edit', T = play ? showTimeAt(player.x) : now/1000;
   const b = T*L.bpm/60, f = ((b%1)+1)%1, mes = Math.floor(b)%4===0, beat = Math.exp(-f*3.4)*(mes?1:0.6)*L.pulse;
   for(const a of spActs) a.prog = Math.max(0, Math.min(1, ((play?px:scrollX+W/2)/CELL-Math.max(0,a.x0))/Math.max(1,Math.min(level.length,a.x1)-Math.max(0,a.x0))));
@@ -2104,7 +2269,7 @@ function showEnd(){
   const uv = (x,y)=>[(x-scrollX)*zoom/W, 1-(y*zoom+vOffset())/H];
   spWaves = spWaves.filter(w=>now-w.t<750);
   const deadK = mode==='dead' ? Math.min(1,(now-deadAt)/500) : 0;
-  spEngine.dessiner({ dangers:spDangers, cache:play, jeu:spCv, actes:spActs, look:L, t:now/1000, defil:scrollX/400, beat,
+  spEngine.dessiner({ dangers:spDangers, serpents:spSerpents, doux:dx, cache:play, jeu:spCv, actes:spActs, look:L, t:now/1000, defil:scrollX/400, beat,
     vue:[scrollX/CELL, -vOffset()/zoom/CELL, W/zoom/CELL, H/zoom/CELL],
     jm: play ? [px/CELL, (player.y+player.h/2)/CELL, mode==='dead' ? 1-deadK*0.7 : 1] : [0,0,0], jc:acteAt((play?px:scrollX+W/2)/CELL).a,
     ondes:spWaves.map(w=>{ const k = (now-w.t)/750, p = uv(w.x,w.y); return [p[0], p[1], 0.03+k*1.15, w.k*L.ondes*(1-k)*(1-k)]; }),
@@ -2125,6 +2290,7 @@ function showEnd(){
   }
 }
 const mixHex = (a,b,k)=>{ const x = hexToRgb(a), y = hexToRgb(b), m = (p,q)=>Math.round(p+(q-p)*k); return 'rgb('+m(x.r,y.r)+','+m(x.g,y.g)+','+m(x.b,y.b)+')'; };
+let visDoux = false, visLum = 100;
 // obstacles envoyés au moteur : il les dessine en volume, dans la forme EXACTE de leur collision
 let spDangers = []; const spRgb = new Map();
 function showRgb(h){ let v = spRgb.get(h); if(!v){ const q = hexToRgb(h); v = [q.r/255,q.g/255,q.b/255]; if(spRgb.size>200) spRgb.clear(); spRgb.set(h,v); } return v; }
@@ -2136,6 +2302,50 @@ function showMover(o, c, h){
   const a = acteAt(c+0.5);
   if(h.type==='circle'){ showPush(a, o, h.cx, h.cy, [1, h.r/CELL, 0, 0, 0]); spDangers[spActs.indexOf(a)][spDangers[spActs.indexOf(a)].length-8] = ((c*0.618)%1+1)%1; return; }
   const p = h.pts, sy = p[2].y>=p[0].y ? 1 : -1; showPush(a, o, p[0].x, p[0].y, [2, PIEU_W/2/CELL, Math.abs(p[2].y-p[0].y)/CELL, PIEU_TIP/CELL, sy]); spDangers[spActs.indexOf(a)][spDangers[spActs.indexOf(a)].length-8] = ((c*0.618)%1+1)%1;
+}
+// ---------- serpent et pièges : envoi au moteur graphique ----------
+let spSerpents = []; const spTetes = new WeakMap();
+function showTrap(o, c, r, px){
+  const a = acteAt(c+0.5), gr = ((c*0.618)%1+1)%1, i = spActs.indexOf(a), l = spDangers[i] || (spDangers[i] = []), q = level.look.couleurs && o.color ? showRgb(o.color) : a.h;
+  const put = (k,x,y,b)=>l.push(k, x/CELL, y/CELL, gr, b[0], b[1], b[2], b[3], q[0], q[1], q[2]);
+  for(const s of moverShapes(o,c,r,px).reverse()){
+    if(s.k==='lame') put(5, s.x, s.y, [PEND_W/CELL, PEND_P/CELL, Math.cos(s.a), -Math.sin(s.a)]);
+    else if(s.k==='tige') put(6, s.x, s.y, [s.L/CELL, 3/CELL, Math.sin(s.a), Math.cos(s.a)]);
+    else if(s.k==='barre') put(4, s.x, s.y, [s.L/CELL, CROIX_W/CELL, s.ca, s.sa]);
+    else if(s.k==='moyeu') put(1, s.cx, s.cy, [s.r/CELL, 2, 0, 0]);
+    else if(s.k==='boule') put(1, s.cx, s.cy, [s.r/CELL, 1, 0, 0]);
+    else if(s.k==='machoire'){ const p = s.pts; put(2, p[0].x, p[0].y, [ETAU_W/CELL, Math.abs(p[2].y-p[0].y)/CELL, ETAU_TIP/CELL, p[2].y>=p[0].y?1:-1]); }
+  }
+}
+// ruban du corps : deux bords tous les 8 px, plus une marge pour l'ombre portée
+function showSnake(o, c, r, px){
+  const x0 = scrollX-120, x1 = scrollX+cv.width/currentZoom()+120; let at, d, long, open, R, sg, quand = 0;
+  if(o.k==='poursuite'){
+    if(mode==='edit') return;
+    const cx = c*CELL, n = (o.mp||7)*3*CELL, u = player.x-cx; if(u<0 || u>n+400 || mode==='win') return;
+    const ap = smooth(0,200,u)*(1-smooth(n,n+400,u)), P = lastRunPath; R = o.R||34; sg = 1; long = SNAKE_LEN;
+    // il remonte exactement la trace du joueur ; sa gueule claque juste derrière lui
+    const recul = 92+R*1.4+(1-ap)*420+34*Math.sin(u/CELL*0.9)*ap, hx = player.x+player.w/2-recul;
+    const yAt = X=>{ if(!P.length) return player.y+player.h/2; let a = 0, b = P.length-1; if(X<=P[0].x) return P[0].y+P[0].h/2; while(b-a>1){ const m = (a+b)>>1; if(P[m].x<=X) a = m; else b = m; } return P[a].y+P[a].h/2; };
+    const lis = X=>{ let t = 0; for(let k=-4;k<=4;k++) t += yAt(X+k*11); return t/9+5*Math.sin(X/46); };
+    open = 0.18+0.62*Math.pow(Math.max(0,Math.sin(u/CELL*0.9)),2)*ap; d = hx; at = s=>{ const X = hx-s*0.80, y = lis(X), y2 = lis(X+14), l = Math.hypot(14,y2-y); return [X, y, 14/l, (y2-y)/l]; };
+  } else {
+    const g = snakeGeo(o,c,r), P = snakePhase(o,g,px); if(!P.actif){ spTetes.delete(o); return; }
+    ({d,long,open} = P); R = g.R; sg = snakeSide(o); at = s=>snakeAt(g,d-s); long = Math.min(long, d+140);
+    // sortie ou rentrée dans la roche : éclats, poussière, secousse
+    const av = spTetes.get(o); spTetes.set(o,d);
+    if(mode==='play' && av!==undefined && Math.abs(d-av)<200) for(const [lim,f] of [[g.sort,1],[g.rentre,0.7]]) if((av-lim)*(d-lim)<=0 && av!==d && !(o.k==='frappe' && lim===g.rentre)){
+      const q = snakeAt(g,lim), A = acteAt(q[0]/CELL); showWave(q[0],q[1],1.3*f); fxBurst(q[0],q[1],'#b9a27a',34); fxBurst(q[0],q[1],'#5d4a33',30); fxBurst(q[0],q[1],A.A,14);
+    }
+  }
+  const v = []; let n = 0;
+  for(let s=0;s<=long;s+=8){
+    const q = at(s); if(q[0]<x0-80 || q[0]>x1+80){ if(n){ v.length && v.push(null); n = 0; } continue; }
+    const rr = Math.max(0.5,o.k==='poursuite' ? snakeRadius(R,s,long) : snakeRadius(R,s,o.k==='frappe'?1e5:(o.len||SNAKE_LEN))), nx = sg*q[3], ny = -sg*q[2], e = 1+10/rr;
+    v.push([q[0]/CELL,q[1]/CELL,s/R,rr/CELL,nx,ny,e]); n++;
+  }
+  const h = at(0), a = acteAt(h[0]/CELL);
+  spSerpents.push({v, acte:spActs.indexOf(a), tete:[h[0]/CELL,h[1]/CELL,h[2],h[3]], par:[R/CELL,open,sg,(c*0.37)%1], cache:o.k!=='poursuite'});
 }
 function showObj(o, c, r, x, y){
   const L = level.look, free = !o.ox && !o.oy;
@@ -2160,7 +2370,7 @@ function showObj(o, c, r, x, y){
 }
 function showMovers(c0, c1){
   forMovers(c0-2, c1+2, m=>{
-    showMover(m.o, m.c, moverShape(m.o, m.c, m.r, player.x));
+    if(m.o.type==='scie' || m.o.type==='pieu') showMover(m.o, m.c, moverShape(m.o, m.c, m.r, player.x)); else drawTrap(m.o, m.c, m.r, player.x);
   });
 }
 // portails : même zone de déclenchement qu'avant (toute la hauteur), en rideau de lumière animé
@@ -2246,7 +2456,7 @@ const SHOW_CURS = {
   rythme:[['bpm','Tempo (par minute)',60,240,1],['pulse','Pulsations',0,1.5],['camera','Caméra qui bat',0,2],['ondes','Ondes de choc',0,2],['flashs','Flashs',0,1.5],['vitesse','Traits de vitesse',0,2]],
   joueur:[['ruban','Ruban (secondes)',0,3],['rubanL','Épaisseur du ruban',0.4,2.5],['etincelles','Étincelles',0,2]],
 };
-const MOTIFS = ['Filigrane','Lave','Cristal','Rouages','Strates','Alvéoles','Vitrail','Marbre doré','Récif','Glace','Roche enneigée'];
+const MOTIFS = ['Filigrane','Lave','Cristal','Rouages','Strates','Alvéoles','Vitrail','Marbre doré','Récif','Glace','Roche enneigée','Temple envahi','Écailles'];
 let showTab = 'decors', showSel = 0;
 function lookEdit(){ if(!level.look) level.look = Object.assign({}, LOOK_DEF, {on:false, actes:[{c:0, s:'couronne'}]}); if(!level.look.actes || !level.look.actes.length) level.look.actes = [{c:0, s:'couronne'}]; return level.look; }
 function showPanelRefresh(){
@@ -4311,11 +4521,11 @@ function botDangerCost(p){
     const d = Math.max(0, shapePolyDist(h, z.pts));
     if(d < near) near = d;
   }
-  if(movCols) forMovers(c0-1, c1+1, m=>{
-    const s = moverShape(m.o, m.c, m.r, p.x);
+  const zoneB = {x0:p.x-BOT_R,x1:p.x+p.w+BOT_R,y0:p.y-BOT_R,y1:p.y+p.h+BOT_R};
+  if(movCols || movWide.length) forMovers(c0-1, c1+1, m=>{ for(const s of moverShapes(m.o, m.c, m.r, p.x, zoneB)){
     const d = s.type==='circle' ? (h.type==='circle' ? Math.hypot(h.cx-s.cx,h.cy-s.cy)-h.r : h.type==='ellipse' ? Math.hypot(h.cx-s.cx,h.cy-s.cy)-(h.rx+h.ry)/2 : pointPolyDist(s.cx,s.cy,h.pts))-s.r : shapePolyDist(h, s.pts);
     if(d < near) near = Math.max(0, d);
-  });
+  } });
   const k = (BOT_R-near)/BOT_R, e = near<18 ? (18-near)/18 : 0;
   return k*k + 25*e*e*e;   // frôler un danger coûte très cher
 }
@@ -4735,6 +4945,17 @@ const BASE_LEVELS = [
             ['spam',1.2,40,28],['mobile',1.6,40,76],['couloir',1.6,35,46]]
       .map(([style,speed,angle,n])=>({style,speed,angle,n})),
   },
+  { // ~1 min 15, très dur : un serpent géant garde le temple ; haches, hélices, étaux de pierre et scies
+    name:'Basilic', seed:6029, td:0.6, tdM:0.65, deadlyP:0.5, startSize:'normal', fx:'eclipse', modes:true,
+    actes:[[0,'jungle'],[3,'antre'],[5,'jungle',{A:'#9fe8ff',B:'#2c7fb8',C:'#04121f',H:'#ff6a3c'}],[8,'antre',{A:'#ffb35a',B:'#b8321f',C:'#1a0806',H:'#ffe04a'}]],
+    poursuites:[0,10],
+    bgTop:'#1c4a34', bgBottom:'#04120c',
+    palette:(i,n,style)=>({ block:[hslHex(150,30,11), hslHex(140,34,22)], slope:[hslHex(150,30,14), hslHex(130,40,26)],
+               spike:[hslHex(20,95,60), hslHex(8,90,44)], mover:[hslHex(12,90,58), hslHex(355,75,26)] }),
+    trials:[['couloir',1.3,35,38],['serpent',1.3,40,86],['pente',1.5,45,36],['pieges',1.35,40,74],['cube',1.5,null,70],
+            ['serpent',1.45,35,98],['spam',1.15,40,24],['pieges',1.5,45,82],['portes',1.5,35,34],['serpent',1.6,40,108],['couloir',1.6,35,38]]
+      .map(([style,speed,angle,n])=>({style,speed,angle,n})),
+  },
 ];
 const JUMP_PRE = 44;       // sous-pas simulés avant chaque saut du cube
 const JUMP_WINDOW = 16;    // largeur visée pour déclencher un saut du cube, en sous-pas (16 = 67 ms, réelle : 64 à 80)
@@ -4776,7 +4997,7 @@ function buildBaseLevel(idx){
     sections.push(sec);
     col += t.n;
   }
-  const secMS = (s,c)=>s.ms + (s.style==='mobile' ? 8 : (s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
+  const secMS = (s,c)=>s.ms + (s.style==='mobile' || s.style==='pieges' ? 8 : s.style==='serpent' ? 14 : (s.style==='couloir' || s.style==='piques') ? 3 : 0) + easeAt(c);
   const sectionAt = x=>{ const c=Math.floor(x/CELL); for(const s of sections) if(c>=s.start && c<s.end) return s; return null; };
 
   // joue le trajet de référence avec la vraie physique
@@ -4797,7 +5018,7 @@ function buildBaseLevel(idx){
     pending.push({c:c++, portal:'speed', speedValue:s.speed});
     if(m==='wave'){
       pending.push({c:c++, portal:'wave_angle', angle:s.angle});
-      if(s.style!=='pente' && s.style!=='mobile') pending.push({c:s.start+Math.floor((s.end-s.start)/2), portal:'wave_angle', angle: s.angle>=40 ? s.angle-10 : s.angle+5});
+      if(!['pente','mobile','serpent','pieges'].includes(s.style)) pending.push({c:s.start+Math.floor((s.end-s.start)/2), portal:'wave_angle', angle: s.angle>=40 ? s.angle-10 : s.angle+5});
     }
   });
   for(const s of sections){
@@ -4972,6 +5193,9 @@ function buildBaseLevel(idx){
       } else if(s.style==='mobile'){
         // couloir large : ce sont les scies et les pieux (posés plus bas) qui le resserrent
         for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+26) add(c,r,{type:'block'});
+      } else if(s.style==='serpent' || s.style==='pieges'){
+        // grande salle : la place pour le serpent et les grands pièges
+        for(let r=1;r<=8;r++) if(cellClear(c,r)>=MB+(s.style==='serpent'?92:48)) add(c,r,{type:'block'});
       } else if(s.style==='couloir'){
         // murs pleins collés au trajet ; la passe finale les hérisse de piques (ou, faute de
         // place, de pentes) → même largeur de passage que dans les couloirs de pentes
@@ -5083,8 +5307,8 @@ function buildBaseLevel(idx){
   // écarte juste à temps quand le joueur passe (au moins m px, au plus m+6 en vague, m+10 en cube : ni injuste, ni décoratif)
   let movers = 0;
   const moverClear = (o,c,r,m)=>{
-    for(let k=c-2;k<=c+2;k++) for(const b of (byCol.get(k)||[])){
-      const h = moverShape(o,c,r,b.px);
+    const w = WIDE_REACH[o.type] || 2;
+    for(let k=c-w;k<=c+w;k++) for(const b of (byCol.get(k)||[])) for(const h of moverShapes(o,c,r,b.px,{x0:b.x0-m,x1:b.x1+m,y0:b.y0-m,y1:b.y1+m})){
       if(h.type==='circle'){
         const dx = Math.max(0,b.x0-h.cx,h.cx-b.x1), dy = Math.max(0,b.y0-h.cy,h.cy-b.y1);
         if(dx*dx+dy*dy < (h.r+m)*(h.r+m)) return false;
@@ -5117,6 +5341,41 @@ function buildBaseLevel(idx){
       }
     }
   }
+  // grands pièges et serpent géant : même règle, chaque attaque frôle le trajet sans jamais être injuste
+  for(const s of sections){
+    if(s.style!=='pieges' && s.style!=='serpent') continue;
+    const sn = s.style==='serpent', sp = s.speed*60*BASE_SPEED/CELL, rot2 = ()=>rnd()<0.5 ? 0 : 2; let tour = ri(0,5), next = s.start+(sn?11:7), dernier = -99;
+    const genre = sn ? ['arche','scie','frappe','orbite','traverse','scie','arche','croix','frappe','scie'] : ['pendule','croix','scie','etau','orbite','pieu'];
+    for(let c=next;c<s.end-(sn?7:4);c++){
+      if(c<next || portalCols.has(c)) continue;
+      const at = (byCol.get(c)||[]).filter(b=>Math.abs((b.x0+b.x1)/2-(c*CELL+CELL/2))<4); if(!at.length) continue;
+      const py = (at[0].y0+at[0].y1)/2, k = genre[tour%genre.length], grand = ['arche','frappe','traverse'].includes(k); let ok = false;
+      for(let t=0;t<(grand?900:220) && !ok;t++){
+        let o, y = py;
+        const tp = (a,b)=>Math.round((a+rnd()*(b-a))*sp*10)/10, mo = Math.round(rnd()*100)/100;
+        if(grand){ // il est toujours sorti AVANT que le joueur n'arrive : on le voit venir
+          o = {type:'serpent', k, rot:rot2(), R:ri(27,34), mv:k==='arche'?ri(120,235):ri(120,240), mp:k==='traverse'?ri(4,8):k==='frappe'?ri(5,8):ri(8,12), mo}; y = 5*CELL;
+          if(k!=='frappe' && rnd()<0.5) o.inv = true;
+          if(k==='traverse') o.len = 7*CELL;
+          const a = k==='frappe' ? [0.12,0.42] : k==='arche' ? [(o.mp/2+5)/14, 1.15] : [0.75,1.35]; o.mo = Math.round((a[0]+rnd()*(a[1]-a[0]))*100)/100; }
+        else if(k==='pendule'){ o = {type:k, R:ri(90,210), mv:ri(35,62), mp:tp(1.1,1.7), mo}; y = 12; }
+        else if(k==='croix'){ o = {type:k, R:ri(54,92), mv:0, mp:tp(1.2,2)*(1), mo}; y = py+(rnd()*2-1)*110; }
+        else if(k==='orbite'){ o = {type:k, R:ri(40,80), mv:0, mp:tp(1.1,1.9), mo}; y = py+(rnd()*2-1)*110; }
+        else if(k==='etau'){ o = {type:k, R:ri(30,44), mv:ri(50,110), mp:tp(0.8,1.4), mo}; y = py+(rnd()*2-1)*34; }
+        else if(k==='pieu'){ o = {type:k, rot:rot2(), mv:ri(50,100), mp:tp(0.7,1.2), mo}; y = py+(rnd()*2-1)*80; }
+        else { o = {type:'scie', R:ri(20,32), mv:ri(55,105), mp:tp(0.7,1.2), mo}; y = py+(rnd()*2-1)*90; }
+        const r = k==='pendule' ? 0 : Math.max(1,Math.min(8,Math.floor(y/CELL)));
+        if(!grand && k!=='pendule' && (y<CELL*1.2 || y>GROUND_ROW*CELL-CELL*0.2 || isBlock(c,r))) continue;
+        o.oy = Math.round(y-(r*CELL+CELL/2)); if(grand) delete o.oy;
+        const m = s.ms+(grand?6:4), jeu = grand ? (k==='traverse'?26:11) : 8;
+        if(!moverClear(o,c,r,m) || moverClear(o,c,r,m+jeu)) continue;
+        add(c,r,o); movers++; ok = true; dernier = c;
+        next = c+(grand ? ri(11,13) : sn ? ri(9,11) : Math.max(5,Math.round(ri(5,7)*s.speed/1.35)));
+      }
+      if(ok || c>dernier+16 || rnd()<0.5) tour++;
+    }
+  }
+  for(const q of (cfg.poursuites||[])){ const s = sections[q]; add(s.start+2, 5, {type:'serpent', k:'poursuite', R:34, mv:0, mp:Math.max(4,Math.floor((s.end-s.start-10)/3)), mo:0}); }
   // sauts du cube : deux piques au sol bornent chaque saut — une juste après l'appel (trop tard) et
   // une juste avant l'atterrissage (trop tôt) — réglées au pixel avec la vraie physique pour que la
   // fenêtre de clic mesurée par l'analyseur tombe entre 64 et 80 ms
@@ -5215,8 +5474,8 @@ function refreshLevelsList(){
   // les enregistrer sous son propre nom (les originaux restent toujours disponibles ici)
   // rangés par sorte : 2 longs, 3 courts, 1 Insane Demon, puis les niveaux du joueur
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
-  const GROUPS = {0:'2 niveaux longs', 2:'3 niveaux courts', 5:'Insane Demon — vague et cube, obstacles en mouvement'};
-  const DUR = ['2:45','2:03','0:25','0:36','0:47','1:59'];
+  const GROUPS = {0:'2 niveaux longs', 2:'3 niveaux courts', 5:'2 Insane Demon — vague et cube, obstacles en mouvement, serpent géant'};
+  const DUR = ['2:45','2:03','0:25','0:36','0:47','1:59','1:16'];
   BASE_LEVELS.forEach((cfg, bi)=>{
     if(GROUPS[bi]) title(GROUPS[bi]);
     const row = document.createElement('div'); row.className = 'row';
@@ -5382,12 +5641,30 @@ document.getElementById('resetSkins').addEventListener('click', ()=>{
   localStorage.removeItem(SKIN_STORE_KEY);
   renderSkinRows(); render();
 });
+// affichage : réglages gardés sur cet appareil, jamais dans le niveau
+function applyVis(){
+  const b = document.getElementById('visDouxBtn'); b.textContent = '🌙 Éclairage adouci : '+(visDoux?'oui':'non'); b.setAttribute('aria-pressed', visDoux); b.style.outline = visDoux ? '3px solid #ffd23f' : '';
+  document.getElementById('visLumIn').value = visLum; document.getElementById('visLumVal').textContent = visLum+'%';
+  const l = visLum===100 ? '' : 'brightness('+visLum/100+')';
+  glcv.style.filter = l; cv.style.filter = (l+(visDoux ? ' saturate(.82) sepia(.10) brightness(.86)' : '')).trim();
+  try{ localStorage.setItem('geodash_vue', JSON.stringify({doux:visDoux, lum:visLum})); }catch(e){}
+}
+document.getElementById('visDouxBtn').addEventListener('click', ()=>{ visDoux = !visDoux; applyVis(); });
+document.getElementById('visLumIn').addEventListener('input', e=>{ visLum = parseInt(e.target.value,10); applyVis(); });
+document.getElementById('visReset').addEventListener('click', ()=>{ visDoux = false; visLum = 100; applyVis(); });
+try{ const v = JSON.parse(localStorage.getItem('geodash_vue')||'null'); if(v){ visDoux = !!v.doux; visLum = Math.max(40,Math.min(130,+v.lum||100)); } }catch(e){}
+applyVis();
 document.querySelectorAll('#settingsTabs button').forEach(b=>{
   b.addEventListener('click', ()=>{
     document.querySelectorAll('#settingsTabs button').forEach(x=>x.classList.toggle('on', x===b));
     document.querySelectorAll('#settingsModal .stab').forEach(s=>{ s.hidden = s.dataset.tab!==b.dataset.tab; });
   });
 });
+const levelsModal = document.getElementById('levelsModal'), closeLevels = ()=>{ levelsModal.style.display = 'none'; };
+document.getElementById('levelsBtn').addEventListener('click', ()=>{ levelsModal.style.display = 'flex'; });
+document.getElementById('levelsClose').addEventListener('click', closeLevels);
+levelsModal.addEventListener('click', e=>{ if(e.target===levelsModal || e.target.tagName==='BUTTON' && e.target.textContent==='Charger') closeLevels(); });
+window.addEventListener('keydown', e=>{ if(e.key==='Escape') closeLevels(); });
 document.getElementById('openSettings').addEventListener('click', ()=>{
   renderSkinRows();
   renderKeybindRows();
