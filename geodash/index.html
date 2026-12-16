@@ -92,6 +92,7 @@
     background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px;}
   #levelsList .lvTitle{grid-column:1/-1;color:var(--accent);font-weight:bold;font-size:16px;}
   #levelsList .row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:16px;}
+  #levelsList .row.defi{grid-column:1/-1;background:rgba(255,210,63,.10);border:1px solid rgba(255,210,63,.45);border-radius:8px;padding:6px 10px;margin-bottom:4px;}
   #levelsList .row span{overflow-wrap:anywhere;}
   #levelsList .row .btns{display:flex;gap:4px;}
   #levelsList .row .btns button{padding:2px 8px;font-size:16px;}
@@ -378,7 +379,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     <div class="toolbar" id="barreBas">
       <div class="grp">
         <button id="levelsBtn" class="primary" title="Tous les niveaux : ceux du jeu et les vôtres">📂 Niveaux</button>
-        <input type="text" id="levelName" placeholder="Nom du niveau" style="width:160px;">
+        <input type="text" id="levelName" placeholder="Nom du niveau" style="width:200px;">
         <button id="saveBtn">💾 Enregistrer</button>
         <button id="newBtn">🆕 Nouveau</button>
       </div>
@@ -519,7 +520,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=21"></script>
+<script src="spectacle.js?v=22"></script>
 <script>
 (function(){
 "use strict";
@@ -1462,15 +1463,15 @@ function moverShapes(o, c, r, px, zone){
 }
 // ---- serpent : il suit une piste fixe, tête devant, et tout son corps passe exactement au même endroit ----
 // contours de la tête (en rayons de corps ; x vers l'avant, y vers le dos), partagés avec le dessin
-const TETE = { X:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.05,2.25,2.36], H:[.70,.78,.88,.94,.97,1.0,.84,.68,.56,.42,.16], B:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.09,.02],
-  LX:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.0,2.15], LH:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.16], LB:[-.70,-.74,-.73,-.67,-.59,-.52,-.46,-.40,-.33,-.22], PX:.22, PY:-.11 };
+const TETE = { X:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.05,2.25,2.36], H:[.74,.77,.85,.94,.97,1.0,.84,.68,.56,.42,.16], B:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.09,.02],
+  LX:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.0,2.15], LH:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.16], LB:[-.74,-.76,-.75,-.67,-.59,-.52,-.46,-.40,-.33,-.22], PX:.22, PY:-.11 };
 const titresVus = new WeakSet(), snakeGeos = new Map(), snakeYs = new WeakMap();
 // pas réguliers, lissage, léger balancement ; points rangés par colonne pour des collisions rapides
-function snakeTrack(raw, cx, R, sol){
+function snakeTrack(raw, cx, R, sol, amp){
   const pts = []; let left = 0;
   for(let i=1;i<raw.length;i++){ const a = raw[i-1], b = raw[i], d = Math.hypot(b[0]-a[0],b[1]-a[1]); let t = left; while(t<d){ pts.push([a[0]+(b[0]-a[0])*t/d, a[1]+(b[1]-a[1])*t/d]); t += SNAKE_STEP; } left = t-d; }
   for(let k=0;k<3;k++) for(let i=6;i<pts.length-6;i++){ let x=0,y=0; for(let j=-6;j<=6;j++){ x+=pts[i+j][0]; y+=pts[i+j][1]; } pts[i] = [x/13,y/13]; }
-  const q = pts.map((p,i)=>{ const a = pts[Math.max(0,i-2)], b = pts[Math.min(pts.length-1,i+2)], d = Math.hypot(b[0]-a[0],b[1]-a[1])||1, e = 5*Math.sin(i*SNAKE_STEP/46); return [p[0]-(b[1]-a[1])/d*e, p[1]+(b[0]-a[0])/d*e]; });
+  const q = pts.map((p,i)=>{ const a = pts[Math.max(0,i-2)], b = pts[Math.min(pts.length-1,i+2)], d = Math.hypot(b[0]-a[0],b[1]-a[1])||1, e = (amp||5)*Math.sin(i*SNAKE_STEP/52); return [p[0]-(b[1]-a[1])/d*e, p[1]+(b[0]-a[0])/d*e]; });
   const dedans = p=>p[1]>CELL && p[1]<sol;
   let s0 = q.findIndex(dedans), s1 = q.length-1; while(s1>0 && !dedans(q[s1])) s1--;
   const cols = new Map(); for(let i=0;i<q.length;i+=2){ const k = Math.floor(q[i][0]/CELL); let a = cols.get(k); if(!a) cols.set(k, a=[]); a.push(i); }
@@ -1497,7 +1498,7 @@ function snakeGeo(o, c, r){
   if(o.k==='traverse') for(let i=1;i<=8;i++) pose(w/2, 8*CELL+R*2+i*20);
   if(o.inv) for(const p of raw) p[0] = 2*cx-p[0];
   if(o.rot===2) for(const p of raw) p[1] = PLAYH-p[1];
-  g = snakeTrack(raw, cx, R, sol); snakeGeos.set(key,g); return g;
+  g = snakeTrack(raw, cx, R, sol, 9); snakeGeos.set(key,g); return g;
 }
 function snakeAt(g, d){
   const P = g.pts, n = P.length-1, f = d/SNAKE_STEP;
@@ -1506,6 +1507,10 @@ function snakeAt(g, d){
   const i = Math.floor(f), k = f-i, a = P[Math.max(0,i-2)], b = P[Math.min(n,i+3)], l = Math.hypot(b[0]-a[0],b[1]-a[1])||1;
   return [P[i][0]+(P[i+1][0]-P[i][0])*k, P[i][1]+(P[i+1][1]-P[i][1])*k, (b[0]-a[0])/l, (b[1]-a[1])/l];
 }
+// la tête vise un peu plus loin que la nuque : elle reste stable et tourne en douceur, sans suivre chaque ondulation
+function snakeTete(at, R){ const h = at(0), a = at(-R*1.5), b = at(R*1.1), l = Math.hypot(a[0]-b[0],a[1]-b[1])||1; return [h[0], h[1], (a[0]-b[0])/l, (a[1]-b[1])/l]; }
+// il avance par poussées, comme un vrai serpent dont les muscles travaillent par vagues
+const pousseeS = u=>u*SNAKE_V*CELL + 15*Math.sin(u*0.8);
 const snakeSide = o=>(o.k==='frappe')!==!!o.inv ? -1 : 1;
 const smooth = (a,b,x)=>{ const t = Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
 // où en est l'attaque : d = chemin parcouru par la tête, open = ouverture de la gueule (radians)
@@ -1513,13 +1518,13 @@ function snakePhase(o, g, px){
   const u = px===null ? null : (px-g.cx)/CELL + 2+(o.mo||0)*14;   // cases parcourues depuis le déclenchement
   if(o.k==='frappe'){
     // il sort la tête et menace, gueule ouverte, puis se détend d'un coup et se retire
-    const e = u===null ? 0.9 : (0.34*smooth(-7,-3,u)+0.66*smooth(0,2.2,u))*(1-smooth(4.8,9,u)) + (u>-3 && u<4.8 ? 0.012*Math.sin(u*4) : 0);
+    const e = u===null ? 0.9 : (0.36*smooth(-7,-3,u)-0.08*smooth(-1.9,-0.2,u)+0.72*smooth(0,1.8,u))*(1-smooth(4.8,9,u)) + (u>-3 && u<4.8 ? 0.012*Math.sin(u*4) : 0);
     return {d:e*g.len, long:1e5, open:u===null ? 0.8 : 0.10+0.45*smooth(-4,-1,u)+0.32*smooth(0,1,u)-0.75*smooth(3.4,4.6,u), actif:u===null || (u>-7 && u<9)};
   }
-  const d = u===null ? g.len*(o.k==='anneaux' ? 1 : 0.62) : o.k==='anneaux' ? ((px-g.cx)/CELL+(o.mo||0)*14)*SNAKE_V*CELL : u*SNAKE_V*CELL, long = snakeLong(o);
+  const d = u===null ? g.len*(o.k==='anneaux' ? 1 : 0.62) : o.k==='anneaux' ? pousseeS((px-g.cx)/CELL+(o.mo||0)*14) : pousseeS(u), long = snakeLong(o);
   return {d, long, open:0.16+0.34*Math.pow(Math.max(0,Math.sin(d/CELL*0.75)),2), actif:u===null || (d>0 && d<g.len+long)};
 }
-function snakeRadius(R, s, long){ const q = Math.max(0,long-s)/Math.min(16*CELL,long*0.4); return R*(0.80+0.20*smooth(0,3*CELL,s))*(q<1 ? Math.pow(q,0.8) : 1); }
+function snakeRadius(R, s, long){ const q = Math.max(0,long-s)/Math.min(16*CELL,long*0.4); return R*(0.765+0.235*smooth(R*0.3,4.5*CELL,s))*(q<1 ? Math.pow(q,0.8) : 1); }
 // tête : morceaux convexes, posés dans le monde (x,y = nuque ; tx,ty = direction ; sg = côté du dos)
 function headPolys(x, y, tx, ty, sg, R, open){
   const T = TETE, co = Math.cos(open), so = Math.sin(open), W = (a,b)=>({x:x+(a*tx+b*sg*ty)*R, y:y+(a*ty-b*sg*tx)*R});
@@ -1538,7 +1543,7 @@ function snakeShapes(o, c, r, px, zone){
   const un = i=>{ const s = P.d-i*SNAKE_STEP; if(s<0 || s>=P.long) return; const q = g.pts[i]; if(zone && (q[0]<zone.x0-R || q[0]>zone.x1+R || q[1]<zone.y0-R || q[1]>zone.y1+R)) return; out.push({type:'circle', k:'corps', cx:q[0], cy:q[1], r:snakeRadius(R,s,P.long)}); };
   if(zone){ for(let k=Math.floor((zone.x0-R)/CELL);k<=Math.floor((zone.x1+R)/CELL);k++){ const a = g.cols.get(k); if(a) for(const i of a) un(i); } }
   else for(let i=0;i<g.pts.length;i+=2) un(i);
-  const h = snakeAt(g,P.d);
+  const h = snakeTete(s=>snakeAt(g,P.d-s), R);
   if(!zone || Math.abs(h[0]-(zone.x0+zone.x1)/2)<R*3+(zone.x1-zone.x0)/2 && Math.abs(h[1]-(zone.y0+zone.y1)/2)<R*3+(zone.y1-zone.y0)/2)
     for(const p of headPolys(h[0],h[1],h[2],h[3],snakeSide(o),R,P.open)) out.push({type:'poly', k:'tete', pts:p});
   return out;
@@ -1617,69 +1622,97 @@ function drawFleche(kind,cx,cy,coul,k){
   if(kind==='jumpLow') f(cy,1); else if(kind==='jumpHigh'){ f(cy-3.5*k,1); f(cy+3*k,1); } else { f(cy-4.5*k,1); f(cy+4.5*k,-1); }
   ctx.stroke(); ctx.restore();
 }
+// tremplin : socle de métal riveté, dôme de cristal, souffle de lumière qui monte (silhouette = PAD_LOCAL)
 function drawPad(x,y,kind,color,color2){
-  const coul = color || PAD_INFO[kind].color, cx = x+CELL/2, cy = y+CELL/2, p = 0.5+0.5*Math.sin(performance.now()/170);
-  drawHalo(cx, cy+12, 34, coul, 0.6+0.4*p);
-  ctx.beginPath(); PAD_LOCAL.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](cx+q.x,cy+q.y)); ctx.closePath();
-  ctx.fillStyle = fillStyleFor(x,y,CELL,CELL,color,color2,coul); ctx.fill();
-  ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = 1.5; ctx.stroke();
-  for(let i=0;i<2;i++){ ctx.save(); ctx.globalAlpha *= 1-((performance.now()/600+i/2)%1); drawFleche(kind==='gravity'?kind:'jumpLow', cx, cy+2-((performance.now()/600+i/2)%1)*22, coul, 1); ctx.restore(); }
-}
-function drawOrb(x,y,kind,color,color2){
-  const coul = color || ORB_INFO[kind].color, cx = x+CELL/2, cy = y+CELL/2, r = CELL/2-6, t = performance.now()/1000, p = 0.5+0.5*Math.sin(t*5);
-  drawHalo(cx, cy, r*2.5, coul, 0.65+0.35*p);
-  const g = ctx.createRadialGradient(cx-4,cy-5,1,cx,cy,r); g.addColorStop(0,'#ffffff'); g.addColorStop(0.35,color2||coul); g.addColorStop(1,'#141018');
-  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = coul; ctx.stroke();
-  ctx.save(); ctx.globalAlpha *= 0.5*(1-(t%0.9)/0.9); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx,cy,r+(t%0.9)*16,0,Math.PI*2); ctx.stroke(); ctx.restore();
-  drawFleche(kind, cx, cy, '#14101a', 1.15);
-}
-function drawPortal(x,y,portalKey,color,color2,speedValue){
-  const info = PORTAL_INFO[portalKey];
-  if(info.kind==='speed' || info.kind==='waveAngle'){
-    // portail de vitesse : une barre sur TOUTE la hauteur (on ne peut pas l'éviter), avec sa
-    // valeur écrite dans un cartouche à l'endroit où il a été posé
-    ctx.fillStyle = (color||info.color) + '55';
-    ctx.fillRect(x+6, 0, CELL-12, PLAYH);
-    ctx.strokeStyle = color || info.color; ctx.lineWidth = 2;
-    ctx.strokeRect(x+6, 0, CELL-12, PLAYH);
-    for(let yy=8; yy<PLAYH-16; yy+=28){
-      ctx.beginPath(); ctx.moveTo(x+13,yy); ctx.lineTo(x+CELL-13,yy+8); ctx.lineTo(x+13,yy+16); ctx.stroke();
-    }
-    ctx.lineWidth = 1;
-    ctx.fillStyle = '#111';
-    ctx.fillRect(x-4, y+CELL/2-11, CELL+8, 22);
-    ctx.fillStyle = color || info.color;
-    ctx.font = 'bold 16px sans-serif';
-    ctx.textAlign = 'center';
-    const val = (typeof speedValue==='number') ? speedValue : info.value;
-    ctx.fillText(info.kind==='speed' ? 'x'+val.toFixed(1) : val+'°', x+CELL/2, y+CELL/2+6);
-    return;
-  }
-  // bande sur TOUTE la hauteur = zone où le portail se déclenche (impossible de l'éviter) ;
-  // le portail lui-même (2 blocs de haut) reste dessiné là où il a été posé
-  ctx.fillStyle = (color||info.color) + '30';
-  ctx.fillRect(x+6, 0, CELL-12, PLAYH);
-  ctx.strokeStyle = (color||info.color) + '99'; ctx.lineWidth = 1.5;
-  ctx.strokeRect(x+6, 0, CELL-12, PLAYH);
-  ctx.lineWidth = 1;
-  const portalH = CELL*2;
-  const portalY = y + CELL/2 - portalH/2;
-  ctx.fillStyle = color2 ? fillStyleFor(x+6,portalY,CELL-12,portalH,color,color2,info.color)
-    : ((color||info.color) + 'cc');
-  ctx.fillRect(x+6, portalY, CELL-12, portalH);
-  ctx.strokeStyle = info.color;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x+6, portalY, CELL-12, portalH);
+  const coul = color || PAD_INFO[kind].color, cx = x+CELL/2, cy = y+CELL/2, t = performance.now()/1000, p = 0.5+0.5*Math.sin(t*5), bas = cy+CELL/2-2, clair = mixHex(coul,'#ffffff',0.55), sombre = mixHex(coul,'#0a0612',0.72);
+  drawHalo(cx, cy+12, 36, coul, 0.55+0.35*p);
   ctx.save();
-  ctx.translate(x+CELL/2, y+CELL/2);
-  ctx.rotate(-Math.PI/2);
-  ctx.fillStyle = '#111';
-  ctx.font = 'bold 10px sans-serif';
-  ctx.textAlign = 'center';
-  // le portail de vitesse affiche sa valeur RÉELLEMENT réglée (ex. "x2.3"), pas une étiquette
-  // générique — c'est le seul portail dont l'effet exact varie d'un exemplaire à l'autre.
-  const label = info.kind==='speed' ? 'x'+((typeof speedValue==='number')?speedValue:info.value).toFixed(1) : info.label;
-  ctx.fillText(label, 0, 3);
+  // souffle : un faisceau qui s'évase et de fines traînées
+  const b = ctx.createLinearGradient(0,bas-12,0,bas-58); b.addColorStop(0,coul+'66'); b.addColorStop(1,coul+'00'); ctx.fillStyle = b; ctx.beginPath(); ctx.moveTo(cx-8,bas-12); ctx.lineTo(cx+8,bas-12); ctx.lineTo(cx+15,bas-58); ctx.lineTo(cx-15,bas-58); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = clair; ctx.lineCap = 'round'; ctx.lineWidth = 1.6;
+  for(let i=0;i<5;i++){ const k = (t*1.25+i*0.37)%1, u = (i-2)*3.4; ctx.globalAlpha = 0.75*Math.sin(k*Math.PI); ctx.beginPath(); ctx.moveTo(cx+u*(1+k*0.7), bas-14-k*34); ctx.lineTo(cx+u*(1+k*0.9), bas-21-k*34); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  const forme = ()=>{ ctx.beginPath(); PAD_LOCAL.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](cx+q.x,cy+q.y)); ctx.closePath(); };
+  forme(); ctx.save(); ctx.clip();
+  const g = ctx.createLinearGradient(0,bas-12,0,bas); g.addColorStop(0,clair); g.addColorStop(0.35,coul); g.addColorStop(0.62,color2||sombre); g.addColorStop(1,sombre); ctx.fillStyle = g; ctx.fillRect(cx-16,bas-13,32,14);
+  ctx.globalAlpha = 0.35+0.4*p; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(cx,bas-10,6,2.4,0,0,Math.PI*2); ctx.fill(); ctx.globalAlpha = 1;
+  const m = ctx.createLinearGradient(0,bas-4.5,0,bas); m.addColorStop(0,'#e9e4d8'); m.addColorStop(0.4,'#8d8798'); m.addColorStop(1,'#2a2635'); ctx.fillStyle = m; ctx.fillRect(cx-16,bas-4.5,32,5);
+  ctx.fillStyle = 'rgba(10,6,18,0.75)'; for(const u of [-9,0,9]){ ctx.beginPath(); ctx.arc(cx+u,bas-2.2,1.1,0,Math.PI*2); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.4; forme(); ctx.stroke(); ctx.restore();
+  for(let i=0;i<2;i++){ const k = (t/0.7+i/2)%1; ctx.globalAlpha = Math.sin(k*Math.PI); drawFleche(kind==='gravity'?kind:'jumpLow', cx, cy-k*24, '#ffffff', 1); }
+  ctx.restore();
+}
+// orbe : bille de verre habitée par un tourbillon, anneau de lumière qui tourne autour
+function drawOrb(x,y,kind,color,color2){
+  const coul = color || ORB_INFO[kind].color, cx = x+CELL/2, cy = y+CELL/2, r = CELL/2-6, t = performance.now()/1000+x*0.013, p = 0.5+0.5*Math.sin(t*4.4), clair = mixHex(coul,'#ffffff',0.6), sombre = mixHex(coul,'#08040f',0.78), T = Math.PI*2;
+  drawHalo(cx, cy, r*2.5, coul, 0.55+0.3*p);
+  ctx.save(); ctx.lineCap = 'round';
+  // anneau extérieur : trois arcs effilés et trois perles
+  for(let i=0;i<3;i++){ const a = t*1.5+i*T/3; ctx.strokeStyle = coul; for(const [l,o,w] of [[1.15,0.35,1.2],[0.7,0.8,1.8]]){ ctx.globalAlpha = o; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(cx,cy,r+5,a,a+l); ctx.stroke(); } ctx.globalAlpha = 1; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx+Math.cos(a+1.15)*(r+5),cy+Math.sin(a+1.15)*(r+5),1.5,0,T); ctx.fill(); }
+  // bille
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r,0,T); ctx.clip();
+  const g = ctx.createRadialGradient(cx,cy+r*0.35,1,cx,cy,r); g.addColorStop(0,color2||clair); g.addColorStop(0.45,coul); g.addColorStop(0.85,sombre); g.addColorStop(1,coul); ctx.fillStyle = g; ctx.fillRect(cx-r,cy-r,r*2,r*2);
+  ctx.strokeStyle = clair; ctx.lineWidth = 1.5;
+  for(let i=0;i<3;i++){ ctx.globalAlpha = 0.5; ctx.beginPath(); for(let k=0;k<=10;k++){ const a = -t*2+i*T/3+k*0.26, q = r*(0.28+k*0.075); ctx[k?'lineTo':'moveTo'](cx+Math.cos(a)*q,cy+Math.sin(a)*q); } ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  const h = ctx.createLinearGradient(0,cy-r,0,cy); h.addColorStop(0,'rgba(255,255,255,0.75)'); h.addColorStop(1,'rgba(255,255,255,0)'); ctx.fillStyle = h; ctx.beginPath(); ctx.ellipse(cx,cy-r*0.52,r*0.66,r*0.36,0,0,T); ctx.fill();
+  ctx.restore();
+  ctx.lineWidth = 2; ctx.strokeStyle = clair; ctx.beginPath(); ctx.arc(cx,cy,r-1,0,T); ctx.stroke();
+  ctx.restore();
+  drawFleche(kind, cx, cy, 'rgba(10,5,18,0.85)', 1.3); ctx.save(); ctx.globalAlpha *= 0.98; drawFleche(kind, cx, cy, '#ffffff', 1.12); ctx.restore();
+}
+// portail : la bande de toute la hauteur est la zone où il se déclenche ; au centre, une arche de métal et son tourbillon,
+// ou deux rails de lumière et leur valeur pour la vitesse et l'angle
+function drawPortal(x,y,portalKey,color,color2,valeur){
+  const info = PORTAL_INFO[portalKey], col = color || info.color, t = performance.now()/1000, cx = x+CELL/2, cy = y+CELL/2, T = Math.PI*2, w = CELL-12, q0 = hexToRgb(col), rgba = k=>'rgba('+q0.r+','+q0.g+','+q0.b+','+k+')', clair = mixHex(col,'#ffffff',0.6), sombre = mixHex(col,'#07040e',0.75);
+  ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
+  // voile de lumière, plus dense sur les bords, traversé de poussières
+  const g = ctx.createLinearGradient(x+6,0,x+6+w,0); g.addColorStop(0,rgba(0.55)); g.addColorStop(0.12,rgba(0.20)); g.addColorStop(0.5,rgba(0.10)); g.addColorStop(0.88,rgba(0.20)); g.addColorStop(1,rgba(0.55)); ctx.fillStyle = g; ctx.fillRect(x+6,0,w,PLAYH);
+  ctx.fillStyle = clair; for(let i=0;i<16;i++){ const k = ((i*0.618+t*(0.05+0.04*(i%3)))%1), px = x+10+((i*0.377)%1)*(w-8)+Math.sin(t*1.4+i)*2; ctx.globalAlpha = 0.7*Math.sin(k*Math.PI); ctx.beginPath(); ctx.arc(px, PLAYH*(1-k), 0.8+(i%3)*0.35, 0, T); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  for(const u of [x+7.2,x+5.8+w]){ ctx.fillStyle = sombre; ctx.fillRect(u-1.8,0,3.6,PLAYH); ctx.fillStyle = clair; ctx.fillRect(u-0.6,0,1.2,PLAYH); }
+  if(info.kind==='speed' || info.kind==='waveAngle'){
+    const v = typeof valeur==='number' ? valeur : info.value, viv = info.kind==='speed' ? 24+26*v : 40;
+    for(let i=-1;i<12;i++){ const yy = i*38+(t*viv)%38; ctx.globalAlpha = 0.55+0.4*Math.sin(yy*0.03-t*3); ctx.beginPath();
+      if(info.kind==='speed'){ ctx.moveTo(cx-7,yy); ctx.lineTo(cx,yy+9); ctx.lineTo(cx-7,yy+18); ctx.lineTo(cx-1,yy+18); ctx.lineTo(cx+7,yy+9); ctx.lineTo(cx-1,yy); ctx.closePath(); }
+      else { ctx.moveTo(cx-7,yy+9); ctx.lineTo(cx,yy); ctx.lineTo(cx+7,yy+9); ctx.lineTo(cx+7,yy+14); ctx.lineTo(cx,yy+5); ctx.lineTo(cx-7,yy+14); ctx.closePath(); }
+      const d = ctx.createLinearGradient(cx-7,0,cx+7,0); d.addColorStop(0,rgba(0.25)); d.addColorStop(1,clair); ctx.fillStyle = d; ctx.fill(); }
+    ctx.globalAlpha = 1;
+    const txt = info.kind==='speed' ? '×'+String(Math.round(v*100)/100).replace('.',',') : v+'°';
+    ctx.font = 'bold 16px "Segoe UI",sans-serif'; const L = Math.max(CELL+2, ctx.measureText(txt).width+14);
+    const m = ctx.createLinearGradient(0,cy-17,0,cy+17); m.addColorStop(0,clair); m.addColorStop(0.5,col); m.addColorStop(1,sombre); ctx.fillStyle = m; ctx.beginPath(); ctx.roundRect(cx-L/2,cy-17,L,34,9); ctx.fill();
+    ctx.fillStyle = 'rgba(8,5,16,0.93)'; ctx.beginPath(); ctx.roundRect(cx-L/2+2.5,cy-14.5,L-5,29,7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.beginPath(); ctx.roundRect(cx-L/2+4,cy-13,L-8,11,5); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt,cx,cy+1);
+  } else {
+    const A = 15, B = 41;
+    const ha = ctx.createRadialGradient(cx,cy,6,cx,cy,52); ha.addColorStop(0,rgba(0.45)); ha.addColorStop(1,rgba(0)); ctx.fillStyle = ha; ctx.fillRect(cx-52,cy-52,104,104);
+    // tourbillon : trois bras qui s'enroulent vers le fond
+    ctx.save(); ctx.beginPath(); ctx.ellipse(cx,cy,A,B,0,0,T); ctx.clip();
+    ctx.translate(cx,cy); ctx.scale(A/B,1); const f = ctx.createRadialGradient(0,0,2,0,0,B); f.addColorStop(0,'#05030a'); f.addColorStop(0.45,sombre); f.addColorStop(1,col); ctx.fillStyle = f; ctx.fillRect(-B,-B,B*2,B*2);
+    for(let i=0;i<5;i++){ ctx.beginPath(); for(let k=0;k<=14;k++){ const a = t*2.2+i*T/5+k*0.24, r = B*(0.22+k*0.056); ctx[k?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r); } ctx.globalAlpha = 0.55; ctx.lineWidth = 3.2; ctx.strokeStyle = i%2 ? clair : col; ctx.stroke(); }
+    for(let i=0;i<9;i++){ const k = (t*0.7+i*0.23)%1, a = i*2.4+k*2.6, r = B*(1-k); ctx.globalAlpha = k; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(Math.cos(a)*r,Math.sin(a)*r,1.8,0,T); ctx.fill(); }
+    ctx.restore(); ctx.globalAlpha = 1;
+    // arche de métal : biseau, filet lumineux, huit joyaux
+    const an = (dx,l,c)=>{ ctx.lineWidth = l; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(cx,cy,A+dx,B+dx,0,0,T); ctx.stroke(); };
+    const me = ctx.createLinearGradient(cx-18,cy-44,cx+18,cy+44); me.addColorStop(0,'#fff8ea'); me.addColorStop(0.25,mixHex(col,'#c9c2b8',0.6)); me.addColorStop(0.5,'#3b3546'); me.addColorStop(0.75,mixHex(col,'#b8b0a8',0.6)); me.addColorStop(1,'#1a1624');
+    an(0.5,7.5,'rgba(6,4,12,0.9)'); an(0.5,5.2,me); an(-1.6,1.3,clair);
+    for(let i=0;i<8;i++){ const a = i*T/8+T/16, px = cx+Math.cos(a)*(A+0.8), py = cy+Math.sin(a)*(B+0.8); ctx.globalAlpha = 1; ctx.fillStyle = sombre; ctx.beginPath(); ctx.arc(px,py,2.6,0,T); ctx.fill(); ctx.globalAlpha = 0.55+0.45*Math.sin(t*3+i*0.8); ctx.fillStyle = clair; ctx.beginPath(); ctx.arc(px,py,1.6,0,T); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    // symbole du portail
+    const v = info.value, M = info.kind==='mode' ? v : '', sym = ()=>{ ctx.beginPath(); let plein = false;
+      if(M==='wave'){ ctx.moveTo(cx-9,cy+6); ctx.lineTo(cx-3,cy-6); ctx.lineTo(cx+3,cy+6); ctx.lineTo(cx+9,cy-6); }
+      else if(M==='cube') ctx.rect(cx-6,cy-6,12,12);
+      else if(M==='robot'){ ctx.rect(cx-6,cy-8,12,10); ctx.moveTo(cx-4,cy+3); ctx.lineTo(cx-4,cy+9); ctx.moveTo(cx+4,cy+3); ctx.lineTo(cx+4,cy+9); }
+      else if(M==='ship'){ ctx.moveTo(cx-7,cy-7); ctx.lineTo(cx+9,cy); ctx.lineTo(cx-7,cy+7); ctx.closePath(); plein = true; }
+      else if(M==='spider'){ ctx.moveTo(cx,cy-9); ctx.lineTo(cx+8,cy); ctx.lineTo(cx,cy+9); ctx.lineTo(cx-8,cy); ctx.closePath(); }
+      else if(M==='ufo'){ ctx.ellipse(cx,cy+2,9,4.5,0,0,T); ctx.moveTo(cx+5,cy-1); ctx.arc(cx,cy-1,5,0,Math.PI,true); }
+      else if(M){ ctx.arc(cx,cy,7,0,T); plein = M==='ball'; }
+      else if(info.kind==='grav'){ ctx.moveTo(cx,cy-9*v); ctx.lineTo(cx,cy+8*v); ctx.moveTo(cx-6,cy+2*v); ctx.lineTo(cx,cy+9*v); ctx.lineTo(cx+6,cy+2*v); }
+      else { const k = v<1 ? 4 : 8; ctx.rect(cx-k,cy-k,k*2,k*2); }
+      return plein; };
+    ctx.strokeStyle = 'rgba(6,4,12,0.9)'; ctx.lineWidth = 6; sym(); ctx.stroke(); ctx.strokeStyle = ctx.fillStyle = '#ffffff'; ctx.lineWidth = 2.6; if(sym()) ctx.fill(); ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -2361,7 +2394,12 @@ function showSnake(o, c, r, px){
     // il remonte exactement la trace du joueur ; sa gueule claque juste derrière lui
     const recul = 92+R*1.4+(1-ap)*420+34*Math.sin(u/CELL*0.9)*ap, hx = player.x+player.w/2-recul;
     const yAt = X=>{ if(!P.length) return player.y+player.h/2; let a = 0, b = P.length-1; if(X<=P[0].x) return P[0].y+P[0].h/2; while(b-a>1){ const m = (a+b)>>1; if(P[m].x<=X) a = m; else b = m; } return P[a].y+P[a].h/2; };
-    const lis = X=>{ let t = 0; for(let k=-4;k<=4;k++) t += yAt(X+k*11); return Math.max(CELL+R+2, Math.min(GROUND_ROW*CELL-R-2, t/9+5*Math.sin(X/46))); };
+    // trace lissée (aucun angle vif : un corps aussi gros ne peut pas se plier), puis mesurée : les écailles ne s'étirent jamais
+    const X0 = hx+140, X1 = Math.max(Math.min(x0-160, X0-500), hx-long), brut = []; for(let X=X0+80;X>=X1-80;X-=8) brut.push(yAt(X));
+    const T = []; let L = 0; for(let i=0;i<brut.length-20;i++){ let t = 0, p = 0; for(let j=0;j<=20;j+=2){ const w = 1+Math.cos((j-10)/10.5*Math.PI); t += brut[i+j]*w; p += w; }
+      const X = X0-i*8, y = Math.max(CELL+R+2, Math.min(GROUND_ROW*CELL-R-2, t/p+7*Math.sin(X/52))); if(i) L += Math.hypot(8, y-T[i-1][1]); T.push([X,y,L]); }
+    const lis = X=>{ const f = Math.max(0,Math.min(T.length-1.001,(X0-X)/8)), i = Math.floor(f); return T[i][1]+(T[i+1][1]-T[i][1])*(f-i); };
+    open = 0.13+0.42*Math.pow(Math.max(0,Math.sin(u/CELL*0.42)),5);
     // la roche trop étroite éclate sous sa poussée : toujours derrière le joueur
     const w = level.length, neuf = [], solide = (k,r)=>r<1 || r>8 || spD[r*w+k]===1, peut = (k,r)=>k>=1 && k<w && r>=1 && r<=8 && (k+1)*CELL<=player.x-6 && !spCasse.has(k+','+r);
     const casse = (k,r)=>{ const mur = spD[r*w+k]>0 && spD[r*w+k]<6; spCasse.add(k+','+r); if(mur) spD[r*w+k] = 6; neuf.push([k,r,mur]); };
@@ -2379,7 +2417,9 @@ function showSnake(o, c, r, px){
     }
     if(neuf.length && mode==='play'){ let z = 0; for(const [k,r,mur] of neuf) if(z++<10) fxEboulis(k*CELL+20, r*CELL+20, mur?6:2, mur?1:0.6, 1); }
     spRecul = player.x; if(neuf.length){ let a = 1e9, b = -1; for(const q of neuf){ a = Math.min(a,q[0]); b = Math.max(b,q[0]); } spEngine.grille(spD, w, ROWS, a, b); }
-    at = s=>{ const X = hx-s*0.80, y = lis(X), y2 = lis(X+14), l = Math.hypot(14,y2-y); return [X, y, 14/l, (y2-y)/l]; };
+    const i0 = Math.round((X0-hx)/8); let m = i0;
+    at = s=>{ const l = T[i0][2]+s; if(m>T.length-2 || T[m][2]>l) m = 0; while(m<T.length-2 && T[m+1][2]<l) m++; const p = T[m], q = T[m+1], k = (l-p[2])/(q[2]-p[2]||1), a = T[Math.max(0,m-1)], b = T[Math.min(T.length-1,m+2)], n = Math.hypot(a[0]-b[0],a[1]-b[1])||1;
+      return [p[0]+(q[0]-p[0])*k, p[1]+(q[1]-p[1])*k, (a[0]-b[0])/n, (a[1]-b[1])/n]; };
   } else {
     const g = snakeGeo(o,c,r), P = snakePhase(o,g,px); if(!P.actif){ spTetes.delete(o); return; }
     ({d,long,open} = P); R = g.R; sg = snakeSide(o); at = s=>snakeAt(g,d-s); long = Math.min(long, d+140);
@@ -2395,7 +2435,7 @@ function showSnake(o, c, r, px){
     const rr = Math.max(0.5,o.k==='poursuite' ? snakeRadius(R,s,long) : snakeRadius(R,s,o.k==='frappe'?1e5:snakeLong(o))), nx = sg*q[3], ny = -sg*q[2], e = 1+10/rr;
     v.push([q[0]/CELL,q[1]/CELL,s/R,rr/CELL,nx,ny,e]); n++;
   }
-  const h = at(0), a = acteAt(h[0]/CELL);
+  const h = snakeTete(at, R), a = acteAt(h[0]/CELL);
   spSerpents.push({v, acte:spActs.indexOf(a), tete:[h[0]/CELL,h[1]/CELL,h[2],h[3]], par:[R/CELL,open,sg,(c*0.37)%1], cache:o.k!=='poursuite'});
 }
 function showObj(o, c, r, x, y){
@@ -2425,38 +2465,8 @@ function showMovers(c0, c1){
     if(m.o.type==='scie' || m.o.type==='pieu') showMover(m.o, m.c, moverShape(m.o, m.c, m.r, player.x)); else drawTrap(m.o, m.c, m.r, player.x);
   });
 }
-// portails : même zone de déclenchement qu'avant (toute la hauteur), en rideau de lumière animé
 function showPortal(x, y, o){
-  const info = PORTAL_INFO[o.portal], col = level.look.couleurs && o.color ? o.color : info.color, t = performance.now()/1000, cx = x+CELL/2, w = CELL-12;
-  const rgba = k=>{ const q = hexToRgb(col); return 'rgba('+q.r+','+q.g+','+q.b+','+k+')'; };
-  ctx.save();
-  const g = ctx.createLinearGradient(x+6,0,x+6+w,0); g.addColorStop(0,rgba(0.75)); g.addColorStop(0.18,rgba(0.16)); g.addColorStop(0.5,rgba(0.34)); g.addColorStop(0.82,rgba(0.16)); g.addColorStop(1,rgba(0.75));
-  ctx.fillStyle = g; ctx.fillRect(x+6, 0, w, PLAYH);
-  const sens = info.kind==='speed' || info.kind==='waveAngle';
-  ctx.strokeStyle = mixHex(col,'#ffffff',0.4); ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
-  if(sens){
-    for(let i=-1;i<14;i++){ const yy = i*32 + (t*38)%32; ctx.globalAlpha = 0.45+0.4*Math.sin(i*1.3+t*4); ctx.beginPath(); ctx.moveTo(cx-6,yy); ctx.lineTo(cx+6,yy+8); ctx.lineTo(cx-6,yy+16); ctx.stroke(); }
-    ctx.globalAlpha = 1;
-    const cy = y+CELL/2, v = typeof o.speedValue==='number' ? o.speedValue : info.value, txt = info.kind==='speed' ? '×'+v.toFixed(1).replace('.',',') : (typeof o.angle==='number' ? o.angle : info.value)+'°';
-    ctx.fillStyle = 'rgba(6,3,14,0.9)'; ctx.beginPath(); ctx.roundRect(x+1, cy-14, CELL-2, 28, 7); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px "Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, cx, cy+1);
-  } else {
-    const cy = y+CELL/2;
-    ctx.fillStyle = 'rgba(6,3,14,0.75)'; ctx.beginPath(); ctx.ellipse(cx, cy, 13, 38, 0, 0, Math.PI*2); ctx.fill();
-    for(let k=0;k<3;k++){ ctx.globalAlpha = 1-k*0.28; ctx.lineWidth = 3.4-k; ctx.setLineDash([14+k*8, 9]); ctx.lineDashOffset = (k%2?1:-1)*t*(50+k*20); ctx.beginPath(); ctx.ellipse(cx, cy, 13-k*3, 38-k*8, 0, 0, Math.PI*2); ctx.stroke(); }
-    ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4;
-    const v = info.value, d = 6;
-    ctx.beginPath();
-    if(info.kind==='mode' && v==='wave'){ ctx.moveTo(cx-8,cy+5); ctx.lineTo(cx-3,cy-5); ctx.lineTo(cx+3,cy+5); ctx.lineTo(cx+8,cy-5); ctx.stroke(); }
-    else if(info.kind==='mode' && (v==='cube'||v==='robot')) ctx.fillRect(cx-d,cy-d,d*2,d*2);
-    else if(info.kind==='mode' && v==='ship'){ ctx.moveTo(cx-7,cy-6); ctx.lineTo(cx+8,cy); ctx.lineTo(cx-7,cy+6); ctx.closePath(); ctx.fill(); }
-    else if(info.kind==='mode' && v==='spider'){ ctx.moveTo(cx,cy-8); ctx.lineTo(cx+8,cy); ctx.lineTo(cx,cy+8); ctx.lineTo(cx-8,cy); ctx.closePath(); ctx.stroke(); }
-    else if(info.kind==='mode' && v==='ufo'){ ctx.ellipse(cx,cy,9,5,0,0,Math.PI*2); ctx.fill(); }
-    else if(info.kind==='mode'){ ctx.arc(cx,cy,7,0,Math.PI*2); if(v==='swing') ctx.stroke(); else ctx.fill(); }
-    else if(info.kind==='grav'){ const q = v; ctx.moveTo(cx,cy-9*q); ctx.lineTo(cx,cy+8*q); ctx.moveTo(cx-6,cy+2*q); ctx.lineTo(cx,cy+9*q); ctx.lineTo(cx+6,cy+2*q); ctx.stroke(); }
-    else { const q = v<1 ? 4 : 8; ctx.strokeRect(cx-q,cy-q,q*2,q*2); }
-  }
-  ctx.restore();
+  const info = PORTAL_INFO[o.portal]; drawPortal(x, y, o.portal, level.look.couleurs ? o.color : null, null, o.portal==='wave_angle' ? o.angle : o.speedValue);
 }
 // ruban de lumière derrière le joueur : passe exactement par son centre ; reste affiché après la mort
 function showRibbon(){
@@ -2495,9 +2505,11 @@ function showPlayer(){
   forme(); ctx.fillStyle = col; ctx.fill(); ctx.save(); ctx.clip();
   if(m==='wave'){ ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(cx,cy,player.w*0.14,0,Math.PI*2); ctx.fill(); forme(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke(); }
   else {
-    ctx.fillStyle = 'rgba(8,4,20,0.82)'; ctx.fillRect(cx-player.w*0.31, cy-player.h*0.31, player.w*0.62, player.h*0.62);
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx,cy,player.w*0.19,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = 'rgba(8,4,20,1)'; ctx.beginPath(); ctx.arc(cx+player.w*0.055,cy-player.w*0.03,player.w*0.155,0,Math.PI*2); ctx.fill();
+    // dessin parfaitement symétrique (gauche/droite et haut/bas) : cadre sombre, quatre pointes, losange clair
+    const w = player.w, los = (r,c)=>{ ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(cx,cy-r); ctx.lineTo(cx+r,cy); ctx.lineTo(cx,cy+r); ctx.lineTo(cx-r,cy); ctx.closePath(); ctx.fill(); };
+    ctx.fillStyle = 'rgba(8,4,20,0.80)'; ctx.fillRect(cx-w*0.33, cy-w*0.33, w*0.66, w*0.66);
+    ctx.fillStyle = col; for(const i of [-1,1]) for(const j of [-1,1]) ctx.fillRect(cx+i*w*0.235-w*0.055, cy+j*w*0.235-w*0.055, w*0.11, w*0.11);
+    los(w*0.29, col); los(w*0.20, '#ffffff'); los(w*0.09, 'rgba(8,4,20,0.9)');
     forme(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
   }
   ctx.restore(); ctx.restore();
@@ -3048,7 +3060,7 @@ function startPlay(){
   if(chunkLevelRef!==level || mode!=='play' || !chunkFresh){ clearChunkCache(); chunkLevelRef = level; chunkFresh = true; }
   fxCheckpointXs = allCheckpoints().map(cp=>cp.x).sort((a,b)=>a-b); fxNextCp = 0; fxSparks = []; fxFlashes = []; fxDebris = []; fxPous = [];
   heldKeys.clear(); mouseHeld = false; pressedEdge = false;
-  const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0;
+  const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0; defiEntier = cpVal===0;
   if(cpVal>0){
     const list = allCheckpoints();
     const cp = list[cpVal-1];
@@ -3218,8 +3230,10 @@ function polyPad(c,r,ox,oy){
   const cx=c*CELL+CELL/2+(ox||0), cy=r*CELL+CELL/2+(oy||0);
   return PAD_LOCAL.map(p=>({x:cx+p.x, y:cy+p.y}));
 }
+// la zone de clic d'une orbe est volontairement plus large que son dessin (14 px), pour pardonner un appui un peu tôt ou tard
+const ORB_CLIC = 21;
 function orbCircle(c,r,ox,oy){
-  return { cx:c*CELL+CELL/2+(ox||0), cy:r*CELL+CELL/2+(oy||0), r:CELL/2-6 };
+  return { cx:c*CELL+CELL/2+(ox||0), cy:r*CELL+CELL/2+(oy||0), r:ORB_CLIC };
 }
 // rectangle EXACTEMENT identique à ce que dessine drawPortal (2 blocs de haut, centré sur la
 // case, inset de 6px de chaque côté) : le portail ne se déclenche que si on le touche vraiment.
@@ -3315,7 +3329,7 @@ function hitboxOverlapsCircle(h, cx, cy, r){
 // 0,5 s un clic / une touche relance
 let deathMark = null, deadAt = 0;
 function die(){
-  mode = 'dead';
+  mode = 'dead'; defiNote(progressPercentAt(player.x), false);
   deadAt = performance.now();
   deathMark = {x:player.x+player.w/2, y:player.y+player.h/2, w:player.w, h:player.h, mode:player.mode};
   const myDeath = deadAt;
@@ -3328,7 +3342,7 @@ function die(){
   }, 500);
 }
 function win(){
-  mode = 'win';
+  mode = 'win'; defiNote(100, true);
   if(spOn){ const x = player.x+player.w/2, y = player.y+player.h/2, c = acteAt(x/CELL); showWave(x, y, 2.6); showFlash(c.a, 0.9); for(const k of [c.A,c.B,c.H,'#ffffff']) fxBurst(x, y, k, 40); }
   msgText.textContent = noDeathRun ? '🛡 Fin du niveau sans mort — '+hitCount+' contact'+(hitCount>1?'s':'')+' qui auraient été mortels' : '🎉 Niveau terminé !';
   msgBtn.textContent = 'Rejouer';
@@ -3394,7 +3408,7 @@ function applyBoost(o){
 function checkPadsOrbs(pe){
   const c0 = Math.floor(player.x/CELL)-1, c1 = Math.floor((player.x+player.w)/CELL)+1;
   const r0 = Math.max(0,Math.floor(player.y/CELL)-1), r1 = Math.min(ROWS-1,Math.floor((player.y+player.h)/CELL)+1);
-  const ph = playerHitbox();
+  const ph = playerHitbox(); let pres = null;
   for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
     const arr = cellObjs(c,r);
     if(!arr) continue;
@@ -3410,13 +3424,13 @@ function checkPadsOrbs(pe){
         if(!player.triggered.has(key) && pe){
           const orb = orbCircle(c,r,o.ox,o.oy);
           if(hitboxOverlapsCircle(ph, orb.cx, orb.cy, orb.r)){
-            markTriggered(key);
-            applyBoost(o);
+            const d = Math.hypot(orb.cx-player.x-player.w/2, orb.cy-player.y-player.h/2); if(!pres || d<pres.d) pres = {d,key,o};
           }
         }
       }
     }
   }
+  if(pres){ markTriggered(pres.key); applyBoost(pres.o); }   // un appui = une seule orbe, la plus proche
 }
 
 // haut et bas de la hitbox réelle, mesurés depuis player.y
@@ -5007,15 +5021,15 @@ const BASE_LEVELS = [
                spike:[hslHex(20,95,60), hslHex(8,90,44)], mover:[hslHex(12,90,58), hslHex(355,75,26)] }),
     // angles et vitesses volontairement inhabituels : ras du sol à toute allure, montagnes russes au ralenti…
     trials:[['couloir',1.3,35,40,{g:['etau','pieu']}],['serpent',1.3,42,74,{g:['arche','etau','frappe','orbite','scie']}],['orbes',1.3,null,68,{g:['chaine','tremplin'],m:['etau','pieu']}],['couloir',1.9,22,56,{g:['etau','pieu'],e:2}],['anneaux',1.25,50,66,{cote:1,e:6}],['pieges',1.35,38,62,{g:['orbite','frappe','anneau','arche','scie']}],
-            ['orbes',1.4,null,94,{g:['plafond','zigzag','chaine']}],['couloir',0.8,66,20],['serpent',1.5,45,84],['pente',1.6,45,62,{g:['scie','pieu'],e:-2}],['orbes',1.5,null,98,{g:['catapulte','zigzag','tremplin']}],['pieges',1.3,58,62,{g:['frappe','pendule','orbite','croix','anneau','etau'],e:4}],
-            ['portes',2,24,48],['pieges',1.6,34,76,{g:['anneau','scie','frappe','orbite','croix','scie'],e:5}],['anneaux',1.45,44,84,{cote:0,e:7}],['orbes',1.6,null,102,{g:['zigzag','catapulte','chaine']}],['serpent',1.7,40,84,{a2:52,e:4}],['couloir',2,26,56,{e:5}]]
+            ['orbes',1.4,null,94,{g:['plafond','zigzag','chaine']}],['couloir',0.8,66,20],['serpent',1.5,45,84],['pente',1.6,45,62,{g:['scie','pieu'],e:-2}],['orbes',1.5,null,98,{g:['catapulte','zigzag','tremplin']}],['pieges',1.2,52,58,{g:['frappe','pendule','orbite','croix','anneau','etau'],e:8}],
+            ['portes',2,24,48],['pieges',1.6,34,76,{g:['anneau','scie','frappe','orbite','croix','scie'],e:5}],['anneaux',1.45,42,84,{cote:0,e:7}],['orbes',1.6,null,102,{g:['zigzag','catapulte','chaine']}],['serpent',1.5,40,74,{a2:45,e:11}],['couloir',2,26,56,{e:5}]]
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
 ];
 const JUMP_PRE = 44;       // sous-pas simulés avant chaque saut du cube
 const JUMP_WINDOW = 16;    // largeur visée pour déclencher un saut du cube, en sous-pas (16 = 67 ms, réelle : 64 à 80)
 function buildBaseLevel(idx){
-  const cfg = BASE_LEVELS[idx||0];
+  const cfg = typeof idx==='object' && idx ? idx : BASE_LEVELS[idx||0];   // un numéro de niveau, ou une recette (défi du jour)
   let seed = cfg.seed;
   const rnd = ()=>{ seed=(seed+0x6D2B79F5)|0; let t=Math.imul(seed^(seed>>>15),1|seed);
     t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
@@ -5038,7 +5052,7 @@ function buildBaseLevel(idx){
   const sections = [];
   let col = 12, curSize = cfg.startSize;
   TRIALS.forEach((t,i)=>{
-    const pr = i/Math.max(1,TRIALS.length-1), tdM = cfg.dur ? 0.5+0.85*pr : cfg.tdM || cfg.td;   // pr : avancement dans le niveau
+    const pr = i/Math.max(1,TRIALS.length-1)*(cfg.niv||1), tdM = cfg.dur ? 0.5+0.85*pr : cfg.tdM || cfg.td;   // pr : avancement dans le niveau
     const spam = t.style==='spam';
     const sec = {start:col, end:col+t.n, style:t.style, speed:t.speed, angle:t.angle, t:td,
       // marge élargie aux grandes vitesses : le TEMPS pour réagir reste le même partout
@@ -5046,11 +5060,12 @@ function buildBaseLevel(idx){
       // au même endroit quand on règle les marges)
       mb: spam ? 0.5 : Math.round(9-6*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)),
       segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), deadlyP: cfg.deadlyP,
-      size: t.size && t.size!==curSize ? t.size : null, pr, e:t.e||0, m:t.m, g:t.g, a2:t.a2, v2:t.v2, cote:t.cote};
+      size: t.size && t.size!==curSize ? t.size : null, pr, e:t.e||0, m:t.m, g:t.g, a2:t.a2, v2:t.v2, cote:t.cote, mode:t.mode};
     if(t.size) curSize = t.size;
     // cube : marges à part (son trajet est en arcs)
     if(t.style==='cube'){ sec.mb = 10; sec.ms = 9; }
     if(t.style==='orbes'){ sec.mb = Math.round(34-17*pr); sec.ms = Math.round(30-13*pr); }
+    if(t.style==='vol'){ sec.mb += 16; sec.ms += t.mode==='ball' ? 8 : 13; }
     if(t.e){ sec.mb += t.e; sec.ms += t.e; }   // e : place en plus (ou en moins) pour cette épreuve
     sections.push(sec);
     col += t.n;
@@ -5068,13 +5083,14 @@ function buildBaseLevel(idx){
   const boxes = [];             // boîte de la hitbox (losange) à chaque sous-pas
   const portalCols = new Set([3]);
   const pending = [];
-  const modeOf = s=>s.style==='cube' || s.style==='orbes' ? 'cube' : 'wave';
+  const modeOf = s=>s.mode || s.style==='cube' || s.style==='orbes' ? s.mode || 'cube' : 'wave';
   sections.forEach((s,i)=>{
     if(!cfg.modes) return;
     // changement de mode : taille, mode, vitesse puis angle, chacun dans sa colonne
     const m = modeOf(s), pm = i ? modeOf(sections[i-1]) : 'wave';
     let c = s.start;
     if(s.size) pending.push({c:c++, portal: s.size==='mini' ? 'size_mini' : 'size_normal'});
+    if(m!=='wave' && s.style!=='orbes' && cfg.niv) pending.push({c:c++, portal:'grav_normal'});   // posé seulement si la gravité est inversée
     if(m!==pm) pending.push({c:c++, portal:'mode_'+m});
     pending.push({c:c++, portal:'speed', speedValue:s.speed});
     if(m==='wave'){
@@ -5116,7 +5132,7 @@ function buildBaseLevel(idx){
   const setFloor = (c,L)=>{ for(let r=L;r<GROUND_ROW;r++) add(c,r,{type:'block', floor:1}); cellCacheMap = null; };
   // épreuves d'orbes : une suite de figures jouées avec la vraie physique ; l'orbe est posée là où
   // le joueur passe au moment de l'appui, la plateforme là où il retombe
-  let O = null; const appuis = [], etats = {};
+  let O = null, V = null; const appuis = [], etats = {}, entrees = [];
   const FIG = {
     chaine:   ()=>[['saut'],['orbe','jumpLow',ri(22,26),0.84],['orbe','jumpLow',ri(24,28),0.8],['orbe','jumpLow',ri(24,28),0.86],['pose',18,ri(12,18)]],
     zigzag:   ()=>[['saut'],['orbe','gravity',13],['orbe','gravity',ri(10,11)],['orbe','gravity',ri(10,11)],['orbe','gravity',ri(10,11)],['pose',10,ri(12,18)]],
@@ -5126,7 +5142,7 @@ function buildBaseLevel(idx){
   };
   const orbesPas = sec=>{
     const g = player.gravDir>0 ? 1 : -1, vg = player.vy*g, cx = player.x+player.w/2, cy = player.y+player.h/2, v = BASE_SPEED*player.speedMult;
-    if(!O || O.s!==sec) etats[sec.start] = cloneSimPlayer(player), O = {s:sec, sol:null, n:0, run:0, to:0, plan:[['pose',0,34]], tour:0};
+    if(!O || O.s!==sec) etats[sec.start] = cloneSimPlayer(player), O = {s:sec, mc:Math.floor((player.x+player.w)/CELL), sol:null, n:0, run:0, to:0, plan:[['pose',0,34]], tour:0};
     O.n++;
     const lc = Math.floor(player.x/CELL), rc = Math.floor((player.x+player.w)/CELL);
     const sol = n=>{ while(O.to<Math.min(n,sec.end-1)){ O.to++; if(O.g>0) for(let r=O.sol;r<GROUND_ROW;r++) add(O.to,r,{type:'block',floor:1}); else for(let r=O.sol;r>0;r--) add(O.to,r,{type:'block',floor:1}); } cellCacheMap = null; };
@@ -5142,6 +5158,7 @@ function buildBaseLevel(idx){
     if(q[0]==='saut'){ if(!isGroundedCheck() || --O.run>0) return false;
       if((g>0 ? player.y-CELL : GROUND_ROW*CELL-player.y-player.h)<124){ O.sol = null; O.n = 0; O.plan.unshift(['pose',20,ri(8,12)]); return false; }   // trop près du bord : on descend d'abord d'un étage
       O.sol = null; fin(); appuis.push({x:player.x, t:'saut'}); return true; }
+    if(q[0]==='pad' && cfg.niv && !O.pad && O.sol!==null && (g>0 ? cy-CELL : GROUND_ROW*CELL-cy)<170 && isGroundedCheck()){ O.sol = null; O.n = 0; O.plan.unshift(['pose',20,ri(8,12)]); return false; }
     if(q[0]==='pad'){
       if(!O.pad){ O.pad = 1; add(rc+1, O.sol-1, {type:'pad', kind:'jumpHigh', power:Math.min(q[1], Math.sqrt(2*GRAVITY*Math.max(40,cy-CELL-44))/JUMP_V)}); cellCacheMap = null; }
       if(player.vy<-5){ O.pad = 0; O.sol = null; fin(); } return false;
@@ -5155,13 +5172,13 @@ function buildBaseLevel(idx){
     // pose : une plateforme se trouve juste là où il retombe
     if(vg<=1 || O.n<q[1] && bord>60) return false;
     O.g = g; O.sol = g>0 ? Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+1) : Math.max(0, Math.floor(player.y/CELL)-1);
-    O.to = lc-1; O.run = q[2]; sol(rc+1); fin(); return false;
+    O.to = cfg.niv ? Math.max(rc-1, O.mc-1) : lc-1; O.run = q[2]; sol(rc+1); fin(); return false;
   };
   while(guard++ < 600000){
     const cx = player.x+player.w/2, cy = player.y+player.h/2;
     // pose le portail suivant juste avant que le joueur ne l'atteigne, centré sur lui
     while(pending.length && player.x+player.w+BASE_SPEED*player.speedMult*SUB_DT*2 >= pending[0].c*CELL+6){
-      const p = pending.shift();
+      const p = pending.shift(); if(p.portal==='grav_normal' && player.gravDir>0) continue;
       const r = Math.max(1, Math.min(8, Math.floor(cy/CELL)));
       const o = {type:'portal', portal:p.portal, oy: Math.max(-20, Math.min(20, Math.round(cy-(r*CELL+CELL/2))))};
       if(p.speedValue) o.speedValue = p.speedValue;
@@ -5214,20 +5231,20 @@ function buildBaseLevel(idx){
       genSincePress++;
     }
     let genPe = false;
-    if(sec!==lastSec){ if(lastSec && modeOf(lastSec)==='cube'){ dir = 'up'; left = 8; } lastSec = sec; fl = null; }
-    if(player.mode==='cube' && sec && sec.style==='cube'){
+    if(sec!==lastSec){ if(lastSec && modeOf(lastSec)!=='wave'){ dir = 'up'; left = 8; } lastSec = sec; fl = null; }
+    if((player.mode==='cube' || player.mode==='robot') && sec && sec.style==='cube'){
       const rightC = Math.floor((player.x+player.w)/CELL);
-      if(fl===null){ fl = Math.max(5, Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+2)); flTo = Math.floor(player.x/CELL)-1; runLeft = 14; }
+      if(fl===null){ fl = Math.max(5, Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+2)); flTo = Math.max(Math.floor(player.x/CELL)-1, cfg.niv ? rightC-1 : 0); runLeft = 14; }
       while(flTo < Math.min(sec.end-1, rightC+1)) setFloor(++flTo, fl);
       if(subCountGen()===0 && isGroundedCheck() && --runLeft<=0){
         const opts = [0,0,1,-1].filter(d=>fl+d>=5 && fl+d<=GROUND_ROW);
         const nl = fl + opts[Math.floor(rnd()*opts.length)], up = (fl-nl)*CELL;
-        const T = (JUMP_V+Math.sqrt(JUMP_V*JUMP_V-2*GRAVITY*up))/GRAVITY;
+        const jv = player.mode==='robot' ? JUMP_V*0.8 : JUMP_V, T = (jv+Math.sqrt(jv*jv-2*GRAVITY*up))/GRAVITY;
         const cl = Math.floor((player.x + BASE_SPEED*player.speedMult*T)/CELL);
         if(cl+1 < sec.end-1){
           genPe = true;
           if(cubeRing.length>=JUMP_PRE) jumps.push({p:cubeRing[cubeRing.length-JUMP_PRE], x:player.x, land:player.x+BASE_SPEED*player.speedMult*T, fl, nl, w:player.w});
-          while(flTo < Math.min(cl-1, rightC+3)) setFloor(++flTo, fl);   // place pour la pique qui borne le saut
+          while(flTo < Math.min(cl-(cfg.niv && nl>fl ? 2 : 1), rightC+3)) setFloor(++flTo, fl);   // place pour la pique qui borne le saut
           while(flTo < cl-1) setFloor(++flTo, Math.max(fl, nl));
           fl = nl; while(flTo < cl+1) setFloor(++flTo, fl);
           runLeft = ri(13,28);   // sauts espacés (0,2 à 0,5 s) : garder appuyé fait retomber sur les piques
@@ -5235,16 +5252,25 @@ function buildBaseLevel(idx){
       }
     }
     if(player.mode==='cube' && sec && sec.style==='orbes' && subCountGen()===0) genPe = orbesPas(sec);
-    if(player.mode==='cube' && cfg.modes){ cubeRing.push(cloneSimPlayer(player)); if(cubeRing.length>60) cubeRing.shift(); }
-    const held = player.mode==='wave' && cx > 6*CELL && ((dir==='up') === (player.gravDir>0));
+    // vaisseau, ovni, balle : le trajet vise une hauteur qui change (la balle : le sol puis le plafond)
+    if(sec && sec.style==='vol' && player.mode===sec.mode && subCountGen()===0){
+      if(!V || V.s!==sec) V = {s:sec, y:cy, left:0, n:0, h:false, t:10};
+      V.n++; if(--V.left<=0){ V.y = CELL+78+rnd()*(8*CELL-156); V.left = ri(30,55); }
+      const reste = sec.end-cx/CELL;
+      if(sec.mode==='ship'){ const want = Math.max(-4.6,Math.min(4.6,(V.y-cy)*0.07)); if(V.n>=5 && (player.vy>want)!==V.h){ V.h = !V.h; V.n = 0; } }
+      else if(sec.mode==='ufo'){ if(V.n>=(cy>8*CELL-70 ? 6 : 12) && cy>V.y && player.vy>1.5){ genPe = true; V.n = 0; } }
+      else if(isGroundedCheck() && (V.n>=V.t || player.gravDir<0 && reste<9) && (player.gravDir<0 || reste>15)){ genPe = true; V.n = 0; V.t = ri(42,66); }
+    }
+    if((player.mode==='cube' || player.mode==='robot') && cfg.modes){ cubeRing.push(cloneSimPlayer(player)); if(cubeRing.length>60) cubeRing.shift(); }
+    const held = player.mode==='wave' ? cx > 6*CELL && ((dir==='up') === (player.gravDir>0)) : player.mode==='ship' && !!V && V.h;
     if(held && !genLastHeld){ genSincePress = 0; }
     genLastHeld = held;
-    const res = physicsStep(held, genPe, SUB_DT);
+    const res = physicsStep(held, genPe, SUB_DT); if(cfg.niv) entrees.push((held?1:0)+(genPe?2:0));
     genSub++;
     if(player.mode==='wave' || cfg.modes && cx > 3*CELL){
       const h = hitboxShapeAt(player.mode, player.x+player.w/2, player.y+player.h/2, player.w, player.h);
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-      if(h.type==='circle'){ x0=h.cx-h.r; x1=h.cx+h.r; y0=h.cy-h.r; y1=h.cy+h.r; }
+      if(h.type==='circle'){ x0=h.cx-h.r; x1=h.cx+h.r; y0=h.cy-h.r; y1=h.cy+h.r; } else if(!h.pts){ x0=h.cx-h.rx; x1=h.cx+h.rx; y0=h.cy-h.ry; y1=h.cy+h.ry; }
       else for(const q of h.pts){ x0=Math.min(x0,q.x); x1=Math.max(x1,q.x); y0=Math.min(y0,q.y); y1=Math.max(y1,q.y); }
       boxes.push({x0,x1,y0,y1,w:player.w,px:player.x});
     }
@@ -5298,6 +5324,8 @@ function buildBaseLevel(idx){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
       MB = s.mb+extra+easeAt(c)+respire(s,c)+(dur && s.g && s.style==='couloir' ? 14 : 0); MS = s.ms+extra+easeAt(c)+respire(s,c);
       if(s.style==='orbes'){
+        for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=MB) add(c,r,{type:'block'});
+      } else if(s.style==='vol'){
         for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=MB) add(c,r,{type:'block'});
       } else if(s.style==='cube'){
         // le sol existe déjà ; plafond et obstacles seulement là où l'arc des sauts laisse la place
@@ -5599,7 +5627,7 @@ function buildBaseLevel(idx){
       const squeeze = (from, to, r, d)=>{
         const dir = Math.sign(to-from); let best = null;
         for(let x=from; (to-x)*dir>0; x+=dir){
-          const undo = put(x, r), ok = survives(j, d) && survives(j, 0);
+          const undo = put(x, r), ok = survives(j, d) && survives(j, 0) && (!cfg.niv || jumps.every(z=>z===j || Math.abs(z.x-j.x)>900 || survives(z, 0)));
           undo();
           if(ok) best = x; else if(best!==null) break;
         }
@@ -5614,7 +5642,7 @@ function buildBaseLevel(idx){
   // colonnes libérées par les portails inutiles retirés : on referme le mur
   for(const c of freedCols){
     const s = sections.find(s=>c>=s.start && c<s.end);
-    if(!s || modeOf(s)==='cube') continue;
+    if(!s || modeOf(s)!=='wave') continue;
     for(const x of [c,c+1]) if(x<s.end && !portalCols.has(x) && !portalCols.has(x-1))
       for(let r=1;r<=8;r++) if(!(betes.length && pres(x*CELL,r*CELL,x*CELL+CELL,r*CELL+CELL,6)) && !has(x,r) && cellClear(x,r)>=s.mb+14) add(x,r,{type:'block'});
   }
@@ -5636,6 +5664,7 @@ function buildBaseLevel(idx){
   }
   if(cfg.actes) lvl.look = Object.assign({}, LOOK_DEF, {actes:cfg.actes.map(([i,s,col])=>Object.assign({c: i ? sections[i].start+0.5 : 0, s}, col||{}))});
   Object.defineProperty(lvl, '_gen', {value:{end:genEnd, movers, sections, jumps, appuis}, enumerable:false});
+  Object.defineProperty(lvl, '_entrees', {value:entrees, enumerable:false});
   Object.defineProperty(lvl, '_refEtat', {value:etats, enumerable:false});
   Object.defineProperty(lvl, '_ref', {value:boxes, enumerable:false});   // trajet (outils de test)
   // ambiance : couleurs propres au niveau, qui évoluent d'une épreuve à l'autre
@@ -5652,6 +5681,69 @@ function buildBaseLevel(idx){
   }
   return lvl;
 }
+// ---------- Défi du jour : un niveau d'environ une minute tiré de la date, le même partout, changé à minuit ----------
+const DEFI_KEY = 'geodash_defi', MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+let defiEntier = true;   // partie commencée au début du niveau : seule celle-là compte
+const defiJour = d=>{ d = d || new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const defiNom = j=>{ const [,m,d] = j.split('-').map(Number); return 'Défi du '+(d===1 ? '1er' : d)+' '+MOIS[m-1]; };
+function defiNotes(){ try{ const v = JSON.parse(localStorage.getItem(DEFI_KEY)||'{}'); return v && typeof v==='object' ? v : {}; }catch(e){ return {}; } }
+function defiTitre(){ const n = new Date(), m = new Date(n.getFullYear(),n.getMonth(),n.getDate()+1), k = Math.max(1,Math.ceil((m-n)/60000)); return 'Défi du jour — nouveau niveau dans '+(k>=60 ? Math.floor(k/60)+' h '+String(k%60).padStart(2,'0') : k+' min'); }
+function defiSerie(){ const v = defiNotes(), d = new Date(); let n = 0; if(!(v[defiJour(d)]||{}).fini) d.setDate(d.getDate()-1); while((v[defiJour(d)]||{}).fini){ n++; d.setDate(d.getDate()-1); } return n; }
+function defiNote(pc, fini){
+  if(!level.defi || !defiEntier || noDeathRun || botSeq) return;
+  const v = defiNotes(), a = v[level.defi] || {best:0, fini:false}; a.best = Math.max(a.best, Math.min(fini?100:99, Math.floor(pc)||0)); if(fini && level.defi===defiJour()) a.fini = true; v[level.defi] = a;
+  for(const k of Object.keys(v).sort().slice(0,-400)) delete v[k];
+  try{ localStorage.setItem(DEFI_KEY, JSON.stringify(v)); }catch(e){}
+  refreshLevelsList();
+}
+// la recette : cube et vague en alternance, parfois un passage en vaisseau, ovni, balle ou robot
+function defiRecette(jour, essai){
+  let g = 2166136261; for(const ch of jour+'/'+essai) g = Math.imul(g^ch.charCodeAt(0), 16777619);
+  const h = ()=>{ g = (g+0x6D2B79F5)|0; let t = Math.imul(g^(g>>>15),1|g); t = (t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
+  const ent = (a,b)=>a+Math.floor(h()*(b-a+1)), dix = (a,b)=>ent(Math.round(a*10),Math.round(b*10))/10, mele = l=>{ l = l.slice(); for(let i=l.length-1;i>0;i--){ const j = ent(0,i); [l[i],l[j]] = [l[j],l[i]]; } return l; };
+  const long = (sec,v)=>Math.round(sec*v*BASE_SPEED*60/CELL);
+  const VAGUES = {
+    couloir: ()=>{ const v = dix(1.1,1.7), o = {style:'couloir', speed:v, angle:ent(30,52), n:long(6,v)}; if(h()<0.5) o.g = mele(['etau','pieu','scie']).slice(0,2); return o; },
+    pente:   ()=>{ const v = dix(1.2,1.5); return {style:'pente', speed:v, angle:45, n:long(6,v), e:3}; },
+    portes:  ()=>{ const v = dix(1.2,1.6); return {style:'portes', speed:v, angle:ent(28,42), n:long(6,v)}; },
+    pieges:  ()=>{ const v = dix(1.1,1.4); return {style:'pieges', speed:v, angle:ent(34,52), n:long(7.5,v), e:4, g:mele(['scie','pieu','pendule','croix','anneau','orbite','etau']).slice(0,4)}; },
+    piliers: ()=>{ const v = dix(1.2,1.5); return {style:'piliers', speed:v, angle:ent(32,44), n:long(6,v)}; },
+    piques:  ()=>{ const v = dix(1.2,1.5); return {style:'piques', speed:v, angle:ent(34,46), n:long(6,v)}; },
+  };
+  const figs = mele(['chaine','zigzag','plafond','tremplin','catapulte']); let f = 0;
+  const cube = k=>{ if(k) { const v = dix(1.3,1.5), o = {style:'orbes', speed:v, angle:null, n:long(9,v), e:4, g:[figs[f++%5],figs[f++%5]]}; if(h()<0.4) o.m = mele(['etau','pieu','scie']).slice(0,2); return o; }
+    const v = dix(1.2,1.5); return {style:'cube', speed:v, angle:null, n:long(7.5,v)}; };
+  const vag = mele(Object.keys(VAGUES)), sortes = mele([true,true,false,h()<0.5]), debut = h()<0.5, trials = [];
+  for(let i=0;i<4;i++){ const c = cube(sortes[i]), v = VAGUES[vag[i]](); trials.push(...(debut ? [v,c] : [c,v])); }
+  // deux jours sur trois, un passage dans un autre mode ; un jour sur cinq, deux
+  const autres = mele(['ship','ufo','ball','robot']), nb = h()<0.65 ? (h()<0.3 ? 2 : 1) : 0;
+  for(let i=0;i<nb;i++){ const m = autres[i], v = dix(1.1,1.4), o = {style: m==='robot' ? 'cube' : 'vol', mode:m, speed:v, angle:null, n:long(m==='robot' ? 7 : 6.5,v)}; trials.splice(2+i*3+ent(0,1), 1, o); }
+  if(trials[0].style!=='orbes' && trials[0].style!=='cube') trials[0].g = null;   // départ tranquille
+  const DEC = ['couronne','tempete','nebuleuse','astrolabe','trounoir','tunnel','fracture','singularite','prisme','abysse','volcan','aurore','givre'], TH = {prisme:'prisme',abysse:'abysse',volcan:'braise',aurore:'aurore',givre:'givre'};
+  const dec = mele(DEC).slice(0,3), th = h()*360, n = trials.length;
+  return { name:defiNom(jour), seed:(g>>>0)%1000000, td:0.6, tdM:0.8, mk:7, dur:true, niv:0.55, modes:true, deadlyP:0.5, startSize:'normal', fx:TH[dec[0]]||'eclipse',
+    actes:[[0,dec[0],{t:defiNom(jour)}],[Math.round(n*0.36),dec[1]],[Math.round(n*0.7),dec[2]]], bgTop:hslHex(th,45,24), bgBottom:hslHex(th+20,50,7),
+    palette:i=>{ const a = (th+i*14)%360; return { block:[hslHex(a,32,12),hslHex(a+10,36,24)], slope:[hslHex(a,34,16),hslHex(a+10,42,28)], spike:[hslHex(a+170,90,62),hslHex(a+190,85,44)], mover:[hslHex(a+150,90,60),hslHex(a+165,75,28)] }; },
+    trials };
+}
+// le trajet de référence passe-t-il vraiment dans le niveau terminé ? (un défi impossible n'est jamais proposé)
+function defiTenable(lvl){
+  const L = level, P = player, S = simNoDeath; let ok = false; level = lvl; simNoDeath = false; buildCellCache(); resetPlayer();
+  for(const e of lvl._entrees){ const r = physicsStep(!!(e&1), !!(e&2), SUB_DT); if(r.dead) break; if(r.won){ ok = true; break; } }
+  level = L; player = P; simNoDeath = S; cellCacheMap = null; return ok;
+}
+function defiNiveau(jour){
+  let lvl = null;
+  for(let k=0;k<40;k++){ lvl = buildBaseLevel(defiRecette(jour,k)); lvl._essai = k; const s = lvl._entrees.length/240; if(lvl._gen.end.won && s>54 && s<70 && defiTenable(lvl)) return lvl; }
+  return lvl;
+}
+let defiPret = null;
+function defiCharger(jour){
+  if(!defiPret || defiPret.jour!==jour) defiPret = {jour, data:(()=>{ const l = level; level = defiNiveau(jour); const d = serializeLevel(); level = l; return JSON.stringify(d); })()};
+  level = deserializeLevel(JSON.parse(defiPret.data)); Object.defineProperty(level, 'defi', {value:jour, enumerable:false}); cellCacheMap = null;
+  document.getElementById('levelName').value = level.name; scrollX = 0; syncEditorUI(); backToEdit();
+}
+setInterval(()=>{ const t = document.getElementById('defiTitre'); if(!t || document.getElementById('levelsModal').style.display!=='flex') return; if(document.querySelector('#levelsList .row.defi').dataset.jour!==defiJour()) refreshLevelsList(); else t.textContent = defiTitre(); }, 10000);
 let genSub = 0, genEnd = null;
 function subCountGen(){ return genSub % SUBSTEPS; }
 
@@ -5666,6 +5758,15 @@ function refreshLevelsList(){
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
   const GROUPS = {0:'2 niveaux longs', 2:'3 niveaux courts', 5:'2 Insane Demon — vague et cube, obstacles en mouvement, serpent géant'};
   const DUR = ['2:45','2:03','0:25','0:36','0:47','1:59','2:12'];
+  // défi du jour, en premier : le même pour tout le monde, remplacé à minuit
+  { const jour = defiJour(), n = defiNotes()[jour], t = document.createElement('div'); t.className = 'lvTitle'; t.id = 'defiTitre'; t.textContent = defiTitre(); listEl.appendChild(t);
+    const row = document.createElement('div'); row.className = 'row defi'; row.dataset.jour = jour;
+    const span = document.createElement('span'), serie = defiSerie();
+    span.textContent = '🗓️ '+defiNom(jour)+' — environ 1 min — '+(n && n.fini ? '✅ réussi' : n ? 'record '+n.best+' %' : 'pas encore essayé')+(serie ? ' — 🔥 '+serie+' jour'+(serie>1?'s':'')+' de suite' : '');
+    const btns = document.createElement('div'); btns.className = 'btns';
+    for(const [txt,jouer] of [['▶ Jouer',true],['Charger',false]]){ const b = document.createElement('button'); b.textContent = txt; if(jouer) b.className = 'primary';
+      b.addEventListener('click', ()=>{ span.textContent = '🗓️ Préparation du défi…'; setTimeout(()=>{ defiCharger(jour); document.getElementById('levelsModal').style.display = 'none'; refreshLevelsList(); if(jouer){ document.getElementById('startCheckpointSelect').value = '0'; noDeathRun = false; botSeq = null; startPlay(); } }, 40); }); btns.appendChild(b); }
+    row.appendChild(span); row.appendChild(btns); listEl.appendChild(row); }
   BASE_LEVELS.forEach((cfg, bi)=>{
     if(GROUPS[bi]) title(GROUPS[bi]);
     const row = document.createElement('div'); row.className = 'row';
@@ -5851,7 +5952,7 @@ document.querySelectorAll('#settingsTabs button').forEach(b=>{
   });
 });
 const levelsModal = document.getElementById('levelsModal'), closeLevels = ()=>{ levelsModal.style.display = 'none'; };
-document.getElementById('levelsBtn').addEventListener('click', ()=>{ levelsModal.style.display = 'flex'; });
+document.getElementById('levelsBtn').addEventListener('click', ()=>{ refreshLevelsList(); levelsModal.style.display = 'flex'; });
 document.getElementById('levelsClose').addEventListener('click', closeLevels);
 levelsModal.addEventListener('click', e=>{ if(e.target===levelsModal || e.target.tagName==='BUTTON' && e.target.textContent==='Charger') closeLevels(); });
 window.addEventListener('keydown', e=>{ if(e.key==='Escape') closeLevels(); });

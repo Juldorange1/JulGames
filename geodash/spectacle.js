@@ -552,11 +552,11 @@ vec3 peau(vec2 g,out vec2 pe,out float ht){ // g : le long / autour, en écaille
   c*=.80+.40*h.z; pe=f-.5; pe=vec2(pe.x+pe.y,pe.x-pe.y); return c; }
 void fini(vec3 c,float a,float omb){ float pl=1.,vi=0.; if(uCache>.5){ dist(vW,pl,vi); c*=.42+.58*smoothstep(.0,.55,pl); } vec4 s=vec4(min(c,vec3(1.35))*a,a+(1.-a)*omb); if(uCache>.5){ float px=uV.w/uRes.y; s*=1.-smoothstep(-px*.75,px*.75,max(vi,0.)-max(pl,0.)); } o=s; }
 const float TX[11]=float[11](-0.35,0.0,0.3,0.6,0.9,1.2,1.5,1.8,2.05,2.25,2.36);
-const float TH[11]=float[11](0.7,0.78,0.88,0.94,0.97,1.0,0.84,0.68,0.56,0.42,0.16);
+const float TH[11]=float[11](0.74,0.77,0.85,0.94,0.97,1.0,0.84,0.68,0.56,0.42,0.16);
 const float TB[11]=float[11](-0.1,-0.11,-0.13,-0.14,-0.11,-0.07,-0.09,-0.14,-0.14,-0.09,0.02);
 const float LX[10]=float[10](-0.35,0.0,0.3,0.6,0.9,1.2,1.5,1.8,2.0,2.15);
 const float LH[10]=float[10](-0.1,-0.11,-0.13,-0.14,-0.11,-0.07,-0.09,-0.14,-0.14,-0.16);
-const float LB[10]=float[10](-0.7,-0.74,-0.73,-0.67,-0.59,-0.52,-0.46,-0.4,-0.33,-0.22);
+const float LB[10]=float[10](-0.74,-0.76,-0.75,-0.67,-0.59,-0.52,-0.46,-0.4,-0.33,-0.22);
 float tri(vec2 p,vec2 a,vec2 b,vec2 c){ float s=sign((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)); vec2 e=b-a,f=c-b,g=a-c; return min(min(s*(e.x*(p.y-a.y)-e.y*(p.x-a.x))/length(e),s*(f.x*(p.y-b.y)-f.y*(p.x-b.x))/length(f)),s*(g.x*(p.y-c.y)-g.y*(p.x-c.x))/length(g)); }
 vec2 gU,gL; vec2 macho(vec2 p){ vec2 d=p-vec2(.22,-.11); float c=cos(uTp.y),s=sin(uTp.y); return vec2(d.x*c-d.y*s,d.x*s+d.y*c)+vec2(.22,-.11); }
 float dHaut(vec2 p){ float H=0.,B=0.,k=1.; for(int i=0;i<10;i++) if(p.x>=TX[i]&&p.x<=TX[i+1]){ float t=(p.x-TX[i])/(TX[i+1]-TX[i]); H=mix(TH[i],TH[i+1],t); B=mix(TB[i],TB[i+1],t); float g=(TH[i+1]-TH[i])/(TX[i+1]-TX[i]); k=1./sqrt(1.+g*g); } gU=vec2(H,B); if(p.x<TX[0]||p.x>TX[10]) return -max(TX[0]-p.x,p.x-TX[10])-.001; return min(min((H-p.y)*k,p.y-B),TX[10]-p.x); }
@@ -566,23 +566,27 @@ float bosse(float d,float w){ float t=1.-clamp(d/w,0.,1.); return sqrt(max(0.,1.
 const vec2 OEIL=vec2(1.20,.50), NAR=vec2(2.08,.27);
 float relH(vec2 p){ float d=dHaut(p); float h=bosse(d,.42)*.95; vec2 e=p-OEIL; vec2 b=(e-vec2(-.02,.23))*vec2(2.2,6.5); h+=.17*exp(-dot(b,b)); h-=.16*exp(-dot(e,e)*26.); vec2 j=(p-vec2(.42,.30))*vec2(1.7,2.6); h+=.16*exp(-dot(j,j)); h-=.10*smoothstep(.055,.02,length((p-NAR)*vec2(1.,1.5))); h-=.05*smoothstep(.035,.0,abs(p.y-gU.y-.175))*smoothstep(.35,.6,p.x); return h; }
 float relB(vec2 p){ return bosse(dBas(p),.30)*.95; }
+vec3 corps(float s,float v,vec2 nd){ vec3 em=vec3(0.),c,al,N; float ht; vec2 pe,nl,ta=vec2(-nd.y,nd.x); v=clamp(v,-.999,.999); float av=abs(v), th=asin(v)/1.5708;
+    float ven=smoothstep(-.52,-.60,th); al=peau(vec2(s*5.2,th*5.4),pe,ht); nl=vec2(pe.x*.75,pe.y*.45); float car=exp(-abs(pe.y)*18.)*smoothstep(.5,.0,abs(pe.x)); float cr=smoothstep(.0,.16,ht);
+    if(ven>0.){ float f=fract(s*2.4); vec3 vb=mix(vec3(.80,.72,.50),uA*.7,.18)*(.72+.3*n(vec2(floor(s*2.4)*3.,7.))); vb=mix(vb,vec3(.07,.06,.04),step(.62,h4(vec2(floor(s*2.4),9.)).x)*smoothstep(-.60,-.75,th)*.75); al=mix(al,vb,ven); nl=mix(nl,vec2((f-.5)*.9,0.),ven); cr=mix(cr,smoothstep(0.,.12,f)*smoothstep(1.,.95,f),ven); car*=1.-ven; }
+    float mus=.10*sin(s*2.3+uT*2.6)*cos(th*2.); N=normalize(vec3(nd*(v+nl.y*.42)+ta*(nl.x*.55+mus),sqrt(1.-v*v)+.10)); al*=.30+.80*cr; al+=al*car*.45;
+    // reflet irisé de l'écaille et lumière rasante sur le bord
+    float ir=dot(N.xy,vec2(.7,-.7)); vec3 iri=.5+.5*cos(6.283*(ir*1.2+s*.06+vec3(0.,.33,.67))); c=eclaire(al,N,.34,.06,em); c+=iri*pow(1.-N.z,1.6)*.085*cr; c+=mix(uA,vec3(1.),.25)*pow(av,9.)*.22*(.5+.5*cr); c*=.55+.45*smoothstep(-1.,.1,v); return c*mix(.80,1.,smoothstep(-.2,1.5,s)); }
 void main(){
-  float px=uV.w/uRes.y; vec3 em=vec3(0.),c,al; float ht;
+  float px=uV.w/uRes.y; vec3 em=vec3(0.),c,al;
   if(uTe<.5){ // ---- corps ----
     float v=vQ.y, av=abs(v), dw=(1.-av)*vR, a=smoothstep(-px*.7,px*.7,dw); float om=.50*smoothstep(1.+.26/vR,1.,av);
     if(a<=0.){ fini(vec3(0.),0.,om); return; }
-    v=clamp(v,-.999,.999); float s=vQ.x, th=asin(v)/1.5708; vec2 nd=normalize(vD), ta=vec2(-nd.y,nd.x); vec2 pe; vec3 N; vec2 nl;
-    float ven=smoothstep(-.52,-.60,th); al=peau(vec2(s*5.2,th*5.4),pe,ht); nl=vec2(pe.x*.75,pe.y*.45); float car=exp(-abs(pe.y)*18.)*smoothstep(.5,.0,abs(pe.x)); float cr=smoothstep(.0,.16,ht);
-    if(ven>0.){ float f=fract(s*2.4); vec3 vb=mix(vec3(.80,.72,.50),uA*.7,.18)*(.72+.3*n(vec2(floor(s*2.4)*3.,7.))); vb=mix(vb,vec3(.07,.06,.04),step(.62,h4(vec2(floor(s*2.4),9.)).x)*smoothstep(-.60,-.75,th)*.75); al=mix(al,vb,ven); nl=mix(nl,vec2((f-.5)*.9,0.),ven); cr=mix(cr,smoothstep(0.,.12,f)*smoothstep(1.,.95,f),ven); car*=1.-ven; }
-    float mus=.06*sin(s*3.1-uT*.9)*cos(th*2.); N=normalize(vec3(nd*(v+nl.y*.42)+ta*(nl.x*.55+mus),sqrt(1.-v*v)+.10)); al*=.30+.80*cr; al+=al*car*.45;
-    // reflet irisé de l'écaille et lumière rasante sur le bord
-    float ir=dot(N.xy,vec2(.7,-.7)); vec3 iri=.5+.5*cos(6.283*(ir*1.2+s*.06+vec3(0.,.33,.67))); c=eclaire(al,N,.34,.06,em); c+=iri*pow(1.-N.z,1.6)*.085*cr; c+=mix(uA,vec3(1.),.25)*pow(av,9.)*.22*(.5+.5*cr); c*=.55+.45*smoothstep(-1.,.1,v); c*=mix(.62,1.,smoothstep(.1,1.3,s));
+    c=corps(vQ.x,v,normalize(vD));
     c+=mix(vH,vec3(1.),.2)*smoothstep(.030+px*.6,.004,dw)*.30; fini(c,a,om); return; }
   // ---- tête ----
   float R=uTp.x, sg=uTp.z; vec2 t=uTt.zw, dos=vec2(t.y,-t.x)*sg, rel=(vW-uTt.xy)/R; vec2 p=vec2(dot(rel,t),dot(rel,dos)), q=macho(p); float pr=px/R; float oy=clamp(uTp.y/.5,0.,1.);
   float dh=dHaut(p), db=dBas(q); vec2 gu=gU,gl=gL; float ca=cos(uTp.y), sa=sin(uTp.y); vec2 A=vec2(.22,-.11),B=vec2(.95,-.105),bd=B-A; vec2 Cq=A+vec2(bd.x*ca+bd.y*sa,-bd.x*sa+bd.y*ca);
   float dj=uTp.y>.02?tri(p,A,B,Cq):-1.; float dc=-9.; float kc=0.; for(int i=0;i<2;i++){ float k=float(i)*.15; float z=tri(p,vec2(1.70-k,-.11),vec2(1.90-k,-.13),vec2(1.62-k,-.13-.62*oy)); if(z>dc){ dc=z; kc=k; } }
-  float D=max(max(dh,db),max(dj,dc)); float a=smoothstep(-pr*.7,pr*.7,D); vec2 oe=(p-vec2(.85,.0))/vec2(1.45,1.10); float om=.40*smoothstep(1.,.62,length(oe)); if(a<=0.){ fini(vec3(0.),0.,om); return; }
+  float D=max(max(dh,db),max(dj,dc)); if(p.x>TX[0]&&p.x<.30&&q.x>LX[0]) D=max(D,min(gu.x-p.y,q.y-gl.y)); /* la bouche s'arrête à la joue : derrière, une seule peau */
+  float a=smoothstep(-pr*.7,pr*.7,D); float nuq=smoothstep(TX[0],-.08,p.x);
+  if(uCache<.5&&a<=0.){ // langue fourchue qui goûte l'air
+    float ex=pow(max(0.,sin(uT*1.7+uTp.w*9.)),5.), lg=.95*ex; vec2 w=p-vec2(2.22,-.07); if(ex>.02&&w.x>0.&&w.x<lg){ float y=w.y-.10*w.x*sin(w.x*6.-uT*24.), fo=max(0.,w.x-lg*.62); float dl=mix(.040,.016,w.x/lg)-abs(abs(y)-fo*.42*(1.-.0*fo)); float al2=smoothstep(-pr*.7,pr*.7,dl); if(al2>0.){ fini(mix(vec3(.10,.012,.02),vec3(.46,.05,.08),smoothstep(0.,.035,dl)),al2,0.); return; } } } vec2 oe=(p-vec2(.85,.0))/vec2(1.45,1.10); float om=.40*smoothstep(1.,.62,length(oe))*smoothstep(-.1,.6,p.x); if(a<=0.){ fini(vec3(0.),0.,om); return; }
   vec3 gen=mix(vec3(.62,.17,.16),vH*.5,.18); float e=.012; vec3 N=vec3(0.,0.,1.); float rug=.34;
   if(dc>0.&&p.y<-.12){ // crochets : ivoire, pointe humide de venin
     float u=clamp((p.x-(1.76-kc)-(p.y+.12)*.22)*8.,-1.,1.); N=normalize(vec3(u,.2,.7)); al=mix(vec3(.93,.88,.74),vec3(.55,.40,.22),smoothstep(-.30,-.12,p.y)*.6); em=uA*.45*smoothstep(-.45,-.75,p.y/max(oy,.2)); rug=.12; }
@@ -601,7 +605,9 @@ void main(){
     if(lv<.075&&q.x>.3){ al=gen; rug=.14; float tf=fract(q.x*9.); if(lv<.065*(1.-abs(tf-.5)*2.6)) al=vec3(.92,.87,.73); } al*=.85; N=normalize(vec3(-g*.95,1.)); N.xy=vec2(N.x*ca+N.y*sa,-N.x*sa+N.y*ca); }
   else { // intérieur de la gueule : chair humide, plis, gorge sombre
     vec2 w=p-A; float pf=length(w), pli=sin(atan(w.y,w.x)*26.+n(p*9.)*2.); al=gen*(.35+.85*smoothstep(.05,.7,pf))*(.85+.15*pli); N=normalize(vec3(pli*.22,.1,.9)); rug=.10; em=vH*.07; }
-  N=normalize(vec3(N.x*t+N.y*dos,N.z)); c=eclaire(al,N,rug,.06,em); float ir2=dot(N.xy,vec2(.7,-.7)); c+=(.5+.5*cos(6.283*(ir2*1.2+vec3(0.,.33,.67))))*pow(1.-N.z,1.6)*.07; c*=.62+.38*smoothstep(-.75,.35,p.y); c+=mix(vH,vec3(1.),.2)*smoothstep((.030+px*.6)/R,.004,D)*.30; fini(c,a,om);
+  N=normalize(vec3(N.x*t+N.y*dos,N.z)); c=eclaire(al,N,rug,.06,em); float ir2=dot(N.xy,vec2(.7,-.7)); c+=(.5+.5*cos(6.283*(ir2*1.2+vec3(0.,.33,.67))))*pow(1.-N.z,1.6)*.07; c*=.62+.38*smoothstep(-.75,.35,p.y); 
+  { vec4 hk=h4(floor(p*9.)+31.); float k=smoothstep(-.10,.85,p.x+(hk.x-.5)*.22); if(k<1.){ float vv=p.y>0.?p.y/max(gu.x,.1):q.y/max(-gl.y,.1); c=mix(corps(-p.x,vv,dos),c,k); } } a*=nuq;
+  c+=mix(vH,vec3(1.),.2)*smoothstep((.030+px*.6)/R,.004,D)*.30; fini(c,a,om);
 }`;
 const SIMPLE = `#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform sampler2D uF;`;
