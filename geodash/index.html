@@ -493,7 +493,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=5"></script>
+<script src="spectacle.js?v=8"></script>
 <script>
 (function(){
 "use strict";
@@ -2021,12 +2021,12 @@ function drawFxForeground(zoom){
 // ---------- 🎬 Spectacle : rendu par la carte graphique (moteur dans spectacle.js) ----------
 // Réglage du niveau : level.look. Les murs, décors et lumières sont dessinés par le moteur ; ici on ne
 // dessine que le reste (piques, obstacles mobiles, portails, joueur…), avec les formes EXACTES des collisions.
-const LOOK_DEF = { on:true, fond:0.75, murs:0.86, motifs:1, neon:1, lumiere:1, prisme:0.3, vignette:0.6, grain:0.4,
-  bpm:140, pulse:0.8, camera:0.6, ondes:0.8, flashs:0.6, vitesse:0.7, ruban:0.9, rubanL:1, etincelles:1, couleurs:false };
+const LOOK_DEF = { on:true, fond:0.75, murs:1, motifs:1, neon:1, lumiere:0.8, prisme:0, vignette:0.5, grain:0.2,
+  bpm:140, pulse:0.8, camera:0.6, ondes:0.8, flashs:0.3, vitesse:0.7, ruban:0.9, rubanL:1, etincelles:1, couleurs:false };
 const LOOK_STYLES = {
-  doux:{ fond:0.5, murs:0.94, motifs:0.5, neon:0.8, lumiere:0.5, prisme:0.1, grain:0.1, pulse:0.3, camera:0, ondes:0.3, flashs:0.15, vitesse:0.3, etincelles:0.5 },
-  spectacle:{ fond:0.75, murs:0.86, motifs:1, neon:1, lumiere:1, prisme:0.3, grain:0.4, pulse:0.8, camera:0.6, ondes:0.8, flashs:0.6, vitesse:0.7, etincelles:1 },
-  maximum:{ fond:1, murs:0.78, motifs:1.5, neon:1.35, lumiere:1.5, prisme:1.2, grain:0.6, pulse:1.3, camera:1.5, ondes:1.6, flashs:1, vitesse:1.4, etincelles:1.8 },
+  doux:{ fond:0.5, murs:1, motifs:0.5, neon:0.8, lumiere:0.5, prisme:0, grain:0, pulse:0.3, camera:0, ondes:0.3, flashs:0.15, vitesse:0.3, etincelles:0.5 },
+  spectacle:{ fond:0.75, murs:1, motifs:1, neon:1, lumiere:0.8, prisme:0, grain:0.2, pulse:0.8, camera:0.6, ondes:0.8, flashs:0.3, vitesse:0.7, etincelles:1 },
+  maximum:{ fond:1, murs:0.94, motifs:1.4, neon:1.2, lumiere:1.2, prisme:0.3, grain:0.3, pulse:1.3, camera:1.5, ondes:1.6, flashs:1, vitesse:1.4, etincelles:1.8 },
 };
 const QUAL_KEY = 'geodash_qualite', QUAL_K = { haute:1, moyenne:0.7, legere:0.5 };
 let showQual = 'auto'; try{ showQual = localStorage.getItem(QUAL_KEY) || 'auto'; }catch(e){}
@@ -2107,7 +2107,7 @@ function showEnd(){
     ondes:spWaves.map(w=>{ const k = (now-w.t)/750, p = uv(w.x,w.y); return [p[0], p[1], 0.03+k*1.15, w.k*L.ondes*(1-k)*(1-k)]; }),
     flash:[spHit.c[0], spHit.c[1], spHit.c[2], play ? fl*fl*spHit.k*L.flashs : 0],
     zoom: play && mode!=='dead' ? 1+0.010*L.camera*beat+0.035*L.camera*fl*fl*(spHit.k?1:0) : 1,
-    joueur: play ? uv(px, player.y+player.h/2) : [0.5,0.5], gris:0.35*deadK,
+    joueur: play ? uv(px, player.y+player.h/2) : [0.5,0.5], gris:0.12*deadK,
     vitesse: mode==='play' ? Math.max(0, Math.min(1, (player.speedMult-1.25)/0.8))*L.vitesse : 0 });
   // qualité automatique : si les images n'arrivent plus à temps, on baisse la finesse
   if(showQual==='auto' && mode==='play' && !document.hidden){
@@ -2239,7 +2239,7 @@ function showPlayer(){
   const forme = ()=>{ ctx.beginPath(); h.pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q.x,q.y)); ctx.closePath(); };
   ctx.save();
   // halo doux, puis la forme exacte de la collision
-  const g = ctx.createRadialGradient(cx,cy,2,cx,cy,player.w*1.5); const q = hexToRgb(col); g.addColorStop(0,'rgba('+q.r+','+q.g+','+q.b+',0.5)'); g.addColorStop(1,'rgba('+q.r+','+q.g+','+q.b+',0)');
+  const g = ctx.createRadialGradient(cx,cy,2,cx,cy,player.w*1.5); const q = hexToRgb(col); g.addColorStop(0,'rgba('+q.r+','+q.g+','+q.b+',0.28)'); g.addColorStop(1,'rgba('+q.r+','+q.g+','+q.b+',0)');
   ctx.fillStyle = g; ctx.fillRect(cx-player.w*1.5, cy-player.w*1.5, player.w*3, player.w*3);
   forme(); ctx.fillStyle = col; ctx.fill(); ctx.save(); ctx.clip();
   if(m==='wave'){ ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(cx,cy,player.w*0.14,0,Math.PI*2); ctx.fill(); forme(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke(); }

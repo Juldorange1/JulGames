@@ -62,7 +62,7 @@ vec3 ciel(vec2 p){
 vec3 scene(vec2 p){
   float hor=-.235; vec3 c;
   if(p.y<hor){ float z=(hor-p.y); float w=(n(vec2(p.x*1.75/(z+.06)+uS*.6,log(z+.02)*26.+uT*1.3))-.5)+.5*(n(vec2(p.x*22.+uS*2.,z*190.-uT*2.))-.5);
-    c=ciel(vec2(p.x+w*.06*(z*4.+.3),2.*hor-p.y+w*.03))*(.62-.5*z)+uB*.03; c+=uA*pow(max(0.,w+.1),3.)*exp(-abs(p.x-.46)*3.)*1.2; }
+    c=ciel(vec2(p.x+w*.06*(z*4.+.3),2.*hor-p.y+w*.03))*(.42-.4*z)+uB*.03; c+=uA*pow(max(0.,w+.1),3.)*exp(-abs(p.x-.46)*3.)*.4; }
   else { c=ciel(p); relief(c,p,.03,1.4,-.12,.26,uC*.85+uB*.10,uA*.35,1.); relief(c,p,.07,2.1,-.19,.17,uC*.6,uA*.25,2.); }
   float t1=temple(p,.16,.26,5.); c=mix(c,uC*.30+uB*.02,t1);
   return c;
@@ -214,7 +214,7 @@ vec3 scene(vec2 p){
 };
 const FOND = `
 uniform float uLum;
-void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 p=vec2((uv.x-.5)*uRes.x/uRes.y,uv.y-.5); o=vec4(max(vec3(0.),scene(p))*uLum,1.); }`;
+void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 p=vec2((uv.x-.5)*uRes.x/uRes.y,uv.y-.5); vec3 c=max(vec3(0.),scene(p))*uLum; float m=max(c.r,max(c.g,c.b)); c=max(vec3(0.),mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.+.55*smoothstep(.25,1.1,m))); m=max(c.r,max(c.g,c.b)); if(m>.42) c*=(.42+.44*(1.-exp(-(m-.42)/.6)))/m; o=vec4(c,1.); }`;
 // ---- murs : distance exacte au bord (même forme que la collision), matière animée propre à chaque acte ----
 const MURS = `
 uniform sampler2D uG; uniform vec2 uGS; uniform vec4 uV; /* monde : x gauche, y haut, largeur, hauteur (en cases) */
@@ -236,7 +236,7 @@ vec3 matiere(vec2 w){
   } else if(uPat==1){ // lave : plaques noires, fissures incandescentes
     vec2 id; vec2 v=voro(w*1.1+.25*vec2(n(w*2.+uT*.1),n(w*2.+9.)),id); float e=v.y-v.x; float ch=.35+.9*fbm3(w*.8-uT*.18); c+=mix(uB,uA,exp(-e*14.))*(exp(-e*9.)*1.95)*ch*ch; c+=uC*.6*h4(id).x*smoothstep(.05,.3,e);
   } else if(uPat==2){ // cristal : facettes
-    vec2 g=w*.95; g.x+=g.y*.5; vec2 id=floor(g),f=fract(g); float t=step(f.x,f.y); vec4 h=h4(id*2.+t+33.); float e=min(min(f.x,f.y),min(min(1.-f.x,1.-f.y),abs(f.x-f.y)*.7071)); c+=mix(uB,uA,h.y)*(.05+.34*h.x*(.6+.4*sin(uT*.9+h.z*20.))); c+=uA*(.012/(e+.012))*.35; c+=vec3(1.)*pow(h.w,14.)*.8*smoothstep(.35,0.,length(f-vec2(.3+.4*t)));
+    vec2 g=w*.95; g.x+=g.y*.5; vec2 id=floor(g),f=fract(g); float t=step(f.x,f.y); vec4 h=h4(id*2.+t+33.); float e=min(min(f.x,f.y),min(min(1.-f.x,1.-f.y),abs(f.x-f.y)*.7071)); c+=mix(uB,uA,h.y)*(.05+.34*h.x*(.6+.4*sin(uT*.9+h.z*20.))); c+=uA*(.012/(e+.012))*.35;
   } else if(uPat==3){ // horlogerie : rouages gravés
     vec2 g=w/3.; vec2 id=floor(g); vec2 f=(fract(g)-.5)*3.; float r=length(f), s=mod(id.x+id.y,2.)<.5?1.:-1.; float a=atan(f.y,f.x)+uT*.35*s; float de=1.18+.10*smoothstep(-.3,.3,cos(a*16.)); float l=.022; c+=uA*(l/(abs(r-de)+l))*.5+uA*(l/(abs(r-.82)+l))*.3+uB*(l/(abs(r-.35)+l))*.5; c+=uA*smoothstep(.035,.015,abs(fract(a/TAU*6.)-.5)/6.*TAU*r)*step(.35,r)*step(r,.82)*.4; c+=uA*.03*step(r,de);
   } else if(uPat==4){ // strates : matière étirée par la gravité
@@ -246,9 +246,9 @@ vec3 matiere(vec2 w){
   } else if(uPat==6){ // vitrail
     vec2 id; vec2 v=voro(w*.95,id); float e=v.y-v.x; vec4 h=h4(id+3.); c+=mix(uB,uA,h.x)*(.08+.36*h.y*(.65+.35*sin(uT*1.2+h.z*20.)))*smoothstep(.0,.2,e); c+=uA*exp(-e*34.)*.75;
   } else { // marbre noir veiné d'or
-    vec2 s=w*.42; vec2 q=vec2(fbm3(s),fbm3(s+4.)); float f=fbm(s+q*2.2); float v=pow(1.-abs(2.*f-1.),22.); float v2=pow(1.-abs(2.*fbm3(s*2.3+q*3.+9.)-1.),26.); c+=uA*(v*1.2+v2*.45)*(.6+.9*pow(n(s*2.-uT*.35),3.)); c+=uC*.5*f;
+    vec2 s=w*.42; vec2 q=vec2(fbm3(s),fbm3(s+4.)); float f=fbm(s+q*2.2); float v=pow(1.-abs(2.*f-1.),22.); float v2=pow(1.-abs(2.*fbm3(s*2.3+q*3.+9.)-1.),26.); c+=uA*(v*.8+v2*.28)*(.6+.9*pow(n(s*2.-uT*.35),3.)); c+=uC*.5*f;
   }
-  return c*(1.+2.2*onde*uBeat);
+  c*=1.+.9*onde*uBeat; float mm=max(c.r,max(c.g,c.b)); return c*(mm>.4?(.4+.25*(1.-exp(-(mm-.4)/.4)))/mm:1.);
 }
 void main(){
   vec2 uv=gl_FragCoord.xy/uRes; vec2 w=uV.xy+vec2(uv.x,1.-uv.y)*uV.zw; float px=uV.w/uRes.y;
@@ -259,17 +259,17 @@ void main(){
     vec3 mur=mix(uC*.16,uC*.42,fbm3(w*.35))*uMur+c*(1.-uMur)*.55;
     mur+=matiere(w)*smoothstep(.10,.55,dep)*uMotif*.62; mur+=mix(uB,uA,.5)*exp(-dep*5.5)*.20*uNeon;
     mur+=uA*smoothstep(1.4*px+.012,.4*px+.004,abs(dep-.15))*.34*uNeon;
-    float tr=smoothstep(.055+px,.02,dep); mur=mix(mur,mix(uA,vec3(1.),.06)*(1.05+.45*uBeat)*uNeon+uA*.10,tr);
+    float tr=smoothstep(.055+px,.02,dep); mur=mix(mur,mix(uA,vec3(1.),.06)*(1.+.22*uBeat)*uNeon+uA*.06,tr);
     r=mix(air,mur,m);
   }
   // rideau de lumière entre deux mondes
-  float d=min(abs(w.x-uX.x),abs(w.x-uX.y)); r+=mix(uA,vec3(1.),.6)*(.02/(d+.02))*smoothstep(1.1,0.,d)*(.55+.45*n(vec2(w.y*3.,uT*5.)))*1.1;
+  float d=min(abs(w.x-uX.x),abs(w.x-uX.y)); r+=mix(uA,vec3(1.),.6)*(.02/(d+.02))*smoothstep(.7,0.,d)*(.35+.30*n(vec2(w.y*3.,uT*5.)))*1.1;
   o=vec4(r,1.);
 }`;
 const SIMPLE = `#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform sampler2D uF;`;
 const COLLER = SIMPLE+`uniform sampler2D uG; uniform float uE; void main(){ vec4 s=texture(uG,vec2(gl_FragCoord.x/uRes.x,1.-gl_FragCoord.y/uRes.y)); float l=max(s.r,max(s.g,s.b)); o=vec4(s.rgb*(1.+uE*l*l),s.a); }`;
-const CLAIR = SIMPLE+`uniform vec2 uD; void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec3 c=vec3(0.); for(int j=0;j<2;j++) for(int i=0;i<2;i++) c+=min(texture(uF,uv+(vec2(i,j)-.5)*uD).rgb,vec3(6.)); c*=.25; float l=max(c.r,max(c.g,c.b)); o=vec4(c*smoothstep(.62,1.25,l),1.); }`;
+const CLAIR = SIMPLE+`uniform vec2 uD; void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec3 c=vec3(0.); for(int j=0;j<2;j++) for(int i=0;i<2;i++) c+=min(texture(uF,uv+(vec2(i,j)-.5)*uD).rgb,vec3(6.)); c*=.25; float l=max(c.r,max(c.g,c.b)); o=vec4(c*smoothstep(.70,1.30,l),1.); }`;
 const FLOU = SIMPLE+`uniform vec2 uD; void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec3 c=texture(uF,uv).rgb*.227027; c+=(texture(uF,uv+uD*1.3846).rgb+texture(uF,uv-uD*1.3846).rgb)*.3162162; c+=(texture(uF,uv+uD*3.2308).rgb+texture(uF,uv-uD*3.2308).rgb)*.0702703; o=vec4(c,1.); }`;
 const FIN = SIMPLE+`
 uniform sampler2D uB1,uB2,uB3; uniform float uT,uBloom,uAb,uVi,uGr,uZoom,uGris,uVit; uniform vec2 uP; uniform vec4 uOn[3]; uniform vec4 uFl;
@@ -277,9 +277,10 @@ float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 void main(){
   vec2 uv=gl_FragCoord.xy/uRes; float asp=uRes.x/uRes.y; uv=uP+(uv-uP)/uZoom; vec2 dec=vec2(0.); float li=0.;
   for(int i=0;i<3;i++){ if(uOn[i].w<=0.) continue; vec2 d=(uv-uOn[i].xy)*vec2(asp,1.); float r=length(d), e=r-uOn[i].z; float k=exp(-e*e*700.)*uOn[i].w; dec-=d/max(r,.001)*k*.012; li+=k; }
+  dec*=step(.0001,uGris); /* l'onde ne déforme l'image qu'après la mort : en partie, tout reste à sa vraie place */
   uv+=dec; vec2 c=uv-.5; vec2 ab=c*dot(c,c)*uAb*.030+dec*uAb*.5;
   vec3 col=vec3(texture(uF,uv+ab).r,texture(uF,uv).g,texture(uF,uv-ab).b);
-  vec3 bl=texture(uB1,uv).rgb*.50+texture(uB2,uv).rgb*.75+texture(uB3,uv).rgb*.95; col+=bl*uBloom; col+=uFl.rgb*(uFl.a+li*.12);
+  vec3 bl=texture(uB1,uv).rgb*.50+texture(uB2,uv).rgb*.55+texture(uB3,uv).rgb*.50; col+=bl*uBloom; col+=(col*1.1+.03)*uFl.rgb*uFl.a+(col*.5+.03)*li*.35;
   col=mix(col,vec3(dot(col,vec3(.3,.55,.15))),uGris);
   // tons : garde les couleurs saturées, adoucit seulement les très hautes lumières
   vec3 x=max(col,0.); float mx=max(x.r,max(x.g,x.b)); float tm=mx>.6?1.-.4*exp(-(mx-.6)/.4):mx; col=x*(tm/max(mx,1e-4)); col=mix(col,vec3(tm),.55*smoothstep(1.3,4.,mx));
@@ -294,7 +295,7 @@ const NOMS = { couronne:'Couronne', tempete:'Tempête solaire', nebuleuse:'Nébu
 const BASE = {
   couronne:['#ffcb85','#8d4bff','#1c0c3a','#ff3f68',0], tempete:['#ffb44a','#ff3a1a','#2e0707','#7cf0ff',1], nebuleuse:['#62f2e2','#e24dff','#0a1638','#ffd04a',2],
   astrolabe:['#ffd88a','#25b89c','#04262a','#ff4f4a',3], trounoir:['#ffd9a3','#4a74ff','#070a1e','#ff3d86',4], tunnel:['#6ee6ff','#a94dff','#0c0a30','#ffe04a',5],
-  fracture:['#ffa3c4','#ff2455','#260518','#fff06a',6], singularite:['#fff0cc','#ffa632','#1c0e06','#ff2d55',7] };
+  fracture:['#ffa3c4','#ff2455','#260518','#fff06a',6], singularite:['#ffd27a','#ff7a1e','#1c0a04','#ff2d55',7] };
 const rgb = h=>{ const v=parseInt(h.slice(1),16); return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]; };
 
 function creer(canvas){
