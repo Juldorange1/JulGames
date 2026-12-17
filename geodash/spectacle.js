@@ -820,11 +820,16 @@ void bras(){
   vec3 c=eclaire(al,N,rug,met,vec3(0.))*1.05+em; c*=.60+.40*smoothstep(-1.,.2,-v*sign(nd.y+nd.x*.6+.001)); c+=mix(vH,vec3(1.),.35)*smoothstep(.028+px*.6,.003,dd)*.50; fini(c,a,om); }
 // ---- corps parcourus par le rayon du regard ----
 int mat; vec3 PV,CH,HE,S1,E1,F1,S2,E2,F2,K1,P1,K2,P2; bool ves; vec3 VC,VD,VA,VB,VL,VM,WL,WM;
-void poseOrgon(){ float k=uTp.y, c=uEx.x; PV=vec3(-1.02,-.74,0.); CH=vec3(-.42,.22,0.); HE=vec3(.42,.98,0.); float b=.04*sin(c*2.); CH.y+=b; HE.y+=b*1.4;
+float PO; vec3 tourne(vec3 p){ if(ves||PO<=0.) return p; float a=.80*PO, c=cos(a), s=sin(a); return vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s); }
+void poseOrgon(){ float k=max(0.,uTp.y), c=uEx.x, cr=max(0.,-uTp.y); PO=clamp(uEx.z-1.,0.,1.); PV=vec3(-1.02,-.74,0.); CH=vec3(-.42,.22,0.); HE=vec3(.42,.98,0.); float b=.04*sin(c*2.); CH.y+=b; HE.y+=b*1.4;
   S1=vec3(-.40,.44,.84); S2=vec3(-.12,.40,-.80); float j=1.-k; F1=mix(vec3(.15,-.42,1.05),vec3(1.72,.40,.70),k); E1=mix(vec3(-.95,-.38,1.22),vec3(.66,.18,1.02),k); F2=mix(vec3(.20,-.35,-.95),vec3(1.60,.50,-.62),j); E2=mix(vec3(-.65,-.30,-1.15),vec3(.72,.22,-.95),j);
-  float a=-1.75+.85*sin(c), d=a-.45-1.0*max(0.,cos(c)); K1=PV+vec3(.95*cos(a),.85*sin(a)*.85,.34); P1=K1+vec3(1.*cos(d),.85*sin(d)*.85,0.); a=-1.75-.85*sin(c); d=a-.45-1.0*max(0.,-cos(c)); K2=PV+vec3(.95*cos(a),.85*sin(a)*.85,-.34); P2=K2+vec3(cos(d),.85*sin(d)*.85,0.); }
+  float a=-1.75+.85*sin(c), d=a-.45-1.0*max(0.,cos(c)); K1=PV+vec3(.95*cos(a),.85*sin(a)*.85,.34); P1=K1+vec3(1.*cos(d),.85*sin(d)*.85,0.); a=-1.75-.85*sin(c); d=a-.45-1.0*max(0.,-cos(c)); K2=PV+vec3(.95*cos(a),.85*sin(a)*.85,-.34); P2=K2+vec3(cos(d),.85*sin(d)*.85,0.);
+  if(PO>0.){ // debout, torse bombé, bras croisés : il ne court même pas
+    float r=.025*sin(uT*1.6); vec3 pv=vec3(-.44,-.80,0.); PV=mix(PV,pv,PO); CH=mix(CH,vec3(-.40,.24+r,0.),PO); HE=mix(HE,vec3(-.22,1.12+r,0.),PO);
+    K1=mix(K1,pv+vec3(.10,-.80,.46),PO); P1=mix(P1,pv+vec3(-.02,-1.62,.56),PO); K2=mix(K2,pv+vec3(.06,-.80,-.46),PO); P2=mix(P2,pv+vec3(-.06,-1.62,-.56),PO);
+    E1=mix(E1,vec3(.52,.22,.78),k*PO); F1=mix(F1,vec3(1.45,.52,-.10),k*PO); E1=mix(E1,vec3(.30,-.10+r,.94),cr); F1=mix(F1,vec3(.70,.10+r,-.28),cr); E2=mix(E2,vec3(.26,-.18+r,-.94),PO); F2=mix(F2,vec3(.50,.16+r,.40),PO); } }
 float orgon(vec3 p){
-  vec3 s=vec3(p.xy,abs(p.z)); float d=um(elli(p-CH,vec3(.80,.66,.74)),caps(p,PV,mix(PV,CH,.55),.42,.52),.35); d=um(d,elli(s-CH-vec3(.34,.02,.34),vec3(.42,.38,.36)),.12); d=um(d,caps(p,vec3(-.62,.66,0.),vec3(.16,.78,0.),.34,.27),.22); d=um(d,length(s-vec3(-.36,.44,.80))-.43,.12); mat=0;
+  vec3 s=vec3(p.xy,abs(p.z)); float d=um(elli(p-CH,vec3(.80,.66,.74)),caps(p,PV,mix(PV,CH,.55),.42,.52),.35); d=um(d,elli(s-CH-vec3(.34,.02,.34),vec3(.42,.38,.36)),.12); { float y=p.y-PV.y, av=smoothstep(-.05,.30,p.x-mix(PV.x,CH.x,.4))*smoothstep(.12,.26,y)*smoothstep(.92,.72,y); d-=av*(.030*cos(y*21.)-.045*exp(-p.z*p.z*160.)); } d=um(d,caps(p,vec3(-.62,.66,0.),vec3(.16,.78,0.),.34,.27),.22); d=um(d,length(s-vec3(-.36,.44,.80))-.43,.12); mat=0;
   float e=um(caps(p,S1,E1,.32,.25),caps(p,E1,F1,.28,.20),.08); e=min(e,boite(p-F1,vec3(.17,.16,.15),.10)); d=um(d,e,.06);
   e=um(caps(p,S2,E2,.32,.25),caps(p,E2,F2,.28,.20),.08); e=min(e,boite(p-F2,vec3(.17,.16,.15),.10)); d=min(d,e);
   e=min(um(caps(p,PV+vec3(0.,0.,.28),K1,.36,.25),caps(p,K1,P1,.26,.16),.08),um(caps(p,PV-vec3(0.,0.,.28),K2,.36,.25),caps(p,K2,P2,.26,.16),.08)); d=um(d,e,.1);
@@ -842,22 +847,18 @@ float vesper(vec3 p){
   e=length(s-VL)-.115; if(e<d){ d=e; mat=7; }
   e=caps(s,VC,VM,.055,.012); if(e<d){ d=e; mat=6; }
   return d; }
-float carte(vec3 p){ return ves?vesper(p):orgon(p); }
+float carte(vec3 p){ return ves?vesper(p):orgon(tourne(p)); }
 void corpsD(){
   ves=uTe>1.5; if(ves) poseVesper(); else poseOrgon(); float px=uV.w/uRes.y, R=uTp.x, sg=uTp.z, pr=px/R; vec2 t=uTt.zw, dos=vec2(t.y,-t.x)*sg, rel=(vW-uTt.xy)/R, p=vec2(dot(rel,t),dot(rel,dos));
   vec3 halo=vec3(0.); if(ves){ vec2 h=p-vec2(0.,1.36); float r=length(h), an=atan(h.y,h.x)+uT*.35, k=an/TAU*12., f=(fract(k)-.5)/12.*TAU*r; float bl=smoothstep(.030*(1.-(r-.50)/.5)+pr,.0,abs(f))*smoothstep(.50,.56,r)*smoothstep(.98,.80,r); float an2=smoothstep(.016+pr,.0,abs(r-.53)); halo=vH*(bl*.50+an2*.42+.09*exp(-r*r*2.6)); }
   if(ves?(abs(p.x)>2.3||p.y>2.6||p.y<-2.4):(p.x>2.6||p.x<-3.5||abs(p.y)>2.75)){ fini(vec3(0.),0.,0.); return; }
-  vec3 q=vec3(p,1.9); float d=0., mi=1e9; int m=0; bool hit=false; for(int i=0;i<44;i++){ d=carte(q); if(d<mi){ mi=d; } if(d<.006){ hit=true; m=mat; break; } q.z-=d*.88; if(q.z<-1.7) break; }
-  { // aura : flammes d'or qui montent d'Orgon, brume violette qui ondule autour de Vesper
-    vec2 f=ves?vec2(p.x*2.2+.5*sin(p.y*2.+uT*1.3),p.y*1.3-uT*.55):vec2(p.x*2.1+uEx.x*.35,p.y*1.15-uT*1.5); float fl=fbm(f+3.), la=fbm3(f*2.3+7.); float po=ves?.75:.62+.30*smoothstep(-1.5,1.6,p.y);
-    float au=smoothstep(po,.0,mi+(fl-.5)*.75)*smoothstep(.28,.72,fl*.75+la*.4); float bord=exp(-max(mi,0.)*11.)*.55; vec2 lim=ves?vec2(2.3,2.6):vec2(2.9,2.5); float fin=smoothstep(1.,.72,abs(p.x+(ves?0.:.4))/lim.x)*smoothstep(1.,.72,abs(p.y)/lim.y);
-    vec3 ca=ves?mix(vH*.55,vec3(.85,.70,1.),au*au):mix(vec3(1.,.34,.06),vec3(1.,.82,.42),au*au); halo+=ca*(au*(ves?.62:.80)+bord)*fin*(uCache>.5?.45:1.); }
+  vec3 q=vec3(p,1.9); float d=0., mi=1e9; int m=0; bool hit=false; for(int i=0;i<52;i++){ d=carte(q); if(d<mi){ mi=d; } if(d<.006){ hit=true; m=mat; break; } q.z-=d*.88; if(q.z<-2.3) break; }
   float a=hit?1.:smoothstep(pr*1.1,0.,mi); float bri=uEx.w; if(bri>0.){ vec2 id; vec2 v=voro(p*2.3+5.,id); float z=h4(id+90.).x; a*=smoothstep(bri-.05,bri+.02,z*.95+.04); }
   if(a<=0.){ fini(halo*(1.-bri)*.65,1.,0.); o.a=0.; return; } if(!hit){ carte(q); m=mat; }
-  vec2 e=vec2(.012,0.); float d0=carte(q); vec3 N=normalize(vec3(carte(q+e.xyy)-d0,carte(q+e.yxy)-d0,carte(q+e.yyx)-d0)+1e-5); float ao=clamp(.30+2.*carte(q+N*.32),0.,1.), ri=smoothstep(.55,.02,N.z);
+  vec2 e=vec2(.012,0.); float d0=carte(q); vec3 N=normalize(vec3(carte(q+e.xyy)-d0,carte(q+e.yxy)-d0,carte(q+e.yyx)-d0)+1e-5); float ao=clamp(.30+2.*carte(q+N*.32),0.,1.), ri=smoothstep(.55,.02,N.z); q=tourne(q);
   vec3 al,em=vec3(0.); float rug=.35,met=.05; vec2 g=q.xy+q.z*.37;
   if(m==0){ al=marbre(g,uEx.y,N,em); rug=.30; }
-  else if(m==1){ al=bronze(g,rug); met=.85; vec3 h=q-HE; if(length(h)<.75){ float y=h.y-.02; float fe=smoothstep(.055,.030,abs(y-.10*(h.x-.2)))*smoothstep(.02,.10,h.x); float na=smoothstep(.030,.012,abs(h.x-.30-.1*h.y))*step(h.y,-.02); al*=1.-.9*max(fe,na*.8); em=mix(vH,vec3(1.,.8,.4),.4)*fe*(2.2+.5*sin(uT*9.))*uEx.z; float li2=smoothstep(.02,.006,abs(length(h.xy-vec2(-.05,.05))-.30)); al*=1.-.4*li2; } else { float st=sin(g.x*22.+g.y*9.); al*=.85+.15*st; } }
+  else if(m==1){ al=bronze(g,rug); met=.85; vec3 h=q-HE; if(length(h)<.75){ float y=h.y-.02; float fe=smoothstep(.055,.030,abs(y-.10*(h.x-.2)))*smoothstep(.02,.10,h.x); float na=smoothstep(.030,.012,abs(h.x-.30-.1*h.y))*step(h.y,-.02); al*=1.-.9*max(fe,na*.8); em=mix(vH,vec3(1.,.8,.4),.4)*fe*(2.2+.5*sin(uT*9.))*min(uEx.z,1.); float li2=smoothstep(.02,.006,abs(length(h.xy-vec2(-.05,.05))-.30)); al*=1.-.4*li2; } else { float st=sin(g.x*22.+g.y*9.); al*=.85+.15*st; } }
   else if(m==2){ vec2 h=q.xy-HE.xy; float an=atan(h.y,h.x); float b=n(vec2(an*34.,length(h)*5.)); al=mix(vH*.55,vec3(.42,.10,.07),.45)*(.35+.95*b); rug=.7; N=normalize(N+vec3((b-.5)*.9,0.,0.)); }
   else if(m==3){ float f=fbm(g*vec2(2.,6.)); al=mix(vec3(.15,.035,.045),uB*.35,.25)*(.6+.8*f); rug=.75; al=mix(al,vec3(.70,.48,.20),smoothstep(.10,.05,abs(abs(q.z)-.52-.12*(-q.x-.65)))*.7); }
   else if(m==4){ // long manteau : tissu nocturne, liserés d'argent, cadrans brodés
@@ -867,7 +868,7 @@ void corpsD(){
   else if(m==6){ al=vec3(.70,.72,.82); rug=.10; met=.8; em=vH*(.55+.35*sin(uT*6.+q.y*9.)); }
   else if(m==8){ al=mix(vec3(.09,.07,.16),uB*.25,.4); rug=.4; em=vH*smoothstep(1.25,1.29,q.y)*.35; }
   else { al=vec3(.62,.64,.72); rug=.2; met=.8; }
-  vec3 Nw=normalize(vec3(N.x*t+N.y*dos,N.z)); vec3 c=eclaire(al,Nw,rug,met,vec3(0.))*mix(.32,1.,ao)+em; c+=mix(uA,vec3(1.),.30)*pow(ri,3.)*(m==4||m==8?.34:.20); c*=.62+.38*smoothstep(-.9,.5,N.y); c+=halo*(1.-a); fini(c,a,0.); }
+  vec3 Nw=normalize(vec3(N.x*t+N.y*dos,N.z)); vec3 c=eclaire(al,Nw,rug,met,vec3(0.))*mix(.32,1.,ao)+em; c+=mix(uA,vec3(1.),.30)*pow(ri,3.)*(m==4||m==8?.60:.42); c*=.62+.38*smoothstep(-.9,.5,N.y); c+=halo*(1.-a); fini(c,a,0.); }
 void main(){ if(uTe<.5) bras(); else corpsD(); }`;
 const SIMPLE = `#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform sampler2D uF;`;

@@ -522,7 +522,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=27"></script>
+<script src="spectacle.js?v=28"></script>
 <script>
 (function(){
 "use strict";
@@ -1705,13 +1705,13 @@ function envoiDuo(k, x, y, a, R, p, gr, ex, cache){ spBetes.push({k, acte:Math.m
 // ils poursuivent ensemble : Orgon défonce tout à coups de poing, Vesper glisse devant lui, aiguilles levées
 let duoCoup = 0, duoVu = -1e9;
 function duoPoursuite(at, u, gr){
-  const q = at(0), w = u*0.42, P0 = Math.max(128,Math.min(230,q[1]-14)), k = smooth(-0.55,0.55,Math.sin(w)), y = P0+5*Math.sin(u*0.9), n = Math.floor(w/Math.PI+0.5), R = 60;
-  envoiDuo('orgon', q[0], y, 0.05*Math.sin(w*2), R, k, gr, [u*0.62,0.10+0.06*Math.sin(u*0.5),1,0], false);
+  const q = at(0), w = (u+9)/24, f = w-Math.floor(w), P0 = Math.max(140,Math.min(196,q[1]-10)), k = -1+2*smooth(0.80,0.85,f)*(1-smooth(0.90,0.985,f)), y = P0+3*Math.sin(u*0.3), n = Math.floor(w+0.15), R = 60;
+  envoiDuo('orgon', q[0], y, -0.04, R, k, gr, [u*0.30,0.12,2,0], false);
   if(u>5 && u<7 && duoVu<player.x-400 || duoVu>player.x+1){ const neuf = duoVu<player.x; duoVu = player.x; if(neuf && mode==='play'){ // entrée en scène : le mur vole en éclats
     beteSecousse = {t:performance.now(),k:12}; showWave(q[0]+40,y,2.4); showFlash(OR_DUO,0.8); for(let i=0;i<8;i++) fxEboulis(q[0]+60-i*22,50+(i*97)%300,7,1.1,1); fxBurst(q[0]+60,y,'#ffc46a',40); } }
-  if(duoCoup!==n){ duoCoup = n; if(mode==='play'){ beteSecousse = {t:performance.now(),k:2.6}; showWave(q[0]+R*1.9,y-R*0.4,0.5); for(const s of [60,340]) fxEboulis(q[0]+R*1.6,s,4,0.8,1); } }
-  const vx = player.x+player.w/2-118+10*Math.sin(u*0.33), vy = Math.max(98,Math.min(300,y-66+16*Math.sin(u*0.41)));
-  envoiDuo('vesper', vx, vy, 0.10+0.06*Math.sin(u*0.5), 34, 0.5+0.5*Math.sin(u*0.55), gr, [u*0.8,0,1,0], false);
+  if(duoCoup!==n){ duoCoup = n; if(mode==='play'){ beteSecousse = {t:performance.now(),k:7}; showWave(q[0]+R*1.9,y-R*0.4,1.5); for(const s of [60,130,270,340]) fxEboulis(q[0]+R*1.6,s,6,1.1,1); } }
+  const vx = player.x+player.w/2-112, vy = Math.max(98,Math.min(300,y-40+4*Math.sin(u*0.2))), g = f<0.5 ? f+0.5 : f-0.5;   // il lève ses aiguilles entre deux coups d'Orgon
+  envoiDuo('vesper', vx, vy, 0.04, 36, -0.85+1.85*smooth(0.45,0.80,g)*(1-smooth(0.90,0.97,g)), gr, [u*0.35,0,1,0], false);
 }
 function pattesDe(o, x, y, px){ // rubans d'une patte seule, ou de deux pattes qui se referment (k 'pince')
   const p = frappeP(phaseOf(o,x,px)), mv = o.mv||0, ep = o.R||15, c = o.inv ? -1 : 1;
@@ -1913,7 +1913,7 @@ function finaleDessin(){
     }
   } else if(F.k==='duo'){ // Vesper s'arrête net devant la porte, Orgon ne peut plus freiner : il l'emporte, se fend de partout et s'écroule
     const R2 = 58, w = t*7.5, vx = t<T1 ? Math.min(G-66, nez+150-60*camPas(1.4,2,t)) : G-60, e = camPas(0.02,0.9,u), b = camPas(1.5,3.2,u), hx = t<T1 ? nez-R2*1.75 : G-30-R2*1.75-20*camPas(0.1,0.5,u), a = 0.55*camPas(0.5,1.5,u), hy = y0+4+70*camPas(0.5,1.5,u);
-    if(b<1) envoiDuo('orgon', hx, hy, a, R2, t<T1 ? smooth(-0.55,0.55,Math.sin(w*0.7)) : 1-0.8*camPas(0.5,1.2,u), gr, [t<T1 ? w : T1*7.5, u>0 ? 0.35+0.65*camPas(0,1.4,u) : 0.10, 1-camPas(0.9,1.5,u), b], false);
+    if(b<1) envoiDuo('orgon', hx, hy, a, R2, t<T1 ? -1+camPas(1.65,1.95,t)+smooth(-0.55,0.55,Math.sin(w*0.7))*camPas(1.65,1.95,t) : 1-0.8*camPas(0.5,1.2,u), gr, [t<T1 ? w : T1*7.5, u>0 ? 0.35+0.65*camPas(0,1.4,u) : 0.10, (1-camPas(1.65,1.95,t))+1-camPas(0.9,1.5,u), b], false);
     if(e<1) envoiDuo('vesper', vx, y0-40-46*e, 0.12-0.9*e, 30, 0.4+0.6*camPas(1.2,1.9,t), gr, [t*8,0,1-e,e], false);
     if(u>0 && u<0.6 && performance.now()-(F.b||0)>60){ F.b = performance.now(); fxBurst(vx+Math.random()*50-25,y0-60+Math.random()*90-45,'#c8a6ff',7); }
     if(u>1.1) une(3, ()=>{ beteSecousse = {t:performance.now(),k:8}; showWave(hx,hy,1.2); for(let i=0;i<4;i++) fxEboulis(hx-60+i*45,CELL*9-10,6,0.9,0); });
