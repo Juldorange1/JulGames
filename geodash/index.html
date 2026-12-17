@@ -522,7 +522,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=26"></script>
+<script src="spectacle.js?v=27"></script>
 <script>
 (function(){
 "use strict";
@@ -1703,13 +1703,15 @@ function vesperPolys(x, y, R, open){
 const OR_DUO = [1,.60,.20], VIOLET_DUO = [.62,.42,1];
 function envoiDuo(k, x, y, a, R, p, gr, ex, cache){ spBetes.push({k, acte:Math.max(0,spActs.indexOf(acteAt(x/CELL))), tt:[x/CELL,y/CELL,Math.cos(a),Math.sin(a)], tp:[R/CELL,p,1,gr], ex, cache, h:k==='vesper' ? VIOLET_DUO : OR_DUO, taille:k==='vesper' ? 2.7 : 3.7}); }
 // ils poursuivent ensemble : Orgon défonce tout à coups de poing, Vesper glisse devant lui, aiguilles levées
-let duoCoup = 0;
+let duoCoup = 0, duoVu = -1e9;
 function duoPoursuite(at, u, gr){
-  const q = at(0), w = u*0.42, k = smooth(-0.55,0.55,Math.sin(w)), y = q[1]-14+5*Math.sin(u*0.9), n = Math.floor(w/Math.PI+0.5), R = 52;
+  const q = at(0), w = u*0.42, P0 = Math.max(128,Math.min(230,q[1]-14)), k = smooth(-0.55,0.55,Math.sin(w)), y = P0+5*Math.sin(u*0.9), n = Math.floor(w/Math.PI+0.5), R = 60;
   envoiDuo('orgon', q[0], y, 0.05*Math.sin(w*2), R, k, gr, [u*0.62,0.10+0.06*Math.sin(u*0.5),1,0], false);
+  if(u>5 && u<7 && duoVu<player.x-400 || duoVu>player.x+1){ const neuf = duoVu<player.x; duoVu = player.x; if(neuf && mode==='play'){ // entrée en scène : le mur vole en éclats
+    beteSecousse = {t:performance.now(),k:12}; showWave(q[0]+40,y,2.4); showFlash(OR_DUO,0.8); for(let i=0;i<8;i++) fxEboulis(q[0]+60-i*22,50+(i*97)%300,7,1.1,1); fxBurst(q[0]+60,y,'#ffc46a',40); } }
   if(duoCoup!==n){ duoCoup = n; if(mode==='play'){ beteSecousse = {t:performance.now(),k:2.6}; showWave(q[0]+R*1.9,y-R*0.4,0.5); for(const s of [60,340]) fxEboulis(q[0]+R*1.6,s,4,0.8,1); } }
   const vx = player.x+player.w/2-118+10*Math.sin(u*0.33), vy = Math.max(98,Math.min(300,y-66+16*Math.sin(u*0.41)));
-  envoiDuo('vesper', vx, vy, 0.10+0.06*Math.sin(u*0.5), 30, 0.5+0.5*Math.sin(u*0.55), gr, [u*0.8,0,1,0], false);
+  envoiDuo('vesper', vx, vy, 0.10+0.06*Math.sin(u*0.5), 34, 0.5+0.5*Math.sin(u*0.55), gr, [u*0.8,0,1,0], false);
 }
 function pattesDe(o, x, y, px){ // rubans d'une patte seule, ou de deux pattes qui se referment (k 'pince')
   const p = frappeP(phaseOf(o,x,px)), mv = o.mv||0, ep = o.R||15, c = o.inv ? -1 : 1;
@@ -1973,10 +1975,10 @@ function drawBete(o, c, r, px){
   if(o.type==='coureuse'){ drawCoureuse(o,x,y,px,gr); return; }
   if(x<scrollX-260 || x>scrollX+cv.width/currentZoom()+260) return;
   if(o.type==='mur'){ showTrap(o,c,r,px); return; }
-  if(o.type==='patte'){ const ph = phaseOf(o,x,px), L = pattesDe(o,x,y,px), t = L[0].p[L[0].p.length-1]; for(const q of L) envoiPatte(q,gr,true); beteChoc(o,Math.floor(ph-0.12),t.x,o.k==='pince'?y:t.y,2,0.45); return; }
+  if(o.type==='patte'){ const ph = phaseOf(o,x,px), L = pattesDe(o,x,y,px), t = L[0].p[L[0].p.length-1]; for(const q of L) envoiPatte(q,gr,true); beteChoc(o,Math.floor(ph-0.12),t.x,o.k==='pince'?y:t.y,o.esp==='duo'?3:2,o.esp==='duo'?0.75:0.45); return; }
   const e = tisseuseEtat(o,x,y,px); if(!e.actif) return;
   const i = spActs.indexOf(acteAt(c+0.5)), l = spDangers[i] || (spDangers[i] = []), h = acteAt(c+0.5).h, L = (e.cy-e.R*2+40)/2; l.push(6,x/CELL,(L-40)/CELL,gr,L/CELL,2/CELL,0,1,h[0],h[1],h[2]);
-  if(o.esp==='duo'){ envoiDuo('vesper',x,e.cy,0,e.R,e.open,gr,[e.u*1.4,0,1,0],true); return; }
+  if(o.esp==='duo'){ beteChoc(o,e.u>-4.4,x,e.cy,0,1.1); envoiDuo('vesper',x,e.cy,0,e.R,e.open,gr,[e.u*1.4,0,1,0],true); return; }
   e.pat.forEach((q,k)=>{ if(k>3) envoiPatte(q,gr+k*0.13,true,true); }); envoiCorps(x,e.cy,e.tx,e.ty,1,e.R,e.open,gr,true); e.pat.forEach((q,k)=>{ if(k<4) envoiPatte(q,gr+k*0.13,true); });
 }
 // poursuite de l'araignée : ses huit pattes s'accrochent vraiment aux parois, une à une
@@ -2714,7 +2716,7 @@ function showBegin(){
       const a = cellObjs(c,r); if(!a) continue;
       for(const o of a){ if(o.ox||o.oy) continue; if(o.type==='block'){ d[r*w+c] = 1; break; } if(o.type==='slope') d[r*w+c] = 2+(o.rot||0); }
     }
-    if(mode!=='edit') for(const m of movWide) if(m.o.type==='patte' || m.o.type==='tisseuse') for(let k=m.c-1;k<=m.c+2;k++) if(k>=0 && k<w){ if(m.o.esp==='duo' && k===m.c+2) continue; if(m.o.k==='pince' || m.o.rot!==0) d[k] = 6; if(m.o.k==='pince' || m.o.rot===0) d[GROUND_ROW*w+k] = 6; }
+    if(mode!=='edit') for(const m of movWide) if(m.o.type==='patte' || m.o.type==='tisseuse') for(let k=m.c-1;k<=m.c+2;k++) if(k>=0 && k<w){ if(m.o.esp==='duo') continue;   /* les bras traversent le sol sans y laisser de trou */ if(m.o.k==='pince' || m.o.rot!==0) d[k] = 6; if(m.o.k==='pince' || m.o.rot===0) d[GROUND_ROW*w+k] = 6; }
     spEngine.grille(d, w, ROWS); spD = d; spCasse.clear(); spGridFor = mode==='edit' ? null : level.objects; spTime = null;
   }
   ctx = spCtx; ctx.setTransform(W/cv.width,0,0,H/cv.height,0,0);
@@ -5447,15 +5449,15 @@ const BASE_LEVELS = [
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
   { // duel à deux contre un : Orgon, colosse de marbre (poings qui s'abattent), et Vesper, maître des heures (aiguilles, plongeons) ; beaucoup de cube
-    name:'Souverains', seed:2, td:0.62, tdM:0.95, mk:7, dur:true, niv:0.7, deadlyP:0.6, startSize:'normal', fx:'eclipse', modes:true, esp:'duo',
+    name:'Souverains', seed:1, td:0.62, tdM:0.95, mk:7, dur:true, niv:0.65, deadlyP:0.6, startSize:'normal', fx:'eclipse', modes:true, esp:'duo',
     actes:[[0,'arene'],[4,'arene',{A:'#c9b8ff',B:'#4a3aa0',C:'#0b0a22',H:'#c08aff',m:3}],[8,'arene',{A:'#ff9f7a',B:'#8a2f4a',C:'#1a0812',H:'#ffd24a'}],[12,'arene',{A:'#e6e2ff',B:'#5560b0',C:'#0a0c20',H:'#ff8a3a',m:3}]],
     poursuites:[0,3,5,7,11,12,15], cam:[[1,'houle'],[2,'penche'],[4,'pano'],[6,'gros'],[7,'houle'],[8,'pano'],[9,'vertige'],[10,'houle'],[13,'penche'],[14,'pano'],[16,'vertige']],
     bgTop:'#4a3560', bgBottom:'#0e0818',
     palette:(i,n,style)=>({ block:[hslHex(262,14,12), hslHex(256,16,25)], slope:[hslHex(262,14,15), hslHex(256,18,29)], spike:[hslHex(40,95,62), hslHex(24,90,44)], mover:[hslHex(268,70,64), hslHex(258,60,28)] }),
-    trials:[['couloir',1.45,38,46,{e:6,g:['pieu','etau']}],['orbes',1.4,null,88,{mob:1,e:-5,g:['chaine','double'],m:['poing']}],['pieges',1.45,44,80,{e:5,g:['poing','etreinte','croix','poing']}],['cube',1.5,null,72,{e:9,g:['poing','scie']}],
-            ['orbes',1.5,null,100,{mob:1,e:-5,g:['zigzag','plongeon','cascade'],m:['orbite','poing']}],['couloir',2.05,24,62,{e:4,g:['pieu','etau']}],['pieges',1.4,50,80,{e:4,g:['vesper','poing','pendule','etreinte']}],['nuee',1.4,46,64,{e:4}],
-            ['orbes',1.45,null,92,{pl:1,mob:1,e:-5,g:['vol2','vol3','vol1'],m:['poing']}],['pieges',0.8,70,38,{e:5,g:['etreinte','orbite']}],['orbes',1.6,null,104,{mob:1,e:-3,g:['double','plongeon','chaine'],m:['poing','etau']}],['pente',1.7,45,64,{e:4,g:['poing','pieu']}],
-            ['cube',1.65,null,80,{e:6,g:['poing','orbite']}],['pieges',1.6,42,92,{e:4,v2:1.8,g:['etreinte','vesper','poing','croix']}],['orbes',1.7,null,106,{mob:1,g:['cascade','double','zigzag'],m:['orbite','poing']}],['couloir',2.2,20,62,{e:3,g:['etau','pieu']}],['pieges',1.7,38,104,{e:5,v2:1.9,g:['poing','etreinte','vesper','pendule']}]]
+    trials:[['couloir',1.5,38,46,{e:3,g:['pieu','etau']}],['orbes',1.4,null,88,{mob:1,e:-5,g:['chaine','double'],m:['poing']}],['pieges',1.5,44,80,{e:1,g:['poing','etreinte','croix','poing']}],['cube',1.5,null,72,{e:6,g:['poing','scie']}],
+            ['orbes',1.5,null,100,{mob:1,e:-5,g:['zigzag','plongeon','cascade'],m:['orbite','poing']}],['couloir',2.1,24,62,{e:1,g:['pieu','etau']}],['pieges',1.45,50,80,{e:0,g:['vesper','poing','pendule','etreinte']}],['nuee',1.45,46,64,{e:1}],
+            ['orbes',1.45,null,92,{pl:1,mob:1,e:-5,g:['vol2','vol3','vol1'],m:['poing']}],['pieges',0.85,70,38,{e:2,g:['etreinte','orbite']}],['orbes',1.6,null,104,{mob:1,e:-3,g:['double','plongeon','chaine'],m:['poing','etau']}],['pente',1.7,45,64,{e:3,g:['poing','pieu']}],
+            ['cube',1.65,null,80,{e:5,g:['poing','orbite']}],['pieges',1.65,42,92,{e:2,v2:1.85,g:['etreinte','vesper','poing','croix']}],['orbes',1.7,null,106,{mob:1,g:['cascade','double','zigzag'],m:['orbite','poing']}],['couloir',2.3,20,62,{e:2,g:['etau','pieu']}],['pieges',1.75,38,104,{e:3,v2:1.95,g:['poing','etreinte','vesper','pendule']}]]
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
 ];
@@ -5466,7 +5468,7 @@ const JUMP_WINDOW = 16;    // largeur visée pour déclencher un saut du cube, e
 function nivBoss(nom, bi, fait){
   const lire = ()=>{ const d = (window.NiveauxBoss||{})[nom]; if(!d){ fait(buildBaseLevel(bi)); return; } const l = deserializeLevel(d.niveau); Object.defineProperty(l, '_trajet', {value:d.trajet, enumerable:false}); fait(l); };
   if(window.NiveauxBoss){ lire(); return; }
-  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=4'; s.onload = s.onerror = lire; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=5'; s.onload = s.onerror = lire; document.head.appendChild(s);
 }
 // trajet fourni avec le niveau (durées alternées : relâché, appuyé, relâché…), s'il passe toujours jusqu'au bout
 function trajetFourni(chaine){
@@ -5611,7 +5613,7 @@ function buildBaseLevel(idx){
   };
   const orbesPas = sec=>{
     const g = player.gravDir>0 ? 1 : -1, vg = player.vy*g, cx = player.x+player.w/2, cy = player.y+player.h/2, v = BASE_SPEED*player.speedMult;
-    if(!O || O.s!==sec) etats[sec.start] = cloneSimPlayer(player), O = {s:sec, mc:Math.floor((player.x+player.w)/CELL), sol:null, n:0, run:0, to:0, plan:[['pose',0,34]], tour:0};
+    if(!O || O.s!==sec) etats[sec.start] = cloneSimPlayer(player), O = {s:sec, mc:Math.floor((player.x+player.w)/CELL), sol:null, n:0, run:0, to:0, plan:[['pose',0,cfg.esp==='duo' ? 12 : 34]], tour:0};
     O.n++;
     const lc = Math.floor(player.x/CELL), rc = Math.floor((player.x+player.w)/CELL);
     const sol = n=>{ while(O.to<Math.min(n,sec.end-1)){ O.to++; if(O.g>0) for(let r=O.sol;r<GROUND_ROW;r++) add(O.to,r,{type:'block',floor:1}); else for(let r=O.sol;r>0;r--) add(O.to,r,{type:'block',floor:1}); } cellCacheMap = null; };
@@ -5620,7 +5622,7 @@ function buildBaseLevel(idx){
     if(!O.plan.length){
       if(!isGroundedCheck() || --O.run>0) return false;
       const noms = sec.g || ['chaine','plafond'], nf = noms[O.tour%noms.length], f = Array.isArray(nf) ? nf.map(q=>q.slice()) : FIG[nf](), im = f.reduce((t,q)=>t+(q[0]==='orbe' ? q[2] : q[0]==='pose' ? q[1]+22+q[2] : q[0]==='pad' ? 8 : 0), 0);
-      if(player.x+im*v > (sec.end-4)*CELL){ if(noms.length>1 && !O.der){ O.der = 1; O.tour++; O.run = 1; return false; } O.run = 1e9; if(O.plate){ const p = plaques[plaques.length-1]; p.x1 = (sec.end+1)*CELL; p.o.w = Math.round(p.x1-p.x0); cellCacheMap = null; } return false; }
+      if(player.x+im*v > (sec.end-4)*CELL){ if(noms.length>1 && !O.der){ O.der = 1; O.tour++; O.run = 1; return false; } if(cfg.esp==='duo' && !sec.pl && player.x+48*v<(sec.end-4)*CELL){ O.der = 0; O.plan = [['saut'],['pose',ri(14,20),ri(6,10)]]; O.run = 1; return false; } O.run = 1e9; if(O.plate){ const p = plaques[plaques.length-1]; p.x1 = (sec.end+1)*CELL; p.o.w = Math.round(p.x1-p.x0); cellCacheMap = null; } return false; }
       O.der = 0; O.tour++; O.plan = f;
     }
     const q = O.plan[0], bord = g>0 ? GROUND_ROW*CELL-(player.y+player.h) : player.y-CELL, fin = ()=>{ O.plan.shift(); O.n = 0; };
@@ -5642,6 +5644,7 @@ function buildBaseLevel(idx){
       add(c,r,o); cellCacheMap = null; fin(); appuis.push({x:player.x, t:q[1]}); return true;
     }
     // pose : une plateforme se trouve juste là où il retombe
+    if(cfg.esp==='duo' && O.sol===null && !O.plate && O.n>6 && bord<2 && isGroundedCheck()){ O.g = g; O.sol = g>0 ? Math.round((player.y+player.h)/CELL) : Math.round(player.y/CELL)-1; O.to = rc; O.run = 8; sol(rc+1); fin(); return false; }   // déjà posé en arrivant (après une épreuve de cube)
     if(vg<=1 || O.n<q[1] && bord>60) return false;
     if(sec.pl){ plaquePose(q,v); fin(); return false; }
     O.g = g; O.sol = g>0 ? Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+1) : Math.max(0, Math.floor(player.y/CELL)-1);
@@ -5707,7 +5710,7 @@ function buildBaseLevel(idx){
     if(sec!==lastSec){ if(lastSec && modeOf(lastSec)!=='wave'){ dir = 'up'; left = 8; } lastSec = sec; fl = null; }
     if((player.mode==='cube' || player.mode==='robot') && sec && sec.style==='cube'){
       const rightC = Math.floor((player.x+player.w)/CELL);
-      if(fl===null){ fl = sec.plat ? GROUND_ROW : Math.max(5, Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+2)); flTo = Math.max(Math.floor(player.x/CELL)-1, cfg.niv ? rightC-1 : 0); runLeft = 14; }
+      if(fl===null){ fl = sec.plat ? GROUND_ROW : Math.max(5, Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+2)); flTo = Math.max(Math.floor(player.x/CELL)-1, cfg.niv ? rightC-1 : 0); runLeft = cfg.esp==='duo' ? 6 : 14; }
       while(flTo < Math.min(sec.end-1, rightC+1)) setFloor(++flTo, fl);
       if(subCountGen()===0 && isGroundedCheck() && --runLeft<=0){
         const opts = sec.plat ? [0] : [0,0,1,-1].filter(d=>fl+d>=5 && fl+d<=GROUND_ROW);
@@ -5721,7 +5724,7 @@ function buildBaseLevel(idx){
           while(flTo < Math.min(cl-(cfg.niv && nl>fl ? 2 : 1), rightC+3)) setFloor(++flTo, fl);   // place pour la pique qui borne le saut
           while(flTo < cl-1) setFloor(++flTo, Math.max(fl, nl));
           fl = nl; while(flTo < cl+1) setFloor(++flTo, fl);
-          runLeft = ri(13,28);   // sauts espacés (0,2 à 0,5 s) : garder appuyé fait retomber sur les piques
+          runLeft = cfg.esp==='duo' ? ri(7,15) : ri(13,28);   // sauts espacés (0,2 à 0,5 s) : garder appuyé fait retomber sur les piques
         }
       }
     }
@@ -6314,7 +6317,7 @@ function refreshLevelsList(){
   // rangés par sorte : courts, Insane Demon, puis les niveaux du joueur
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
   const GROUPS = {0:'2 niveaux courts', 2:'5 Insane Demon, dont quatre combats de créatures'};
-  const DUR = ['0:25','0:36','1:59','2:12','2:11','1:55','2:16'];
+  const DUR = ['0:25','0:36','1:59','2:12','2:11','1:55','2:14'];
   // défi du jour, en premier : le même pour tout le monde, remplacé à minuit
   { const jour = defiJour(), n = defiNotes()[jour], t = document.createElement('div'); t.className = 'lvTitle'; t.id = 'defiTitre'; t.textContent = defiTitre(); listEl.appendChild(t);
     const row = document.createElement('div'); row.className = 'row defi'; row.dataset.jour = jour;

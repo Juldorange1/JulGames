@@ -846,10 +846,14 @@ float carte(vec3 p){ return ves?vesper(p):orgon(p); }
 void corpsD(){
   ves=uTe>1.5; if(ves) poseVesper(); else poseOrgon(); float px=uV.w/uRes.y, R=uTp.x, sg=uTp.z, pr=px/R; vec2 t=uTt.zw, dos=vec2(t.y,-t.x)*sg, rel=(vW-uTt.xy)/R, p=vec2(dot(rel,t),dot(rel,dos));
   vec3 halo=vec3(0.); if(ves){ vec2 h=p-vec2(0.,1.36); float r=length(h), an=atan(h.y,h.x)+uT*.35, k=an/TAU*12., f=(fract(k)-.5)/12.*TAU*r; float bl=smoothstep(.030*(1.-(r-.50)/.5)+pr,.0,abs(f))*smoothstep(.50,.56,r)*smoothstep(.98,.80,r); float an2=smoothstep(.016+pr,.0,abs(r-.53)); halo=vH*(bl*.50+an2*.42+.09*exp(-r*r*2.6)); }
-  if(ves?(abs(p.x)>2.3||p.y>2.6||p.y<-2.4):(p.x>2.3||p.x<-3.4||p.y>1.95||p.y<-2.75)){ fini(vec3(0.),0.,0.); return; }
+  if(ves?(abs(p.x)>2.3||p.y>2.6||p.y<-2.4):(p.x>2.6||p.x<-3.5||abs(p.y)>2.75)){ fini(vec3(0.),0.,0.); return; }
   vec3 q=vec3(p,1.9); float d=0., mi=1e9; int m=0; bool hit=false; for(int i=0;i<44;i++){ d=carte(q); if(d<mi){ mi=d; } if(d<.006){ hit=true; m=mat; break; } q.z-=d*.88; if(q.z<-1.7) break; }
+  { // aura : flammes d'or qui montent d'Orgon, brume violette qui ondule autour de Vesper
+    vec2 f=ves?vec2(p.x*2.2+.5*sin(p.y*2.+uT*1.3),p.y*1.3-uT*.55):vec2(p.x*2.1+uEx.x*.35,p.y*1.15-uT*1.5); float fl=fbm(f+3.), la=fbm3(f*2.3+7.); float po=ves?.75:.62+.30*smoothstep(-1.5,1.6,p.y);
+    float au=smoothstep(po,.0,mi+(fl-.5)*.75)*smoothstep(.28,.72,fl*.75+la*.4); float bord=exp(-max(mi,0.)*11.)*.55; vec2 lim=ves?vec2(2.3,2.6):vec2(2.9,2.5); float fin=smoothstep(1.,.72,abs(p.x+(ves?0.:.4))/lim.x)*smoothstep(1.,.72,abs(p.y)/lim.y);
+    vec3 ca=ves?mix(vH*.55,vec3(.85,.70,1.),au*au):mix(vec3(1.,.34,.06),vec3(1.,.82,.42),au*au); halo+=ca*(au*(ves?.62:.80)+bord)*fin*(uCache>.5?.45:1.); }
   float a=hit?1.:smoothstep(pr*1.1,0.,mi); float bri=uEx.w; if(bri>0.){ vec2 id; vec2 v=voro(p*2.3+5.,id); float z=h4(id+90.).x; a*=smoothstep(bri-.05,bri+.02,z*.95+.04); }
-  if(a<=0.){ fini(halo*(1.-bri),0.,0.); if(uCache<.5) o.rgb=halo*(1.-bri); return; } if(!hit){ carte(q); m=mat; }
+  if(a<=0.){ fini(halo*(1.-bri)*.65,1.,0.); o.a=0.; return; } if(!hit){ carte(q); m=mat; }
   vec2 e=vec2(.012,0.); float d0=carte(q); vec3 N=normalize(vec3(carte(q+e.xyy)-d0,carte(q+e.yxy)-d0,carte(q+e.yyx)-d0)+1e-5); float ao=clamp(.30+2.*carte(q+N*.32),0.,1.), ri=smoothstep(.55,.02,N.z);
   vec3 al,em=vec3(0.); float rug=.35,met=.05; vec2 g=q.xy+q.z*.37;
   if(m==0){ al=marbre(g,uEx.y,N,em); rug=.30; }
