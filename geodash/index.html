@@ -522,7 +522,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=31"></script>
+<script src="spectacle.js?v=32"></script>
 <script>
 (function(){
 "use strict";
@@ -1686,14 +1686,20 @@ function patteRuban(bx, by, tx, ty, l1, l2, cote, ep){
   const bosse = (u,c,w)=>Math.exp(-Math.pow((u-c)/w,2)), R = u=>{ const f = u<L[1] ? 0.78+0.22*Math.sin(u/L[1]*Math.PI) : u<L[2] ? 0.80-0.22*(u-L[1])/(L[2]-L[1]) : 0.55*(1-Math.pow((u-L[2])/(L[3]-L[2]),1.5)*0.97); return ep*(f+0.20*bosse(u,L[1],ep*0.8)+0.13*bosse(u,L[2],ep*0.6)); };
   return {p:S.map((q,i)=>{ const a = S[Math.max(0,i-1)], b = S[Math.min(N,i+1)], l = Math.hypot(b[0]-a[0],b[1]-a[1])||1; return {x:q[0], y:q[1], nx:-(b[1]-a[1])/l, ny:(b[0]-a[0])/l, r:R(q[2]), u:q[2]}; }), j:[L[1],L[2],L[3]], ep};
 }
+const terMemo = new WeakMap();
+function terriersDe(o, c, r){ // où la patte traverse le sol (ou le plafond) pendant tout son mouvement
+  const x = c*CELL+CELL/2+(o.ox||0), y = r*CELL+CELL/2+(o.oy||0), cle = [x,y,o.mv,o.mp,o.mo,o.R,o.b,o.rot,o.inv,o.k].join(); let m = terMemo.get(o); if(m && m.cle===cle) return m.L;
+  const Z = {}; for(let i=0;i<32;i++) for(const q of pattesDe(o,x,y,x+i/32*(o.mp||8)*CELL)){ const bas = q.p[0].y>PLAYH/2, S = bas ? GROUND_ROW*CELL : CELL, z = Z[bas] || (Z[bas] = [1e9,-1e9,bas?1:-1,((c*0.618)%1+1)%1]);
+    for(let k=1;k<q.p.length;k++){ const a = q.p[k-1], b = q.p[k]; if((a.y-S)*(b.y-S)<=0){ const w = (S-a.y)/(b.y-a.y||1), X = a.x+(b.x-a.x)*w, e = a.r*1.1; z[0] = Math.min(z[0],(X-e)/CELL); z[1] = Math.max(z[1],(X+e)/CELL); } } }
+  const L = Object.values(Z).filter(z=>z[1]>z[0]); terMemo.set(o,{cle,L}); return L;
+}
 const rubanPolys = r=>{ const out = []; for(let i=1;i<r.p.length;i++){ const a = r.p[i-1], b = r.p[i]; out.push([{x:a.x+a.nx*a.r,y:a.y+a.ny*a.r},{x:b.x+b.nx*b.r,y:b.y+b.ny*b.r},{x:b.x-b.nx*b.r,y:b.y-b.ny*b.r},{x:a.x-a.nx*a.r,y:a.y-a.ny*a.r}]); } return out; };
 // elle s'abat d'un coup, reste plantée, se relève lentement, puis frémit avant de frapper encore
 const frappeP = u=>{ u = ((u%1)+1)%1; return u<0.13 ? Math.pow(u/0.13,2.4) : u<0.40 ? 1 : u<0.76 ? 1-smooth(0.40,0.76,u) : -0.05*Math.sin((u-0.76)/0.24*Math.PI)-0.015*Math.sin(u*90); };
-// ---- l'ENFER : jets de flammes qui jaillissent des parois ; scie de sang qui tombe devant le joueur ----
-const JET_P = [[0,.03],[.12,.10],[.3,.19],[.5,.30],[.75,.43],[1,.55],[1.3,.67],[1.6,.77],[2,.86],[2.4,.91],[2.8,.92],[3.3,.89],[3.8,.85],[4.3,.84],[4.8,.87],[5.4,.92],[6,.95],[7,.96],[8,.97],[10,.99],[14,1.02]];
-const jetPts = ep=>L=>{ L = Math.max(0.5,L/ep); const P = JET_P.filter(q=>q[0]<L); P.push([Math.max(L,P[P.length-1][0]+.1), interp(JET_P.map(q=>q[0]),JET_P.map(q=>q[1]),Math.min(14,L))]); return P.reverse(); };
-// la flamme danse : son ondulation ne dépend que de l'avancée du joueur (même feu à chaque essai, collision comprise)
-function jetRuban(x, tip, s, ep, px){ const w = (px||0)/CELL*0.9+x*0.7; return {p:jetPts(ep)(s>0 ? tip+60 : PLAYH+60-tip).map(([u,r])=>({x:x+ep*(0.30*Math.sin(w-u*1.5)*Math.exp(-u*0.42)+0.07*Math.sin(w*1.7-u*2.4)*Math.min(1,u)), y:tip-s*u*ep, nx:s, ny:0, r:r*ep, u:u*ep})), j:[0,0,0], ep, jet:1}; }
+// ---- l'ENFER : piques géants de fer noir qui jaillissent des parois ; scie de sang qui tombe devant le joueur ----
+const JET_P = [[0,.015],[3.4,1],[14,1]];   // [distance depuis la pointe, demi-largeur] : une vraie pointe, puis un fût droit
+const jetPts = ep=>L=>{ L = Math.max(0.5,L/ep); const P = []; for(let u=0;u<Math.min(L,4);u+=0.2) P.push(u); for(let u=4;u<L;u+=1) P.push(u); P.push(L); return P.reverse().map(u=>[u, interp(JET_P.map(q=>q[0]),JET_P.map(q=>q[1]),Math.min(14,u))]); };
+function jetRuban(x, tip, s, ep){ return {p:jetPts(ep)(s>0 ? tip+60 : PLAYH+60-tip).map(([u,r])=>({x, y:tip-s*u*ep, nx:s, ny:0, r:r*ep, u:u*ep})), j:[0,0,0], ep, jet:1}; }
 const SANG_N = 14, SANG_R = 1.65, FEU_D = [1,.50,.14];
 const sangAngle = u=>-u*1.15;
 function sangPolys(x, cy, R, u){ const p = [], a0 = sangAngle(u), st = Math.PI*2/SANG_N; for(let i=0;i<SANG_N;i++) for(const [a,k] of [[0,1],[.26,.80]]){ const w = (i+a)*st+a0; p.push({x:x+R*k*Math.cos(w), y:cy+R*k*Math.sin(w)}); } return [p]; }
@@ -1896,10 +1902,11 @@ function finaleDessin(){
       L.slice(0,4).forEach((q,i)=>envoiPatte(q,gr+i*0.17,false,true)); envoiCorps(hx,hy,Math.cos(a),-Math.sin(a),1,R,0.9-0.7*mort,gr,false); L.slice(4).forEach((q,i)=>envoiPatte(q,gr+i*0.17,false));
       if(u>0.8) une(3, ()=>{ beteSecousse = {t:performance.now(),k:6}; for(let i=0;i<3;i++) fxEboulis(hx+(i-1)*60,CELL*9-8,7,0.8,0); });
     }
-  } else if(F.k==='enfer'){ // une vague de feu fonce derrière le joueur, s'écrase sur la porte et retombe
-    const front = t<T1 ? nez-10 : G-34-980*Math.pow(camPas(0.25,1.7,u),1.5);
-    for(const [i,y] of [[0,70],[2,290],[1,180]]){ const ep = 92-(i===1 ? 0 : 12), tip = front-(i===1 ? 0 : 60)+10*Math.sin(t*9+i*2), L = tip-(scrollX-140); if(L>30) envoiPatte({p:jetPts(ep)(L).map(([a,r])=>({x:tip-a*ep, y:y+7*Math.sin(a*1.3+t*8+i), nx:0, ny:1, r:r*ep, u:a*ep})), j:[0,0,0], ep, jet:1}, gr+i*0.31, true); }
-    if(u>0 && u<2 && performance.now()-(F.b||0)>50){ F.b = performance.now(); fxBurst(G-40-Math.random()*200,60+Math.random()*260,Math.random()<0.5 ? '#ff5a20' : '#ffc050',6); }
+  } else if(F.k==='enfer'){ // une forêt de piques géants se referme derrière le joueur, jusqu'à la porte
+    const front = nez+40, n = Math.floor((G-52-scrollX+120)/64);
+    for(let i=n;i>=0;i--){ const X = G-52-i*64, a = Math.pow(camPas(0,1,(front-X)/150),0.8), b = Math.pow(camPas(0,1,(front-X-32)/150),0.8), v = u>0 ? 5*Math.exp(-u*4)*Math.sin(u*60+i) : 0, g = (i*0.618)%1;
+      if(a>0) envoiPatte(jetRuban(X, 372-(150+26*g)*a+v, -1, 25+5*g), g, true); if(b>0 && i) envoiPatte(jetRuban(X+32, 28+(150+26*(1-g))*b+v, 1, 25+5*(1-g)), 1-g, true);
+      if(a>0 && a<0.5 && F.p!==i){ F.p = i; fxEboulis(X,352,4,0.7,0); fxEboulis(X+32,50,3,0.6,0); beteSecousse = {t:performance.now(),k:4}; } }
   } else { // le serpent se cogne, secoue la tête et bat en retraite : semé
     const h = nez-rec-Math.pow(Math.max(0,u-0.7),2)*260, f = u>0 ? 0 : t*2, at = s=>{ const X = h-s, k = Math.min(1,s/160); return [X, y0+20*Math.sin(X/95+f)*k, 1, 20/95*Math.cos(X/95+f)*k]; }, v = [];
     for(let s=0;s<=1100;s+=8){ const q = at(s); if(q[0]<scrollX-200) break; const rr = snakeRadius(R,s,SNAKE_LEN); v.push([q[0]/CELL,q[1]/CELL,s/R,rr/CELL,q[3],-q[2],1+10/rr]); }
@@ -1950,6 +1957,13 @@ function showRobot(cx, cy, w, col){
   bloc(-7.5,-11,15,7.2,col); bloc(-5.9,-9.4,11.8,4,'#1b2138'); const o = 1.5*Math.sin(t*1.7); bloc(-3.9+o,-8.6,2.7,2.4,'#ffffff'); bloc(1.2+o,-8.6,2.7,2.4,'#ffffff');
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.4; ctx.strokeRect(-13,-13,26,26); ctx.restore();
 }
+function filSoie(x, y1, g){ // trois brins torsadés, tendus, avec quelques gouttes de rosée
+  let k = Math.floor(x/CELL), r = Math.max(0,Math.min(9,Math.floor(y1/CELL))); while(r>0 && !(spD && spD[r*level.length+k]===1)) r--; const y0 = (r+1)*CELL; if(y1<=y0) return;
+  ctx.save(); ctx.lineCap = 'round';
+  for(const [f,w,c] of [[0,1.5,'rgba(120,112,104,0.9)'],[2.1,1.1,'rgba(205,200,192,0.85)'],[4.2,0.7,'rgba(255,252,244,0.95)']]){ ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for(let y=y0;y<=y1;y+=3) ctx[y===y0?'moveTo':'lineTo'](x+1.1*Math.sin(y*0.24+f), y); ctx.stroke(); }
+  for(let y=y0+14+20*Math.abs(g);y<y1-6;y+=41){ ctx.fillStyle = 'rgba(235,245,255,0.9)'; ctx.beginPath(); ctx.ellipse(x,y,1.6,2.1,0,0,7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(225,220,212,0.55)'; ctx.beginPath(); ctx.moveTo(x-6,y0); ctx.quadraticCurveTo(x,y0+2,x-1,y0+13); ctx.lineTo(x+1,y0+13); ctx.quadraticCurveTo(x,y0+2,x+6,y0); ctx.fill(); ctx.restore();
+}
 function drawBete(o, c, r, px){
   const x = c*CELL+CELL/2+(o.ox||0), y = r*CELL+CELL/2+(o.oy||0), gr = ((c*0.618)%1+1)%1;
   if(o.type==='dents'){ drawDents(o,c,r,px); return; }
@@ -1957,10 +1971,10 @@ function drawBete(o, c, r, px){
   if(o.type==='coureuse'){ drawCoureuse(o,x,y,px,gr); return; }
   if(x<scrollX-260 || x>scrollX+cv.width/currentZoom()+260) return;
   if(o.type==='mur'){ showTrap(o,c,r,px); return; }
-  if(o.type==='patte'){ const ph = phaseOf(o,x,px), L = pattesDe(o,x,y,px), t = L[0].p[L[0].p.length-1]; for(const q of L) envoiPatte(q,gr,true); if(o.esp==='enfer'){ if(mode==='play' && !paused && Math.random()<0.16) for(const q of L){ const z = q.p[q.p.length-1]; fxBurst(z.x,z.y,'#ffa040',3); } } else beteChoc(o,Math.floor(ph-0.12),t.x,o.k==='pince'?y:t.y,2,0.45); return; }
+  if(o.type==='patte'){ const ph = phaseOf(o,x,px), L = pattesDe(o,x,y,px), t = L[0].p[L[0].p.length-1]; for(const q of L) envoiPatte(q,gr,true); { const z = o.esp==='enfer' ? [x/CELL-0.4,x/CELL+0.4,L[0].p[0].y>PLAYH/2?1:-1] : terriersDe(o,c,r)[0]; if(z) beteChoc(o,Math.floor(ph-0.12),(z[0]+z[1])/2*CELL,z[2]>0?GROUND_ROW*CELL-3:CELL+4,2,0.45); } return; }
   const e = tisseuseEtat(o,x,y,px); if(!e.actif) return;
   if(o.esp==='enfer'){ envoiSang(x,e.cy,e.R*SANG_R,e.u,gr); return; }
-  const i = spActs.indexOf(acteAt(c+0.5)), l = spDangers[i] || (spDangers[i] = []), h = acteAt(c+0.5).h, L = (e.cy-e.R*2+40)/2; l.push(6,x/CELL,(L-40)/CELL,gr,L/CELL,2/CELL,0,1,h[0],h[1],h[2]);
+  filSoie(x, e.cy-e.R*2.6, o.mo||0);
   e.pat.forEach((q,k)=>{ if(k>3) envoiPatte(q,gr+k*0.13,true,true); }); envoiCorps(x,e.cy,e.tx,e.ty,1,e.R,e.open,gr,true); e.pat.forEach((q,k)=>{ if(k<4) envoiPatte(q,gr+k*0.13,true); });
 }
 // poursuite de l'araignée : ses huit pattes s'accrochent vraiment aux parois, une à une
@@ -2046,7 +2060,27 @@ function drawPad(x,y,kind,color,color2){
   ctx.restore();
 }
 // orbe : bille de verre habitée par un tourbillon, anneau de lumière qui tourne autour
+let orbEnfer = false;
+// orbes de l'enfer : toutes identiques, une pierre de lave sertie dans un anneau de fer à griffes
+function drawOrbEnfer(x, y, kind){
+  const cx = x+CELL/2, cy = y+CELL/2, r = CELL/2-6, t = performance.now()/1000+x*0.013, p = 0.5+0.5*Math.sin(t*3.2), T = Math.PI*2;
+  drawHalo(cx, cy, r*2.1, '#ff5a1c', 0.34+0.16*p); ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
+  // anneau de fer et griffes
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(t*0.55);
+  for(let i=0;i<6;i++){ ctx.rotate(T/6); const g = ctx.createLinearGradient(-4,0,4,0); g.addColorStop(0,'#6d574d'); g.addColorStop(0.45,'#2a1d1b'); g.addColorStop(1,'#0c0707'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-4.2,-r-0.5); ctx.quadraticCurveTo(-2,-r-5,2.6,-r-8.5); ctx.quadraticCurveTo(2.2,-r-4,4.2,-r-0.5); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,140,70,0.55)'; ctx.lineWidth = 0.7; ctx.stroke(); }
+  ctx.restore();
+  let g = ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r); g.addColorStop(0,'#a3877a'); g.addColorStop(0.35,'#3a2926'); g.addColorStop(0.7,'#160d0d'); g.addColorStop(1,'#5a4038'); ctx.strokeStyle = g; ctx.lineWidth = 4.4; ctx.beginPath(); ctx.arc(cx,cy,r+0.2,0,T); ctx.stroke();
+  // boule de lave sous sa croûte
+  const R = r-2; ctx.beginPath(); ctx.arc(cx,cy,R,0,T); ctx.clip();
+  g = ctx.createRadialGradient(cx-1,cy+1,1,cx,cy,R); g.addColorStop(0,'#fff3b8'); g.addColorStop(0.35,'#ffae35'); g.addColorStop(0.72,'#e8400c'); g.addColorStop(1,'#6b0a04'); ctx.fillStyle = g; ctx.fillRect(cx-R,cy-R,R*2,R*2);
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(-t*0.35);
+  for(let i=0;i<7;i++){ const a = i*T/7, b = a+T/7*0.80, q = 0.52+0.10*Math.sin(i*2.7), s = ctx.createRadialGradient(0,0,R*0.5,0,0,R); s.addColorStop(0,'#4a1a10'); s.addColorStop(0.6,'#200b09'); s.addColorStop(1,'#0b0404'); ctx.fillStyle = s; ctx.beginPath(); ctx.moveTo(Math.cos(a)*R*1.1,Math.sin(a)*R*1.1); ctx.lineTo(Math.cos(a+0.06)*R*(q+0.10),Math.sin(a+0.06)*R*(q+0.10)); ctx.lineTo(Math.cos((a+b)/2)*R*q,Math.sin((a+b)/2)*R*q); ctx.lineTo(Math.cos(b)*R*(q+0.14),Math.sin(b)*R*(q+0.14)); ctx.lineTo(Math.cos(b+0.05)*R*1.1,Math.sin(b+0.05)*R*1.1); ctx.arc(0,0,R*1.1,b+0.05,a,true); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,150,60,0.45)'; ctx.lineWidth = 0.6; ctx.stroke(); }
+  ctx.restore();
+  const h = ctx.createLinearGradient(0,cy-R,0,cy); h.addColorStop(0,'rgba(255,230,205,0.55)'); h.addColorStop(1,'rgba(255,230,205,0)'); ctx.fillStyle = h; ctx.beginPath(); ctx.ellipse(cx-R*0.12,cy-R*0.60,R*0.58,R*0.26,-0.15,0,T); ctx.fill(); ctx.restore();
+  drawFleche(kind, cx, cy, 'rgba(30,6,2,0.92)', 0.92);
+}
 function drawOrb(x,y,kind,color,color2){
+  if(orbEnfer){ drawOrbEnfer(x,y,kind); return; }
   const coul = color || ORB_INFO[kind].color, cx = x+CELL/2, cy = y+CELL/2, r = CELL/2-6, t = performance.now()/1000+x*0.013, p = 0.5+0.5*Math.sin(t*4.4), clair = mixHex(coul,'#ffffff',0.6), sombre = mixHex(coul,'#08040f',0.78), T = Math.PI*2;
   drawHalo(cx, cy, r*2.5, coul, 0.55+0.3*p);
   ctx.save(); ctx.lineCap = 'round';
@@ -2690,7 +2724,7 @@ function showBegin(){
   if(glcv.width!==W || glcv.height!==H){ glcv.width = spCv.width = W; glcv.height = spCv.height = H; }
   if(spCv.width!==W){ spCv.width = W; spCv.height = H; }
   if(!spShown){ glcv.style.display = 'block'; spShown = true; }
-  spActs = lookActes(); spDangers = []; spSerpents = []; spBetes = [];
+  spActs = lookActes(); spDangers = []; spSerpents = []; spBetes = []; orbEnfer = movWide.some(m=>m.o.esp==='enfer');
   // grille des murs : refaite à chaque image dans l'éditeur, une seule fois par partie
   if(mode==='edit' || spGridFor!==level.objects || spCasse.size && player.x<spRecul-60){   // recul de 3 s : les murs brisés reviennent
     const w = level.length, d = new Uint8Array(w*ROWS);
@@ -2698,7 +2732,6 @@ function showBegin(){
       const a = cellObjs(c,r); if(!a) continue;
       for(const o of a){ if(o.ox||o.oy) continue; if(o.type==='block'){ d[r*w+c] = 1; break; } if(o.type==='slope') d[r*w+c] = 2+(o.rot||0); }
     }
-    if(mode!=='edit') for(const m of movWide) if(m.o.type==='patte' || m.o.type==='tisseuse') for(let k=m.c-1;k<=m.c+2;k++) if(k>=0 && k<w){ if(m.o.esp==='enfer') continue;   /* les flammes traversent le sol sans y laisser de trou */ if(m.o.k==='pince' || m.o.rot!==0) d[k] = 6; if(m.o.k==='pince' || m.o.rot===0) d[GROUND_ROW*w+k] = 6; }
     spEngine.grille(d, w, ROWS); spD = d; spCasse.clear(); spGridFor = mode==='edit' ? null : level.objects; spTime = null;
   }
   ctx = spCtx; ctx.setTransform(W/cv.width,0,0,H/cv.height,0,0);
@@ -2741,7 +2774,8 @@ function showEnd(){
     const el = document.getElementById('chapitre'); if(finale && el.textContent!==FINALE_TXT[finale.k]) el.textContent = FINALE_TXT[finale.k]; el.style.opacity = finale ? camPas(2.7,3.2,finale.t) : 0; }
   { // secousse quand un coup porte (discrète, encore plus avec l'éclairage adouci)
     const s = (now-beteSecousse.t)/1000, k = s<0.45 ? beteSecousse.k*(1-s/0.45)*(dx?0.4:1) : 0; secX = k*Math.sin(s*90)*0.5; secY = k*Math.cos(s*76)*0.6; }
-  spEngine.dessiner({ betes:spBetes, secousse:play ? [secX/W, secY/H] : [0,0], dangers:spDangers, serpents:spSerpents, doux:dx, cache:play, jeu:spCv, actes:spActs, look:L, t:now/1000, defil:scrollX/400, beat,
+  const ter = []; for(const m of movWide) if(m.o.type==='patte' && m.o.esp!=='enfer' && Math.abs(m.c-(scrollX+W/zoom/2)/CELL)<W/zoom/CELL/2+4) ter.push(...terriersDe(m.o,m.c,m.r));
+  spEngine.dessiner({ terriers:ter, betes:spBetes, secousse:play ? [secX/W, secY/H] : [0,0], dangers:spDangers, serpents:spSerpents, doux:dx, cache:play, jeu:spCv, actes:spActs, look:L, t:now/1000, defil:scrollX/400, beat,
     vue:[scrollX/CELL, -vOffset()/zoom/CELL, W/zoom/CELL, H/zoom/CELL],
     jm: play ? [px/CELL, (player.y+player.h/2)/CELL, mode==='dead' ? 1-deadK*0.7 : 1] : [0,0,0], jc:acteAt((play?px:scrollX+W/2)/CELL).a,
     ondes:spWaves.map(w=>{ const k = (now-w.t)/750, p = uv(w.x,w.y); return [p[0], p[1], 0.03+k*1.15, w.k*L.ondes*(1-k)*(1-k)]; }),
@@ -3006,7 +3040,7 @@ function drawCellObjs(c, r, which){
     else if(o.type==='portal') drawPortal(x,y,o.portal,o.color,o.color2,o.portal==='wave_angle'?o.angle:o.speedValue);
     else if(o.type==='pad') drawPad(x,y,o.kind,o.color,o.color2);
     else if(o.type==='plate'){ if(mode==='edit') for(const z of zonesPlates) if(z.o===o) drawPlate(z,null); }
-    else if(o.type==='orb'){ const q = mode==='edit'?null:player.x; if(o.mt) drawOrbPiste(o,c,x,y); drawOrb(x+orbOffX(o,c,q),y+orbOff(o,c,q),o.kind,o.color,o.color2); }
+    else if(o.type==='orb'){ const q = mode==='edit'?null:player.x; if(o.mt && mode==='edit') drawOrbPiste(o,c,x,y); drawOrb(x+orbOffX(o,c,q),y+orbOff(o,c,q),o.kind,o.color,o.color2); }
     else if(isMover(o)){ if(mode==='edit') drawMoverEdit(o,c,r); }
     else if(o.type==='courant' && mode==='edit') drawCourant(o,c);
     else if(o.type==='checkpoint' && (mode==='edit' || noDeathRun)) drawCheckpoint(x,y,o.color,o.color2,checkpointNumberFor(o));
@@ -4456,16 +4490,16 @@ function runAiAnalysis(onProgress, maxFrontier){
 // plutôt que de les confondre au même plafond artificiel.
 const DIFFICULTY_TIERS = [
   {max:9,   name:'Auto'},
-  {max:19,  name:'Facile (Easy)'},
+  {max:19,  name:'Facile'},
   {max:29,  name:'Normal'},
-  {max:44,  name:'Difficile (Hard)'},
-  {max:54,  name:'Très difficile (Harder)'},
-  {max:69,  name:'Insane'},
-  {max:77,  name:'Démon Facile (Easy Demon)'},
-  {max:85,  name:'Démon Moyen (Medium Demon)'},
-  {max:92,  name:'Démon Difficile (Hard Demon)'},
-  {max:97,  name:'Démon Insane (Insane Demon)'},
-  {max:Infinity, name:'Démon Extrême (Extreme Demon)'},
+  {max:44,  name:'Difficile'},
+  {max:54,  name:'Assez dur'},
+  {max:69,  name:'Dur'},
+  {max:77,  name:'Très dur'},
+  {max:85,  name:'Très dur'},
+  {max:92,  name:'Très dur'},
+  {max:97,  name:'Très dur'},
+  {max:Infinity, name:'Extrêmement dur'},
 ];
 function tierForPoints(pts){
   for(const t of DIFFICULTY_TIERS) if(pts<=t.max) return t.name;
@@ -5408,7 +5442,7 @@ const BASE_LEVELS = [
   },
   { // l'araignée géante : on passe en rythme sous ses pattes ; elle descend sur son fil, poursuit, lâche ses petits, et tout accélère
     name:'Recluse', seed:5, td:0.62, tdM:0.95, mk:7, dur:true, niv:0.65, deadlyP:0.6, startSize:'normal', fx:'eclipse', modes:true, esp:'araignee',
-    actes:[[0,'tisse'],[4,'tisse',{A:'#ffc98a',B:'#8a4526',C:'#170a08',H:'#7fe0ff',m:1}],[8,'tisse',{A:'#9ff0d0',B:'#2c6f6a',C:'#05151a',H:'#ff7a4a'}],[12,'tisse',{A:'#ffb0a0',B:'#8a1f2c',C:'#1a060c',H:'#ffd84a',m:1}]],
+    actes:[[0,'tisse'],[4,'tisse',{A:'#ffc98a',B:'#8a4526',C:'#170a08',H:'#ffd9a0'}],[8,'tisse',{A:'#9ff0d0',B:'#2c6f6a',C:'#05151a',H:'#ff7a4a'}],[12,'tisse',{A:'#ffb0a0',B:'#8a1f2c',C:'#1a060c',H:'#ffd84a'}]],
     poursuites:[0,3,7,11,13,16], cam:[[2,'pano'],[6,'gros'],[8,'houle'],[10,'pano'],[12,'penche']],
     bgTop:'#2a2650', bgBottom:'#07060f',
     palette:(i,n,style)=>({ block:[hslHex(245,16,11), hslHex(240,18,24)], slope:[hslHex(245,16,14), hslHex(240,20,28)], spike:[hslHex(36,95,60), hslHex(20,90,44)], mover:[hslHex(30,90,58), hslHex(14,75,26)] }),
@@ -5431,15 +5465,15 @@ const BASE_LEVELS = [
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
   { // l'Enfer : flammes qui jaillissent du sol et du plafond, scies de sang, pluies de lances de feu ; beaucoup de cube
-    name:"L'Enfer", seed:1, td:0.62, tdM:0.95, mk:7, dur:true, niv:0.65, deadlyP:0.6, startSize:'normal', fx:'eclipse', modes:true, esp:'enfer',
+    name:"L'Enfer", seed:8, td:0.62, tdM:0.95, mk:7, dur:true, niv:0.65, deadlyP:0.6, startSize:'normal', fx:'eclipse', modes:true, esp:'enfer',
     actes:[[0,'enfer'],[4,'enfer',{A:'#ff7a48',B:'#b0101c',C:'#170305',H:'#ffc04a',m:1}],[8,'enfer',{A:'#ff6a38',B:'#cc1812',C:'#1a0304',H:'#ffd860'}],[12,'enfer',{A:'#ff6048',B:'#a00a1a',C:'#120204',H:'#ffb83a',m:1}]],
     cam:[[1,'houle'],[2,'penche'],[4,'pano'],[6,'gros'],[7,'houle'],[8,'pano'],[9,'vertige'],[10,'houle'],[13,'penche'],[14,'pano'],[16,'vertige']],
     bgTop:'#6a1c14', bgBottom:'#120404',
     palette:(i,n,style)=>({ block:[hslHex(8,30,10), hslHex(10,34,21)], slope:[hslHex(8,30,13), hslHex(10,36,25)], spike:[hslHex(44,96,66), hslHex(26,92,48)], mover:[hslHex(28,92,60), hslHex(8,70,28)] }),
-    trials:[['couloir',1.5,38,46,{e:3,g:['pieu','etau']}],['orbes',1.4,null,88,{mob:1,e:-5,g:['chaine','double'],m:['flamme']}],['pieges',1.5,44,80,{e:1,g:['flamme','deuxFlammes','croix','flamme']}],['cube',1.5,null,72,{e:6,g:['flamme','scie']}],
-            ['orbes',1.5,null,100,{mob:1,e:-5,g:['zigzag','plongeon','cascade'],m:['orbite','flamme']}],['couloir',2.1,24,62,{e:1,g:['pieu','etau']}],['pieges',1.45,50,80,{e:0,g:['sang','flamme','pendule','deuxFlammes']}],['nuee',1.45,46,64,{e:1}],
-            ['orbes',1.45,null,92,{pl:1,mob:1,e:-5,g:['vol2','vol3','vol1'],m:['flamme']}],['pieges',0.85,70,38,{e:2,g:['deuxFlammes','orbite']}],['orbes',1.6,null,104,{mob:1,e:-3,g:['double','plongeon','chaine'],m:['flamme','etau']}],['pente',1.7,45,64,{e:3,g:['flamme','pieu']}],
-            ['cube',1.65,null,80,{e:5,g:['flamme','orbite']}],['pieges',1.65,42,92,{e:2,v2:1.85,g:['deuxFlammes','sang','flamme','croix']}],['orbes',1.7,null,106,{mob:1,g:['cascade','double','zigzag'],m:['orbite','flamme']}],['couloir',2.3,20,62,{e:2,g:['etau','pieu']}],['pieges',1.75,38,104,{e:3,v2:1.95,g:['flamme','deuxFlammes','sang','pendule']}]]
+    trials:[['couloir',1.5,38,46,{e:3,g:['pieu','etau']}],['orbes',1.4,null,88,{mob:1,e:-5,g:['chaine','double'],m:['flamme']}],['pieges',1.5,44,80,{e:1,g:['flamme','deuxFlammes','croix','flamme']}],['orbes',1.5,null,84,{e:-9,g:['rafale','contretemps']}],
+            ['orbes',1.5,null,100,{mob:1,e:-5,g:['zigzag','ressac','cascade'],m:['orbite','flamme']}],['couloir',2.1,24,62,{e:1,g:['pieu','etau']}],['pieges',1.45,50,80,{e:0,g:['sang','flamme','pendule','deuxFlammes']}],['nuee',1.45,46,64,{e:1}],
+            ['orbes',1.45,null,92,{pl:1,mob:1,e:-5,g:['vol2','vol3','vol1'],m:['flamme']}],['pieges',0.88,67,40,{e:4,g:['deuxFlammes','orbite']}],['orbes',1.6,null,104,{mob:1,e:-3,g:['double','ressac','chaine'],m:['flamme','etau']}],['pente',1.7,45,64,{e:3,g:['flamme','pieu']}],
+            ['orbes',1.65,null,92,{e:0,g:['spirale','escalier','rafale']}],['pieges',1.65,42,92,{e:2,v2:1.85,g:['deuxFlammes','sang','flamme','croix']}],['orbes',1.7,null,106,{mob:1,g:['cascade','double','zigzag'],m:['orbite','flamme']}],['couloir',2.3,20,62,{e:2,g:['etau','pieu']}],['pieges',1.75,38,104,{e:3,v2:1.95,g:['flamme','deuxFlammes','sang','pendule']}]]
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
 ];
@@ -5450,7 +5484,7 @@ const JUMP_WINDOW = 16;    // largeur visée pour déclencher un saut du cube, e
 function nivBoss(nom, bi, fait){
   const lire = ()=>{ const d = (window.NiveauxBoss||{})[nom]; if(!d){ fait(buildBaseLevel(bi)); return; } const l = deserializeLevel(d.niveau); Object.defineProperty(l, '_trajet', {value:d.trajet, enumerable:false}); fait(l); };
   if(window.NiveauxBoss){ lire(); return; }
-  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=7'; s.onload = s.onerror = lire; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=8'; s.onload = s.onerror = lire; document.head.appendChild(s);
 }
 // trajet fourni avec le niveau (durées alternées : relâché, appuyé, relâché…), s'il passe toujours jusqu'au bout
 function trajetFourni(chaine){
@@ -5581,6 +5615,11 @@ function buildBaseLevel(idx){
     double:   ()=>[['saut'],['orbe','double',ri(15,18),0.5],['orbe','gravity',ri(15,18)],['pose',11,ri(12,18)]],
     plongeon: ()=>[['saut'],['orbe','jumpHigh',ri(22,26),1.1],['orbe','chute',ri(17,21)],['pose',3,ri(13,18)]],
     cascade:  ()=>[['saut'],['orbe','jumpLow',ri(22,26),0.84],['orbe','gravity',ri(11,13)],['orbe','gravity',ri(10,12)],['orbe','jumpLow',ri(21,25),0.84],['pose',15,ri(12,18)]],
+    rafale:   ()=>[['saut'],['orbe','jumpLow',13,0.62],['pose',8,1],['saut'],['orbe','gravity',10],['pose',7,1],['saut'],['orbe','jumpLow',13,0.62],['orbe','gravity',12],['pose',7,1],['saut'],['pose',10,2]],
+    contretemps:()=>[['saut'],['orbe','jumpLow',11,0.6],['orbe','jumpLow',ri(25,27),0.85],['orbe','jumpLow',11,0.6],['pose',8,1],['saut'],['orbe','gravity',9],['orbe','gravity',8],['pose',8,2]],
+    spirale:  ()=>[['saut'],['orbe','gravity',10],['orbe','gravity',8],['orbe','gravity',8],['orbe','jumpLow',20,0.8],['orbe','gravity',9],['pose',7,1],['saut'],['orbe','jumpLow',12,0.62],['pose',8,2]],
+    escalier: ()=>[['pad',1.1],['orbe','gravity',14],['orbe','jumpLow',12,0.65],['orbe','gravity',12],['pose',8,1],['saut'],['orbe','jumpLow',12,0.65],['orbe','jumpLow',24,0.8],['pose',8,2]],
+    ressac:   ()=>[['saut'],['orbe','jumpLow',20,0.8],['orbe','gravity',14],['orbe','gravity',13],['orbe','jumpLow',22,0.82],['pose',16,ri(10,14)]],
     catapulte:()=>[['pad',1.2],['orbe','gravity',17],['pose',10,ri(12,16)],['saut'],['orbe','jumpLow',ri(24,27),0.85],['orbe','gravity',15],['pose',14,ri(12,18)]],
   };
   const plaques = [], surPlaque = (c,r)=>plaques.some(p=>c*CELL<p.x1+6 && c*CELL+CELL>p.x0-6 && r*CELL<p.y1+8 && r*CELL+CELL>p.y0-34);
@@ -6296,10 +6335,10 @@ function refreshLevelsList(){
   listEl.innerHTML = '';
   // niveaux de base, les mêmes pour tout le monde : on les charge puis on peut les modifier et
   // les enregistrer sous son propre nom (les originaux restent toujours disponibles ici)
-  // rangés par sorte : courts, Insane Demon, puis les niveaux du joueur
+  // rangés par sorte : courts, très durs, puis les niveaux du joueur
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
-  const GROUPS = {0:'2 niveaux courts', 2:'5 Insane Demon, dont trois combats de créatures'};
-  const DUR = ['0:25','0:36','1:59','2:12','2:11','1:55','2:14'];
+  const GROUPS = {0:'2 niveaux courts', 2:'5 niveaux très durs, dont trois combats de créatures'};
+  const DUR = ['0:25','0:36','1:59','2:12','2:11','1:55','2:16'];
   // défi du jour, en premier : le même pour tout le monde, remplacé à minuit
   { const jour = defiJour(), n = defiNotes()[jour], t = document.createElement('div'); t.className = 'lvTitle'; t.id = 'defiTitre'; t.textContent = defiTitre(); listEl.appendChild(t);
     const row = document.createElement('div'); row.className = 'row defi'; row.dataset.jour = jour;
