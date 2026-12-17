@@ -712,7 +712,7 @@ void main(){
   if(pec>0.){ float l=clamp((p.y+.5)/-1.45,0.,1.); al=mix(vec3(.075,.10,.12),uB*.35,.30)*(.6+.8*fbm(p*vec2(6.,3.))); al=mix(al,al*.35,smoothstep(.7,1.,l)); float ra=sin((p.x-.55*l)*34.+p.y*9.); al*=.90+.12*ra; N=normalize(vec3(nd*(.35-.5*smoothstep(.0,.22,pec))+ta*.30,.85)); rug=.30; clair=.65+.45*smoothstep(0.,.35,pec); }
   else if(max(du,db)>0.&&max(corps,mach)<=.0){ float d=max(du,db); al=mix(vec3(.62,.50,.36),vec3(.95,.92,.83),smoothstep(0.,.030,d)); N=normalize(vec3(nd*.2,.8)); rug=.10; }
   else if(corps>0.||mach>0.){ bool m=corps<=0.; vec2 s=m?q:p; float hi=m?HH.y+.55:r.x, lo=m?jw.y:r.y; if(!m&&p.x<HH.x) lo=min(r.z-.05,-.55*smoothstep(0.,1.6,p.x)-.06); float v=clamp((s.y-.5*(hi+lo))/max(.02,.5*(hi-lo)),-.995,.995); al=cuir(s,rug,pe);
-    float mus=.10*sin(p.x*3.1+uT*3.4)*smoothstep(3.5,7.,p.x); N=normalize(vec3(nd*(v+pe.y)+ta*(pe.x+mus-.55*smoothstep(1.2,.0,p.x)),sqrt(1.-v*v)+.12));
+    float mus=.03*sin(p.x*3.1)*smoothstep(3.5,7.,p.x); N=normalize(vec3(nd*(v+pe.y)+ta*(pe.x+mus-.55*smoothstep(1.2,.0,p.x)),sqrt(1.-v*v)+.12));
     float gu=m?(jw.x-q.y):(p.x<HH.x?p.y-r.z:9.); if(ou>.02||p.x>.45) if(gu<.065&&p.x>.42){ al=mix(gen,al,smoothstep(.030,.065,gu)); rug=.14; }
     if(!m){ vec2 e=p-vec2(1.10,.17); float re=length(e); al*=mix(.35,1.,smoothstep(.10,.20,re)); if(re<.088){ al=vec3(.006); N=normalize(vec3(vec2(e.x,e.y)/.088*.75*vec2(-1.,1.),.75)); N=normalize(vec3(nd*e.y/.1+ta*e.x/.1,.7)); rug=.03; em=vec3(1.)*smoothstep(.028,.010,length(e-vec2(-.022,.034)))*.9+vH*.16*smoothstep(.045,.088,re)*smoothstep(.092,.080,re)*2.; }
       al*=1.-.9*smoothstep(.045,.015,length((p-vec2(.34,.00))*vec2(1.,2.2))); clair*=1.-.55*smoothstep(.30,.0,-(-.5-p.y)+.0)*smoothstep(2.4,2.7,p.x)*smoothstep(4.0,3.4,p.x)*step(p.y,-.2); }
@@ -721,8 +721,8 @@ void main(){
   else { float l=clamp(fin*4.,0.,1.); al=mix(vec3(.085,.115,.135),uB*.40,.32)*(.55+.9*fbm(p*vec2(4.,7.)+2.)); float ra=sin(p.x*(kf==5?17.:30.)-p.y*(kf==5?sign(p.y)*13.:11.)); al*=.88+.14*ra; N=normalize(vec3(nd*(.25*sign(p.y))+ta*(.35-.5*l),.8)); clair=.62+.42*l; rug=.32; }
   c=eclaire(al,N,rug,.05,em)*clair;
   // la lumière de la surface ondule sur son dos
-  float ca=1.-abs(2.*fbm3(vW*1.15+vec2(uT*.16,uT*.11))-1.); c+=mix(uA,vec3(1.),.3)*pow(ca,9.)*.30*smoothstep(.2,-.7,N.y)*step(0.,max(corps,max(mach,fin)));
-  c+=mix(vH,vec3(1.),.25)*smoothstep((.028+px*.6)/vR,.003,D)*.32; fini(c,a,om);
+  float ca=1.-abs(2.*fbm3(vW*1.15+vec2(uT*.16,uT*.11))-1.); c+=mix(uA,vec3(1.),.3)*pow(ca,9.)*.07*smoothstep(.2,-.7,N.y)*step(0.,max(corps,max(mach,fin))); c*=1.-.75*uTt.x;
+  c+=(1.-uTt.x)*mix(vH,vec3(1.),.25)*smoothstep((.028+px*.6)/vR,.003,D)*.32; fini(c,a,om);
 }`;
 const ARAIGNEE = FINI+`
 // ---- pattes : chitine sombre, anneaux clairs aux articulations, poils couchés, griffe luisante ----
@@ -775,10 +775,10 @@ const RAYONS = SIMPLE+`uniform vec2 uSu; float h(vec2 p){ return fract(sin(dot(p
 void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 d=(uSu-uv)*.92/30.; vec3 a=vec3(0.); float k=1.; uv+=d*h(gl_FragCoord.xy); for(int i=0;i<30;i++){ vec2 q=uv+d*float(i); vec4 s=texture(uF,q); float l=max(s.r,max(s.g,s.b)); if(q.x>0.&&q.x<1.) a+=s.rgb*clamp(s.a,0.,1.)*smoothstep(.22,.75,l)*k; k*=.972; } o=vec4(a/18.,1.); }`;
 const FLOU = SIMPLE+`uniform vec2 uD; void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec3 c=texture(uF,uv).rgb*.227027; c+=(texture(uF,uv+uD*1.3846).rgb+texture(uF,uv-uD*1.3846).rgb)*.3162162; c+=(texture(uF,uv+uD*3.2308).rgb+texture(uF,uv-uD*3.2308).rgb)*.0702703; o=vec4(c,1.); }`;
 const FIN = SIMPLE+`
-uniform vec2 uSe; uniform float uDoux; uniform sampler2D uB1,uB2,uB3,uRy; uniform vec3 uAc; uniform float uRa,uPo,uDe,uT,uBloom,uAb,uVi,uGr,uZoom,uGris,uVit; uniform vec2 uP; uniform vec4 uOn[3]; uniform vec4 uFl;
+uniform vec2 uSe; uniform float uRo,uDoux; uniform sampler2D uB1,uB2,uB3,uRy; uniform vec3 uAc; uniform float uRa,uPo,uDe,uT,uBloom,uAb,uVi,uGr,uZoom,uGris,uVit; uniform vec2 uP; uniform vec4 uOn[3]; uniform vec4 uFl;
 float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 void main(){
-  vec2 uv=gl_FragCoord.xy/uRes; float asp=uRes.x/uRes.y; uv=uP+(uv-uP)/uZoom+uSe; vec2 dec=vec2(0.); float li=0.;
+  vec2 uv=gl_FragCoord.xy/uRes; float asp=uRes.x/uRes.y; vec2 dr=(uv-uP)*vec2(asp,1.)/uZoom; float cr=cos(uRo),sr=sin(uRo); uv=uP+vec2(dr.x*cr-dr.y*sr,dr.x*sr+dr.y*cr)/vec2(asp,1.)+uSe; uv=1.-abs(1.-abs(uv)); vec2 dec=vec2(0.); float li=0.;
   for(int i=0;i<3;i++){ if(uOn[i].w<=0.) continue; vec2 d=(uv-uOn[i].xy)*vec2(asp,1.); float r=length(d), e=r-uOn[i].z; float k=exp(-e*e*700.)*uOn[i].w; dec-=d/max(r,.001)*k*.012; li+=k; }
   dec*=step(.0001,uGris); /* l'onde ne déforme l'image qu'après la mort : en partie, tout reste à sa vraie place */
   uv+=dec; vec2 c=uv-.5; vec2 ab=c*dot(c,c)*uAb*.030+dec*uAb*.5;
@@ -901,7 +901,7 @@ function creer(canvas){
         q=P.flou; gl.useProgram(q.p); gl.uniform2f(U(q,'uRes'),a.w,a.h); for(let n=0;n<2;n++){ const m=n+1; vers(b); gl.uniform2f(U(q,'uD'),m/a.w,0); lier(q,'uF',a.t,0); tri(); vers(a); gl.uniform2f(U(q,'uD'),0,m/a.h); lier(q,'uF',b.t,0); tri(); }
         src=a; }
       const q=P.fin; vers(null); gl.useProgram(q.p); gl.uniform2f(U(q,'uRes'),W,H); lier(q,'uF',S.t,0); lier(q,'uB1',L[0][0].t,1); lier(q,'uB2',L[1][0].t,2); lier(q,'uB3',L[2][0].t,3); lier(q,'uRy',Y.t,4); gl.uniform1f(U(q,'uRa'),rf*k.rayons); gl.uniform1f(U(q,'uPo'),k.poussiere); gl.uniform1f(U(q,'uDe'),e.defil); gl.uniform3fv(U(q,'uAc'),e.jc);
-      gl.uniform1f(U(q,'uT'),e.t%3600); gl.uniform1f(U(q,'uBloom'),k.lumiere*.62); gl.uniform1f(U(q,'uDoux'),e.doux||0); gl.uniform1f(U(q,'uAb'),k.prisme); gl.uniform1f(U(q,'uVi'),k.vignette); gl.uniform1f(U(q,'uGr'),k.grain); gl.uniform1f(U(q,'uZoom'),e.zoom); gl.uniform1f(U(q,'uGris'),e.gris); gl.uniform1f(U(q,'uVit'),e.vitesse);
+      gl.uniform1f(U(q,'uT'),e.t%3600); gl.uniform1f(U(q,'uBloom'),k.lumiere*.62); gl.uniform1f(U(q,'uDoux'),e.doux||0); gl.uniform1f(U(q,'uAb'),k.prisme); gl.uniform1f(U(q,'uVi'),k.vignette); gl.uniform1f(U(q,'uGr'),k.grain); gl.uniform1f(U(q,'uZoom'),e.zoom); gl.uniform1f(U(q,'uRo'),e.roulis||0); gl.uniform1f(U(q,'uGris'),e.gris); gl.uniform1f(U(q,'uVit'),e.vitesse);
       gl.uniform2fv(U(q,'uP'),e.joueur); gl.uniform2fv(U(q,'uSe'),e.secousse||[0,0]); const on=new Float32Array(12); e.ondes.slice(-3).forEach((w,i)=>on.set(w,i*4)); gl.uniform4fv(U(q,'uOn[0]'),on); gl.uniform4fv(U(q,'uFl'),e.flash); tri();
     }
   };
