@@ -364,6 +364,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <div id="playControls">
           <button id="botBackBtn" style="display:none" title="Reculer de 3 secondes (flèche gauche)">⏪ −3 s</button>
           <button id="botFwdBtn" style="display:none" title="Avancer de 3 secondes (flèche droite)">+3 s ⏩</button>
+          <button id="botLentBtn" style="display:none" title="Ralenti : ×1, ×0,5, ×0,25 puis ×0,1 (flèches bas / haut)">🐢 ×1</button>
           <button id="pauseBtn" title="Mettre en pause (Échap)">⏸</button>
           <button id="restartBtn" title="Recommencer">⟲</button>
           <button id="quitBtn" title="Quitter le niveau">✖ Quitter</button>
@@ -522,7 +523,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=33"></script>
+<script src="spectacle.js?v=34"></script>
 <script>
 (function(){
 "use strict";
@@ -1831,6 +1832,7 @@ function coureuseShapes(o, x, y, px, zone){
   const rq = o.esp==='requin', av = rq ? R*2.2 : 40, ar = rq ? R*9.4 : 40, h = rq ? R*2.3+ar*Math.abs(e.ty) : 42;
   if(zone && ((e.d>0 ? e.X+av : e.X+ar)<zone.x0 || (e.d>0 ? e.X-ar : e.X-av)>zone.x1 || e.Y+h<zone.y0 || e.Y-h>zone.y1)) return [];
   if(o.esp==='enfer') return [{type:'poly', k:'barre', pts:barPts(e.X,e.Y,e.tx,e.ty,R,CROIX_W,CROIX_W*2)}];
+  if(o.esp==='toile') return [{type:'circle', cx:e.X, cy:e.Y, r:R}];
   const cle = [px,x,y,o.a,o.b,R].join(); let m = beteMemo.get(o);
   if(!m || m.cle!==cle){
     const L = rq ? requinPolys(petitRequin(e,R),R,e.d,0.35+0.3*Math.sin(e.u/40)) : [...araPolys(e.X,e.Y,e.tx,e.ty,e.d,R,0.5), ...coureusePattes(e,R).flatMap(rubanPolys)];
@@ -1838,9 +1840,40 @@ function coureuseShapes(o, x, y, px, zone){
   }
   return m.L;
 }
+// la boule de toile écrasée sur la porte : elle s'étale en étoile, des fils pendent
+function drawToileEcrasee(X, Y, k, t){
+  const T = Math.PI*2; ctx.save(); ctx.lineCap = 'round';
+  for(let i=0;i<11;i++){ const a = i*T/11+Math.sin(i*2.3)*0.2, L = (30+22*((i*0.618)%1))*k; ctx.strokeStyle = 'rgba(236,240,246,0.75)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(X,Y); ctx.quadraticCurveTo(X+Math.cos(a)*L*0.5, Y+Math.sin(a)*L*0.5+6*k, X+Math.cos(a)*L, Y+Math.sin(a)*L); ctx.stroke(); }
+  for(let j=1;j<=3;j++){ const q = j*14*k; ctx.strokeStyle = 'rgba(225,230,238,'+(0.55-j*0.1).toFixed(2)+')'; ctx.lineWidth = 0.9; ctx.beginPath(); for(let i=0;i<=11;i++){ const a = i*T/11+Math.sin(i*2.3)*0.2, r = q*(0.85+0.25*Math.sin(i*3.1+j)); ctx[i?'lineTo':'moveTo'](X+Math.cos(a)*r, Y+Math.sin(a)*r+3*j*k); } ctx.stroke(); }
+  for(let i=0;i<3;i++){ const x = X-14+i*14, l = (18+12*i)*k+3*Math.sin(t*2+i); ctx.strokeStyle = 'rgba(230,234,242,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x,Y+8); ctx.lineTo(x+1.5*Math.sin(t*3+i),Y+8+l); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(x+1.5*Math.sin(t*3+i),Y+8+l,1.6,0,T); ctx.fill(); }
+  const g = ctx.createRadialGradient(X-3,Y-3,1,X,Y,12*k+1); g.addColorStop(0,'#ffffff'); g.addColorStop(0.6,'#d9dde5'); g.addColorStop(1,'rgba(150,156,170,0.6)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(X,Y,7+5*k,10+4*k,0,0,T); ctx.fill();
+  ctx.restore();
+}
+// boule de toile crachée par l'araignée : soie emmêlée et gluante (cercle = zone de collision), quelques fils qui suivent
+function drawToileCrachee(e, R, al){
+  const t = performance.now()/1000, T = Math.PI*2, X = e.X, Y = e.Y, k = al===undefined ? 1 : al, rot = e.u ? e.u/40 : t;
+  ctx.save(); ctx.globalAlpha *= k; ctx.lineCap = 'round';
+  // les fils qui la suivent, tirés par le vent de sa course
+  for(let i=0;i<4;i++){ const L = R*(2.4+0.9*i), o = (i-1.5)*R*0.32; ctx.strokeStyle = 'rgba(235,238,245,'+(0.42-i*0.07).toFixed(2)+')'; ctx.lineWidth = 1.1-i*0.15; ctx.beginPath(); ctx.moveTo(X-e.tx*R*0.6-e.ty*o*0.5, Y-e.ty*R*0.6+e.tx*o*0.5);
+    for(let s=1;s<=6;s++){ const q = s/6, w = Math.sin(q*5+t*9+i*2)*R*0.18*q; ctx.lineTo(X-e.tx*(R*0.6+L*q)-e.ty*(o+w), Y-e.ty*(R*0.6+L*q)+e.tx*(o+w)); } ctx.stroke(); }
+  // la boule : soie dense, ombrée
+  const g = ctx.createRadialGradient(X-R*0.35,Y-R*0.4,R*0.1,X,Y,R); g.addColorStop(0,'#ffffff'); g.addColorStop(0.45,'#dfe3ea'); g.addColorStop(0.85,'#9aa0ad'); g.addColorStop(1,'#6d7280'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X,Y,R,0,T); ctx.fill();
+  // fils emmêlés à sa surface
+  ctx.save(); ctx.beginPath(); ctx.arc(X,Y,R,0,T); ctx.clip(); ctx.lineWidth = 0.8;
+  for(let i=0;i<9;i++){ const a = rot+i*2.39, b = a+1.6+0.5*Math.sin(i*1.7); ctx.strokeStyle = i%3 ? 'rgba(120,126,140,0.55)' : 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.moveTo(X+Math.cos(a)*R, Y+Math.sin(a)*R); ctx.quadraticCurveTo(X+Math.cos(a+0.8)*R*0.25*(i%2?1:-1), Y+Math.sin(a+0.8)*R*0.25, X+Math.cos(b)*R, Y+Math.sin(b)*R); ctx.stroke(); }
+  ctx.restore();
+  // gouttes de glu qui brillent
+  for(let i=0;i<5;i++){ const a = rot*0.7+i*1.3, q = R*(0.35+0.12*(i%3)); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(X+Math.cos(a)*q, Y+Math.sin(a)*q, 1.1, 0, T); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(60,64,76,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X,Y,R-0.5,0,T); ctx.stroke();
+  ctx.restore();
+}
 function drawCoureuse(o, x, y, px, gr){
   const e = coureuseEtat(o,x,y,px), W = cv.width/currentZoom(); if(!e.actif || e.X<scrollX-150 || e.X>scrollX+W+150 || e.Y<-60 || e.Y>PLAYH+60) return;
   if(o.esp==='requin'){ envoiRequin(petitRequin(e,o.R), o.R, e.d, 0.35+0.3*Math.sin(e.u/40), gr, false); return; }
+  if(o.esp==='toile'){ // crachée par l'araignée qui poursuit : elle sort de sa bouche, un fil de soie la retient un instant
+    const h = araTete && performance.now()-araTete.t<250 ? araTete : null; if(h && e.X<h.x) return;   // pas encore crachée (bien trop loin derrière le joueur pour le toucher)
+    if(h && e.X-h.x<260){ const k = 1-(e.X-h.x)/260; ctx.save(); ctx.strokeStyle = 'rgba(235,238,245,'+(0.75*k).toFixed(2)+')'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(h.x,h.y); ctx.quadraticCurveTo((h.x+e.X)/2,(h.y+e.Y)/2+14*k,e.X,e.Y); ctx.stroke(); ctx.restore(); }
+    drawToileCrachee(e, o.R, h ? Math.min(1,(e.X-h.x)/24) : 1); return; }
   if(o.esp==='enfer'){ // pique volant : fer noir forgé à deux pointes, veiné de braise (dessiné par le moteur), sans traînée
     const i = spActs.indexOf(acteAt(x/CELL)), l = spDangers[i] || (spDangers[i] = []); l.push(4, e.X/CELL, e.Y/CELL, gr, o.R/CELL, CROIX_W/CELL, e.tx, e.ty, FEU_D[0], FEU_D[1], FEU_D[2]); return; }
   // son fil : il montre à l'avance par où elle passe
@@ -1885,10 +1918,10 @@ function finaleDessin(){
   if(!finale || !spActs.length) return;
   const t = finale.t, F = finale, G = F.x0+600, cx = G/CELL, T1 = 2.05, gr = 0.37, une = (n,f)=>{ if(F.e<n){ F.e = n; f(); } };
   // la porte de pierre se referme juste derrière le joueur
-  const ouv = t<1.5 ? 190 : Math.max(0,190*(1-Math.pow((t-1.5)/0.22,2)));
+  const ouv = F.k==='araignee' ? (t<1.66 ? 190 : Math.max(0,190*(1-Math.pow((t-1.66)/0.16,2)))) : t<1.5 ? 190 : Math.max(0,190*(1-Math.pow((t-1.5)/0.22,2)));
   showTrap({type:'mur', R:ouv, mv:0, mp:8, mo:0, ox:0, oy:0}, Math.floor(cx), 4, null);
-  if(t>1.72) une(1, ()=>{ showWave(G,CELL*5,1.4); beteSecousse = {t:performance.now(),k:7}; for(const y of [60,200,340]) fxEboulis(G,y,6,0.9,0); });
-  const nez = t<T1 ? F.x0-560+(G-F.x0+530)*Math.pow(t/T1,1.5) : G-30, u = Math.max(0,t-T1), y0 = CELL*5, R = F.k==='requin' ? 52 : F.k==='araignee' ? 43 : 36;
+  if(t>(F.k==='araignee' ? 1.82 : 1.72)) une(1, ()=>{ showWave(G,CELL*5,1.4); beteSecousse = {t:performance.now(),k:7}; for(const y of [60,200,340]) fxEboulis(G,y,6,0.9,0); });
+  const nez = t<T1 ? F.x0-560+(G-F.x0+530)*Math.pow(t/T1,1.5) : G-30, u = Math.max(0,t-T1), y0 = CELL*5, R = F.k==='requin' ? 52 : F.k==='araignee' ? 56 : 36;
   if(u>0) une(2, ()=>{ showWave(G-20,y0,2.6); showFlash(acteAt(cx).h,0.9); beteSecousse = {t:performance.now(),k:15}; for(let i=0;i<7;i++) fxEboulis(G-40-i*46,50+(i*97)%300,9,1.1,0); fxBurst(G-30,y0,acteAt(cx).H,40); });
   const rec = 80*(1-Math.exp(-u*5)), mort = camPas(0.4,2.8,u);
   if(F.k==='requin'){ // assommé : il bascule, pique du nez et coule dans le noir
@@ -1897,10 +1930,16 @@ function finaleDessin(){
     envoiRequin(at, R, 1, u>0 ? 0.75*(1-0.6*mort) : 0.35+0.55*camPas(0.8,1.8,t), gr, false, mort, t<T1 ? t*9 : T1*9+4*(1-Math.exp(-u*1.4)));
     if(u>0.2 && u<3 && performance.now()-(F.b||0)>70){ F.b = performance.now(); fxBurst(hx-80-Math.random()*200,hy+Math.random()*60-30,'#d8fbff',3); }
   } else if(F.k==='araignee'){ // écrasée : elle roule sur le dos et replie ses pattes
-    if(u<=0) araPoursuite(s=>[nez-R*1.5-s, y0+6*Math.sin(t*9), 1, 0], R, 0.4+0.6*camPas(0.8,1.8,t), gr);
-    else {
-      const a = Math.PI*camPas(0.05,0.75,u), hx = nez-R*1.5-rec*1.5, hy = y0-70*Math.sin(Math.min(1,u/0.75)*Math.PI)+(CELL*9-R*1.4-y0)*camPas(0.2,0.8,u), pl = camPas(0.7,1.9,u), tr = (1-mort)*5*Math.sin(t*38), L = [];
-      for(let i=0;i<8;i++){ const c = i%2 ? 1 : -1, j = i>>1, w = -Math.PI/2+c*(0.35+j*0.36)*(1-0.55*pl), r = (122-j*8)*(1-0.42*pl)+tr*((i*7)%3-1); L.push(patteRuban(hx+c*(6+j*9), hy+(a>1.5 ? -8 : 8), hx+Math.cos(w)*r, hy+Math.sin(w)*r, 62, 74, c, 12)); }
+    // elle se cabre et crache une boule de toile sur le joueur : la porte se referme juste à temps et la reçoit
+    const cab = camPas(1.2,1.42,t)*(1-camPas(1.5,1.8,t)), hd = [nez, y0-6-18*cab];
+    if(u<=0) araPoursuite(s=>[nez-R*1.5/1.3-s, y0+6*Math.sin(t*9)*(1-cab)-26*cab, 1, -0.35*cab], R/1.3, 0.4+0.6*camPas(0.8,1.8,t)+0.6*cab, gr);
+    const TS = 1.44, TA = 1.80;
+    if(t>TS && t<TA){ const k = (t-TS)/(TA-TS), X = hd[0]+(G-26-hd[0])*k, Y = hd[1]+(y0-12-hd[1])*k-38*Math.sin(k*Math.PI); if(k<0.6){ ctx.save(); ctx.strokeStyle = 'rgba(235,238,245,'+(0.7*(1-k/0.6)).toFixed(2)+')'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(hd[0],hd[1]); ctx.quadraticCurveTo((hd[0]+X)/2,(hd[1]+Y)/2+20,X,Y); ctx.stroke(); ctx.restore(); } drawToileCrachee({X, Y, tx:1, ty:0, u:t*60}, 16); }
+    if(t>=TA){ if(!F.sp){ F.sp = 1; fxBurst(G-26,y0-12,'#eef1f6',26); beteSecousse = {t:performance.now(),k:3}; } drawToileEcrasee(G-24, y0-12, camPas(TA,TA+0.25,t), t); }
+    if(u>0){
+      const a = Math.PI*camPas(0.05,0.75,u), hx = nez-R*1.5-rec*1.5, hy = y0-70*Math.sin(Math.min(1,u/0.75)*Math.PI)+(CELL*9-R*1.15-y0)*camPas(0.2,0.8,u), pl = camPas(0.7,1.9,u), tr = (1-mort)*(4+6*Math.exp(-u*2))*Math.sin(t*38+u*7), L = [];
+      // pattes courtes et épaisses qui se replient sur le ventre, avec les derniers spasmes
+      for(let i=0;i<8;i++){ const c = i%2 ? 1 : -1, j = i>>1, w = -Math.PI/2+c*(0.45+j*0.34)*(1-0.62*pl), r = (96-j*5)*(1-0.48*pl)+tr*((i*7)%3-1); L.push(patteRuban(hx+c*(8+j*11), hy+(a>1.5 ? -10 : 10), hx+Math.cos(w)*r, hy+Math.sin(w)*r, 50, 58, c, 16)); }
       L.slice(0,4).forEach((q,i)=>envoiPatte(q,gr+i*0.17,false,true)); envoiCorps(hx,hy,Math.cos(a),-Math.sin(a),1,R,0.9-0.7*mort,gr,false); L.slice(4).forEach((q,i)=>envoiPatte(q,gr+i*0.17,false));
       if(u>0.8) une(3, ()=>{ beteSecousse = {t:performance.now(),k:6}; for(let i=0;i<3;i++) fxEboulis(hx+(i-1)*60,CELL*9-8,7,0.8,0); });
     }
@@ -1969,7 +2008,8 @@ function filSoie(x, y1, g){ // trois brins torsadés, tendus, avec quelques gout
 function drawBete(o, c, r, px){
   const x = c*CELL+CELL/2+(o.ox||0), y = r*CELL+CELL/2+(o.oy||0), gr = ((c*0.618)%1+1)%1;
   if(o.type==='dents'){ drawDents(o,c,r,px); return; }
-  if(!spOn){ ctx.save(); ctx.fillStyle = o.color || MOVER_COLOR; for(const h of beteShapes(o,c,r,px)){ ctx.beginPath(); h.pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q.x,q.y)); ctx.closePath(); ctx.fill(); } ctx.restore(); return; }
+  if(o.type==='coureuse' && o.esp==='toile'){ drawCoureuse(o,x,y,px,gr); return; }   // dessinée sans le moteur
+  if(!spOn){ ctx.save(); ctx.fillStyle = o.color || MOVER_COLOR; for(const h of beteShapes(o,c,r,px)){ ctx.beginPath(); if(h.type==='circle') ctx.arc(h.cx,h.cy,h.r,0,Math.PI*2); else h.pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q.x,q.y)); ctx.closePath(); ctx.fill(); } ctx.restore(); return; }
   if(o.type==='coureuse'){ drawCoureuse(o,x,y,px,gr); return; }
   if(x<scrollX-260 || x>scrollX+cv.width/currentZoom()+260) return;
   if(o.type==='mur'){ showTrap(o,c,r,px); return; }
@@ -1981,18 +2021,20 @@ function drawBete(o, c, r, px){
 }
 // poursuite de l'araignée : ses huit pattes s'accrochent vraiment aux parois, une à une
 function araPoursuite(at, R, open, gr){
+  R *= 1.3;   // un corps massif : les pattes paraissent moins longues
   const q = at(0), hx = q[0], hy = q[1]+3*Math.sin(hx/26), w = level.length, sol = (k,r)=>r<1 || r>8 || k>=0 && k<w && spD[r*w+k]>0 && spD[r*w+k]<6;
   const tx = q[2], ty = q[3]*0.6, l = Math.hypot(tx,ty), ux = tx/l, uy = ty/l, P = [];
   [[104,1,0],[62,-1,.5],[14,1,.25],[-58,-1,.75],[92,-1,.35],[40,1,.85],[-24,-1,.1],[-92,1,.6]].forEach(([dx,s,f],i)=>{
     const pas = 96, u = hx/pas+f, n = Math.floor(u), t = u-n, lev = t>0.55 ? (t-0.55)/0.45 : 0, e = lev*lev*(3-2*lev), fx = (n-f+0.28+e)*pas+dx;   // plantée, puis d'un bond à la prise suivante
     const prise = X=>{ const k = Math.floor(X/CELL); let r = Math.max(1,Math.min(8,Math.floor(hy/CELL))); while(r>0 && r<9 && !sol(k,r)) r += s; return s>0 ? r*CELL : (r+1)*CELL; };
     const y0 = prise((n-f+0.28)*pas+dx), y1 = prise((n-f+1.28)*pas+dx), fy = y0+(y1-y0)*e-s*46*Math.sin(Math.PI*lev), b = (i%4)*0.26-0.35, bx = hx+(0.35-b)*R*ux, by = hy+(0.35-b)*R*uy;
-    const D = Math.hypot(fx-bx,fy-by), L = Math.max(150,D*1.12); P.push(patteRuban(bx, by, fx, fy, L*0.47, L*0.60, (fx>=bx ? 1 : -1)*-s, 12.5)); if(lev===0 && t<0.2) beteChoc(P[i],0,0,0,0,0);
+    const D = Math.hypot(fx-bx,fy-by), L = Math.max(150,D*1.12); P.push(patteRuban(bx, by, fx, fy, L*0.47, L*0.60, (fx>=bx ? 1 : -1)*-s, 15.5)); if(lev===0 && t<0.2) beteChoc(P[i],0,0,0,0,0);
   });
   const pos = Math.floor(hx/48); if(araPas!==pos && mode==='play'){ araPas = pos; const g = P[pos%8&7].p; fxEboulis(g[g.length-1].x,g[g.length-1].y,2,0.5,0); if(performance.now()-beteSecousse.t>250) beteSecousse = {t:performance.now(),k:0.9}; }
+  araTete = {x:hx+ux*R*1.3, y:hy+uy*R*1.3-R*0.25, t:performance.now()};
   for(let i=4;i<8;i++) envoiPatte(P[i],gr+i*0.17,false,true); envoiCorps(hx,hy,ux,uy,1,R,open,gr,false); for(let i=0;i<4;i++) envoiPatte(P[i],gr+i*0.17,false);
 }
-let araPas = 0;
+let araPas = 0, araTete = null;   // araTete : bouche de l'araignée qui poursuit (d'où partent ses crachats)
 function drawDents(o, c, r, px){
   const x0 = c*CELL, n = o.ys.length, v0 = scrollX-60, v1 = scrollX+cv.width/currentZoom()+60, i0 = Math.max(0,Math.floor((v0-x0)/DENT_P)), i1 = Math.min(n-1,Math.ceil((v1-x0)/DENT_P)); if(i1<=i0) return;
   ctx.save(); ctx.lineJoin = 'round';
@@ -2091,8 +2133,26 @@ function drawOrbEnfer(x, y, kind){
   // ce que fait l'orbe : une fine flèche de braise qui flotte au milieu du vide
   ctx.save(); ctx.translate(cx,cy); ctx.scale(0.62,0.62); drawFleche(kind, 0, 0, 'rgba(20,4,2,0.6)', 1.25); ctx.scale(0.8,0.8); drawFleche(kind, 0, 0, '#ffc070', 1.56); ctx.restore();
 }
+// orbes de l'araignée : un anneau de soie tressée, creux, perlé de rosée, retenu par quelques fils
+let orbToile = false;
+function drawOrbToile(x, y, kind){
+  const cx = x+CELL/2, cy = y+CELL/2, r = CELL/2-6, t = performance.now()/1000+x*0.013, p = 0.5+0.5*Math.sin(t*2.4), T = Math.PI*2;
+  drawHalo(cx, cy, r*1.7, '#ffe6c0', 0.10+0.08*p); ctx.save(); ctx.lineCap = 'round';
+  // fils d'amarrage qui partent de l'anneau
+  ctx.strokeStyle = 'rgba(225,228,236,0.45)'; ctx.lineWidth = 0.7;
+  for(let i=0;i<6;i++){ const a = i*T/6+0.3, b = a+0.15*Math.sin(t*0.8+i); ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*(r+1),cy+Math.sin(a)*(r+1)); ctx.quadraticCurveTo(cx+Math.cos(b)*(r+5),cy+Math.sin(b)*(r+5)+1.5,cx+Math.cos(a)*(r+8.5),cy+Math.sin(a)*(r+8.5)); ctx.stroke(); }
+  // l'anneau : plusieurs brins tressés, un fil enroulé autour
+  for(let k=0;k<3;k++){ ctx.strokeStyle = k ? 'rgba(210,214,224,0.7)' : 'rgba(255,255,255,0.95)'; ctx.lineWidth = k ? 1 : 1.5; ctx.beginPath(); for(let i=0;i<=48;i++){ const a = i*T/48, q = r+Math.sin(a*7+k*2.1+t*0.6)*1.1*(k?1:0.4); ctx[i?'lineTo':'moveTo'](cx+Math.cos(a)*q,cy+Math.sin(a)*q); } ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(240,242,248,0.55)'; ctx.lineWidth = 0.6; ctx.beginPath(); for(let i=0;i<=120;i++){ const a = i*T/120, q = r+2*Math.sin(a*22+t*0.5); ctx[i?'lineTo':'moveTo'](cx+Math.cos(a)*q,cy+Math.sin(a)*q); } ctx.stroke();
+  // perles de rosée qui accrochent la lumière
+  for(let i=0;i<7;i++){ const a = i*T/7+0.5+Math.sin(i*2.7)*0.2, q = r+0.5, k = 0.6+0.4*Math.sin(t*2+i*1.9); ctx.fillStyle = 'rgba(255,240,215,'+(0.55+0.45*k).toFixed(2)+')'; ctx.beginPath(); ctx.arc(cx+Math.cos(a)*q,cy+Math.sin(a)*q,1.1+0.5*(i%3===0),0,T); ctx.fill(); }
+  ctx.restore();
+  // au milieu, le vide : seulement une fine flèche de soie
+  ctx.save(); ctx.translate(cx,cy); ctx.scale(0.62,0.62); drawFleche(kind, 0, 0, 'rgba(10,8,16,0.55)', 1.25); ctx.scale(0.8,0.8); drawFleche(kind, 0, 0, '#f4f1ea', 1.56); ctx.restore();
+}
 function drawOrb(x,y,kind,color,color2){
   if(orbEnfer){ drawOrbEnfer(x,y,kind); return; }
+  if(orbToile){ drawOrbToile(x,y,kind); return; }
   const coul = color || ORB_INFO[kind].color, cx = x+CELL/2, cy = y+CELL/2, r = CELL/2-6, t = performance.now()/1000+x*0.013, p = 0.5+0.5*Math.sin(t*4.4), clair = mixHex(coul,'#ffffff',0.6), sombre = mixHex(coul,'#08040f',0.78), T = Math.PI*2;
   drawHalo(cx, cy, r*2.5, coul, 0.55+0.3*p);
   ctx.save(); ctx.lineCap = 'round';
@@ -2736,7 +2796,7 @@ function showBegin(){
   if(glcv.width!==W || glcv.height!==H){ glcv.width = spCv.width = W; glcv.height = spCv.height = H; }
   if(spCv.width!==W){ spCv.width = W; spCv.height = H; }
   if(!spShown){ glcv.style.display = 'block'; spShown = true; }
-  spActs = lookActes(); spDangers = []; spSerpents = []; spBetes = []; orbEnfer = movWide.some(m=>m.o.esp==='enfer');
+  spActs = lookActes(); spDangers = []; spSerpents = []; spBetes = []; orbEnfer = movWide.some(m=>m.o.esp==='enfer'); orbToile = !orbEnfer && movWide.some(m=>m.o.esp==='araignee' || m.o.type==='patte' || m.o.type==='tisseuse');
   // grille des murs : refaite à chaque image dans l'éditeur, une seule fois par partie
   if(mode==='edit' || spGridFor!==level.objects || spCasse.size && player.x<spRecul-60){   // recul de 3 s : les murs brisés reviennent
     const w = level.length, d = new Uint8Array(w*ROWS);
@@ -2846,7 +2906,7 @@ function showSnake(o, c, r, px){
     const ap = smooth(0,200,u)*(1-smooth(n,n+400,u)), P = lastRunPath; R = o.R||34; sg = 1; long = SNAKE_LEN;
     // il remonte exactement la trace du joueur ; sa gueule claque juste derrière lui
     const mo = o.esp==='requin' ? morsure(u/CELL) : null;
-    const recul = 92+R*1.4+(1-ap)*420+(mo ? 26-58*mo.e : 34*Math.sin(u/CELL*0.9))*ap, hx = player.x+player.w/2-recul;
+    const recul = 92+R*1.4+(o.esp==='araignee' ? 115 : 0)+(1-ap)*420+(mo ? 26-58*mo.e : 34*Math.sin(u/CELL*0.9))*ap, hx = player.x+player.w/2-recul;
     if(mo && mode==='play'){ const k = Math.floor(u/CELL/15+0.2); if(morsN!==k){ const x = hx+R*1.6, y = player.y+player.h/2; if(morsN===k-1){ beteSecousse = {t:performance.now(),k:4}; showWave(x,y,0.7); fxBurst(x,y,'#d8fbff',14); } morsN = k; } if(Math.random()<0.25) fxBurst(hx-R*(1+Math.random()*3), player.y+(Math.random()-0.5)*R, '#bfeeff', 1); }
     const yAt = X=>{ if(!P.length) return player.y+player.h/2; let a = 0, b = P.length-1; if(X<=P[0].x) return P[0].y+P[0].h/2; while(b-a>1){ const m = (a+b)>>1; if(P[m].x<=X) a = m; else b = m; } return P[a].y+P[a].h/2; };
     // trace lissée (aucun angle vif : un corps aussi gros ne peut pas se plier), puis mesurée : les écailles ne s'étirent jamais
@@ -3328,7 +3388,7 @@ function renderCore(){
   // HUD
   if(mode==='play' || mode==='dead' || mode==='win'){
     const pct = progressPercentAt(player.x);
-    hud.textContent = (botSeq ? (botAttente ? '🤖 Robot (suite en calcul…)  —  ' : '🤖 Robot  —  ') : '') + (gameSpeed!==1 ? '⏱ '+Math.round(gameSpeed*100)+' %  —  ' : '') + pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : '');
+    hud.textContent = (botSeq ? (botAttente ? '🤖 Robot (suite en calcul…)  —  ' : '🤖 Robot  —  ')+(botVit!==1 ? '🐢 ×'+String(botVit).replace('.',',')+'  —  ' : '') : '') + (gameSpeed!==1 ? '⏱ '+Math.round(gameSpeed*100)+' %  —  ' : '') + pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : '');
   } else {
     hud.textContent = 'Édition — '+level.length+' cases';
     const ld = document.getElementById('lenInput');
@@ -3544,8 +3604,8 @@ function startPlay(){
   document.getElementById('playControls').style.display = 'flex';
   const hint = document.getElementById('playHint');
   hint.style.display = 'block';
-  hint.textContent = botSeq ? '← / → = reculer / avancer de 3 secondes — Échap ou ⏸ = pause' : 'N\'importe quelle touche / clic / tap = sauter — Échap ou ⏸ = pause';
-  for(const id of ['botBackBtn','botFwdBtn']) document.getElementById(id).style.display = botSeq ? '' : 'none';
+  hint.textContent = botSeq ? '← / → = reculer / avancer de 3 s — ↓ / ↑ = ralentir / accélérer — Échap ou ⏸ = pause' : 'N\'importe quelle touche / clic / tap = sauter — Échap ou ⏸ = pause';
+  for(const id of ['botBackBtn','botFwdBtn','botLentBtn']) document.getElementById(id).style.display = botSeq ? '' : 'none';
   placeMusicPlayer();
   playLevelMusic(); // la musique démarre (ou repart de zéro) avec le niveau, à chaque essai
   enterFullscreen();
@@ -3629,6 +3689,7 @@ window.addEventListener('keydown', e=>{
   }
   // pendant « Regarder » : flèches gauche / droite = 3 secondes en arrière / en avant
   if(botSeq && (e.code==='ArrowLeft' || e.code==='ArrowRight')){ e.preventDefault(); botSeek(e.code==='ArrowLeft' ? -3 : 3); return; }
+  if(botSeq && (e.code==='ArrowDown' || e.code==='ArrowUp')){ e.preventDefault(); botRalenti(e.code==='ArrowDown' ? 1 : -1); return; }
   // raccourcis de jeu (toutes les autres touches font sauter)
   if(!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey){
     if(e.code===keybinds.quit){ e.preventDefault(); paused = false; document.getElementById('pauseMenu').style.display = 'none'; backToEdit(); return; }
@@ -5197,6 +5258,10 @@ function botSeek(sec){
 }
 document.getElementById('botBackBtn').addEventListener('click', e=>{ e.currentTarget.blur(); botSeek(-3); });
 document.getElementById('botFwdBtn').addEventListener('click', e=>{ e.currentTarget.blur(); botSeek(3); });
+// ralenti de la vidéo du robot
+const BOT_VITS = [1, 0.5, 0.25, 0.1]; let botVit = 1;
+function botRalenti(d){ const i = Math.max(0, Math.min(BOT_VITS.length-1, BOT_VITS.indexOf(botVit)+d)); botVit = BOT_VITS[i]; document.getElementById('botLentBtn').textContent = '🐢 ×'+String(botVit).replace('.',','); }
+document.getElementById('botLentBtn').addEventListener('click', e=>{ e.currentTarget.blur(); const i = BOT_VITS.indexOf(botVit); botVit = BOT_VITS[(i+1)%BOT_VITS.length]; botRalenti(0); });
 let botCancel = false;
 document.addEventListener('fullscreenchange', ()=>{ if(botRunning && !isFs()) botCancel = true; });   // Échap pendant le calcul = annuler
 document.getElementById('watchBtn').addEventListener('click', async e=>{
@@ -5256,7 +5321,7 @@ function loop(){
   if(mode!=='play') return;
   const now = performance.now();
   if(simLastT===null) simLastT = now;
-  simAcc += Math.min(100, now-simLastT) * gameSpeed;
+  simAcc += Math.min(100, now-simLastT) * gameSpeed * (botSeq ? botVit : 1);
   simLastT = now;
   while(simAcc>=SUB_MS && mode==='play'){ update(); simAcc -= SUB_MS; }
   render();
@@ -5511,14 +5576,13 @@ const BASE_LEVELS = [
   },
   { // l'araignée géante : on passe en rythme sous ses pattes ; elle descend sur son fil, poursuit, lâche ses petits, et tout accélère
     name:'Recluse', seed:5, td:0.62, tdM:0.95, mk:7, dur:true, niv:0.65, deadlyP:0.6, startSize:'normal', fx:'eclipse', modes:true, esp:'araignee',
-    actes:[[0,'tisse'],[4,'tisse',{A:'#ffc98a',B:'#8a4526',C:'#170a08',H:'#ffd9a0'}],[8,'tisse',{A:'#9ff0d0',B:'#2c6f6a',C:'#05151a',H:'#ff7a4a'}],[12,'tisse',{A:'#ffb0a0',B:'#8a1f2c',C:'#1a060c',H:'#ffd84a'}]],
-    poursuites:[0,3,7,11,13,16], cam:[[2,'pano'],[6,'gros'],[8,'houle'],[10,'pano'],[12,'penche']],
+    actes:[[0,'tisse'],[3,'tisse',{A:'#ffc98a',B:'#8a4526',C:'#170a08',H:'#ffd9a0'}],[6,'tisse',{A:'#9ff0d0',B:'#2c6f6a',C:'#05151a',H:'#ff7a4a'}],[9,'tisse',{A:'#ffb0a0',B:'#8a1f2c',C:'#1a060c',H:'#ffd84a'}]],
+    poursuites:[0,3,8,11], cam:[[2,'pano'],[6,'gros'],[8,'houle'],[9,'pano'],[10,'penche']],
     bgTop:'#2a2650', bgBottom:'#07060f',
     palette:(i,n,style)=>({ block:[hslHex(245,16,11), hslHex(240,18,24)], slope:[hslHex(245,16,14), hslHex(240,20,28)], spike:[hslHex(36,95,60), hslHex(20,90,44)], mover:[hslHex(30,90,58), hslHex(14,75,26)] }),
-    trials:[['couloir',1.4,38,46,{e:7,g:['pieu','patte']}],['pieges',1.35,44,74,{e:7,g:['patte','pince','patte']}],['orbes',1.4,null,80,{mob:1,g:['zigzag','chaine'],m:['patte']}],['couloir',1.8,26,60,{e:5,g:['pieu','etau']}],
-            ['pieges',1.4,48,82,{e:4,g:['tisseuse','patte','pince','patte']}],['cube',1.4,null,66,{e:14,mode:'robot',g:['patte','scie']}],['pieges',0.75,72,40,{e:5,g:['pince','orbite']}],['portes',1.8,30,60,{e:3}],
-            ['nuee',1.35,46,66,{e:4}],['pieges',1.5,40,86,{e:5,g:['patte','tisseuse','orbite','pince']}],['orbes',1.45,null,90,{pl:1,mob:1,e:4,g:['vol2','vol1','vol3'],m:['patte']}],['pente',1.65,45,66,{e:4,g:['pieu','scie']}],['pieges',1.45,50,78,{e:3,v2:1.65,g:['patte','pince','patte','croix']}],
-            ['couloir',2.05,24,64,{g:['pieu','etau']}],['pieges',1.6,42,92,{e:5,g:['tisseuse','patte','pince','patte']}],['orbes',1.65,null,88,{mob:1,g:['zigzag','chaine','catapulte'],m:['patte']}],['pieges',1.7,36,104,{e:5,v2:1.9,g:['pince','patte','etau','patte']}]]
+    trials:[['couloir',1.4,38,46,{e:7,g:['pieu','patte']}],['pieges',1.35,44,66,{e:7,g:['patte','pince','patte']}],['orbes',1.45,null,84,{dense:1,e:-4,g:['trame','morsure']}],['couloir',1.8,26,60,{e:5,g:['pieu','etau']}],
+            ['pieges',1.4,48,74,{e:4,g:['tisseuse','patte','pince','patte']}],['spam',1.3,40,44,{e:3}],['pieges',0.75,72,40,{e:5,g:['pince','orbite']}],['portes',1.8,30,60,{e:3}],
+            ['nuee',1.25,46,96,{e:8,crache:1}],['pieges',1.45,50,78,{e:3,v2:1.65,g:['patte','pince','patte','croix']}],['orbes',1.65,null,88,{mob:1,g:['zigzag','chaine','catapulte'],m:['patte']}],['pieges',1.7,36,104,{e:5,v2:1.9,g:['pince','patte','etau','patte']}]]
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
   { // le mégalodon : il bondit à travers le passage, les courants dévient la vague, son banc déferle, puis tout se joue dans sa gueule
@@ -5553,7 +5617,7 @@ const JUMP_WINDOW = 16;    // largeur visée pour déclencher un saut du cube, e
 function nivBoss(nom, bi, fait){
   const lire = ()=>{ const d = (window.NiveauxBoss||{})[nom]; if(!d){ fait(buildBaseLevel(bi)); return; } const l = deserializeLevel(d.niveau); Object.defineProperty(l, '_trajet', {value:d.trajet, enumerable:false}); fait(l); };
   if(window.NiveauxBoss){ lire(); return; }
-  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=10'; s.onload = s.onerror = lire; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=11'; s.onload = s.onerror = lire; document.head.appendChild(s);
 }
 // trajet fourni avec le niveau (durées alternées : relâché, appuyé, relâché…), s'il passe toujours jusqu'au bout
 function trajetFourni(chaine){
@@ -5599,7 +5663,7 @@ function buildBaseLevel(idx){
       // au même endroit quand on règle les marges)
       mb: spam ? 0.5 : Math.round(9-6*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)),
       segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), deadlyP: cfg.deadlyP,
-      size: t.size && t.size!==curSize ? t.size : null, pr, e:t.e||0, plat:t.plat, ciel:t.ciel, gu:t.gu, cour:t.cour, m:t.m, g:t.g, a2:t.a2, v2:t.v2, cote:t.cote, mode:t.mode, f:t.f, pl:t.pl, mob:t.mob};
+      size: t.size && t.size!==curSize ? t.size : null, pr, e:t.e||0, plat:t.plat, ciel:t.ciel, gu:t.gu, cour:t.cour, m:t.m, g:t.g, a2:t.a2, v2:t.v2, cote:t.cote, mode:t.mode, f:t.f, pl:t.pl, mob:t.mob, dense:t.dense, crache:t.crache};
     if(t.size) curSize = t.size;
     // cube : marges à part (son trajet est en arcs)
     if(t.style==='cube'){ sec.mb = 10; sec.ms = 9; }
@@ -5689,6 +5753,8 @@ function buildBaseLevel(idx){
     spirale:  ()=>[['saut'],['orbe','gravity',10],['orbe','gravity',8],['orbe','gravity',8],['orbe','jumpLow',20,0.8],['orbe','gravity',9],['pose',7,1],['saut'],['orbe','jumpLow',12,0.62],['pose',8,2]],
     escalier: ()=>[['pad',1.1],['orbe','gravity',14],['orbe','jumpLow',12,0.65],['orbe','gravity',12],['pose',8,1],['saut'],['orbe','jumpLow',12,0.65],['orbe','jumpLow',24,0.8],['pose',8,2]],
     ressac:   ()=>[['saut'],['orbe','jumpLow',20,0.8],['orbe','gravity',14],['orbe','gravity',13],['orbe','jumpLow',22,0.82],['pose',16,ri(10,14)]],
+    trame:    ()=>[['saut'],['orbe','gravity',9],['orbe','gravity',8],['pose',6,1],['saut'],['orbe','jumpLow',10,0.6],['orbe','gravity',9],['orbe','gravity',8],['orbe','jumpLow',11,0.6],['pose',6,1],['saut'],['pose',8,2]],
+    morsure:  ()=>[['saut'],['orbe','jumpLow',10,0.58],['orbe','jumpLow',10,0.58],['orbe','jumpLow',10,0.58],['orbe','gravity',9],['pose',6,1],['saut'],['orbe','gravity',9],['pose',7,2]],
     catapulte:()=>[['pad',1.2],['orbe','gravity',17],['pose',10,ri(12,16)],['saut'],['orbe','jumpLow',ri(24,27),0.85],['orbe','gravity',15],['pose',14,ri(12,18)]],
   };
   const plaques = [], surPlaque = (c,r)=>plaques.some(p=>c*CELL<p.x1+6 && c*CELL+CELL>p.x0-6 && r*CELL<p.y1+8 && r*CELL+CELL>p.y0-34);
@@ -5703,7 +5769,7 @@ function buildBaseLevel(idx){
   };
   const orbesPas = sec=>{
     const g = player.gravDir>0 ? 1 : -1, vg = player.vy*g, cx = player.x+player.w/2, cy = player.y+player.h/2, v = BASE_SPEED*player.speedMult;
-    if(!O || O.s!==sec) etats[sec.start] = cloneSimPlayer(player), O = {s:sec, mc:Math.floor((player.x+player.w)/CELL), sol:null, n:0, run:0, to:0, plan:[['pose',0,cfg.esp==='enfer' ? 12 : 34]], tour:0};
+    if(!O || O.s!==sec) etats[sec.start] = cloneSimPlayer(player), O = {s:sec, mc:Math.floor((player.x+player.w)/CELL), sol:null, n:0, run:0, to:0, plan:[['pose',0,cfg.esp==='enfer' || sec.dense ? 12 : 34]], tour:0};
     O.n++;
     const lc = Math.floor(player.x/CELL), rc = Math.floor((player.x+player.w)/CELL);
     const sol = n=>{ while(O.to<Math.min(n,sec.end-1)){ O.to++; if(O.g>0) for(let r=O.sol;r<GROUND_ROW;r++) add(O.to,r,{type:'block',floor:1}); else for(let r=O.sol;r>0;r--) add(O.to,r,{type:'block',floor:1}); } cellCacheMap = null; };
@@ -5712,7 +5778,7 @@ function buildBaseLevel(idx){
     if(!O.plan.length){
       if(!isGroundedCheck() || --O.run>0) return false;
       const noms = sec.g || ['chaine','plafond'], nf = noms[O.tour%noms.length], f = Array.isArray(nf) ? nf.map(q=>q.slice()) : FIG[nf](), im = f.reduce((t,q)=>t+(q[0]==='orbe' ? q[2] : q[0]==='pose' ? q[1]+22+q[2] : q[0]==='pad' ? 8 : 0), 0);
-      if(player.x+im*v > (sec.end-4)*CELL){ if(noms.length>1 && !O.der){ O.der = 1; O.tour++; O.run = 1; return false; } if(cfg.esp==='enfer' && !sec.pl && player.x+48*v<(sec.end-4)*CELL){ O.der = 0; O.plan = [['saut'],['pose',ri(14,20),ri(6,10)]]; O.run = 1; return false; } O.run = 1e9; if(O.plate){ const p = plaques[plaques.length-1]; p.x1 = (sec.end+1)*CELL; p.o.w = Math.round(p.x1-p.x0); cellCacheMap = null; } return false; }
+      if(player.x+im*v > (sec.end-4)*CELL){ if(noms.length>1 && !O.der){ O.der = 1; O.tour++; O.run = 1; return false; } if((cfg.esp==='enfer' || sec.dense) && !sec.pl && player.x+48*v<(sec.end-4)*CELL){ O.der = 0; O.plan = [['saut'],['pose',ri(14,20),ri(6,10)]]; O.run = 1; return false; } O.run = 1e9; if(O.plate){ const p = plaques[plaques.length-1]; p.x1 = (sec.end+1)*CELL; p.o.w = Math.round(p.x1-p.x0); cellCacheMap = null; } return false; }
       O.der = 0; O.tour++; O.plan = f;
     }
     const q = O.plan[0], bord = g>0 ? GROUND_ROW*CELL-(player.y+player.h) : player.y-CELL, fin = ()=>{ O.plan.shift(); O.n = 0; };
@@ -5734,7 +5800,7 @@ function buildBaseLevel(idx){
       add(c,r,o); cellCacheMap = null; fin(); appuis.push({x:player.x, t:q[1]}); return true;
     }
     // pose : une plateforme se trouve juste là où il retombe
-    if(cfg.esp==='enfer' && O.sol===null && !O.plate && O.n>6 && bord<2 && isGroundedCheck()){ O.g = g; O.sol = g>0 ? Math.round((player.y+player.h)/CELL) : Math.round(player.y/CELL)-1; O.to = rc; O.run = 8; sol(rc+1); fin(); return false; }   // déjà posé en arrivant (après une épreuve de cube)
+    if((cfg.esp==='enfer' || sec.dense) && O.sol===null && !O.plate && O.n>6 && bord<2 && isGroundedCheck()){ O.g = g; O.sol = g>0 ? Math.round((player.y+player.h)/CELL) : Math.round(player.y/CELL)-1; O.to = rc; O.run = 8; sol(rc+1); fin(); return false; }   // déjà posé en arrivant (après une épreuve de cube)
     if(vg<=1 || O.n<q[1] && bord>60) return false;
     if(sec.pl){ plaquePose(q,v); fin(); return false; }
     O.g = g; O.sol = g>0 ? Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+1) : Math.max(0, Math.floor(player.y/CELL)-1);
@@ -6210,10 +6276,10 @@ function buildBaseLevel(idx){
   // nuée : aucun mur, seulement des petites créatures qui filent dans tous les sens et frôlent le trajet
   for(const s of sections){
     if(s.style!=='nuee') continue; let cote = 1;
-    for(let c=s.start+5;c<s.end-3;c+=ri(1,2)){
+    for(let c=s.start+5;c<s.end-3;c+=s.crache ? ri(2,3) : ri(1,2)){
       const at = (byCol.get(c)||[]).filter(b=>Math.abs((b.x0+b.x1)/2-(c*CELL+CELL/2))<4); if(!at.length) continue; const py = (at[0].y0+at[0].y1)/2, m = s.ms+9; cote = -cote;
       for(let t=0;t<260;t++){
-        const rq = cfg.esp==='requin', du = cfg.esp==='enfer', R = du ? ri(22,32) : rq ? ri(10,14) : ri(9,13), d = rnd()<0.72 ? -1 : 1, plat = rnd()<0.35, o = {type:'coureuse', esp:cfg.esp, R, a:Math.round((d<0 ? -(0.25+rnd()*0.65) : 0.3+rnd()*0.25)*100)/100, b:plat ? 0 : Math.round((rnd()*2-1)*(rq ? 0.35 : 0.6)*100)/100}, y = py+cote*(26+rnd()*110), r = Math.floor(y/CELL);
+        const rq = cfg.esp==='requin', du = cfg.esp==='enfer', tl = !!s.crache, R = du ? ri(22,32) : tl ? ri(11,14) : rq ? ri(10,14) : ri(9,13), d = rnd()<0.72 ? -1 : 1, plat = rnd()<0.35, o = tl ? {type:'coureuse', esp:'toile', R, a:Math.round((1.55+rnd()*0.6)*100)/100, b:Math.round((rnd()*2-1)*0.22*100)/100} : {type:'coureuse', esp:cfg.esp, R, a:Math.round((d<0 ? -(0.25+rnd()*0.65) : 0.3+rnd()*0.25)*100)/100, b:plat ? 0 : Math.round((rnd()*2-1)*(rq ? 0.35 : 0.6)*100)/100}, y = py+cote*(26+rnd()*110), r = Math.floor(y/CELL);
         if(y<CELL*1.6 || y>CELL*8.6) continue; o.oy = Math.round(y-(r*CELL+CELL/2));
         // tri rapide : distance du centre de la bête au trajet, avant l'essai exact
         let pres = 1e9; const X = c*CELL+CELL/2; for(let k=c-46;k<=c+46 && pres>=R+m;k++){ const l = byCol.get(k) || []; for(let i=0;i<l.length;i+=6){ const b = l[i], u = b.px-X, ex = X+o.a*u, ey = y+o.b*u, dx = Math.max(0,b.x0-ex,ex-b.x1), dy = Math.max(0,b.y0-ey,ey-b.y1); pres = Math.min(pres, Math.hypot(dx,dy)); } }
@@ -6407,7 +6473,7 @@ function refreshLevelsList(){
   // rangés par sorte : courts, très durs, puis les niveaux du joueur
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
   const GROUPS = {0:'2 niveaux courts', 2:'5 niveaux très durs, dont trois combats de créatures'};
-  const DUR = ['0:25','0:36','1:59','2:12','2:11','1:55','2:16'];
+  const DUR = ['0:25','0:36','1:59','2:12','1:33','1:55','2:16'];
   // défi du jour, en premier : le même pour tout le monde, remplacé à minuit
   { const jour = defiJour(), n = defiNotes()[jour], t = document.createElement('div'); t.className = 'lvTitle'; t.id = 'defiTitre'; t.textContent = defiTitre(); listEl.appendChild(t);
     const row = document.createElement('div'); row.className = 'row defi'; row.dataset.jour = jour;

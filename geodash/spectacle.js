@@ -771,8 +771,8 @@ void patte(){
   float px=uV.w/uRes.y, v=vQ.y, av=abs(v), dw=(1.-av)*vR, a=smoothstep(-px*.7,px*.7,dw), om=.45*smoothstep(1.+.10/vR,1.,av); if(a<=0.){ fini(vec3(0.),0.,om); return; }
   vec2 nd=normalize(vD), ta=vec2(nd.y,-nd.x); v=clamp(v,-.998,.998); float u=vQ.x, ep=uTp.x, th=asin(v)/1.5708, g=uTt.w*31.;
   float j1=abs(u-uTt.x)/ep, j2=abs(u-uTt.y)/ep, f=(u-uTt.y)/(uTt.z-uTt.y), art=max(smoothstep(1.1,.2,j1),smoothstep(.9,.2,j2));
-  float gr=fbm(vec2(u*5.,th*2.5+g)); vec3 noir=mix(vec3(.050,.036,.030),uC,.30), brun=mix(vec3(.20,.115,.062),uB*.40,.28), clair=mix(vec3(.62,.36,.14),vH*.75,.35);
-  vec3 al=mix(noir,brun,gr*.95); float an=smoothstep(.10,.0,abs(j1-1.45)-.22)+smoothstep(.10,.0,abs(j2-1.15)-.16)+smoothstep(.08,.0,abs(u-uTt.x*.55)-.06); al=mix(al,clair*(.55+.6*gr),clamp(an,0.,1.)*.72);
+  float gr=fbm(vec2(u*5.,th*2.5+g)); vec3 noir=mix(vec3(.050,.036,.030),uC,.30), brun=mix(vec3(.20,.115,.062),uB*.40,.28), clair=mix(vec3(.48,.30,.15),vH*.6,.30);
+  vec3 al=mix(noir,brun,gr*.95); float an=smoothstep(.10,.0,abs(j1-1.45)-.18)+smoothstep(.10,.0,abs(j2-1.15)-.12)+smoothstep(.08,.0,abs(u-uTt.x*.55)-.04); al=mix(al,clair*(.55+.6*gr),clamp(an,0.,1.)*.42);
   // poils : fins traits couchés vers la griffe
   float po=n(vec2(u*9.-av*1.6,th*13.+g)), p2=n(vec2(u*17.-av*2.6,th*26.+g+5.)); float poil=smoothstep(.60,.80,po*.55+p2*.5); al=mix(al,clair*.55+vec3(.05),poil*.45*(1.-art)); al*=1.-.55*smoothstep(.16,.0,abs(j1-.02)*.6);
   vec3 N=normalize(vec3(nd*(v+(po-.5)*.55)+ta*((p2-.5)*.6+.35*art*sin(min(j1,j2)*4.)),sqrt(1.-v*v)+.10)); float rug=mix(.40,.14,max(art,smoothstep(.1,.5,f))); if(f>.35){ al=mix(al,vec3(.018,.012,.012),smoothstep(.35,.62,f)); }
