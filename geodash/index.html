@@ -200,6 +200,10 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
           <option value="swing">Inversion progressive (vert)</option>
           <option value="double">Inverse gravité et saute</option>
           <option value="chute">Plongeon</option>
+          <option value="dash">Déplacement →</option>
+          <option value="dashH">Déplacement ↗</option>
+          <option value="dashB">Déplacement ↘</option>
+          <option value="faux">Fausse orbe (appuyer dessus tue)</option>
         </select>
         <button id="toolOrb" class="tool" data-tool="orb" title="Se déclenche seulement si on appuie (touche/clic) en le touchant">⬤ Placer</button>
       </div>
@@ -365,6 +369,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
           <button id="botBackBtn" style="display:none" title="Reculer de 3 secondes (flèche gauche)">⏪ −3 s</button>
           <button id="botFwdBtn" style="display:none" title="Avancer de 3 secondes (flèche droite)">+3 s ⏩</button>
           <button id="botLentBtn" style="display:none" title="Ralenti : ×1, ×0,5, ×0,25 puis ×0,1 (flèches bas / haut)">🐢 ×1</button>
+          <button id="botClicBtn" style="display:none" title="Un petit « tic » à chaque clic du robot (et un plus doux quand il relâche), pour entendre le rythme">🔊 Clics</button>
           <button id="pauseBtn" title="Mettre en pause (Échap)">⏸</button>
           <button id="restartBtn" title="Recommencer">⟲</button>
           <button id="quitBtn" title="Quitter le niveau">✖ Quitter</button>
@@ -571,10 +576,16 @@ const ORB_INFO = {
   swing:    {label:'∿',  color:'#39ff6a'},
   double:   {label:'⤵',  color:'#b98bff'},
   chute:    {label:'▼',  color:'#ff6a4a'},
+  dash:     {label:'→',  color:'#ffb340'},
+  dashH:    {label:'↗',  color:'#ffb340'},
+  dashB:    {label:'↘',  color:'#ffb340'},
+  faux:     {label:'✕',  color:'#8d8aa0'},
 };
-const KIND_LABELS = { jumpHigh:'Saut haut', jumpLow:'Saut bas', gravity:'Inverse gravité', swing:'Inversion progressive (vert)', double:'Inverse gravité et saute', chute:'Plongeon' };
+const KIND_LABELS = { jumpHigh:'Saut haut', jumpLow:'Saut bas', gravity:'Inverse gravité', swing:'Inversion progressive (vert)', double:'Inverse gravité et saute', chute:'Plongeon', dash:'Déplacement →', dashH:'Déplacement ↗', dashB:'Déplacement ↘', faux:'Fausse orbe (appuyer dessus tue)' };
 const PAD_KINDS = ['jumpHigh','jumpLow','gravity'];
-const ORB_KINDS = ['jumpHigh','jumpLow','gravity','swing','double','chute'];
+const ORB_KINDS = ['jumpHigh','jumpLow','gravity','swing','double','chute','dash','dashH','dashB','faux'];
+// orbe de déplacement : le joueur file en ligne droite (→, ↗ ou ↘) sur DASH_CASES cases, sans gravité
+const DASH_CASES = 3.5, DASH_DIAG = 2.5, DASH_DIR = {dash:0, dashH:-1, dashB:1};   // en biais : 2,5 cases
 
 // ---------- État niveau ----------
 function newLevel(){
@@ -1832,7 +1843,7 @@ function coureuseShapes(o, x, y, px, zone){
   const rq = o.esp==='requin', av = rq ? R*2.2 : 40, ar = rq ? R*9.4 : 40, h = rq ? R*2.3+ar*Math.abs(e.ty) : 42;
   if(zone && ((e.d>0 ? e.X+av : e.X+ar)<zone.x0 || (e.d>0 ? e.X-ar : e.X-av)>zone.x1 || e.Y+h<zone.y0 || e.Y-h>zone.y1)) return [];
   if(o.esp==='enfer') return [{type:'poly', k:'barre', pts:barPts(e.X,e.Y,e.tx,e.ty,R,CROIX_W,CROIX_W*2)}];
-  if(o.esp==='toile') return [{type:'circle', cx:e.X, cy:e.Y, r:R}];
+  if(o.esp==='toile') return o.fu!==undefined && e.u>o.fu ? [] : [{type:'circle', cx:e.X, cy:e.Y, r:R}];   // écrasée contre un mur : plus rien qui tue
   const cle = [px,x,y,o.a,o.b,R].join(); let m = beteMemo.get(o);
   if(!m || m.cle!==cle){
     const L = rq ? requinPolys(petitRequin(e,R),R,e.d,0.35+0.3*Math.sin(e.u/40)) : [...araPolys(e.X,e.Y,e.tx,e.ty,e.d,R,0.5), ...coureusePattes(e,R).flatMap(rubanPolys)];
@@ -1849,31 +1860,46 @@ function drawToileEcrasee(X, Y, k, t){
   const g = ctx.createRadialGradient(X-3,Y-3,1,X,Y,12*k+1); g.addColorStop(0,'#ffffff'); g.addColorStop(0.6,'#d9dde5'); g.addColorStop(1,'rgba(150,156,170,0.6)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(X,Y,7+5*k,10+4*k,0,0,T); ctx.fill();
   ctx.restore();
 }
-// boule de toile crachée par l'araignée : soie emmêlée et gluante (cercle = zone de collision), quelques fils qui suivent
-function drawToileCrachee(e, R, al){
-  const t = performance.now()/1000, T = Math.PI*2, X = e.X, Y = e.Y, k = al===undefined ? 1 : al, rot = e.u ? e.u/40 : t;
+// boule de toile crachée : une pelote de soie translucide (des dizaines de fibres emmêlées, des perles de glu),
+// exactement dans le cercle de collision ; seuls quelques fils très fins traînent derrière elle
+function drawToileCrachee(e, R, al, graine){
+  const t = performance.now()/1000, T = Math.PI*2, X = e.X, Y = e.Y, k = al===undefined ? 1 : al, rot = (e.u ? e.u/90 : t*0.6);
+  let s = (graine===undefined ? 7 : graine)|0; const h = ()=>{ s = (s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; };
   ctx.save(); ctx.globalAlpha *= k; ctx.lineCap = 'round';
-  // les fils qui la suivent, tirés par le vent de sa course
-  for(let i=0;i<4;i++){ const L = R*(2.4+0.9*i), o = (i-1.5)*R*0.32; ctx.strokeStyle = 'rgba(235,238,245,'+(0.42-i*0.07).toFixed(2)+')'; ctx.lineWidth = 1.1-i*0.15; ctx.beginPath(); ctx.moveTo(X-e.tx*R*0.6-e.ty*o*0.5, Y-e.ty*R*0.6+e.tx*o*0.5);
-    for(let s=1;s<=6;s++){ const q = s/6, w = Math.sin(q*5+t*9+i*2)*R*0.18*q; ctx.lineTo(X-e.tx*(R*0.6+L*q)-e.ty*(o+w), Y-e.ty*(R*0.6+L*q)+e.tx*(o+w)); } ctx.stroke(); }
-  // la boule : soie dense, ombrée
-  const g = ctx.createRadialGradient(X-R*0.35,Y-R*0.4,R*0.1,X,Y,R); g.addColorStop(0,'#ffffff'); g.addColorStop(0.45,'#dfe3ea'); g.addColorStop(0.85,'#9aa0ad'); g.addColorStop(1,'#6d7280'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X,Y,R,0,T); ctx.fill();
-  // fils emmêlés à sa surface
-  ctx.save(); ctx.beginPath(); ctx.arc(X,Y,R,0,T); ctx.clip(); ctx.lineWidth = 0.8;
-  for(let i=0;i<9;i++){ const a = rot+i*2.39, b = a+1.6+0.5*Math.sin(i*1.7); ctx.strokeStyle = i%3 ? 'rgba(120,126,140,0.55)' : 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.moveTo(X+Math.cos(a)*R, Y+Math.sin(a)*R); ctx.quadraticCurveTo(X+Math.cos(a+0.8)*R*0.25*(i%2?1:-1), Y+Math.sin(a+0.8)*R*0.25, X+Math.cos(b)*R, Y+Math.sin(b)*R); ctx.stroke(); }
+  // fils de traîne, à peine visibles
+  for(let i=0;i<3;i++){ const L = R*(1.6+0.7*i), o = (i-1)*R*0.35; ctx.strokeStyle = 'rgba(230,234,242,'+(0.22-i*0.05).toFixed(2)+')'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(X-e.tx*R*0.9-e.ty*o*0.6, Y-e.ty*R*0.9+e.tx*o*0.6);
+    for(let q=1;q<=5;q++){ const f = q/5, w = Math.sin(f*4+t*7+i*2)*R*0.12*f; ctx.lineTo(X-e.tx*(R*0.9+L*f)-e.ty*(o+w), Y-e.ty*(R*0.9+L*f)+e.tx*(o+w)); } ctx.stroke(); }
+  // ombre douce sous la pelote, puis le voile de soie (plus dense au cœur)
+  let g = ctx.createRadialGradient(X,Y,0,X,Y,R); g.addColorStop(0,'rgba(236,239,246,0.46)'); g.addColorStop(0.55,'rgba(215,220,232,0.28)'); g.addColorStop(0.9,'rgba(200,206,220,0.16)'); g.addColorStop(1,'rgba(200,206,220,0.05)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X,Y,R,0,T); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(X,Y,R,0,T); ctx.clip();
+  // fibres emmêlées : des cordes et des boucles qui tournent lentement avec la course
+  for(let i=0;i<46;i++){
+    const a = h()*T+rot*(h()<0.5 ? 1 : -0.7), b = a+0.7+h()*2.2, p = 0.25+h()*0.75, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), m = (h()-0.5)*R*0.9;
+    ctx.strokeStyle = i%4===3 ? 'rgba(120,128,146,'+(0.35+h()*0.3).toFixed(2)+')' : 'rgba(255,255,255,'+(0.18+h()*0.42).toFixed(2)+')'; ctx.lineWidth = 0.45+h()*0.6;
+    ctx.beginPath(); ctx.moveTo(X+ca*R*p, Y+sa*R*p); ctx.quadraticCurveTo(X-sa*m, Y+ca*m, X+cb*R*(0.3+h()*0.7), Y+sb*R*(0.3+h()*0.7)); ctx.stroke();
+  }
+  // un peu de relief : reflet en haut, creux sombre en bas
+  g = ctx.createLinearGradient(X,Y-R,X,Y+R); g.addColorStop(0,'rgba(255,255,255,0.22)'); g.addColorStop(0.5,'rgba(255,255,255,0)'); g.addColorStop(1,'rgba(40,44,60,0.22)'); ctx.fillStyle = g; ctx.fillRect(X-R,Y-R,R*2,R*2);
   ctx.restore();
-  // gouttes de glu qui brillent
-  for(let i=0;i<5;i++){ const a = rot*0.7+i*1.3, q = R*(0.35+0.12*(i%3)); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(X+Math.cos(a)*q, Y+Math.sin(a)*q, 1.1, 0, T); ctx.fill(); }
-  ctx.strokeStyle = 'rgba(60,64,76,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X,Y,R-0.5,0,T); ctx.stroke();
+  // bord effiloché : de petites fibres qui se perdent juste au bord du cercle
+  for(let i=0;i<22;i++){ const a = i*T/22+h()*0.25+rot*0.3, r0 = R*(0.72+h()*0.12), r1 = R*(0.96+h()*0.04), d = (h()-0.5)*0.35;
+    ctx.strokeStyle = 'rgba(240,243,250,'+(0.25+h()*0.35).toFixed(2)+')'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(X+Math.cos(a)*r0, Y+Math.sin(a)*r0); ctx.lineTo(X+Math.cos(a+d)*r1, Y+Math.sin(a+d)*r1); ctx.stroke(); }
+  // perles de glu accrochées aux fibres, qui captent la lumière
+  for(let i=0;i<9;i++){ const a = h()*T+rot*0.5, q = R*(0.2+h()*0.72), x = X+Math.cos(a)*q, y = Y+Math.sin(a)*q, r = 0.7+h()*1.1, b = 0.55+0.45*Math.sin(t*3+i*1.7);
+    ctx.fillStyle = 'rgba(255,248,232,'+(0.5+0.4*b).toFixed(2)+')'; ctx.beginPath(); ctx.arc(x,y,r,0,T); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.arc(x-r*0.35,y-r*0.35,r*0.35,0,T); ctx.fill(); }
   ctx.restore();
 }
 function drawCoureuse(o, x, y, px, gr){
   const e = coureuseEtat(o,x,y,px), W = cv.width/currentZoom(); if(!e.actif || e.X<scrollX-150 || e.X>scrollX+W+150 || e.Y<-60 || e.Y>PLAYH+60) return;
   if(o.esp==='requin'){ envoiRequin(petitRequin(e,o.R), o.R, e.d, 0.35+0.3*Math.sin(e.u/40), gr, false); return; }
+  if(o.esp==='toile' && o.fu!==undefined && e.u>o.fu){ // elle s'est écrasée contre un mur : une tache de soie y reste collée
+    const X = x+o.a*o.fu, Y = y+(o.b||0)*o.fu, d = (e.u-o.fu)*(o.a-1); if(d>1400) return;
+    ctx.save(); ctx.globalAlpha *= Math.max(0, 1-d/1400); drawToileEcrasee(X+e.tx*o.R*0.5, Y+e.ty*o.R*0.5, Math.min(1, 0.45+(e.u-o.fu)/18), performance.now()/1000); ctx.restore(); return; }
   if(o.esp==='toile'){ // crachée par l'araignée qui poursuit : elle sort de sa bouche, un fil de soie la retient un instant
     const h = araTete && performance.now()-araTete.t<250 ? araTete : null; if(h && e.X<h.x) return;   // pas encore crachée (bien trop loin derrière le joueur pour le toucher)
     if(h && e.X-h.x<260){ const k = 1-(e.X-h.x)/260; ctx.save(); ctx.strokeStyle = 'rgba(235,238,245,'+(0.75*k).toFixed(2)+')'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(h.x,h.y); ctx.quadraticCurveTo((h.x+e.X)/2,(h.y+e.Y)/2+14*k,e.X,e.Y); ctx.stroke(); ctx.restore(); }
-    drawToileCrachee(e, o.R, h ? Math.min(1,(e.X-h.x)/24) : 1); return; }
+    drawToileCrachee(e, o.R, h ? Math.min(1,(e.X-h.x)/24) : 1, Math.round(x*7+y)); return; }
   if(o.esp==='enfer'){ // pique volant : fer noir forgé à deux pointes, veiné de braise (dessiné par le moteur), sans traînée
     const i = spActs.indexOf(acteAt(x/CELL)), l = spDangers[i] || (spDangers[i] = []); l.push(4, e.X/CELL, e.Y/CELL, gr, o.R/CELL, CROIX_W/CELL, e.tx, e.ty, FEU_D[0], FEU_D[1], FEU_D[2]); return; }
   // son fil : il montre à l'avance par où elle passe
@@ -2080,7 +2106,9 @@ function drawHalo(cx,cy,r,coul,k){ const g = ctx.createRadialGradient(cx,cy,0,cx
 function drawFleche(kind,cx,cy,coul,k){
   ctx.save(); ctx.strokeStyle = coul; ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath();
   const f = (y,s)=>{ ctx.moveTo(cx-5*k,y+s*2.5*k); ctx.lineTo(cx,y-s*2.5*k); ctx.lineTo(cx+5*k,y+s*2.5*k); };
-  if(kind==='jumpLow') f(cy,1); else if(kind==='jumpHigh'){ f(cy-3.5*k,1); f(cy+3*k,1); } else if(kind==='chute'){ f(cy-3.5*k,-1); f(cy+3*k,-1); } else if(kind==='double'){ f(cy-5*k,-1); ctx.moveTo(cx-5*k,cy); ctx.lineTo(cx+5*k,cy); f(cy+5*k,1); } else { f(cy-4.5*k,1); f(cy+4.5*k,-1); }
+  if(kind==='faux'){ ctx.moveTo(cx-4.5*k,cy-4.5*k); ctx.lineTo(cx+4.5*k,cy+4.5*k); ctx.moveTo(cx+4.5*k,cy-4.5*k); ctx.lineTo(cx-4.5*k,cy+4.5*k); }
+  else if(kind in DASH_DIR){ const s = DASH_DIR[kind], ux = s ? Math.SQRT1_2 : 1, uy = s*Math.SQRT1_2, a = 6.5*k, h = 4*k; ctx.moveTo(cx-ux*a,cy-uy*a); ctx.lineTo(cx+ux*a,cy+uy*a); ctx.moveTo(cx+ux*a-ux*h+uy*h,cy+uy*a-uy*h-ux*h); ctx.lineTo(cx+ux*a,cy+uy*a); ctx.lineTo(cx+ux*a-ux*h-uy*h,cy+uy*a-uy*h+ux*h); }
+  else if(kind==='jumpLow') f(cy,1); else if(kind==='jumpHigh'){ f(cy-3.5*k,1); f(cy+3*k,1); } else if(kind==='chute'){ f(cy-3.5*k,-1); f(cy+3*k,-1); } else if(kind==='double'){ f(cy-5*k,-1); ctx.moveTo(cx-5*k,cy); ctx.lineTo(cx+5*k,cy); f(cy+5*k,1); } else { f(cy-4.5*k,1); f(cy+4.5*k,-1); }
   ctx.stroke(); ctx.restore();
 }
 // tremplin : socle de métal riveté, dôme de cristal, souffle de lumière qui monte (silhouette = PAD_LOCAL)
@@ -2149,6 +2177,25 @@ function drawOrbToile(x, y, kind){
   ctx.restore();
   // au milieu, le vide : seulement une fine flèche de soie
   ctx.save(); ctx.translate(cx,cy); ctx.scale(0.62,0.62); drawFleche(kind, 0, 0, 'rgba(10,8,16,0.55)', 1.25); ctx.scale(0.8,0.8); drawFleche(kind, 0, 0, '#f4f1ea', 1.56); ctx.restore();
+}
+// Mirage : toutes les orbes ont la même apparence (une perle de nacre irisée) — vraies, fausses, saut, gravité ou déplacement
+function drawOrbMirage(x, y, c, r0){
+  const cx = x+CELL/2, cy = y+CELL/2, r = CELL/2-6, t = performance.now()/1000, T = Math.PI*2, p = 0.5+0.5*Math.sin(t*2.2);
+  if(player && player.triggered && player.triggered.has('orb:'+c+','+r0)) { drawHalo(cx, cy, r*1.6, '#ffffff', 0.25); }
+  drawHalo(cx, cy, r*2.3, '#b9a6ff', 0.35+0.2*p);
+  ctx.save();
+  // deux anneaux fins qui tournent en sens contraire
+  ctx.lineCap = 'round';
+  for(let i=0;i<2;i++){ const a = (i ? -t*1.1 : t*0.9), rr = r+3.5+i*2.5; ctx.strokeStyle = i ? 'rgba(255,214,250,0.75)' : 'rgba(180,230,255,0.8)'; ctx.lineWidth = 1.3; for(let k=0;k<3;k++){ ctx.beginPath(); ctx.arc(cx,cy,rr,a+k*T/3,a+k*T/3+1.25); ctx.stroke(); } }
+  // la perle : nacre irisée qui change lentement de teinte
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,T); ctx.clip();
+  const h = (t*25)%360, g = ctx.createRadialGradient(cx-r*0.3,cy-r*0.35,1,cx,cy,r);
+  g.addColorStop(0,'#ffffff'); g.addColorStop(0.35,'hsl('+h+',70%,82%)'); g.addColorStop(0.75,'hsl('+((h+120)%360)+',45%,52%)'); g.addColorStop(1,'hsl('+((h+220)%360)+',50%,28%)');
+  ctx.fillStyle = g; ctx.fillRect(cx-r,cy-r,r*2,r*2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.2;
+  for(let i=0;i<3;i++){ ctx.beginPath(); for(let k=0;k<=12;k++){ const a = t*0.8+i*T/3+k*0.22, q = r*(0.15+k*0.065); ctx[k?'lineTo':'moveTo'](cx+Math.cos(a)*q,cy+Math.sin(a)*q); } ctx.stroke(); }
+  ctx.restore();
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx,cy,r-0.5,0,T); ctx.stroke(); ctx.restore();
 }
 function drawOrb(x,y,kind,color,color2){
   if(orbEnfer){ drawOrbEnfer(x,y,kind); return; }
@@ -3112,7 +3159,7 @@ function drawCellObjs(c, r, which){
     else if(o.type==='portal') drawPortal(x,y,o.portal,o.color,o.color2,o.portal==='wave_angle'?o.angle:o.speedValue);
     else if(o.type==='pad') drawPad(x,y,o.kind,o.color,o.color2);
     else if(o.type==='plate'){ if(mode==='edit') for(const z of zonesPlates) if(z.o===o) drawPlate(z,null); }
-    else if(o.type==='orb'){ const q = mode==='edit'?null:player.x; if(o.mt && mode==='edit') drawOrbPiste(o,c,x,y); drawOrb(x+orbOffX(o,c,q),y+orbOff(o,c,q),o.kind,o.color,o.color2); }
+    else if(o.type==='orb'){ const q = mode==='edit'?null:player.x; if(o.mt && mode==='edit') drawOrbPiste(o,c,x,y); if(o.cache && mode!=='edit') drawOrbMirage(x+orbOffX(o,c,q),y+orbOff(o,c,q),c,r); else drawOrb(x+orbOffX(o,c,q),y+orbOff(o,c,q),o.kind,o.color,o.color2); }
     else if(isMover(o)){ if(mode==='edit') drawMoverEdit(o,c,r); }
     else if(o.type==='courant' && mode==='edit') drawCourant(o,c);
     else if(o.type==='checkpoint' && (mode==='edit' || noDeathRun)) drawCheckpoint(x,y,o.color,o.color2,checkpointNumberFor(o));
@@ -3605,7 +3652,7 @@ function startPlay(){
   const hint = document.getElementById('playHint');
   hint.style.display = 'block';
   hint.textContent = botSeq ? '← / → = reculer / avancer de 3 s — ↓ / ↑ = ralentir / accélérer — Échap ou ⏸ = pause' : 'N\'importe quelle touche / clic / tap = sauter — Échap ou ⏸ = pause';
-  for(const id of ['botBackBtn','botFwdBtn','botLentBtn']) document.getElementById(id).style.display = botSeq ? '' : 'none';
+  for(const id of ['botBackBtn','botFwdBtn','botLentBtn','botClicBtn']) document.getElementById(id).style.display = botSeq ? '' : 'none';
   placeMusicPlayer();
   playLevelMusic(); // la musique démarre (ou repart de zéro) avec le niveau, à chaque essai
   enterFullscreen();
@@ -3862,6 +3909,7 @@ function hitboxOverlapsCircle(h, cx, cy, r){
 let deathMark = null, deadAt = 0;
 function die(){
   mode = 'dead'; defiNote(progressPercentAt(player.x), false);
+  if(player.faux){ fxBurst(player.faux.cx, player.faux.cy, '#d9ccff', 26); fxBurst(player.faux.cx, player.faux.cy, '#3a2f5a', 14); }   // la fausse orbe vole en éclats
   deadAt = performance.now();
   deathMark = {x:player.x+player.w/2, y:player.y+player.h/2, w:player.w, h:player.h, mode:player.mode};
   const myDeath = deadAt;
@@ -3911,7 +3959,7 @@ function checkPortals(){
       markTriggered(key);
       const info = PORTAL_INFO[o.portal];
       if(!info) continue;
-      if(info.kind==='mode'){ player.mode = info.value; player.vy = 0; }
+      if(info.kind==='mode'){ player.dash = null; player.mode = info.value; player.vy = 0; }
       else if(info.kind==='grav'){ player.swingT = null; player.gravDir = info.value; }
       else if(info.kind==='speed'){ player.speedMult = (typeof o.speedValue==='number') ? o.speedValue : info.value; }
       else if(info.kind==='waveAngle'){ player.waveAngle = (typeof o.angle==='number') ? o.angle : info.value; }
@@ -3933,6 +3981,7 @@ function applyBoost(o){
   }
   else if(kind==='double'){ player.swingT = null; player.gravDir = -gravSign(); player.vy = -JUMP_V*(typeof o.power==='number' ? o.power : 0.6)*player.gravDir; }
   else if(kind==='chute'){ player.swingT = null; player.vy = 15*gravSign(); }
+  else if(kind in DASH_DIR){ const v = BASE_SPEED*player.speedMult; player.swingT = null; player.vy = 0; player.dash = {vy:DASH_DIR[kind]*v, f:(DASH_DIR[kind] ? DASH_DIAG : DASH_CASES)*CELL/v}; }
   else if(kind==='gravity'){ player.swingT = null; player.gravDir = -gravSign(); player.vy = 0; }
   else if(kind==='swing'){
     const start = gravSign();
@@ -3962,13 +4011,13 @@ function checkPadsOrbs(pe){
         if(!player.triggered.has(key) && pe){
           const orb = orbCircle(c,r,(o.ox||0)+orbOffX(o,c,player.x),(o.oy||0)+orbOff(o,c,player.x));
           if(hitboxOverlapsCircle(ph, orb.cx, orb.cy, orb.r)){
-            const d = Math.hypot(orb.cx-player.x-player.w/2, orb.cy-player.y-player.h/2); if(!pres || d<pres.d) pres = {d,key,o};
+            const d = Math.hypot(orb.cx-player.x-player.w/2, orb.cy-player.y-player.h/2); if(!pres || d<pres.d) pres = {d,key,o,k:{cx:orb.cx,cy:orb.cy}};
           }
         }
       }
     }
   }
-  if(pres){ markTriggered(pres.key); applyBoost(pres.o); }   // un appui = une seule orbe, la plus proche
+  if(pres){ markTriggered(pres.key); if(pres.o.kind==='faux'){ player.faux = pres.k; return 'faux'; } applyBoost(pres.o); }   // un appui = une seule orbe, la plus proche
 }
 
 // haut et bas de la hitbox réelle, mesurés depuis player.y
@@ -4079,6 +4128,10 @@ function solveBlocksAxis(dx,dy){
           player.y = by - ext.bottom - 0.5; player.vy = 0; player.grounded = true;
         } else if(gravSign()===-1 && cameFromBelow){
           player.y = by + CELL - ext.top + 0.5; player.vy = 0; player.grounded = true;
+        } else if((player.mode==='ship' || player.mode==='ufo' || player.mode==='cube' || player.mode==='robot') && (gravSign()===1 ? cameFromBelow : cameFromAbove)){
+          // vaisseau et ovni : toucher le plafond ne tue pas, ils glissent dessous comme sur le sol ; le cube et le robot s'y cognent la tête sans mourir
+          if(cameFromBelow) player.y = by + CELL - ext.top + 0.5; else player.y = by - ext.bottom - 0.5;
+          if(player.vy*Math.sign(dy)>0) player.vy = 0;
         } else {
           dead = true;
         }
@@ -4150,7 +4203,11 @@ function physicsStep(held, pe, dt){
   const speed = BASE_SPEED * player.speedMult;
   let dx = speed*dt, dy = 0;
 
-  if(player.mode==='cube'){
+  if(player.dash){
+    // orbe de déplacement : ligne droite, sans gravité, puis on retombe normalement
+    player.dash.f -= dt; player.vy = 0; dy = player.dash.vy*dt;
+    if(player.dash.f<=0) player.dash = null;
+  } else if(player.mode==='cube'){
     if(act && groundedAtStart) player.vy = -JUMP_V*player.gravDir;
     player.vy += GRAVITY*dt*player.gravDir;
     dy = player.vy*dt;
@@ -4268,7 +4325,7 @@ function physicsStep(held, pe, dt){
   }
 
   checkPortals();
-  checkPadsOrbs(pe);
+  if(checkPadsOrbs(pe)==='faux'){ if(simNoDeath) hit = true; else return {dead:true, won:false}; }   // fausse orbe : appuyer dessus tue
   if(hit) return {dead:false, won:player.x >= level.length*CELL, hit:true};
 
   if(player.x >= level.length*CELL) return {dead:false, won:true};
@@ -4351,6 +4408,7 @@ function update(){
     const fi = Math.floor(botSub/SUBSTEPS);
     held = !!botSeq[fi];
     edge = held && botSub%SUBSTEPS===0 && !botSeq[fi-1];
+    if(botSub%SUBSTEPS===0 && !botSaute && fi>0 && held!==!!botSeq[fi-1]) botTic(held);
     botSub++;
   }
   simNoDeath = noDeathRun;
@@ -4451,13 +4509,14 @@ function cloneSimPlayer(p){
   const c = Object.assign({}, p);
   p.trigShared = true; c.trigShared = true;
   c.swingT = p.swingT ? Object.assign({}, p.swingT) : null;
+  c.dash = p.dash ? Object.assign({}, p.dash) : null;
   return c;
 }
 function searchStateKey(p, heldPrev){
   const yB = Math.round(p.y/3);
   const vyB = Math.round(p.vy/0.4);
   const gB = Math.round(p.gravDir*8);
-  const swingB = p.swingT ? ('s'+Math.round(p.swingT.framesLeft/2)) : 'n';
+  const swingB = (p.swingT ? ('s'+Math.round(p.swingT.framesLeft/2)) : 'n')+(p.dash ? 'd'+Math.round(p.dash.f)+p.dash.vy : '');
   return p.mode+'|'+yB+'|'+vyB+'|'+gB+'|'+p.sizeMult+'|'+p.speedMult+'|'+(p.waveAngle||0)+'|'+(heldPrev?1:0)+'|'+swingB+'|'+Math.round(p.holdFrames||0)+'|'+(p.robotBoost?1:0);
 }
 function reconstructPath(state){
@@ -5250,7 +5309,7 @@ function botSeek(sec){
     lastRunPath.length = sn.path; fxNextCp = sn.cp;
     if(mode==='win'){ mode = 'play'; msg.style.display = 'none'; }
   }
-  while(botSub<target && mode==='play') if(update()===false) break;
+  botSaute = true; while(botSub<target && mode==='play') if(update()===false) break; botSaute = false;
   scrollX = Math.max(0, player.x - placeJoueur());
   fxSparks = []; fxFlashes = []; fxDebris = []; fxPous = [];
   if(rafId) cancelAnimationFrame(rafId);
@@ -5260,6 +5319,26 @@ document.getElementById('botBackBtn').addEventListener('click', e=>{ e.currentTa
 document.getElementById('botFwdBtn').addEventListener('click', e=>{ e.currentTarget.blur(); botSeek(3); });
 // ralenti de la vidéo du robot
 const BOT_VITS = [1, 0.5, 0.25, 0.1]; let botVit = 1;
+// ---------- 🔊 le « tic » des clics du robot pendant la vidéo (pour entendre le rythme) ----------
+const BOT_CLIC_KEY = 'geodash_clics_robot';
+let botClicOn = localStorage.getItem(BOT_CLIC_KEY)!=='0', botSaute = false, ticCtx = null;
+function botClicMaj(){ const b = document.getElementById('botClicBtn'); b.textContent = botClicOn ? '🔊 Clics' : '🔇 Clics'; }
+function botTic(appui){
+  if(!botClicOn || document.hidden) return;
+  try{
+    if(!ticCtx){ const A = window.AudioContext||window.webkitAudioContext; if(!A) return; ticCtx = new A(); }
+    if(ticCtx.state==='suspended') ticCtx.resume();
+    const c = ticCtx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+    // appui : un « tic » net et court ; relâché : un « toc » plus grave et bien plus doux
+    o.type = 'triangle'; o.frequency.setValueAtTime(appui ? 1900 : 900, t); o.frequency.exponentialRampToValueAtTime(appui ? 1100 : 600, t+0.03);
+    f.type = 'highpass'; f.frequency.value = 300;
+    const v = (appui ? 0.07 : 0.025)*Math.max(0.35, musicVolume/0.25*0.6+0.4);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t+0.003); g.gain.exponentialRampToValueAtTime(0.0001, t+(appui ? 0.045 : 0.03));
+    o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.06);
+  }catch(e){}
+}
+document.getElementById('botClicBtn').addEventListener('click', e=>{ e.currentTarget.blur(); botClicOn = !botClicOn; try{ localStorage.setItem(BOT_CLIC_KEY, botClicOn ? '1' : '0'); }catch(er){} botClicMaj(); });
+botClicMaj();
 function botRalenti(d){ const i = Math.max(0, Math.min(BOT_VITS.length-1, BOT_VITS.indexOf(botVit)+d)); botVit = BOT_VITS[i]; document.getElementById('botLentBtn').textContent = '🐢 ×'+String(botVit).replace('.',','); }
 document.getElementById('botLentBtn').addEventListener('click', e=>{ e.currentTarget.blur(); const i = BOT_VITS.indexOf(botVit); botVit = BOT_VITS[(i+1)%BOT_VITS.length]; botRalenti(0); });
 let botCancel = false;
@@ -5580,8 +5659,8 @@ const BASE_LEVELS = [
     poursuites:[0,3,8,11], cam:[[2,'pano'],[6,'gros'],[8,'houle'],[9,'pano'],[10,'penche']],
     bgTop:'#2a2650', bgBottom:'#07060f',
     palette:(i,n,style)=>({ block:[hslHex(245,16,11), hslHex(240,18,24)], slope:[hslHex(245,16,14), hslHex(240,20,28)], spike:[hslHex(36,95,60), hslHex(20,90,44)], mover:[hslHex(30,90,58), hslHex(14,75,26)] }),
-    trials:[['couloir',1.4,38,46,{e:7,g:['pieu','patte']}],['pieges',1.35,44,66,{e:7,g:['patte','pince','patte']}],['orbes',1.45,null,84,{dense:1,e:-4,g:['trame','morsure']}],['couloir',1.8,26,60,{e:5,g:['pieu','etau']}],
-            ['pieges',1.4,48,74,{e:4,g:['tisseuse','patte','pince','patte']}],['spam',1.3,40,44,{e:3}],['pieges',0.75,72,40,{e:5,g:['pince','orbite']}],['portes',1.8,30,60,{e:3}],
+    trials:[['couloir',1.4,38,46,{e:7,g:['pieu','patte']}],['pieges',1.35,44,66,{e:7,g:['patte','pince','patte']}],['orbes',1.45,null,84,{dense:1,e:0,g:['trame','morsure']}],['couloir',1.8,26,60,{e:5,g:['pieu','etau']}],
+            ['pieges',1.4,48,74,{e:4,g:['tisseuse','patte','pince','patte']}],['spam',1.45,46,48,{e:1,fort:1}],['pieges',0.75,72,40,{e:5,g:['pince','orbite']}],['portes',1.8,30,60,{e:3}],
             ['nuee',1.25,46,96,{e:8,crache:1}],['pieges',1.45,50,78,{e:3,v2:1.65,g:['patte','pince','patte','croix']}],['orbes',1.65,null,88,{mob:1,g:['zigzag','chaine','catapulte'],m:['patte']}],['pieges',1.7,36,104,{e:5,v2:1.9,g:['pince','patte','etau','patte']}]]
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
@@ -5609,6 +5688,16 @@ const BASE_LEVELS = [
             ['orbes',1.65,null,92,{e:0,g:['spirale','escalier','rafale']}],['pieges',1.65,42,92,{e:2,v2:1.85,g:['deuxFlammes','sang','flamme','croix']}],['orbes',1.7,null,106,{mob:1,g:['cascade','double','zigzag'],m:['orbite','flamme']}],['couloir',2.3,20,62,{e:2,g:['etau','pieu']}],['pieges',1.75,38,104,{e:3,v2:1.95,g:['flamme','deuxFlammes','sang','pendule']}]]
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
+  { // Mirage : rien que du cube et des orbes, toutes pareilles (vraies, fausses, saut, gravité, déplacement) : il faut s'en souvenir
+    name:'Mirage', seed:21, td:0.62, tdM:0.9, mk:7, dur:true, niv:0.5, deadlyP:0.5, startSize:'normal', fx:'aurore', modes:true, cube:1, mirage:1,
+    actes:[[0,'aurore',{A:'#d8c8ff',B:'#6a4ad0',C:'#0c0824',H:'#ffd0f0'}],[2,'aurore',{A:'#b8f0ff',B:'#3a6ad0',C:'#060a24',H:'#ffe0a0'}],[4,'aurore',{A:'#ffc8e8',B:'#b03a8a',C:'#1a0618',H:'#c8f0ff'}]],
+    cam:[[1,'houle'],[3,'pano'],[5,'houle']],
+    bgTop:'#2a1e5a', bgBottom:'#070416',
+    palette:(i,n,style)=>({ block:[hslHex(258,28,11), hslHex(262,30,24)], slope:[hslHex(258,28,14), hslHex(262,32,28)], spike:[hslHex(300,80,72), hslHex(270,70,48)], mover:[hslHex(300,80,66), hslHex(270,60,30)] }),
+    trials:[['orbes',1.3,null,80,{e:10,g:['chaine','fleche','zigzag']}],['orbes',1.35,null,84,{e:10,g:['eclair','cascade','virage']}],['orbes',1.4,null,84,{e:8,g:['plonge','ressac','fleche']}],
+            ['orbes',1.45,null,88,{e:8,g:['virage','double','eclair']}],['orbes',1.5,null,88,{e:6,g:['contretemps','fleche','plonge']}],['orbes',1.55,null,92,{e:6,g:['spirale','eclair','virage']}]]
+      .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
+  },
 ];
 const APPUI = 20;          // robot : durée d'appui prévue, en sous-pas
 const JUMP_PRE = 44;       // sous-pas simulés avant chaque saut du cube
@@ -5617,7 +5706,7 @@ const JUMP_WINDOW = 16;    // largeur visée pour déclencher un saut du cube, e
 function nivBoss(nom, bi, fait){
   const lire = ()=>{ const d = (window.NiveauxBoss||{})[nom]; if(!d){ fait(buildBaseLevel(bi)); return; } const l = deserializeLevel(d.niveau); Object.defineProperty(l, '_trajet', {value:d.trajet, enumerable:false}); fait(l); };
   if(window.NiveauxBoss){ lire(); return; }
-  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=11'; s.onload = s.onerror = lire; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=12'; s.onload = s.onerror = lire; document.head.appendChild(s);
 }
 // trajet fourni avec le niveau (durées alternées : relâché, appuyé, relâché…), s'il passe toujours jusqu'au bout
 function trajetFourni(chaine){
@@ -5645,7 +5734,7 @@ function buildBaseLevel(idx){
     bgTop:cfg.bgTop, bgBottom:cfg.bgBottom, fx:cfg.fx };
   const add = (c,r,o)=>{ const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
   for(let c=0;c<LEN;c++){ add(c,GROUND_ROW,{type:'block'}); add(c,0,{type:'block'}); }
-  add(3,8,{type:'portal',portal:'mode_wave'});
+  if(!cfg.cube) add(3,8,{type:'portal',portal:'mode_wave'});
 
   // difficulté ÉQUILIBRÉE : les mêmes marges et le même rythme dans toutes les épreuves
   const td = cfg.td;
@@ -5663,7 +5752,7 @@ function buildBaseLevel(idx){
       // au même endroit quand on règle les marges)
       mb: spam ? 0.5 : Math.round(9-6*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)), ms: spam ? 3 : Math.round(7-5*tdM+(cfg.mk||(cfg.hard?10:12))*Math.max(0,t.speed-1.1)),
       segMin: 4+Math.round(3*(1-td)), segMax: 8+Math.round(7*(1-td)), deadlyP: cfg.deadlyP,
-      size: t.size && t.size!==curSize ? t.size : null, pr, e:t.e||0, plat:t.plat, ciel:t.ciel, gu:t.gu, cour:t.cour, m:t.m, g:t.g, a2:t.a2, v2:t.v2, cote:t.cote, mode:t.mode, f:t.f, pl:t.pl, mob:t.mob, dense:t.dense, crache:t.crache};
+      size: t.size && t.size!==curSize ? t.size : null, pr, e:t.e||0, plat:t.plat, ciel:t.ciel, gu:t.gu, cour:t.cour, m:t.m, g:t.g, a2:t.a2, v2:t.v2, cote:t.cote, mode:t.mode, f:t.f, pl:t.pl, mob:t.mob, dense:t.dense, crache:t.crache, fort:t.fort};
     if(t.size) curSize = t.size;
     // cube : marges à part (son trajet est en arcs)
     if(t.style==='cube'){ sec.mb = 10; sec.ms = 9; }
@@ -5691,7 +5780,7 @@ function buildBaseLevel(idx){
   sections.forEach((s,i)=>{
     if(!cfg.modes) return;
     // changement de mode : taille, mode, vitesse puis angle, chacun dans sa colonne
-    const m = modeOf(s), pm = i ? modeOf(sections[i-1]) : 'wave';
+    const m = modeOf(s), pm = i ? modeOf(sections[i-1]) : cfg.cube ? 'cube' : 'wave';
     let c = s.start;
     if(s.size) pending.push({c:c++, portal: s.size==='mini' ? 'size_mini' : 'size_normal'});
     if(m!=='wave' && s.style!=='orbes' && cfg.niv) pending.push({c:c++, portal:'grav_normal'});   // posé seulement si la gravité est inversée
@@ -5736,7 +5825,7 @@ function buildBaseLevel(idx){
   const setFloor = (c,L)=>{ for(let r=L;r<GROUND_ROW;r++) add(c,r,{type:'block', floor:1}); cellCacheMap = null; };
   // épreuves d'orbes : une suite de figures jouées avec la vraie physique ; l'orbe est posée là où
   // le joueur passe au moment de l'appui, la plateforme là où il retombe
-  let orbN = 0, movers = 0, appuiR = 0, O = null, V = null; const appuis = [], etats = {}, entrees = [];
+  let orbN = 0, movers = 0, appuiR = 0, O = null, V = null; const appuis = [], etats = {}, entrees = [], fauxPossibles = [];
   const FIG = {
     chaine:   ()=>[['saut'],['orbe','jumpLow',ri(22,26),0.84],['orbe','jumpLow',ri(24,28),0.8],['orbe','jumpLow',ri(24,28),0.86],['pose',18,ri(12,18)]],
     zigzag:   ()=>[['saut'],['orbe','gravity',13],['orbe','gravity',ri(10,11)],['orbe','gravity',ri(10,11)],['orbe','gravity',ri(10,11)],['pose',10,ri(12,18)]],
@@ -5755,6 +5844,10 @@ function buildBaseLevel(idx){
     ressac:   ()=>[['saut'],['orbe','jumpLow',20,0.8],['orbe','gravity',14],['orbe','gravity',13],['orbe','jumpLow',22,0.82],['pose',16,ri(10,14)]],
     trame:    ()=>[['saut'],['orbe','gravity',9],['orbe','gravity',8],['pose',6,1],['saut'],['orbe','jumpLow',10,0.6],['orbe','gravity',9],['orbe','gravity',8],['orbe','jumpLow',11,0.6],['pose',6,1],['saut'],['pose',8,2]],
     morsure:  ()=>[['saut'],['orbe','jumpLow',10,0.58],['orbe','jumpLow',10,0.58],['orbe','jumpLow',10,0.58],['orbe','gravity',9],['pose',6,1],['saut'],['orbe','gravity',9],['pose',7,2]],
+    fleche:   ()=>[['saut'],['orbe','dash',ri(12,16)],['orbe','jumpLow',ri(8,12),0.8],['pose',14,ri(10,14)]],
+    eclair:   ()=>[['saut'],['orbe','dashH',ri(10,13)],['orbe','dash',ri(6,9)],['pose',12,ri(10,14)]],
+    plonge:   ()=>[['saut'],['orbe','jumpLow',ri(20,24),0.84],['orbe','dashB',ri(14,18)],['pose',4,ri(10,14)]],
+    virage:   ()=>[['saut'],['orbe','gravity',ri(11,13)],['orbe','dash',ri(8,10)],['orbe','gravity',ri(9,11)],['pose',10,ri(10,14)]],
     catapulte:()=>[['pad',1.2],['orbe','gravity',17],['pose',10,ri(12,16)],['saut'],['orbe','jumpLow',ri(24,27),0.85],['orbe','gravity',15],['pose',14,ri(12,18)]],
   };
   const plaques = [], surPlaque = (c,r)=>plaques.some(p=>c*CELL<p.x1+6 && c*CELL+CELL>p.x0-6 && r*CELL<p.y1+8 && r*CELL+CELL>p.y0-34);
@@ -5778,10 +5871,11 @@ function buildBaseLevel(idx){
     if(!O.plan.length){
       if(!isGroundedCheck() || --O.run>0) return false;
       const noms = sec.g || ['chaine','plafond'], nf = noms[O.tour%noms.length], f = Array.isArray(nf) ? nf.map(q=>q.slice()) : FIG[nf](), im = f.reduce((t,q)=>t+(q[0]==='orbe' ? q[2] : q[0]==='pose' ? q[1]+22+q[2] : q[0]==='pad' ? 8 : 0), 0);
-      if(player.x+im*v > (sec.end-4)*CELL){ if(noms.length>1 && !O.der){ O.der = 1; O.tour++; O.run = 1; return false; } if((cfg.esp==='enfer' || sec.dense) && !sec.pl && player.x+48*v<(sec.end-4)*CELL){ O.der = 0; O.plan = [['saut'],['pose',ri(14,20),ri(6,10)]]; O.run = 1; return false; } O.run = 1e9; if(O.plate){ const p = plaques[plaques.length-1]; p.x1 = (sec.end+1)*CELL; p.o.w = Math.round(p.x1-p.x0); cellCacheMap = null; } return false; }
+      if(player.x+im*v > (sec.end-4)*CELL){ if(noms.length>1 && !O.der){ O.der = 1; O.tour++; O.run = 1; return false; } if((cfg.esp==='enfer' || sec.dense || cfg.esp==='araignee') && !sec.pl && player.x+(cfg.esp==='araignee' ? 30 : 48)*v<(sec.end-4)*CELL){ O.der = 0; O.plan = [['saut'],['pose',ri(14,20),ri(6,10)]]; O.run = 1; return false; } O.run = 1e9; if(O.plate){ const p = plaques[plaques.length-1]; p.x1 = (sec.end+1)*CELL; p.o.w = Math.round(p.x1-p.x0); cellCacheMap = null; } return false; }
       O.der = 0; O.tour++; O.plan = f;
     }
     const q = O.plan[0], bord = g>0 ? GROUND_ROW*CELL-(player.y+player.h) : player.y-CELL, fin = ()=>{ O.plan.shift(); O.n = 0; };
+    if(cfg.mirage && O.n%5===3 && !isGroundedCheck() && bord>50 && (g>0 ? player.y-CELL : GROUND_ROW*CELL-player.y-player.h)>50) fauxPossibles.push({x:player.x, cx, cy});   // une fausse orbe pourra aller ici (en plein vol, loin de tout appui)
     if(q[0]==='saut'){ if(!isGroundedCheck() || --O.run>0) return false;
       if(sec.pl && O.plate && player.x>(sec.end-10)*CELL){ O.plan = []; O.run = 1e9; const p = plaques[plaques.length-1]; p.x1 = (sec.end+1)*CELL; p.o.w = Math.round(p.x1-p.x0); cellCacheMap = null; return false; }   // plus la place de sauter : la dernière plateforme va jusqu'au bout
       if((g>0 ? player.y-CELL : GROUND_ROW*CELL-player.y-player.h)<124){ O.sol = O.plate = null; O.n = 0; O.plan.unshift(['pose',20,ri(8,12)]); return false; }   // trop près du bord : on descend d'abord d'un étage
@@ -5793,6 +5887,8 @@ function buildBaseLevel(idx){
     }
     if(q[0]==='orbe'){
       if(O.n<q[2] && !(vg>0 && bord<52 && O.n>8)) return false;
+      { const haut = cy-CELL-DASH_DIAG*CELL >= 36, bas = GROUND_ROW*CELL-cy-DASH_DIAG*CELL >= 36;   // pas la place de filer vers le haut : vers le bas, sinon tout droit
+        if(q[1]==='dashH' && !haut) q[1] = bas ? 'dashB' : 'dash'; else if(q[1]==='dashB' && !bas) q[1] = haut ? 'dashH' : 'dash'; }
       const c = Math.floor(cx/CELL), r = Math.floor(cy/CELL), o = {type:'orb', kind:q[1], ox:Math.round(cx-c*CELL-CELL/2), oy:Math.round(cy-r*CELL-CELL/2)};
       if(q[1]==='jumpLow' || q[1]==='jumpHigh') o.power = Math.round(Math.min(q[3], Math.sqrt(2*GRAVITY*Math.max(16,(g>0 ? cy-CELL : GROUND_ROW*CELL-cy)-40))/JUMP_V)*100)/100;
       if(q[1]==='double') o.power = Math.round(Math.max(0.25,Math.min(q[3], Math.sqrt(2*GRAVITY*Math.max(16,(g>0 ? GROUND_ROW*CELL-cy : cy-CELL)-44))/JUMP_V))*100)/100;
@@ -5800,7 +5896,7 @@ function buildBaseLevel(idx){
       add(c,r,o); cellCacheMap = null; fin(); appuis.push({x:player.x, t:q[1]}); return true;
     }
     // pose : une plateforme se trouve juste là où il retombe
-    if((cfg.esp==='enfer' || sec.dense) && O.sol===null && !O.plate && O.n>6 && bord<2 && isGroundedCheck()){ O.g = g; O.sol = g>0 ? Math.round((player.y+player.h)/CELL) : Math.round(player.y/CELL)-1; O.to = rc; O.run = 8; sol(rc+1); fin(); return false; }   // déjà posé en arrivant (après une épreuve de cube)
+    if((cfg.esp==='enfer' || sec.dense || cfg.mirage) && O.sol===null && !O.plate && O.n>6 && bord<2 && isGroundedCheck()){ O.g = g; O.sol = g>0 ? Math.round((player.y+player.h)/CELL) : Math.round(player.y/CELL)-1; O.to = rc; O.run = 8; sol(rc+1); fin(); return false; }   // déjà posé en arrivant (après une épreuve de cube)
     if(vg<=1 || O.n<q[1] && bord>60) return false;
     if(sec.pl){ plaquePose(q,v); fin(); return false; }
     O.g = g; O.sol = g>0 ? Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+1) : Math.max(0, Math.floor(player.y/CELL)-1);
@@ -5829,17 +5925,17 @@ function buildBaseLevel(idx){
         if(sec && sec.style==='anneaux'){ const pl = 72+sec.e; if(sec.cote!==-1) hi -= pl; if(sec.cote!==1) lo += pl; }   // la place pour son corps
         if(sec && sec.style==='spam'){
           if(spamMid===null || spamMid.s!==sec)
-            spamMid = {s:sec, y:Math.max(2*CELL, Math.min(8*CELL, Math.round(cy/CELL)*CELL)), vy:(rnd()<0.5?-1:1)*(0.9+rnd()*0.9)};
+            spamMid = {s:sec, y:Math.max(2*CELL, Math.min(8*CELL, Math.round(cy/CELL)*CELL)), vy:(rnd()<0.5?-1:1)*(sec.fort ? 1.6+rnd()*0.8 : 0.9+rnd()*0.9)};
           // le tunnel n'est jamais plat : son milieu monte ou descend en continu (tunnel en biais)
           spamMid.y += spamMid.vy;
           if(spamMid.y < 2*CELL+10){ spamMid.y = 2*CELL+10; spamMid.vy = Math.abs(spamMid.vy); }
           if(spamMid.y > 8*CELL-10){ spamMid.y = 8*CELL-10; spamMid.vy = -Math.abs(spamMid.vy); }
           if(rnd()<0.02) spamMid.vy = -spamMid.vy;
           // assez haut pour ne jamais dépasser ~7,5 appuis par seconde, même à un angle raide
-          const half = cfg.hard ? Math.max(25-hh, 2.45*v) : Math.max(27-hh, 2.6*v);
+          const half = sec.fort ? Math.max(23-hh, 2.15*v) : cfg.hard ? Math.max(25-hh, 2.45*v) : Math.max(27-hh, 2.6*v);
           lo = spamMid.y-half; hi = spamMid.y+half;
         }
-        const range = sec ? (sec.style==='spam' ? [4,6] : (sec.style==='pente' ? [7,16] : [sec.segMin, sec.segMax])) : [6,12];
+        const range = sec ? (sec.style==='spam' ? (sec.fort ? [3,5] : [4,6]) : (sec.style==='pente' ? [7,16] : [sec.segMin, sec.segMax])) : [6,12];
         // jamais de long vol à plat : le trajet vise une hauteur cible qui change souvent, en
         // allongeant les montées (ou les descentes) vers elle → couloirs en dents de scie
         if(sec && sec.style!=='spam'){
@@ -5858,7 +5954,7 @@ function buildBaseLevel(idx){
         else if(dir==='down' && cy + look > hi){ dir='up'; left = segLen('up'); forced = true; }
         // jamais plus de ~7,5 appuis par seconde (l'IA et un humain sont limités à 10)
         const willHeld = (dir==='up') === (player.gravDir>0);
-        if(willHeld && !genLastHeld && genSincePress < 8 && !forced && dir!==prevDir){ dir = prevDir; left = 1; }
+        if(willHeld && !genLastHeld && genSincePress < (sec && sec.fort ? 7 : 8) && !forced && dir!==prevDir){ dir = prevDir; left = 1; }
       }
       genSincePress++;
     }
@@ -5958,7 +6054,7 @@ function buildBaseLevel(idx){
       if(portalCols.has(c) || portalCols.has(c-1)) continue;
       MB = s.mb+extra+easeAt(c)+respire(s,c)+(dur && s.g && s.style==='couloir' ? 14 : 0); MS = s.ms+extra+easeAt(c)+respire(s,c);
       if(s.style==='orbes'){
-        for(let r=1;r<=8;r++) if(!has(c,r) && !(s.pl && surPlaque(c,r)) && cellClear(c,r)>=MB+(s.pl ? 44 : 0)) add(c,r,{type:'block'});
+        for(let r=1;r<=8;r++) if(!has(c,r) && !(s.pl && surPlaque(c,r)) && cellClear(c,r)>=MB+(s.pl ? 44 : 0)+(s.dense && r*CELL+CELL/2<hautAt(c) ? 18 : 0)) add(c,r,{type:'block'});   // orbes en rafale : bien plus de place au-dessus (une tête qui touche le plafond, c'est une mort injuste)
       } else if(s.style==='motifs'){
         // grande salle : des îlots flottants dessinés au hasard la remplissent (voir plus bas)
         for(let r=1;r<=8;r++) if(!has(c,r) && cellClear(c,r)>=MB+52) add(c,r,{type:'block'});
@@ -6273,6 +6369,19 @@ function buildBaseLevel(idx){
     for(let t=0;t<60;t++){ let pire = false; for(let k=c0-3;k<=s.end;k++) for(const b of (byCol.get(k)||[])) for(const h of beteShapes(o,c0,5,b.px,{x0:b.x0-m,x1:b.x1+m,y0:b.y0-m,y1:b.y1+m})) if(polyPolyIntersect([{x:b.x0-m,y:b.y0-m},{x:b.x1+m,y:b.y0-m},{x:b.x1+m,y:b.y1+m},{x:b.x0-m,y:b.y1+m}],h.pts)){ pire = true; const x = h.pts.reduce((a,q)=>a+q.x,0)/h.pts.length, haut = h.pts.reduce((a,q)=>a+q.y,0)/h.pts.length<(b.y0+b.y1)/2; for(let z=Math.floor((x-X0)/DENT_P);z<=Math.ceil((x-X0)/DENT_P);z++) if(z>=0 && z<=n){ if(haut) o.ys[z] -= 1; else o.yb[z] += 1; } } if(!pire) break; }
     add(c0,5,o); movers += 12;
   }
+  // boule de toile : sur toute sa course visible (de la bouche de l'araignée jusqu'au-delà de l'écran), elle ne touche jamais un mur ni une pique
+  // (si elle finit par heurter un mur plus loin devant, elle s'y écrase : o.fu = l'avancée du joueur à ce moment)
+  const toileLibre = (o,c,r)=>{
+    const x = c*CELL+CELL/2+(o.ox||0), y = r*CELL+CELL/2+(o.oy||0), k = o.a-1, R = o.R+1; delete o.fu;
+    for(let d=-360; d<=1600; d+=6){
+      const u = d/k, X = x+o.a*u, Y = y+o.b*u;
+      for(let cc=Math.floor((X-R)/CELL); cc<=Math.floor((X+R)/CELL); cc++) for(let rr=Math.floor((Y-R)/CELL); rr<=Math.floor((Y+R)/CELL); rr++){
+        const mur = rr<=0 || rr>=GROUND_ROW || (lvl.objects.get(cc+','+rr)||[]).some(q=>q.type==='block' || q.type==='spike' || q.type==='slope');
+        if(mur && Math.hypot(Math.max(0,cc*CELL-X,X-cc*CELL-CELL), Math.max(0,rr*CELL-Y,Y-rr*CELL-CELL))<R){ if(d<240) return false; o.fu = Math.round(u-6/k); return true; }
+      }
+    }
+    return true;
+  };
   // nuée : aucun mur, seulement des petites créatures qui filent dans tous les sens et frôlent le trajet
   for(const s of sections){
     if(s.style!=='nuee') continue; let cote = 1;
@@ -6285,6 +6394,7 @@ function buildBaseLevel(idx){
         let pres = 1e9; const X = c*CELL+CELL/2; for(let k=c-46;k<=c+46 && pres>=R+m;k++){ const l = byCol.get(k) || []; for(let i=0;i<l.length;i+=6){ const b = l[i], u = b.px-X, ex = X+o.a*u, ey = y+o.b*u, dx = Math.max(0,b.x0-ex,ex-b.x1), dy = Math.max(0,b.y0-ey,ey-b.y1); pres = Math.min(pres, Math.hypot(dx,dy)); } }
         if(pres<(du ? 10 : R)+m || pres>R*(du ? 1 : rq ? 4 : 3)+m+26) continue;
         if(!moverClear(o,c,r,m) || moverClear(o,c,r,m+(t<200 ? 12 : 26))) continue;
+        if(tl && !toileLibre(o,c,r)) continue;
         add(c,r,o); movers++; break;
       }
     }
@@ -6358,6 +6468,18 @@ function buildBaseLevel(idx){
     if(!best) continue;
     const r = Math.max(1, Math.min(8, Math.floor(best.cy/CELL)));
     add(s.start-1, r, {type:'checkpoint', oy: Math.round((best.cy-(r*CELL+CELL/2))*10)/10});
+  }
+  // les murs et les piques sont tous posés : une boule de toile qui en traverserait un est retirée
+  for(const [key,a] of lvl.objects){ const [c,r] = key.split(',').map(Number); for(let i=a.length-1;i>=0;i--) if(a[i].esp==='toile' && !toileLibre(a[i],c,r)){ a.splice(i,1); movers--; } if(!a.length) lvl.objects.delete(key); }
+  if(cfg.mirage){
+    // fausses orbes : sur le trajet, en plein vol, assez loin de chaque appui pour que le bon chemin ne les touche jamais
+    const orbs = []; for(const [k,a] of lvl.objects) for(const o of a) if(o.type==='orb'){ const [c,r] = k.split(',').map(Number); orbs.push({x:c*CELL+CELL/2+(o.ox||0), y:r*CELL+CELL/2+(o.oy||0)}); }
+    let n = 0;
+    for(const f of fauxPossibles){
+      if(appuis.some(a=>Math.abs(a.x-f.x)<105) || orbs.some(q=>Math.hypot(q.x-f.cx,q.y-f.cy)<90) || n++%2) continue;
+      const c = Math.floor(f.cx/CELL), r = Math.floor(f.cy/CELL); add(c, r, {type:'orb', kind:'faux', ox:Math.round(f.cx-c*CELL-CELL/2), oy:Math.round(f.cy-r*CELL-CELL/2)}); orbs.push({x:f.cx, y:f.cy});
+    }
+    for(const a of lvl.objects.values()) for(const o of a) if(o.type==='orb') o.cache = 1;   // toutes pareilles : il faut s'en souvenir
   }
   if(cfg.actes) lvl.look = Object.assign({}, LOOK_DEF, {actes:cfg.actes.map(([i,s,col])=>Object.assign({c: i ? (sections[i] ? sections[i].start+0.5 : sections[sections.length-1].end+1.5) : 0, s}, col||{}))});
   if(cfg.cam) lvl.look.cam = cfg.cam.map(([i,k])=>[sections[i].start, sections[i].end, k]);
@@ -6472,8 +6594,8 @@ function refreshLevelsList(){
   // les enregistrer sous son propre nom (les originaux restent toujours disponibles ici)
   // rangés par sorte : courts, très durs, puis les niveaux du joueur
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
-  const GROUPS = {0:'2 niveaux courts', 2:'5 niveaux très durs, dont trois combats de créatures'};
-  const DUR = ['0:25','0:36','1:59','2:12','1:33','1:55','2:16'];
+  const GROUPS = {0:'2 niveaux courts', 2:'5 niveaux très durs, dont trois combats de créatures', 7:'1 niveau de mémoire : toutes les orbes se ressemblent, et certaines sont fausses (appuyer dessus tue)'};
+  const DUR = ['0:25','0:36','1:59','2:12','1:33','1:55','2:16','1:00'];
   // défi du jour, en premier : le même pour tout le monde, remplacé à minuit
   { const jour = defiJour(), n = defiNotes()[jour], t = document.createElement('div'); t.className = 'lvTitle'; t.id = 'defiTitre'; t.textContent = defiTitre(); listEl.appendChild(t);
     const row = document.createElement('div'); row.className = 'row defi'; row.dataset.jour = jour;
@@ -6497,7 +6619,7 @@ function refreshLevelsList(){
         syncEditorUI();
         backToEdit();
       };
-      if(cfg.esp) nivBoss(cfg.name, bi, pose); else pose(buildBaseLevel(bi));
+      if(cfg.esp || cfg.mirage) nivBoss(cfg.name, bi, pose); else pose(buildBaseLevel(bi));
     });
     btns.appendChild(loadB); row.appendChild(span); row.appendChild(btns); listEl.appendChild(row);
   });
