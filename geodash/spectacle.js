@@ -615,6 +615,13 @@ void main(){
     if(a>0.){
       if(k==5){ float r=length(l/vB.xy), b=atan(l.y,l.x); float br=n(vec2(b*60.+s*20.,r*5.))*.6+n(vec2(b*140.,r*9.))*.4; float fil=smoothstep(.17,.145,d)*step(.02,l.y); Nl=normalize(vec3(l.x*.5,.1,.9)); if(fil>0.) Nl=normalize(vec3(mix(Nl.xy,l/length(l)*.9,fil),.75)); al=mix(vec3(.20,.20,.23),vec3(.58,.60,.64),fil)*(.6+.55*br); float gr=li(r-.62,.035)+li(abs(abs(b-1.5708)-.5)*r,.03)*step(.2,r)*step(r,.6)+li(length(l-vec2(0.,vB.y*.36))-.13,.022); al=mix(al,mix(uA,vec3(.9,.66,.3),.5)*.8,clamp(gr,0.,1.)); em=vH*gr*.30*(.6+.4*uBeat)+vH*smoothstep(.05,.0,d)*fil*.5; float bo=smoothstep(.13,.10,l.y); al=mix(al,mix(uA,vec3(.8,.58,.28),.6)*.6,bo); rug=.16; }
       else if(k==6){ float ch=fract(l.x*3.2); float u2=l.y/vB.y; Nl=normalize(vec3((ch-.5)*.8,u2*.9,.6)); al=vec3(.34,.31,.28)*(.35+.65*smoothstep(0.,.18,min(ch,1.-ch))); }
+      else if(g==7){ // l'Enfer : fer noir forgé à deux pointes, arête vive, veine de braise qui palpite, bagues rivetées
+        float u2=l.y/vB.y, ax2=abs(l.x), bout=smoothstep(vB.x-vB.y*2.6,vB.x-vB.y*.3,ax2); float sy2=l.y>=0.?1.:-1.;
+        Nl=normalize(vec3(sign(l.x)*.30*bout,sy2*.70*smoothstep(.0,.35,abs(u2)),.70)); float br=n(vec2(l.x*16.,l.y*70.+s*20.))*.6+n(vec2(l.x*41.,l.y*9.))*.4;
+        al=mix(vec3(.070,.055,.052),vec3(.17,.13,.12),smoothstep(.2,-.9,u2))*(.70+.55*br);
+        float bg=step(abs(ax2-vB.x*.42),.035)*step(ax2,vB.x-vB.y*2.); al=mix(al,vec3(.34,.27,.23),bg*.85); if(bg>0.) Nl=normalize(vec3(0.,u2*.8,.6));
+        float ve=li(l.y-.30*vB.y*sin(l.x*9.+s*7.),.012)*step(ax2,vB.x-vB.y*1.8)*(1.-bg);
+        em=vH*ve*(.75+.45*sin(uT*4.+l.x*5.))+vH*smoothstep(.03,.0,d)*.55*bout+vec3(1.,.55,.18)*smoothstep(.016,.0,abs(abs(l.y)-vB.y*.92))*.12; rug=.24; }
       else { float u2=l.y/vB.y; float bi=smoothstep(.02,.05,abs(l.y)); Nl=normalize(vec3(sign(l.x)*.12,sign(l.y)*.62*bi,.75)); float br=n(vec2(l.x*9.,l.y*120.+s*20.)); al=mix(vec3(.48,.48,.52),vec3(.78,.60,.30),smoothstep(.9,.5,abs(l.x)))*(.6+.5*br); float gr=li(fract(l.x*2.2+.5*sign(l.y)*u2*.2)-.5,.10)*step(abs(l.x),vB.x-.45); al*=1.-.55*gr; em=vH*li(l.y,.018)*(.5+.7*pow(max(0.,sin(abs(l.x)*5.-uT*5.)),4.)); rug=.18; }
       vec3 Nw; if(k==5) Nw=vec3(Nl.x*ax.x-Nl.y*ax.y,Nl.x*ax.y+Nl.y*ax.x,Nl.z); else Nw=vec3(Nl.x*ax+Nl.y*vec2(-ax.y,ax.x),Nl.z);
       c=eclaire(al,Nw,rug,.85,em); c+=ch*smoothstep(.032+px*.6,.004,d)*(k==6?.18:.60); }

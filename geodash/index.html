@@ -522,7 +522,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=32"></script>
+<script src="spectacle.js?v=33"></script>
 <script>
 (function(){
 "use strict";
@@ -611,7 +611,7 @@ function objKey(c,r){ return c+','+r; }
 let zonesCourant = [];   // courants marins : poussent vers le haut ou vers le bas
 let movWide = [];     // pièges larges et serpents (portée de plusieurs colonnes)
 let movCols = null;   // obstacles mobiles rangés par colonne (null : aucun dans le niveau)
-let cellCache = null, cellCacheMap = null, cellCacheSize = -1, cellCacheCols = 0;
+let cellCache = null, cellCacheMap = null, cellCacheSize = -1, cellCacheCols = 0, specCols = [];   // specCols[c] : portails, pads et orbes de la colonne (dans l'ordre des rangées)
 function buildCellCache(){
   let maxC = level.length+4;
   for(const k of level.objects.keys()){ const c = parseInt(k,10); if(c+1>maxC) maxC = c+1; }
@@ -624,8 +624,11 @@ function buildCellCache(){
     for(const o of arr) if(o.type==='plate') zonesPlates.push({o, x0:c*CELL+(o.ox||0), x1:c*CELL+(o.ox||0)+o.w, y:r*CELL+(o.oy||0)}); else if(o.type==='courant') zonesCourant.push({x0:c*CELL, x1:(c+o.w)*CELL, f:o.f}); else if(WIDE_REACH[o.type]) movWide.push({o,c,r,reach:reachOf(o)});
     else if(isMover(o)){ if(!movCols) movCols = []; (movCols[c] = movCols[c]||[]).push({o,c,r}); }
   }
+  specCols = new Array(maxC);
+  for(let c=0;c<maxC;c++) for(let r=0;r<ROWS;r++){ const a = cellCache[c*ROWS+r]; if(a) for(const o of a) if(o.type==='portal' || o.type==='pad' || o.type==='orb') (specCols[c] || (specCols[c] = [])).push({o,c,r}); }
   cellCacheMap = level.objects; cellCacheSize = level.objects.size;
 }
+const SPEC = new Set(['portal','pad','orb']);
 function cellObjs(c,r){
   if(cellCacheMap!==level.objects || cellCacheSize!==level.objects.size) buildCellCache();
   if(c<0 || r<0 || r>=ROWS) return undefined;
@@ -642,6 +645,7 @@ function addObjectAt(c,r,obj){
   // mais laisse coexister des types différents (bloc + pique + portail + pad + orbe…)
   const idx = arr.findIndex(o=>o.type===obj.type);
   if(idx>=0) arr[idx] = obj; else arr.push(obj);
+  if(SPEC.has(obj.type)) cellCacheMap = null;
   return obj;
 }
 function removeObjectAt(c,r,obj){
@@ -650,14 +654,14 @@ function removeObjectAt(c,r,obj){
   if(!arr) return;
   const idx = arr.indexOf(obj);
   if(idx>=0) arr.splice(idx,1);
-  if(arr.length===0){ level.objects.delete(k); cellCacheMap=null; }
+  if(arr.length===0 || SPEC.has(obj.type)){ if(!arr.length) level.objects.delete(k); cellCacheMap=null; }
 }
 function removeTopObjectAt(c,r){
   const k = objKey(c,r);
   const arr = level.objects.get(k);
   if(!arr || !arr.length) return;
-  arr.pop();
-  if(arr.length===0){ level.objects.delete(k); cellCacheMap=null; }
+  const o = arr.pop();
+  if(arr.length===0 || SPEC.has(o.type)){ if(!arr.length) level.objects.delete(k); cellCacheMap=null; }
 }
 function findObjectOfType(c,r,type){
   const arr = cellObjs(c,r);
@@ -1837,9 +1841,7 @@ function coureuseShapes(o, x, y, px, zone){
 function drawCoureuse(o, x, y, px, gr){
   const e = coureuseEtat(o,x,y,px), W = cv.width/currentZoom(); if(!e.actif || e.X<scrollX-150 || e.X>scrollX+W+150 || e.Y<-60 || e.Y>PLAYH+60) return;
   if(o.esp==='requin'){ envoiRequin(petitRequin(e,o.R), o.R, e.d, 0.35+0.3*Math.sin(e.u/40), gr, false); return; }
-  if(o.esp==='enfer'){ // lance de feu : fer brûlant et traînée de flammes
-    ctx.save(); const g = ctx.createLinearGradient(e.X,e.Y,e.X-e.tx*170,e.Y-e.ty*170); g.addColorStop(0,'rgba(255,170,70,0.65)'); g.addColorStop(1,'rgba(255,60,10,0)'); ctx.strokeStyle = g; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(e.X-e.tx*o.R*0.8,e.Y-e.ty*o.R*0.8); ctx.lineTo(e.X-e.tx*170,e.Y-e.ty*170); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,190,110,0.30)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(e.X+e.tx*o.R,e.Y+e.ty*o.R); ctx.lineTo(e.X+e.tx*600,e.Y+e.ty*600); ctx.stroke(); ctx.restore();
+  if(o.esp==='enfer'){ // pique volant : fer noir forgé à deux pointes, veiné de braise (dessiné par le moteur), sans traînée
     const i = spActs.indexOf(acteAt(x/CELL)), l = spDangers[i] || (spDangers[i] = []); l.push(4, e.X/CELL, e.Y/CELL, gr, o.R/CELL, CROIX_W/CELL, e.tx, e.ty, FEU_D[0], FEU_D[1], FEU_D[2]); return; }
   // son fil : il montre à l'avance par où elle passe
   const n = -o.R*1.55, fx = e.X+n*e.d*e.ty, fy = e.Y-n*e.d*e.tx;
@@ -2061,23 +2063,33 @@ function drawPad(x,y,kind,color,color2){
 }
 // orbe : bille de verre habitée par un tourbillon, anneau de lumière qui tourne autour
 let orbEnfer = false;
-// orbes de l'enfer : toutes identiques, une pierre de lave sertie dans un anneau de fer à griffes
+// orbes de l'enfer : toutes identiques, un anneau de fer forgé comme les piques (fissures de braise, rivets, petites
+// pointes), VIDE au milieu : on voit le décor à travers un simple voile de chaleur, on passe dedans
 function drawOrbEnfer(x, y, kind){
-  const cx = x+CELL/2, cy = y+CELL/2, r = CELL/2-6, t = performance.now()/1000+x*0.013, p = 0.5+0.5*Math.sin(t*3.2), T = Math.PI*2;
-  drawHalo(cx, cy, r*2.1, '#ff5a1c', 0.34+0.16*p); ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
-  // anneau de fer et griffes
-  ctx.save(); ctx.translate(cx,cy); ctx.rotate(t*0.55);
-  for(let i=0;i<6;i++){ ctx.rotate(T/6); const g = ctx.createLinearGradient(-4,0,4,0); g.addColorStop(0,'#6d574d'); g.addColorStop(0.45,'#2a1d1b'); g.addColorStop(1,'#0c0707'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-4.2,-r-0.5); ctx.quadraticCurveTo(-2,-r-5,2.6,-r-8.5); ctx.quadraticCurveTo(2.2,-r-4,4.2,-r-0.5); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,140,70,0.55)'; ctx.lineWidth = 0.7; ctx.stroke(); }
+  const cx = x+CELL/2, cy = y+CELL/2, r = CELL/2-6, t = performance.now()/1000+x*0.013, p = 0.5+0.5*Math.sin(t*3.2), T = Math.PI*2, ri = r-1.3;
+  drawHalo(cx, cy, r*1.8, '#ff5a1c', 0.16+0.10*p); ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
+  // l'intérieur : vide, le décor reste visible ; seulement un voile de chaleur sur le bord et des braises aspirées vers le centre
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,ri,0,T); ctx.clip();
+  let g = ctx.createRadialGradient(cx,cy,0,cx,cy,ri); g.addColorStop(0,'rgba(255,140,50,0)'); g.addColorStop(0.6,'rgba(255,110,40,0)'); g.addColorStop(1,'rgba(255,90,25,0.30)'); ctx.fillStyle = g; ctx.fillRect(cx-ri,cy-ri,ri*2,ri*2);
+  ctx.lineWidth = 0.9;
+  for(let i=0;i<3;i++){ ctx.strokeStyle = 'rgba(255,170,90,0.26)'; ctx.beginPath(); for(let k=0;k<=9;k++){ const a = t*1.6+i*T/3+k*0.24, q = ri*(0.98-k*0.06); ctx[k?'lineTo':'moveTo'](cx+Math.cos(a)*q,cy+Math.sin(a)*q); } ctx.stroke(); }
+  for(let i=0;i<6;i++){ const k = (t*0.55+i*0.167)%1, a = i*2.3-k*1.8, q = ri*(1-k)*0.95; ctx.globalAlpha = 0.8*Math.sin(k*Math.PI); ctx.fillStyle = i%2 ? '#ffd27a' : '#ff7a2a'; ctx.beginPath(); ctx.arc(cx+Math.cos(a)*q,cy+Math.sin(a)*q,0.9,0,T); ctx.fill(); }
+  ctx.globalAlpha = 1; ctx.restore();
+  // petites pointes de fer tout autour (le même métal que les grands piques)
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(t*0.4);
+  for(let i=0;i<8;i++){ ctx.rotate(T/8); const m = ctx.createLinearGradient(-2.6,0,2.6,0); m.addColorStop(0,'#4a3a36'); m.addColorStop(0.5,'#17100f'); m.addColorStop(1,'#060303'); ctx.fillStyle = m; ctx.beginPath(); ctx.moveTo(-2.6,-r-1.6); ctx.lineTo(0,-r-7.5); ctx.lineTo(2.6,-r-1.6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,150,80,0.6)'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(-2.6,-r-1.6); ctx.lineTo(0,-r-7.5); ctx.stroke(); }
   ctx.restore();
-  let g = ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r); g.addColorStop(0,'#a3877a'); g.addColorStop(0.35,'#3a2926'); g.addColorStop(0.7,'#160d0d'); g.addColorStop(1,'#5a4038'); ctx.strokeStyle = g; ctx.lineWidth = 4.4; ctx.beginPath(); ctx.arc(cx,cy,r+0.2,0,T); ctx.stroke();
-  // boule de lave sous sa croûte
-  const R = r-2; ctx.beginPath(); ctx.arc(cx,cy,R,0,T); ctx.clip();
-  g = ctx.createRadialGradient(cx-1,cy+1,1,cx,cy,R); g.addColorStop(0,'#fff3b8'); g.addColorStop(0.35,'#ffae35'); g.addColorStop(0.72,'#e8400c'); g.addColorStop(1,'#6b0a04'); ctx.fillStyle = g; ctx.fillRect(cx-R,cy-R,R*2,R*2);
-  ctx.save(); ctx.translate(cx,cy); ctx.rotate(-t*0.35);
-  for(let i=0;i<7;i++){ const a = i*T/7, b = a+T/7*0.80, q = 0.52+0.10*Math.sin(i*2.7), s = ctx.createRadialGradient(0,0,R*0.5,0,0,R); s.addColorStop(0,'#4a1a10'); s.addColorStop(0.6,'#200b09'); s.addColorStop(1,'#0b0404'); ctx.fillStyle = s; ctx.beginPath(); ctx.moveTo(Math.cos(a)*R*1.1,Math.sin(a)*R*1.1); ctx.lineTo(Math.cos(a+0.06)*R*(q+0.10),Math.sin(a+0.06)*R*(q+0.10)); ctx.lineTo(Math.cos((a+b)/2)*R*q,Math.sin((a+b)/2)*R*q); ctx.lineTo(Math.cos(b)*R*(q+0.14),Math.sin(b)*R*(q+0.14)); ctx.lineTo(Math.cos(b+0.05)*R*1.1,Math.sin(b+0.05)*R*1.1); ctx.arc(0,0,R*1.1,b+0.05,a,true); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,150,60,0.45)'; ctx.lineWidth = 0.6; ctx.stroke(); }
+  // l'anneau : un cercle fin de fer noir biseauté
+  g = ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r); g.addColorStop(0,'#6a554e'); g.addColorStop(0.3,'#261a18'); g.addColorStop(0.65,'#0b0606'); g.addColorStop(1,'#3a2a26'); ctx.strokeStyle = g; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(cx,cy,r+0.4,0,T); ctx.stroke();
+  // fissures de braise dans le fer, qui respirent
+  ctx.lineWidth = 0.8;
+  for(let i=0;i<5;i++){ const a = i*T/5+0.4+Math.sin(i*3.1)*0.3, l = 0.45+0.15*Math.sin(i*1.7); ctx.globalAlpha = 0.5+0.5*Math.sin(t*2.6+i*1.3); ctx.strokeStyle = i%2 ? '#ffb347' : '#ff5a1c'; ctx.beginPath(); for(let k=0;k<=4;k++){ const b = a+l*k/4, q = r+0.4+Math.sin(k*2.4+i)*0.7; ctx[k?'lineTo':'moveTo'](cx+Math.cos(b)*q,cy+Math.sin(b)*q); } ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  // bord intérieur chauffé au rouge : il dessine bien le trou
+  ctx.strokeStyle = 'rgba(255,125,50,'+(0.7+0.3*p).toFixed(3)+')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx,cy,ri,0,T); ctx.stroke();
   ctx.restore();
-  const h = ctx.createLinearGradient(0,cy-R,0,cy); h.addColorStop(0,'rgba(255,230,205,0.55)'); h.addColorStop(1,'rgba(255,230,205,0)'); ctx.fillStyle = h; ctx.beginPath(); ctx.ellipse(cx-R*0.12,cy-R*0.60,R*0.58,R*0.26,-0.15,0,T); ctx.fill(); ctx.restore();
-  drawFleche(kind, cx, cy, 'rgba(30,6,2,0.92)', 0.92);
+  // ce que fait l'orbe : une fine flèche de braise qui flotte au milieu du vide
+  ctx.save(); ctx.translate(cx,cy); ctx.scale(0.62,0.62); drawFleche(kind, 0, 0, 'rgba(20,4,2,0.6)', 1.25); ctx.scale(0.8,0.8); drawFleche(kind, 0, 0, '#ffc070', 1.56); ctx.restore();
 }
 function drawOrb(x,y,kind,color,color2){
   if(orbEnfer){ drawOrbEnfer(x,y,kind); return; }
@@ -3316,7 +3328,7 @@ function renderCore(){
   // HUD
   if(mode==='play' || mode==='dead' || mode==='win'){
     const pct = progressPercentAt(player.x);
-    hud.textContent = (botSeq ? '🤖 Robot  —  ' : '') + (gameSpeed!==1 ? '⏱ '+Math.round(gameSpeed*100)+' %  —  ' : '') + pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : '');
+    hud.textContent = (botSeq ? (botAttente ? '🤖 Robot (suite en calcul…)  —  ' : '🤖 Robot  —  ') : '') + (gameSpeed!==1 ? '⏱ '+Math.round(gameSpeed*100)+' %  —  ' : '') + pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : '');
   } else {
     hud.textContent = 'Édition — '+level.length+' cases';
     const ld = document.getElementById('lenInput');
@@ -3337,6 +3349,8 @@ let mode = 'edit'; // edit | play | dead | win
 let player;
 let heldKeys = new Set();
 let mouseHeld = false;
+// ce qui était enfoncé au moment de (re)lancer la partie ne compte pas tant qu'on ne l'a pas relâché
+const avalees = new Set(); let sourisAvalee = false;
 let pressedEdge = false;
 let rafId = null;
 
@@ -3512,6 +3526,7 @@ function startPlay(){
   buildCellCache();
   if(chunkLevelRef!==level || mode!=='play' || !chunkFresh){ clearChunkCache(); chunkLevelRef = level; chunkFresh = true; }
   fxCheckpointXs = allCheckpoints().map(cp=>cp.x).sort((a,b)=>a-b); fxNextCp = 0; fxSparks = []; fxFlashes = []; fxDebris = []; fxPous = [];
+  for(const k of heldKeys) avalees.add(k); if(mouseHeld) sourisAvalee = true;
   heldKeys.clear(); mouseHeld = false; pressedEdge = false;
   const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0; defiEntier = cpVal===0;
   if(cpVal>0){
@@ -3579,10 +3594,10 @@ document.getElementById('deathsCopy').addEventListener('click', ()=>{
 document.getElementById('quitBtn').addEventListener('click', backToEdit);
 document.getElementById('restartBtn').addEventListener('click', startPlay);
 
-function triggerPress(){
+function triggerPress(deja){
   if(mode==='play'){
     if(botSeq) return;   // c'est le robot qui joue
-    if(!isHeld()) pressedEdge = true;
+    if(!deja) pressedEdge = true;
   } else if(mode==='win' || (mode==='dead' && performance.now()-deadAt >= 500)){
     startPlay();
   }
@@ -3608,8 +3623,8 @@ window.addEventListener('keydown', e=>{
       }
       return;
     }
-    if(e.code===keybinds.play){ e.preventDefault(); document.getElementById('playBtn').click(); }
-    else if(e.code===keybinds.playSafe){ e.preventDefault(); document.getElementById('playSafeBtn').click(); }
+    if(e.code===keybinds.play){ e.preventDefault(); document.getElementById('playBtn').click(); avalees.add(e.code); }
+    else if(e.code===keybinds.playSafe){ e.preventDefault(); document.getElementById('playSafeBtn').click(); avalees.add(e.code); }
     return;
   }
   // pendant « Regarder » : flèches gauche / droite = 3 secondes en arrière / en avant
@@ -3617,7 +3632,7 @@ window.addEventListener('keydown', e=>{
   // raccourcis de jeu (toutes les autres touches font sauter)
   if(!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey){
     if(e.code===keybinds.quit){ e.preventDefault(); paused = false; document.getElementById('pauseMenu').style.display = 'none'; backToEdit(); return; }
-    if(e.code===keybinds.restart){ e.preventDefault(); startPlay(); return; }
+    if(e.code===keybinds.restart){ e.preventDefault(); startPlay(); avalees.add(e.code); return; }
     if(e.code===keybinds.pause && mode==='play'){ e.preventDefault(); togglePause(); return; }
   }
   if(e.code==='Escape' && mode==='play'){ e.preventDefault(); togglePause(); return; }
@@ -3626,27 +3641,29 @@ window.addEventListener('keydown', e=>{
   // ne déclenche que sur un VRAI nouvel appui (touche pas déjà enfoncée) : sinon, mourir en
   // laissant une touche enfoncée relançait tout seul la partie via la répétition automatique
   // du clavier (le système renvoie des "keydown" en rafale tant qu'on ne relâche pas).
-  if(!heldKeys.has(e.code)){
-    triggerPress();
+  if(!heldKeys.has(e.code) && !avalees.has(e.code)){
+    const deja = isHeld();
     heldKeys.add(e.code);
+    triggerPress(deja);
   }
   if(mode==='play') e.preventDefault();
 });
 window.addEventListener('keyup', e=>{
+  avalees.delete(e.code);
   if(mode==='edit') return;
   heldKeys.delete(e.code);
 });
 cv.addEventListener('mousedown', e=>{
   if(mode==='edit' || paused) return;
-  if(!mouseHeld){ triggerPress(); mouseHeld = true; }
+  if(!mouseHeld && !sourisAvalee){ const deja = isHeld(); mouseHeld = true; triggerPress(deja); }
 });
-window.addEventListener('mouseup', ()=>{ if(mode!=='edit') mouseHeld=false; });
+window.addEventListener('mouseup', ()=>{ sourisAvalee = false; if(mode!=='edit') mouseHeld=false; });
 cv.addEventListener('touchstart', e=>{
   if(mode==='edit' || paused) return;
   e.preventDefault();
-  if(!mouseHeld){ triggerPress(); mouseHeld=true; }
+  if(!mouseHeld && !sourisAvalee){ const deja = isHeld(); mouseHeld = true; triggerPress(deja); }
 }, {passive:false});
-window.addEventListener('touchend', ()=>{ if(mode!=='edit') mouseHeld=false; });
+window.addEventListener('touchend', ()=>{ sourisAvalee = false; if(mode!=='edit') mouseHeld=false; });
 
 // solide (bloc placé, sol ou plafond, qui sont désormais de simples blocs comme les autres) ?
 function isSolidCell(c,r){
@@ -3819,10 +3836,11 @@ function checkPortals(){
   // déclenchent dès que la hitbox atteint leur colonne (bande dessinée sur toute la hauteur)
   const c0 = Math.floor(player.x/CELL)-1, c1 = Math.floor((player.x+player.w)/CELL)+1;
   let xr = null;
-  for(let c=c0;c<=c1;c++) for(let r=0;r<ROWS;r++){
-    const arr = cellObjs(c,r);
-    if(!arr) continue;
-    for(const o of arr){
+  if(cellCacheMap!==level.objects || cellCacheSize!==level.objects.size) buildCellCache();
+  for(let c=Math.max(0,c0);c<=c1;c++){
+    const l = specCols[c];
+    if(!l) continue;
+    for(const {o,r} of l){
       if(o.type!=='portal') continue;
       const key = 'portal:'+c+','+r;
       if(player.triggered.has(key)) continue;
@@ -3864,11 +3882,14 @@ function applyBoost(o){
 function checkPadsOrbs(pe){
   const c0 = Math.floor(player.x/CELL)-2, c1 = Math.floor((player.x+player.w)/CELL)+2;
   const r0 = Math.max(0,Math.floor(player.y/CELL)-2), r1 = Math.min(ROWS-1,Math.floor((player.y+player.h)/CELL)+2);
-  const ph = playerHitbox(); let pres = null;
-  for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
-    const arr = cellObjs(c,r);
-    if(!arr) continue;
-    for(const o of arr){
+  let ph = null, pres = null;
+  if(cellCacheMap!==level.objects || cellCacheSize!==level.objects.size) buildCellCache();
+  for(let c=Math.max(0,c0);c<=c1;c++){
+    const l = specCols[c];
+    if(!l) continue;
+    for(const {o,r} of l){
+      if(r<r0 || r>r1) continue;
+      if(!ph) ph = playerHitbox();
       if(o.type==='pad'){
         const key = 'pad:'+c+','+r;
         if(!player.triggered.has(key) && hitboxOverlapsPoly(ph, polyPad(c,r,o.ox,o.oy))){
@@ -4252,6 +4273,7 @@ function refreshDeathsModal(){
     '<div>☠ '+e.n+' — à '+Math.round(100*e.c/tot)+' % du niveau (case '+e.c+')</div>').join('') : '<div>Aucune mort notée pour ce niveau.</div>';
 }
 let botSeq = null, botSub = 0, botSnaps = [];   // 🤖 Regarder : séquence d'appuis du robot rejouée
+let botFini = true, botAttente = false;          // trajet encore en calcul : la vidéo attend la suite s'il le faut
 let simNoDeath = false;   // lu par physicsStep, activé uniquement pendant un pas du vrai jeu
 let noDeathRun = false;   // partie lancée avec « 🛡 Sans mort »
 let hitCount = 0, wasHit = false;
@@ -4260,6 +4282,9 @@ var hitMarks = [];   // croix rouges laissées un instant là où on serait mort
 function update(){
   let held = isHeld(), edge = pressedEdge;
   if(botSeq){
+    // trajet encore en calcul et vidéo arrivée au bout de la partie sûre : elle attend
+    if(!botFini && Math.floor(botSub/SUBSTEPS) >= botSeq.length-1){ botAttente = true; return false; }
+    botAttente = false;
     // robot : rejoue exactement sa séquence (même découpage que simFrame : appui au 1er sous-pas)
     if(botSub%240===0 && !botSnaps[botSub/240]) botSnaps[botSub/240] = {p:cloneSimPlayer(player), path:lastRunPath.length, cp:fxNextCp};
     const fi = Math.floor(botSub/SUBSTEPS);
@@ -4393,6 +4418,9 @@ function reconstructPath(state){
 // de difficulté, comme fortement pénalisants quand on s'en approche).
 const MAX_CPS = 10;
 const MIN_FRAMES_BETWEEN_PRESSES = Math.round(60/MAX_CPS);
+// rend la main au navigateur, sans le délai minimal de setTimeout (4 ms dès quelques appels en chaîne)
+const cede = typeof setImmediate==='function' ? setImmediate : (()=>{ const ch = new MessageChannel(), q = []; ch.port1.onmessage = ()=>{ const f = q.shift(); if(f) f(); }; return f=>{ q.push(f); ch.port2.postMessage(0); }; })();
+let analyseStop = false;   // ✕ Annuler pendant l'analyse
 function runAiAnalysis(onProgress, maxFrontier){
   return new Promise(resolve=>{
     // pas de limite arbitraire indépendante de la taille du niveau : on borne seulement par le
@@ -4400,7 +4428,7 @@ function runAiAnalysis(onProgress, maxFrontier){
     // petite marge) — ainsi un niveau très long est quand même intégralement analysé.
     const maxFrames = Math.ceil((level.length*CELL) / (BASE_SPEED*0.5)) + 200;
     const MAX_FRONTIER = maxFrontier || 400;
-    const CHUNK_MS = 20;
+    const CHUNK_MS = 30;
     const savedPlayer = player, tout = trajetFourni(true); if(tout){ resolve({ possible:true, blockedX:tout.p.x, path:reconstructPath(tout), winState:tout }); return; }
     let frontier = [{ p: freshSimPlayer(), heldPrev:false, parent:null, framesSincePress:MIN_FRAMES_BETWEEN_PRESSES }];
     let won = false, winState = null;
@@ -4467,9 +4495,10 @@ function runAiAnalysis(onProgress, maxFrontier){
         }
         if(performance.now()-t0 > CHUNK_MS) break;
       }
-      if(onProgress) onProgress(Math.min(1, f/maxFrames)*0.5); // cette recherche est la 1ère moitié de l'analyse
+      if(onProgress) onProgress(Math.min(1, f/Math.max(1, estimateLevelDurationFrames()))); // avancement réel (le niveau à sa vitesse prévue)
+      if(analyseStop){ player = savedPlayer; resolve(null); return; }
       if(f<maxFrames && frontier.length>0 && !won){
-        setTimeout(tick, 0);
+        cede(tick);
       } else {
         player = savedPlayer;
         const path = won ? reconstructPath(winState) : reconstructPath(bestFail.state);
@@ -4638,10 +4667,11 @@ function simplifyHeldSeqAsync(heldSeq, onProgress){
         const newSnaps = trialWinsFrom(trial, s, e, snaps);
         if(newSnaps){ seq = trial; snaps = newSnaps; }
         idx++;
-        if(performance.now()-t0>20) break;
+        if(performance.now()-t0>30) break;
       }
       if(onProgress) onProgress(segs.length ? idx/segs.length : 1);
-      if(idx<segs.length) setTimeout(tick, 0);
+      if(analyseStop){ resolve(null); return; }
+      if(idx<segs.length) cede(tick);
       else resolve(seq);
     }
     tick();
@@ -4713,20 +4743,20 @@ function refineBoundary(buildHeldAtFn, cutoffAt, lo, hi, basePos){
 // l'ignorer faisait passer ces passages pour "sans risque" à tort.
 function edgeToleranceMs(intervals, segIndex, whichEdge){
   const BUFFER = 50, MAX_DELTA = 24, COMFORTABLE_AT = 16;
-  function shiftedIntervals(shift){
-    return intervals.map((iv,i)=>{
-      if(i!==segIndex) return iv;
-      return whichEdge==='start' ? [iv[0]+shift, iv[1]+shift] : [iv[0], iv[1]+shift];
-    });
+  // les autres appuis, triés et disjoints : recherche par dichotomie (au lieu de tout parcourir à chaque pas)
+  const autres = intervals.filter((_,i)=>i!==segIndex);
+  function shiftedSeg(shift){ const iv = intervals[segIndex]; return whichEdge==='start' ? [iv[0]+shift, iv[1]+shift] : [iv[0], iv[1]+shift]; }
+  function heldFn(shift){
+    const [s0,s1] = shiftedSeg(shift), A = autres;
+    return t=>{ if(t>=s0 && t<s1) return true; let lo = 0, hi = A.length-1; while(lo<=hi){ const m = (lo+hi)>>1; if(A[m][0]<=t){ if(t<A[m][1]) return true; lo = m+1; } else hi = m-1; } return false; };
   }
   function survivesCoarse(shift){
     const seg = intervals[segIndex];
     if(whichEdge==='start'){ if(seg[0]+shift < 0) return false; }
     else { if(seg[1]+shift <= seg[0]) return false; } // on ne peut pas relâcher avant d'avoir appuyé
-    const shifted = shiftedIntervals(shift);
-    const cutoff = shifted[segIndex][1] + BUFFER;
+    const cutoff = shiftedSeg(shift)[1] + BUFFER;
     const edgePos = whichEdge==='start' ? seg[0] : seg[1];
-    return fineReplaySurvivesGeneric(t=>heldAtTime(shifted, t), cutoff, Infinity, 1, Math.floor(edgePos + Math.min(shift,0)) - 1);
+    return fineReplaySurvivesGeneric(heldFn(shift), cutoff, Infinity, 1, Math.floor(edgePos + Math.min(shift,0)) - 1);
   }
   let fwd = 0, fwdBounded = false;
   for(let d=1; d<=MAX_DELTA; d++){
@@ -4738,8 +4768,8 @@ function edgeToleranceMs(intervals, segIndex, whichEdge){
     if(survivesCoarse(-d)) bwd = d; else { bwdBounded = true; break; }
     if(fwd+bwd >= COMFORTABLE_AT) break;
   }
-  const buildAt = shift => t=>heldAtTime(shiftedIntervals(shift), t);
-  const cutoffAt = shift => shiftedIntervals(shift)[segIndex][1] + BUFFER;
+  const buildAt = heldFn;
+  const cutoffAt = shift => shiftedSeg(shift)[1] + BUFFER;
   const basePos = whichEdge==='start' ? intervals[segIndex][0] : intervals[segIndex][1];
   const preciseFwd = fwdBounded ? refineBoundary(buildAt, cutoffAt, fwd, fwd+1, basePos) : fwd;
   const preciseBwd = bwdBounded ? refineBoundary(buildAt, cutoffAt, -bwd, -(bwd+1), basePos) : bwd;
@@ -4895,11 +4925,12 @@ function estimateHumanDifficultyAsync(heldSeq, path, onProgress){
           marks.push({ x, y:6*CELL, tolMs, kind:'fail' });
         }
         idx++;
-        if(performance.now()-t0>20) break;
+        if(performance.now()-t0>30) break;
       }
       if(onProgress) onProgress(items.length ? idx/items.length : 1);
+      if(analyseStop){ replayBase = null; resolve(null); return; }
       if(idx<items.length){
-        setTimeout(tick, 0);
+        cede(tick);
       } else {
         // La difficulté d'un niveau se juge à SES PIRES PASSAGES, pas à la somme de tout ce qui
         // n'est pas parfaitement confortable : un niveau qui répète 30 fois un même passage
@@ -4919,27 +4950,36 @@ function estimateHumanDifficultyAsync(heldSeq, path, onProgress){
     tick();
   });
 }
+// chemin gagnant déjà connu (celui du robot de « Regarder », s'il a été calculé pour ce niveau tel quel)
+function chaineDeSeq(seq){
+  let st = {p:freshSimPlayer(), heldPrev:false, parent:null, framesSincePress:MIN_FRAMES_BETWEEN_PRESSES}, h = false; const P = player;
+  for(let i=0;i<seq.length+400;i++){ const q = !!seq[i], c = cloneSimPlayer(st.p); player = c; const r = simFrame(q, q && !h); h = q; st = {p:c, heldPrev:q, parent:st, framesSincePress:MIN_FRAMES_BETWEEN_PRESSES}; if(r.dead){ player = P; return null; } if(r.won){ player = P; return st; } }
+  player = P; return null;
+}
+const ANNULE = { annule:true };
 function analyzeLevel(onProgress){
-  buildCellCache();
+  buildCellCache(); analyseStop = false;
+  const maxFrames = Math.ceil((level.length*CELL) / (BASE_SPEED*0.5)) + 200;
+  // niveau « Auto » (rien à presser) : inutile de chercher plus loin
+  const auto = checkAutoLevel(maxFrames);
+  if(auto.won){ if(onProgress) onProgress(1); return Promise.resolve({ possible:true, points:0, tier:'Auto', path:auto.path, marks:[], segCount:0, isAutoLevel:true }); }
+  // chemin du robot déjà calculé pour ce niveau : pas besoin de le rechercher
+  const cle = JSON.stringify(Object.assign(serializeLevel(), {look:0})), connu = botCache.key===cle && botCache.seq ? chaineDeSeq(botCache.seq) : null;
   // recherche rapide d'abord ; si elle échoue, une recherche bien plus large confirme (ou non)
   // le blocage avant de déclarer le niveau injouable
-  return runAiAnalysis(p=>{ if(onProgress) onProgress(p*0.55); })
-  .then(first=> first.possible ? first : runAiAnalysis(p=>{ if(onProgress) onProgress(0.55*p); }, 2000)
-    .then(wide=> wide.possible ? wide : (wide.blockedX>=first.blockedX ? wide : first)))
+  return (connu ? Promise.resolve({ possible:true, blockedX:connu.p.x, path:reconstructPath(connu), winState:connu }) : runAiAnalysis(p=>{ if(onProgress) onProgress(p*0.5); }))
+  .then(first=> !first || first.possible ? first : runAiAnalysis(p=>{ if(onProgress) onProgress(0.5*p); }, 2000)
+    .then(wide=> !wide ? null : wide.possible ? wide : (wide.blockedX>=first.blockedX ? wide : first)))
   .then(search=>{
+    if(!search) return ANNULE;
     if(!search.possible){
       return { possible:false, path:search.path, blockedX:search.blockedX, marks:[] };
     }
-    const maxFrames = Math.ceil((level.length*CELL) / (BASE_SPEED*0.5)) + 200;
-    const auto = checkAutoLevel(maxFrames);
-    if(auto.won){
-      if(onProgress) onProgress(1);
-      return { possible:true, points:0, tier:'Auto', path:auto.path, marks:[], segCount:0, isAutoLevel:true };
-    }
     const rawHeldSeq = reconstructHeldSeq(search.winState);
-    return simplifyHeldSeqAsync(rawHeldSeq, p=>{ if(onProgress) onProgress(0.55+p*0.15); })
-      .then(heldSeq => estimateHumanDifficultyAsync(heldSeq, search.path, p=>{ if(onProgress) onProgress(0.7+p*0.3); }))
+    return simplifyHeldSeqAsync(rawHeldSeq, p=>{ if(onProgress) onProgress(0.5+p*0.15); })
+      .then(heldSeq => heldSeq===null ? null : estimateHumanDifficultyAsync(heldSeq, search.path, p=>{ if(onProgress) onProgress(0.65+p*0.35); }))
       .then(human=>{
+        if(!human) return ANNULE;
         const tier = tierForPoints(human.points);
         return { possible:true, points:human.points, tier, path:search.path, marks:human.marks, segCount:human.segCount };
       });
@@ -4947,21 +4987,23 @@ function analyzeLevel(onProgress){
 }
 let analysisRunning = false;
 document.getElementById('analyzeBtn').addEventListener('click', async ()=>{
-  if(analysisRunning) return;
-  analysisRunning = true;
   const btn = document.getElementById('analyzeBtn');
+  if(analysisRunning){ analyseStop = true; return; }   // ✕ Annuler
+  analysisRunning = true;
   const banner = document.getElementById('analyzeResult');
   const textEl = document.getElementById('analyzeResultText');
   const closeBtn = document.getElementById('analyzeCloseBtn');
-  btn.disabled = true;
+  btn.textContent = '✕ Annuler l\'analyse'; btn.title = 'Arrêter l\'analyse en cours';
   closeBtn.style.display = 'none';
   banner.className = '';
   banner.style.display = 'flex';
   textEl.textContent = '🔄 Analyse en cours… 0%';
   analyzeMarkerX = null;
-  const res = await analyzeLevel(p=>{ textEl.textContent = '🔄 Analyse en cours… '+Math.round(p*100)+'%'; });
-  btn.disabled = false;
-  analysisRunning = false;
+  await new Promise(r=>setTimeout(r, 30));   // laisse le bandeau s'afficher avant le premier calcul
+  const res = await analyzeLevel(p=>{ textEl.textContent = '🔄 Analyse en cours… '+Math.min(99, Math.round(p*100))+'%'; });
+  btn.textContent = '🔍 Analyser'; btn.title = 'Fait essayer le niveau à une IA (plusieurs styles de jeu) pour repérer les passages qui semblent impossibles à passer';
+  analysisRunning = false; analyseStop = false;
+  if(res.annule){ banner.style.display = 'none'; return; }
   closeBtn.style.display = 'inline-block';
   lastRunPath = res.path;
   analysisMarks = res.marks;
@@ -5058,15 +5100,16 @@ function botDangerCost(p){
 }
 let botCache = { key:null, seq:null };
 let botRunning = false;
-function computeBotSeq(onProgress){
+// flux (facultatif) : reçoit au fur et à mesure le début du trajet déjà sûr (ancêtre commun de toutes les branches gardées)
+function computeBotSeq(onProgress, flux){
   return new Promise(resolve=>{
     buildCellCache(); buildBotHazards(); const tout = trajetFourni(); if(tout){ resolve(tout); return; }
     const maxFrames = Math.ceil((level.length*CELL) / (BASE_SPEED*0.5)) + 200;
-    const MAX_FRONTIER = 500, savedPlayer = player;
+    const MAX_FRONTIER = 500; let savedPlayer = player;
     let frontier = [{ p: freshSimPlayer(), heldPrev:false, parent:null, framesSincePress:MIN_FRAMES_BETWEEN_PRESSES, cost:0 }];
-    let winners = [], f = 0;
+    let winners = [], f = 0, sur = frontier[0];
     function tick(){
-      const t0 = performance.now();
+      const t0 = performance.now(), budget = flux && flux.court() ? 6 : 25; savedPlayer = player;   // la vidéo a pu avancer entre deux tranches
       while(f<maxFrames && frontier.length>0 && !winners.length){
         const seen = new Map();
         for(const state of frontier){
@@ -5108,19 +5151,25 @@ function computeBotSeq(onProgress){
           for(const e of frontier){ if(chosen.size>=MAX_FRONTIER) break; chosen.add(e); }
           frontier = Array.from(chosen);
         }
-        if(performance.now()-t0 > 25) break;
+        if(performance.now()-t0 > budget) break;
       }
       if(onProgress) onProgress(Math.min(1, f/Math.max(1, estimateLevelDurationFrames())));
-      if(f<maxFrames && frontier.length>0 && !winners.length && !botCancel){ player = savedPlayer; setTimeout(tick, 0); return; }
+      if(flux && !winners.length && frontier.length){
+        let s = new Set(frontier); while(s.size>1){ const n = new Set(); for(const e of s) n.add(e.parent || e); s = n; }
+        const a = s.values().next().value; if(a!==sur){ sur = a; player = savedPlayer; flux.avance(reconstructHeldSeq(a), f); savedPlayer = player; }
+      }
+      const stop = botCancel || (flux && flux.stop());
+      if(f<maxFrames && frontier.length>0 && !winners.length && !stop){ player = savedPlayer; cede(tick); return; }
       player = savedPlayer;
-      if(botCancel || !winners.length){ resolve(null); return; }
+      if(stop || !winners.length){ resolve(null); return; }
       winners.sort((a,b)=>a.cost-b.cost);
       resolve(reconstructHeldSeq(winners[0]));
     }
     tick();
   });
 }
-function startWatch(seq){
+function startWatch(seq, enCours){
+  botFini = !enCours; botAttente = false;
   noDeathRun = false;
   botSeq = seq;
   document.getElementById('startCheckpointSelect').value = '0';
@@ -5140,7 +5189,7 @@ function botSeek(sec){
     lastRunPath.length = sn.path; fxNextCp = sn.cp;
     if(mode==='win'){ mode = 'play'; msg.style.display = 'none'; }
   }
-  while(botSub<target && mode==='play') update();
+  while(botSub<target && mode==='play') if(update()===false) break;
   scrollX = Math.max(0, player.x - placeJoueur());
   fxSparks = []; fxFlashes = []; fxDebris = []; fxPous = [];
   if(rafId) cancelAnimationFrame(rafId);
@@ -5160,8 +5209,28 @@ document.getElementById('watchBtn').addEventListener('click', async e=>{
   const wait = document.getElementById('botWait');
   botRunning = true; botCancel = false;
   wait.style.display = 'flex'; wait.textContent = '🤖 Le robot prépare son parcours… 0 %';
-  const seq = await computeBotSeq(p=>{ wait.textContent = '🤖 Le robot prépare son parcours… '+Math.min(99, Math.round(p*100))+' %'; });
+  // la vidéo démarre dès que le calcul a assez d'avance pour ne pas être rattrapé
+  const L = Math.max(1, estimateLevelDurationFrames()), t0 = performance.now(); let vu = null, lance = false;
+  const flux = {
+    court: ()=>lance,
+    stop: ()=>lance && (botSeq!==vu || mode==='edit'),
+    avance(pref, f){
+      if(!vu) vu = [];
+      for(let i=vu.length;i<pref.length;i++) vu.push(pref[i]);
+      if(lance) return;
+      const r = f/Math.max(0.05, (performance.now()-t0)/1000), seuil = Math.max(180, L*(1-r/90));   // r : images de trajet cherchées par seconde
+      wait.textContent = '🤖 Le robot prépare son parcours… '+Math.min(99, Math.round(vu.length/seuil*100))+' %';
+      if(vu.length>=seuil && !botCancel){ lance = true; botRunning = false; wait.style.display = 'none'; startWatch(vu, true); }
+    }
+  };
+  const seq = await computeBotSeq(()=>{}, flux);
   botRunning = false; wait.style.display = 'none';
+  if(lance){
+    if(seq) botCache = { key, seq };
+    if(botSeq!==vu) return;   // on a quitté la vidéo entre-temps
+    if(seq){ for(let i=vu.length;i<seq.length;i++) vu.push(seq[i]); botFini = true; return; }
+    botFini = true; backToEdit(); exitFullscreen(); alert('Le robot ne trouve aucun chemin jusqu\'à la fin : ce niveau semble impossible tel quel (lancez 🔍 Analyser pour voir où ça bloque).'); return;
+  }
   if(botCancel) return;
   if(!seq){ exitFullscreen(); alert('Le robot ne trouve aucun chemin jusqu\'à la fin : ce niveau semble impossible tel quel (lancez 🔍 Analyser pour voir où ça bloque).'); return; }
   botCache = { key, seq };
@@ -5466,7 +5535,7 @@ const BASE_LEVELS = [
   },
   { // l'Enfer : flammes qui jaillissent du sol et du plafond, scies de sang, pluies de lances de feu ; beaucoup de cube
     name:"L'Enfer", seed:8, td:0.62, tdM:0.95, mk:7, dur:true, niv:0.65, deadlyP:0.6, startSize:'normal', fx:'eclipse', modes:true, esp:'enfer',
-    actes:[[0,'enfer'],[4,'enfer',{A:'#ff7a48',B:'#b0101c',C:'#170305',H:'#ffc04a',m:1}],[8,'enfer',{A:'#ff6a38',B:'#cc1812',C:'#1a0304',H:'#ffd860'}],[12,'enfer',{A:'#ff6048',B:'#a00a1a',C:'#120204',H:'#ffb83a',m:1}]],
+    actes:[[0,'enfer'],[4,'enfer',{A:'#ff7a48',B:'#b0101c',C:'#170305',H:'#ffc04a'}],[8,'enfer',{A:'#ff6a38',B:'#cc1812',C:'#1a0304',H:'#ffd860'}],[12,'enfer',{A:'#ff6048',B:'#a00a1a',C:'#120204',H:'#ffb83a'}]],
     cam:[[1,'houle'],[2,'penche'],[4,'pano'],[6,'gros'],[7,'houle'],[8,'pano'],[9,'vertige'],[10,'houle'],[13,'penche'],[14,'pano'],[16,'vertige']],
     bgTop:'#6a1c14', bgBottom:'#120404',
     palette:(i,n,style)=>({ block:[hslHex(8,30,10), hslHex(10,34,21)], slope:[hslHex(8,30,13), hslHex(10,36,25)], spike:[hslHex(44,96,66), hslHex(26,92,48)], mover:[hslHex(28,92,60), hslHex(8,70,28)] }),
@@ -5484,7 +5553,7 @@ const JUMP_WINDOW = 16;    // largeur visée pour déclencher un saut du cube, e
 function nivBoss(nom, bi, fait){
   const lire = ()=>{ const d = (window.NiveauxBoss||{})[nom]; if(!d){ fait(buildBaseLevel(bi)); return; } const l = deserializeLevel(d.niveau); Object.defineProperty(l, '_trajet', {value:d.trajet, enumerable:false}); fait(l); };
   if(window.NiveauxBoss){ lire(); return; }
-  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=9'; s.onload = s.onerror = lire; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=10'; s.onload = s.onerror = lire; document.head.appendChild(s);
 }
 // trajet fourni avec le niveau (durées alternées : relâché, appuyé, relâché…), s'il passe toujours jusqu'au bout
 function trajetFourni(chaine){
