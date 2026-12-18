@@ -1750,6 +1750,15 @@ function dentsAt(o, i, px, x0){
   return [f ? Math.min(m+13,o.ys[i]+f) : o.ys[i]-o1, f ? Math.max(m-13,o.yb[i]-f) : o.yb[i]+o1];
 }
 const genc = (o,i,px,s,x0)=>{ const a = dentsAt(o,i,px,x0); return s<0 ? a[0]-DENT_L+6 : a[1]+DENT_L-6; };
+// une dent et son alvéole : la racine s'enfonce dans la gencive, un bourrelet de gencive enserre sa base
+const DENT_W = 15, ALV_P = 5;
+function dentForme(o, i, px, s, x0){
+  const n = o.ys.length, X = x0+i*DENT_P, a = dentsAt(o,i,px,x0), t = s<0 ? a[0] : a[1], g = genc(o,i,px,s,x0);
+  const gl = i>0 ? genc(o,i-1,px,s,x0) : g, gr = i<n-1 ? genc(o,i+1,px,s,x0) : g, f = DENT_W/DENT_P;
+  const yl = g+(gl-g)*f, yr = g+(gr-g)*f, ym = (yl+yr)/2, ap = (s<0 ? Math.max(ym,g) : Math.min(ym,g))-s*ALV_P, cy = 2*ap-ym, arc = [];
+  for(let k=0;k<=8;k++){ const u = k/8; arc.push({x:X-DENT_W+2*DENT_W*u, y:(1-u)*(1-u)*yl+2*u*(1-u)*cy+u*u*yr}); }
+  return {X, t, dent:[{x:X,y:t},{x:X+DENT_W,y:yr+s*18},{x:X-DENT_W,y:yl+s*18}], alv:arc.concat([{x:X+DENT_W,y:yr+s*20},{x:X-DENT_W,y:yl+s*20}])};
+}
 const beteMemo = new WeakMap();
 function beteShapes(o, c, r, px, zone){
   const x = c*CELL+CELL/2+(o.ox||0), y = r*CELL+CELL/2+(o.oy||0), hors = (a,b,e,f)=>zone && (b<zone.x0 || a>zone.x1 || f<zone.y0 || e>zone.y1);
@@ -1761,7 +1770,7 @@ function beteShapes(o, c, r, px, zone){
   }
   if(o.type==='dents'){
     const x0 = c*CELL, n = o.ys.length, i0 = zone ? Math.max(0,Math.floor((zone.x0-x0)/DENT_P)-1) : 0, i1 = zone ? Math.min(n-1,Math.ceil((zone.x1-x0)/DENT_P)+1) : n-1, out = [];
-    for(let i=i0;i<=i1;i++){ const X = x0+i*DENT_P, a = dentsAt(o,i,px,x0); for(const s of [-1,1]){ const t = s<0 ? a[0] : a[1], h = t+s*DENT_L; out.push({type:'poly',k:'img',pts:[{x:X,y:t},{x:X+14,y:h},{x:X-14,y:h}]});
+    for(let i=i0;i<=i1;i++){ const X = x0+i*DENT_P; for(const s of [-1,1]){ const F = dentForme(o,i,px,s,x0); out.push({type:'poly',k:'img',pts:F.dent},{type:'poly',k:'img',pts:F.alv});
       if(i<n-1) out.push({type:'poly',k:'img',pts:[{x:X,y:genc(o,i,px,s,x0)},{x:X+DENT_P,y:genc(o,i+1,px,s,x0)},{x:X+DENT_P,y:s<0?-90:PLAYH+90},{x:X,y:s<0?-90:PLAYH+90}]}); } }
     return trie(out);
   }
@@ -2068,12 +2077,28 @@ function drawDents(o, c, r, px){
     const bord = s<0 ? -90 : PLAYH+90, G = []; for(let i=i0;i<=i1;i++) G.push([x0+i*DENT_P, genc(o,i,px,s,x0)]);
     const forme = ()=>{ ctx.beginPath(); ctx.moveTo(G[0][0],bord); G.forEach(p=>ctx.lineTo(p[0],p[1])); ctx.lineTo(G[G.length-1][0],bord); ctx.closePath(); };
     const g = ctx.createLinearGradient(0,s<0?0:PLAYH,0,s<0?190:PLAYH-190); g.addColorStop(0,'#2a0710'); g.addColorStop(0.55,'#7d1b2c'); g.addColorStop(1,'#c44a5c');
-    for(let i=i0;i<=i1;i++){ const X = x0+i*DENT_P, a = dentsAt(o,i,px,x0), t = s<0 ? a[0] : a[1], h = t+s*DENT_L, q = ctx.createLinearGradient(X-14,0,X+14,0); q.addColorStop(0,'#fffbe9'); q.addColorStop(0.45,'#e9dfc0'); q.addColorStop(1,'#93835f');
-      ctx.fillStyle = q; ctx.beginPath(); ctx.moveTo(X,t); ctx.lineTo(X+14,h); ctx.lineTo(X-14,h); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(80,50,30,0.35)'; ctx.lineWidth = 1; for(const z of [-5,1,6]){ ctx.beginPath(); ctx.moveTo(X+z*0.25,t+s*14); ctx.lineTo(X+z,h); ctx.stroke(); }
-      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.moveTo(X-1.5,t+s*10); ctx.lineTo(X-4,h+s*-8); ctx.lineTo(X-8,h+s*-8); ctx.closePath(); ctx.fill(); }
+    const FF = []; for(let i=i0;i<=i1;i++) FF.push(dentForme(o,i,px,s,x0));
+    const poly = P=>{ ctx.beginPath(); ctx.moveTo(P[0].x,P[0].y); for(let k=1;k<P.length;k++) ctx.lineTo(P[k].x,P[k].y); ctx.closePath(); };
+    for(const F of FF){ const {X,t} = F, [A,B,C] = F.dent, bx = (B.y+C.y)/2;
+      // émail : nacré à la pointe, ivoire puis jaune rosé vers la racine, ombré sur le flanc droit
+      const q = ctx.createLinearGradient(0,t,0,bx); q.addColorStop(0,'#fffef6'); q.addColorStop(0.5,'#efe5c8'); q.addColorStop(1,'#c9a98a');
+      ctx.fillStyle = q; poly(F.dent); ctx.fill();
+      const sh = ctx.createLinearGradient(X-DENT_W,0,X+DENT_W,0); sh.addColorStop(0,'rgba(255,255,255,0.18)'); sh.addColorStop(0.5,'rgba(255,255,255,0)'); sh.addColorStop(1,'rgba(90,60,35,0.38)'); ctx.fillStyle = sh; ctx.fill();
+      ctx.save(); poly(F.dent); ctx.clip();
+      // dentelure des deux tranchants (fines encoches) et arête centrale
+      ctx.strokeStyle = 'rgba(110,80,50,0.45)'; ctx.lineWidth = 1;
+      for(const E of [B,C]) for(let k=1;k<9;k++){ const u = k/9, ex = A.x+(E.x-A.x)*u, ey = A.y+(E.y-A.y)*u, dx = (X-ex)*0.12; ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(ex+dx+(E===B?-1:1)*0.4,ey-s*1.6); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X-0.5,t+s*5); ctx.lineTo(X-2,bx); ctx.stroke();
+      ctx.restore(); }
     forme(); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip();
     for(let i=i0;i<=i1;i++){ const X = x0+i*DENT_P, y = genc(o,i,px,s,x0), b = ctx.createRadialGradient(X-4,y+s*16,2,X,y+s*20,20); b.addColorStop(0,'rgba(255,170,175,0.5)'); b.addColorStop(1,'rgba(190,50,70,0)'); ctx.fillStyle = b; ctx.fillRect(X-20,y+s*20-20,40,40); ctx.strokeStyle = 'rgba(50,5,15,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X+16,y); ctx.quadraticCurveTo(X+10,y+s*40,X+20,y+s*90); ctx.stroke(); }
     forme(); ctx.strokeStyle = 'rgba(255,190,190,0.6)'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+    // bourrelet de gencive autour de chaque racine : la dent sort de son alvéole
+    for(const F of FF){ const arc = F.alv.slice(0,9), m = arc[4];
+      const b = ctx.createLinearGradient(0,m.y+s*16,0,m.y); b.addColorStop(0,'#8e2436'); b.addColorStop(0.7,'#c4505f'); b.addColorStop(1,'#e88a92');
+      ctx.fillStyle = b; poly(F.alv); ctx.fill();
+      ctx.strokeStyle = 'rgba(60,4,14,0.55)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(arc[1].x,arc[1].y+s*1.2); for(let k=2;k<8;k++) ctx.lineTo(arc[k].x,arc[k].y+s*1.2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,215,215,0.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(arc[2].x,arc[2].y+s*3.5); ctx.quadraticCurveTo(m.x-3,m.y+s*4.5,arc[4].x+1,arc[4].y+s*3.5); ctx.stroke(); }
   }
   ctx.restore();
   if(mode==='play' && spOn){ const i = Math.floor((px-60-x0)/(DENT_P*4)); if(i>0 && i*4<n) beteChoc(o,i,px-70,(o.ys[i*4]+o.yb[i*4])/2,0,0.30); }
@@ -3933,7 +3958,7 @@ msgBtn.addEventListener('click', startPlay);
 
 const GRAVITY = 0.62;
 const JUMP_V = 10.6;
-const ROBOT_BOOST_FRAMES = 12;
+const ROBOT_V = 0.58, ROBOT_BOOST_FRAMES = 21;   // robot : petit tap = ~¾ de bloc ; maintenu jusqu'au bout = ~4 blocs
 const BASE_SPEED = 4.3;
 const SWING_ORB_DEFAULT_FRAMES = 12;
 
@@ -4216,7 +4241,7 @@ function physicsStep(held, pe, dt){
     // (hauteur ∝ vitesse², donc x√2 en vitesse initiale = x2 en hauteur du petit saut)
     // robot : un appui bref = petit saut (~1,5 bloc) ; tant qu'on maintient, il continue de
     // monter à vitesse constante pendant ROBOT_BOOST_FRAMES au maximum (~4 blocs au total)
-    if(act && groundedAtStart){ player.vy = -JUMP_V*0.8*player.gravDir; player.holdFrames=0; player.robotBoost=true; }
+    if(act && groundedAtStart){ player.vy = -JUMP_V*ROBOT_V*player.gravDir; player.holdFrames=0; player.robotBoost=true; }
     if(!held) player.robotBoost = false;
     if(player.robotBoost && Math.sign(player.vy)===-Math.sign(player.gravDir) && player.holdFrames<ROBOT_BOOST_FRAMES){
       player.holdFrames += dt;
@@ -5666,14 +5691,14 @@ const BASE_LEVELS = [
   },
   { // le mégalodon : il bondit à travers le passage, les courants dévient la vague, son banc déferle, puis tout se joue dans sa gueule
     name:'Mégalodon', seed:9, td:0.62, tdM:0.95, mk:7, dur:true, niv:0.7, deadlyP:0.6, startSize:'normal', fx:'abysse', modes:true, esp:'requin',
-    actes:[[0,'abysse'],[4,'epave'],[8,'abysse',{A:'#a8b8ff',B:'#3a3fb0',C:'#070a26',H:'#ff5a6a'}],[13,'gueule'],[15,'abysse',{A:'#a8b8ff',B:'#3a3fb0',C:'#070a26',H:'#ff5a6a'}]],
-    poursuites:[0,3,7,10,12], cam:[[1,'houle'],[2,'pano'],[4,'penche'],[5,'pano'],[6,'houle'],[8,'penche'],[9,'houle'],[10,'devant'],[11,'gros'],[12,'penche'],[13,'vertige'],[14,'houle']],
+    actes:[[0,'abysse'],[4,'epave'],[8,'abysse',{A:'#a8b8ff',B:'#3a3fb0',C:'#070a26',H:'#ff5a6a'}],[13,'gueule']],
+    poursuites:[0,3,7,10,12], cam:[[1,'houle'],[2,'pano'],[4,'penche'],[5,'pano'],[6,'houle'],[8,'penche'],[9,'houle'],[10,'devant'],[11,'gros'],[12,'penche'],[13,'vertige']],
     bgTop:'#0f4a60', bgBottom:'#03121c',
     palette:(i,n,style)=>({ block:[hslHex(195,30,11), hslHex(188,32,22)], slope:[hslHex(195,30,14), hslHex(188,36,26)], spike:[hslHex(10,95,62), hslHex(355,85,44)], mover:[hslHex(8,85,58), hslHex(350,70,26)] }),
     trials:[['couloir',1.5,36,48,{e:7,g:['etau','scie']}],['serpent',1.4,46,82,{g:['arche','mur','frappe','orbite']}],['orbes',1.45,null,80,{mob:1,g:['chaine','tremplin'],m:['mur','etau']}],['couloir',1.9,26,62,{e:5,g:['etau','pieu'],cour:[[0.25,0.75,0.16]]}],
             ['pieges',1.45,48,84,{e:3,g:['frappe','mur','croix','arche','etau']}],['orbes',1.4,null,84,{pl:1,mob:1,e:6,g:['vol1','vol2','vol3'],m:['orbite','etau']}],['vol',1.5,null,50,{e:1,mode:'ship',g:['mur','orbite','etau']}],['pente',1.7,45,66,{e:5,g:['scie','pieu']}],['serpent',1.55,42,92,{g:['arche','etau','frappe','orbite'],cour:[[0.3,0.6,-0.15]]}],
             ['nuee',1.35,52,64,{e:4}],['couloir',2.3,17,68,{e:3,g:['etau','pieu']}],['cube',1.5,null,64,{e:13,mode:'robot',g:['scie','etau']}],['pieges',1.6,40,96,{e:6,v2:1.8,g:['mur','frappe','orbite','etau','croix'],cour:[[0.55,0.8,0.15]]}],
-            ['pieges',1.4,46,84,{gu:1,e:6}],['pieges',1.6,40,104,{gu:1,e:6}]]
+            ['pieges',1.4,46,84,{gu:1,e:6}]]
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
   { // l'Enfer : flammes qui jaillissent du sol et du plafond, scies de sang, pluies de lances de feu ; beaucoup de cube
@@ -5699,14 +5724,14 @@ const BASE_LEVELS = [
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
 ];
-const APPUI = 20;          // robot : durée d'appui prévue, en sous-pas
+const APPUI = 46;          // robot : durée d'appui prévue, en sous-pas
 const JUMP_PRE = 44;       // sous-pas simulés avant chaque saut du cube
 const JUMP_WINDOW = 16;    // largeur visée pour déclencher un saut du cube, en sous-pas (16 = 67 ms, réelle : 64 à 80)
 // niveaux de boss : longs à calculer, ils sont préparés d'avance (outils/boss.js → niveaux-boss.js) avec leur trajet
 function nivBoss(nom, bi, fait){
   const lire = ()=>{ const d = (window.NiveauxBoss||{})[nom]; if(!d){ fait(buildBaseLevel(bi)); return; } const l = deserializeLevel(d.niveau); Object.defineProperty(l, '_trajet', {value:d.trajet, enumerable:false}); fait(l); };
   if(window.NiveauxBoss){ lire(); return; }
-  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=13'; s.onload = s.onerror = lire; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=14'; s.onload = s.onerror = lire; document.head.appendChild(s);
 }
 // trajet fourni avec le niveau (durées alternées : relâché, appuyé, relâché…), s'il passe toujours jusqu'au bout
 function trajetFourni(chaine){
@@ -5967,8 +5992,8 @@ function buildBaseLevel(idx){
       if(subCountGen()===0 && isGroundedCheck() && --runLeft<=0){
         const opts = sec.plat ? [0] : [0,0,1,-1].filter(d=>fl+d>=5 && fl+d<=GROUND_ROW);
         const nl = fl + opts[Math.floor(rnd()*opts.length)], up = (fl-nl)*CELL;
-        const jv = player.mode==='robot' ? JUMP_V*0.8 : JUMP_V; let T = (jv+Math.sqrt(jv*jv-2*GRAVITY*up))/GRAVITY;
-        if(cfg.esp && player.mode==='robot'){ const P = player; player = cloneSimPlayer(P); let n = 0; const but = P.y-up; do physicsStep(n<APPUI, n===0, SUB_DT); while(++n<600 && !(player.vy>0 && player.y>=but)); T = n*SUB_DT; player = P; appuiR = APPUI; }
+        const jv = JUMP_V; let T = (jv+Math.sqrt(jv*jv-2*GRAVITY*up))/GRAVITY;
+        if(player.mode==='robot'){ const P = player; player = cloneSimPlayer(P); let n = 0; const but = P.y-up; do physicsStep(n<APPUI, n===0, SUB_DT); while(++n<600 && !(player.vy>0 && player.y>=but)); T = n*SUB_DT; player = P; appuiR = APPUI; }
         const cl = Math.floor((player.x + BASE_SPEED*player.speedMult*T)/CELL);
         if(cl+1 < sec.end-1){
           genPe = true;
@@ -6412,7 +6437,7 @@ function buildBaseLevel(idx){
     };
     const survives = (j, d)=>{
       player = cloneSimPlayer(j.p);
-      for(let n=0; n<600 && player.x < j.land+46; n++) if(physicsStep(!!cfg.esp && player.mode==='robot' && n>=JUMP_PRE-1+d && n<JUMP_PRE-1+d+APPUI, n===JUMP_PRE-1+d, SUB_DT).dead) return false;
+      for(let n=0; n<600 && player.x < j.land+46; n++) if(physicsStep(player.mode==='robot' && n>=JUMP_PRE-1+d && n<JUMP_PRE-1+d+APPUI, n===JUMP_PRE-1+d, SUB_DT).dead) return false;
       return true;
     };
     const reach = (j, sgn)=>{ let d = 0; while(d<36 && survives(j, sgn*(d+1))) d++; return d; };
@@ -6595,7 +6620,7 @@ function refreshLevelsList(){
   // rangés par sorte : courts, très durs, puis les niveaux du joueur
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
   const GROUPS = {0:'2 niveaux courts', 2:'5 niveaux très durs, dont trois combats de créatures', 7:'1 niveau de mémoire : toutes les orbes se ressemblent, et certaines sont fausses (appuyer dessus tue)'};
-  const DUR = ['0:25','0:36','1:59','2:12','1:33','1:55','2:16','1:00'];
+  const DUR = ['0:25','0:36','1:59','2:12','1:33','1:45','2:16','1:00'];
   // défi du jour, en premier : le même pour tout le monde, remplacé à minuit
   { const jour = defiJour(), n = defiNotes()[jour], t = document.createElement('div'); t.className = 'lvTitle'; t.id = 'defiTitre'; t.textContent = defiTitre(); listEl.appendChild(t);
     const row = document.createElement('div'); row.className = 'row defi'; row.dataset.jour = jour;
