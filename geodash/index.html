@@ -5472,13 +5472,13 @@ function audioCtx(){ try{ if(!ticCtx){ const A = window.AudioContext||window.web
 // les styles : tempo (début, explosion, final), 4 accords, motifs de mélodie (0-2 = notes de l'accord, 3 = fondamentale une octave plus haut), timbres, petits plus
 const MEL_A = [[0,2,1,2,0,2,1,3],[0,1,2,1,0,1,2,3],[0,2,1,2,0,2,1,3],[2,1,0,1,2,1,0,3]], MEL_B = [[0,1,2,3,2,1,0,1],[2,0,1,0,2,3,2,1],[0,1,2,3,2,1,2,3],[3,2,1,0,1,2,1,0]], MEL_C = [[0,0,2,1,0,3,2,1],[1,2,0,2,1,0,2,3],[0,2,3,2,0,1,2,1],[2,3,2,1,0,1,0,3]];
 const STYLES_MUS = {
-  'Braise':    {bpm:[128,138,150], acc:[[52,55,59],[48,52,55],[43,47,50],[50,54,57]], mel:MEL_B, melW:'square', melFc:2400, drone:41.2, crepite:1, fin:[52,56,59,64,68,71]},
-  'Aurore':    {bpm:[118,128,140], acc:[[54,57,61],[50,54,57],[45,49,52],[52,56,59]], mel:MEL_C, melW:'sine', drone:55, cloches:1, fin:[45,52,57,61,64,69]},
-  'Éclipse':   {bpm:[126,138,152], acc:[[48,51,55],[44,48,51],[51,55,58],[43,47,50]], mel:MEL_A, melW:'sawtooth', melFc:1900, drone:32.7, fin:[48,52,55,60,64,67]},
-  'Basilic':   {bpm:[122,134,148], acc:[[52,56,59],[53,57,60],[50,53,57],[52,56,59]], mel:MEL_C, melW:'sawtooth', melFc:1500, vibrato:1, drone:41.2, fin:[52,56,59,64,68,71]},
-  'Recluse':   {bpm:[124,136,150], acc:[[50,53,57],[46,50,53],[43,46,50],[45,49,52]], mel:MEL_A, melW:'triangle', drone:36.71, coeur:1, trotte:1, fin:[50,54,57,62,66,69]},
-  'Mégalodon': {bpm:[116,128,142], acc:[[43,46,50],[51,55,58],[46,50,53],[41,45,48]], mel:MEL_B, melW:'sine', drone:49, bulles:1, fin:[43,47,50,55,59,62]},
-  "L'Enfer":   {bpm:[138,150,164], acc:[[50,53,57],[46,50,53],[48,52,55],[45,49,52]], mel:MEL_A, melW:'sawtooth', melFc:2200, drone:36.71, coeur:1, crepite:1, sature:1, fin:[50,54,57,62,66,69]},
+  'Braise':    {bpm:[150,164,176], acc:[[52,55,59],[48,52,55],[43,47,50],[50,54,57]], mel:MEL_B, melW:'square', melFc:2400, drone:41.2, crepite:1, fin:[52,56,59,64,68,71]},
+  'Aurore':    {bpm:[140,154,168], acc:[[54,57,61],[50,54,57],[45,49,52],[52,56,59]], mel:MEL_C, melW:'sine', drone:55, cloches:1, fin:[45,52,57,61,64,69]},
+  'Éclipse':   {bpm:[148,162,176], acc:[[48,51,55],[44,48,51],[51,55,58],[43,47,50]], mel:MEL_A, melW:'sawtooth', melFc:1900, drone:32.7, fin:[48,52,55,60,64,67]},
+  'Basilic':   {bpm:[146,160,174], acc:[[52,56,59],[53,57,60],[50,53,57],[52,56,59]], mel:MEL_C, melW:'sawtooth', melFc:1500, vibrato:1, drone:41.2, fin:[52,56,59,64,68,71]},
+  'Recluse':   {bpm:[146,160,174], acc:[[50,53,57],[46,50,53],[43,46,50],[45,49,52]], mel:MEL_A, melW:'triangle', drone:36.71, coeur:1, trotte:1, fin:[50,54,57,62,66,69]},
+  'Mégalodon': {bpm:[140,156,170], acc:[[43,46,50],[51,55,58],[46,50,53],[41,45,48]], mel:MEL_B, melW:'sine', drone:49, bulles:1, fin:[43,47,50,55,59,62]},
+  "L'Enfer":   {bpm:[160,174,188], acc:[[50,53,57],[46,50,53],[48,52,55],[45,49,52]], mel:MEL_A, melW:'sawtooth', melFc:2200, drone:36.71, coeur:1, crepite:1, sature:1, fin:[50,54,57,62,66,69]},
 };
 const AUTRES_MUS = ['Braise','Aurore','Éclipse','Basilic','Mégalodon'];
 function styleMusique(){
@@ -5488,7 +5488,7 @@ function styleMusique(){
   return STYLES_MUS[AUTRES_MUS[g%AUTRES_MUS.length]];
 }
 const Musique = (()=>{
-  let c = null, maitre = null, mus, rev, eco, bruit, sat, drone = null, droneO = [], minuteur = 0, actif = false, finFondu = 0, plan = null, dernier = -1, off = null, st = null;
+  let c = null, maitre = null, mus, rev, eco, bruit, sat, pompe, drone = null, droneO = [], minuteur = 0, actif = false, finFondu = 0, plan = null, dernier = -1, off = null, st = null;
   const mtof = m=>440*Math.pow(2,(m-69)/12);
   function init(){
     c = audioCtx(); if(!c) return false; if(maitre) return true;
@@ -5502,6 +5502,7 @@ const Musique = (()=>{
     eco.connect(ef); ef.connect(fb); fb.connect(eco); const eg = c.createGain(); eg.gain.value = 0.5; ef.connect(eg); eg.connect(mus);
     sat = c.createWaveShaper(); { const n = 1024, cu = new Float32Array(n); for(let i=0;i<n;i++){ const x = i/(n-1)*2-1; cu[i] = Math.tanh(x*3.2)/Math.tanh(3.2); } sat.curve = cu; } const sg = c.createGain(); sg.gain.value = 0.55; sat.connect(sg); sg.connect(mus);
     bruit = c.createBuffer(1, c.sampleRate*2, c.sampleRate); { const d = bruit.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1; }
+    pompe = c.createGain(); pompe.gain.value = 1; pompe.connect(mus);   // basse, nappes et lead « respirent » à chaque coup de grosse caisse
     // le bourdon grave, sous tout le morceau
     drone = c.createBiquadFilter(); drone.type = 'lowpass'; drone.frequency.value = 200; drone.Q.value = 2.5; const g = c.createGain(); g.gain.value = 0.085; drone.connect(g); g.connect(mus); const s = c.createGain(); s.gain.value = 0.25; g.connect(s); s.connect(rev);
     for(const [k,ty,de] of [[1,'sawtooth',-7],[1,'sawtooth',6],[2,'triangle',0],[1.5,'sine',4]]){ const o = c.createOscillator(); o.type = ty; o.frequency.value = 36.71*k; o.detune.value = de; o.connect(drone); o.start(); droneO.push([o,k]); }
@@ -5515,9 +5516,15 @@ const Musique = (()=>{
   function souffle(t,d,v,type,f,q,envoi,pan,f2,a){ const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = bruit; s.loop = true; fl.type = type; fl.frequency.setValueAtTime(f,t); if(f2) fl.frequency.exponentialRampToValueAtTime(f2,t+(a||0)+d); fl.Q.value = q; env(g,t,a||Math.min(0.004,d/3),v,d); s.connect(fl); fl.connect(g); sortie(g,envoi,pan); s.start(t, Math.random()*1.5); s.stop(t+(a||0)+d+0.05); }
   const trotte = (t,n,v,pan)=>{ for(let k=0;k<n;k++) souffle(t+k*(0.018+Math.random()*0.02), 0.012, v*(0.6+Math.random()*0.4), 'bandpass', 2600+Math.random()*2600, 4, 0.25, pan); };
   function nappe(ch,t,d,v){ for(const m of ch) for(const de of [-9,9]){ const o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(m+12); o.detune.value = de; fl.type = 'lowpass'; fl.frequency.value = 700;
-    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+Math.min(0.9,d/3)); g.gain.setValueAtTime(v,t+Math.max(0.1,d-0.15)); g.gain.linearRampToValueAtTime(0.0001,t+d+1); o.connect(fl); fl.connect(g); sortie(g,0.5,de<0?-0.35:0.35); o.start(t); o.stop(t+d+1.1); } }
-  function basse(m,t,v,d){ const o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(m); fl.type = 'lowpass'; fl.Q.value = 6; fl.frequency.setValueAtTime(st.sature ? 1800 : 1200,t); fl.frequency.exponentialRampToValueAtTime(110,t+Math.max(0.1,d*0.8)); env(g,t,0.004,v,d); o.connect(fl); fl.connect(g); sortie(g,0.12,0,st.sature ? sat : mus); o.start(t); o.stop(t+d+0.1); }
-  const kick = (t,v)=>{ osc('sine',140,t,0.002,0.55*v,0.24,0.05,0,42); souffle(t,0.012,0.08*v,'highpass',3000,0.7,0); };
+    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+Math.min(0.9,d/3)); g.gain.setValueAtTime(v,t+Math.max(0.1,d-0.15)); g.gain.linearRampToValueAtTime(0.0001,t+d+1); o.connect(fl); fl.connect(g); sortie(g,0.5,de<0?-0.35:0.35,pompe); o.start(t); o.stop(t+d+1.1); } }
+  // lead large : trois scies désaccordées (le son des drops), passe par la pompe
+  function lead(m,t,d,v,fc){ for(const de of [-18,0,18]){ const o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = de; fl.type = 'lowpass'; fl.frequency.value = fc||3200; env(g,t,0.004,v,d); o.connect(fl); fl.connect(g); sortie(g,0.3,de*0.03,pompe); o.start(t); o.stop(t+d+0.05); } }
+  // basse « reese » : deux scies qui frottent, filtre qui ondule
+  function reese(m,t,d,v){ const fl = c.createBiquadFilter(), g = c.createGain(); fl.type = 'lowpass'; fl.Q.value = 4; fl.frequency.setValueAtTime(320,t); fl.frequency.linearRampToValueAtTime(900,t+d*0.5); fl.frequency.linearRampToValueAtTime(320,t+d); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+0.01); g.gain.setValueAtTime(v,t+d*0.85); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    for(const de of [-14,14]){ const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = de; o.connect(fl); o.start(t); o.stop(t+d+0.05); } fl.connect(g); sortie(g,0.05,0,st.sature ? sat : pompe); }
+  function basse(m,t,v,d){ const o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(m); fl.type = 'lowpass'; fl.Q.value = 6; fl.frequency.setValueAtTime(st.sature ? 1800 : 1200,t); fl.frequency.exponentialRampToValueAtTime(110,t+Math.max(0.1,d*0.8)); env(g,t,0.004,v,d); o.connect(fl); fl.connect(g); sortie(g,0.12,0,st.sature ? sat : pompe); o.start(t); o.stop(t+d+0.1); }
+  const kick = (t,v,pr)=>{ osc('sine',160,t,0.002,0.6*v,0.26,0.05,0,42); osc('triangle',90,t,0.002,0.18*v,0.06,0,0,50); souffle(t,0.012,0.09*v,'highpass',3000,0.7,0);
+    if(pr!==undefined){ pompe.gain.cancelScheduledValues(t); pompe.gain.setValueAtTime(1-0.6*pr,t); pompe.gain.linearRampToValueAtTime(1,t+0.16); } };
   const caisse = (t,v)=>{ souffle(t,0.17,0.17*v,'bandpass',1900,0.9,0.35); osc('triangle',215,t,0.002,0.1*v,0.09,0.2,0,150); };
   const charley = (t,v,ouvert,pan)=>souffle(t,ouvert ? 0.13 : 0.026,(ouvert ? 0.03 : 0.022)*v,'highpass',ouvert ? 6500 : 8000,0.7,0.06,pan);
   const cymbale = (t,v)=>souffle(t,1.8,0.05*v,'highpass',5200,0.6,0.5,0);
@@ -5534,7 +5541,7 @@ const Musique = (()=>{
     const Kd = Math.ceil(pas(cale(0.56))/16)*16; ajoute(Kd, B[1]);
     const Kc = Math.max(Kd+64, Math.ceil(pas(cale(0.79))/16)*16); ajoute(Kc-32, (B[1]+B[2])/2); ajoute(Kc, B[2]);
     const mes = T=>Math.round(pas(T)/16)*16;
-    Object.assign(plan, {seg, pas, tot, Ki:mes(cale(0.1)), Kb:Math.min(Kd-32, mes(cale(0.42))), Kd, Kc, Kf:Math.max(Kc+32, Math.ceil(pas(tot)/16)*16)});
+    Object.assign(plan, {seg, pas, tot, Ki:mes(cale(0.1)), Kb:Math.max(mes(cale(0.1))+32, Kd-48), Kd, Kc, Kf:Math.max(Kc+32, Math.ceil(pas(tot)/16)*16)});
   }
   const tempsPas = k=>{ let s = plan.seg[0]; for(const e of plan.seg) if(e.k<=k) s = e; return s.T+(k-s.k)/s.r; };
   const rateA = k=>{ let s = plan.seg[0]; for(const e of plan.seg) if(e.k<=k) s = e; return s.r; };
@@ -5549,47 +5556,57 @@ const Musique = (()=>{
         for(const m of S.fin){ for(const de of [-8,8]){ const o = osc('sawtooth',mtof(m+12),t,0.01,0.03,4.5,0.6,de<0?-0.4:0.4,0,2200); o.o.detune.value = de; } osc('triangle',mtof(m+24),t,0.003,0.04,3.2,0.7); }
         basse(S.fin[0]-12, t, 0.16, 3.5); osc('sine',mtof(S.fin[0]-24),t,0.01,0.25,4,0.2); }
       return; }
-    const cb = part===4 ? Math.floor((k-P.Kc)/16) : 99;   // le final s'installe en 4 mesures, il ne tombe pas d'un coup
-    const G = [0.55,0.75,0.65,1.3,1.6][part], vite = part===4 && cb>=4, ch = vite ? S.acc[Math.floor(k/8)%4] : S.acc[bar%4], tr = part===4 && cb>=4 && k<P.Kf ? 1 : 0, mel = S.mel;
-    // cœur qui bat (boum-boum)
-    if(S.coeur && part<3){ if(i===0 || i===8) osc('sine',64,t,0.004,0.5*G,0.34,0.05,0,37); if((i===3 || i===11) && part!==2) osc('sine',58,t,0.004,0.3*G,0.26,0.05,0,35); }
-    if(!S.coeur && part<3 && part!==2 && i%8===0) kick(t,0.45*G);
-    // batterie : à partir de l'explosion
-    if(part===3 || part===4){ if(i%4===0 || part===4 && cb>=2 && i===14) kick(t,G); if(i===4 || i===12) caisse(t,G); if(part===4 && cb>=2 && (i===7 || i===15) && Math.random()<0.6) caisse(t,0.35*G);
-      charley(t, G*(i%2 ? 1 : 0.6), part===4 && cb>=2 && i%4===2, i%4<2 ? -0.3 : 0.3); }
-    if(part===1 && i%2===1) charley(t, 0.8*G, false, i%4===1 ? -0.3 : 0.3);
-    // basse
-    if(part===1 && (i===0 || i===6 || i===10)) basse(ch[0]-12, t, 0.12*G, 0.3);
-    if(part===3 && i%2===0) basse(ch[0]-12, t, (i%4 ? 0.08 : 0.12)*G, dsec*1.7);
-    if(part===4) basse(ch[0]-12+tr+(i%4===2 ? 12 : 0), t, (i%4===0 ? 0.13 : 0.08)*G, dsec*0.9);
-    // la mélodie, avec son écho : en croches, puis en doubles-croches une octave plus haut quand le final est installé
-    const pasMel = vite ? 1 : 2;
-    if(i%pasMel===0 && (part!==0 || bar%8>=2)){ const idx = vite ? mel[bar%4][(i>>1)%8] : mel[bar%4][i/2], m = (idx===3 ? ch[0]+12 : ch[idx])+24+tr+(vite && i%2 ? 12 : 0);
-      const n = osc(S.melW,mtof(m),t,0.003,(part===2 ? 0.03 : 0.045)*G*(S.melW==='sawtooth' || S.melW==='square' ? 0.6 : 1),vite ? 0.2 : 0.42,0.5,(i%4?0.25:-0.25),0,S.melFc);
-      if(S.vibrato){ const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.value = mtof(m)*0.012; l.connect(lg); lg.connect(n.o.frequency); l.start(t); l.stop(t+0.5); }
-      osc('sine',mtof(m+12),t,0.002,0.016*G,0.22,0.4); const e = c.createGain(); e.gain.value = 0.45; n.g.connect(e); e.connect(eco); }
-    if(S.cloches && part<3 && i===0){ for(const [j,m] of ch.entries()) osc('sine',mtof(m+36),t+j*dsec*2,0.002,0.03*G,1.6,0.7,(j-1)*0.4); }
-    // arpège nerveux (la pression) à l'explosion et au final
-    if((part===3 && i%2===0) || part===4){ const m = ch[[0,1,2,1][i%4]]+12+tr+(Math.floor(i/4)%2 ? 12 : 0); osc('sawtooth',mtof(m),t,0.003,(part===4 ? 0.03 : 0.022)*G*(part===4 && cb<2 ? 0.6 : 1),dsec*0.85,0.25,i%2 ? 0.4 : -0.4,0,part===4 ? 2600 : 1700); }
+    const cb = part===4 ? Math.floor((k-P.Kc)/16) : 99;   // le final s'installe en 2 mesures, il ne tombe pas d'un coup
+    const G = [0.75,0.95,0.7,1.35,1.6][part], vite = part===4 && cb>=2, ch = vite ? S.acc[Math.floor(k/8)%4] : S.acc[bar%4], tr = part===4 && cb>=2 && k<P.Kf ? 1 : 0, mel = S.mel;
+    // le cœur du joueur : un double battement (boum-boum) dès le début, puis la grosse caisse qui s'emballe
+    if(part===0){ if(i===0 || i===8) kick(t,0.8*G,0.3); if(i===3 || i===11) kick(t,0.5*G,0.2); }
+    if(part===1){ if(i%4===0) kick(t,G,0.45); if(i===14 && bar%2) kick(t,0.6*G,0.3); }
+    if(part===2){ if(i===0) kick(t,0.7*G,0.3); if(i===3) kick(t,0.45*G,0.2); }
+    if(part===3){ if(i%4===0 || i===10 || (i===14 && bar%2)) kick(t,G,0.6); }
+    if(part===4){ if(cb<2 ? i%4===0 : i%2===0 || i===7 || i===15) kick(t,G*(i%4===0 ? 1 : 0.7),i%4===0 ? 0.65 : 0.35); }   // au final, le cœur bat la chamade
+    if(S.coeur && part<2 && (i===0 || i===8)) osc('sine',60,t,0.004,0.25*G,0.3,0.05,0,36);
+    // caisse claire et charleston
+    if(part>=1 && part!==2 && (i===4 || i===12)) caisse(t,(part===1 ? 0.6 : 1)*G);
+    if(part===4 && vite && (i===7 || i===15 || i===10)) caisse(t,0.3*G);
+    if(part===3 && i%2===1 && i!==15 && Math.random()<0.15) caisse(t,0.22*G);
+    if(part!==2) charley(t, G*(part===0 ? 0.45 : i%2 ? 1 : 0.55), part>=3 && i%4===2, i%4<2 ? -0.3 : 0.3);
+    if(vite && i%2===1) charley(t+1/rateA(k)/2, 0.5*G, false, 0.2);
+    // basse : en contretemps dès la montée, puis basse qui frotte et roule à l'explosion, en doubles-croches au final
+    if(part===0 && (i===6 || i===14)) basse(ch[0]-12, t, 0.08*G, 0.2);
+    if(part===1 && i%4===2) basse(ch[0]-12, t, 0.13*G, dsec*1.6);
+    if(part===3){ if(i%4===2) reese(ch[0]-12, t, dsec*1.9, 0.1*G); if(i%4===0) basse(ch[0]-24, t, 0.09*G, dsec*0.9); }
+    if(part===4){ if(i%2===0) reese(ch[0]-12+tr, t, dsec*0.95, 0.09*G); else basse(ch[0]+tr+(i%4===3 ? 12 : 0), t, 0.07*G, dsec*0.8); }
+    // la mélodie avec son écho ; à l'explosion et au final, elle passe au lead large (en doubles-croches, une octave plus haut au final)
+    if(part<3 && i%2===0 && (part!==0 || bar%4>=1)){ const idx = mel[bar%4][i/2], m = (idx===3 ? ch[0]+12 : ch[idx])+24;
+      const n = osc(S.melW,mtof(m),t,0.003,(part===2 ? 0.035 : 0.05)*G*(S.melW==='sawtooth' || S.melW==='square' ? 0.6 : 1),0.3,0.5,(i%4?0.25:-0.25),0,S.melFc);
+      if(S.vibrato){ const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.value = mtof(m)*0.012; l.connect(lg); lg.connect(n.o.frequency); l.start(t); l.stop(t+0.4); }
+      const e = c.createGain(); e.gain.value = 0.45; n.g.connect(e); e.connect(eco); }
+    if(part>=3){ const pm = vite ? 1 : 2; if(i%pm===0){ const idx = vite ? mel[bar%4][(i>>1)%8] : mel[bar%4][i/2], m = (idx===3 ? ch[0]+12 : ch[idx])+24+tr+(vite && i%2 ? 12 : 0); lead(m, t, (vite ? 0.9 : 1.7)/rateA(k), (vite ? 0.022 : 0.026)*G, vite ? 4200 : 3000);
+      if(S.vibrato && !vite){ /* le charmeur : petit trille en fin de note */ osc(S.melW,mtof(m+1),t+dsec,0.003,0.02*G,dsec*0.7,0.4,0,0,S.melFc); } } }
+    if(S.cloches && part<3 && i===0){ for(const [j,m] of ch.entries()) osc('sine',mtof(m+36),t+j*dsec*2,0.002,0.03*G,1.4,0.7,(j-1)*0.4); }
+    // arpège nerveux : dès la montée en croches, en doubles-croches ensuite
+    if((part===1 && i%2===0) || part>=3){ const m = ch[[0,1,2,1][i%4]]+12+tr+(Math.floor(i/4)%2 ? 12 : 0); osc('square',mtof(m),t,0.003,(part===1 ? 0.012 : part===4 ? 0.022 : 0.018)*G,dsec*0.8,0.25,i%2 ? 0.4 : -0.4,0,part===4 ? 3000 : 2000); }
     // nappe de cordes
-    if((part===2 || part===3) && i===0) nappe(ch,t,dsec*16,part===2 ? 0.022 : 0.016);
+    if(part>=2 && part<=3 && i===0) nappe(ch,t,dsec*16,part===2 ? 0.022 : 0.016);
     if(part===4 && i%(vite ? 8 : 16)===0) nappe(ch.map(m=>m+tr),t,dsec*(vite ? 8 : 16),0.02);
     // petits plus selon le niveau
-    if(S.trotte && i%2===1 && Math.random()<[0.05,0.09,0.15,0.08,0.12][part]) trotte(t, 3+Math.floor(Math.random()*4), 0.05*G, Math.random()*1.6-0.8);
+    if(S.trotte && i%2===1 && Math.random()<[0.06,0.1,0.15,0.1,0.14][part]) trotte(t, 3+Math.floor(Math.random()*4), 0.05*G, Math.random()*1.6-0.8);
     if(S.bulles && Math.random()<[0.12,0.16,0.2,0.12,0.15][part]){ const f = 500+Math.random()*900; osc('sine',f,t,0.003,0.03*G,0.08,0.4,Math.random()*1.4-0.7,f*1.9); }
     if(S.crepite && Math.random()<[0.25,0.3,0.35,0.3,0.4][part]) souffle(t,0.008+Math.random()*0.01,0.03*G,'highpass',2500,0.7,0.1,Math.random()*1.4-0.7);
-    // accalmie : un souffle qui monte pendant toute la partie, puis un roulement de caisse claire juste avant l'explosion
-    if(part===2 && k===P.Kb) souffle(t,(P.Kd-P.Kb)*dsec,0.06,'bandpass',220,2.5,0.5,0,5200,(P.Kd-P.Kb)*dsec*0.92);
-    if(part===2 && k>=P.Kd-16){ const r = (k-(P.Kd-16))/16; caisse(t,0.25+0.9*r); if(k>=P.Kd-4) caisse(t+dsec/2,0.4+0.8*r); }
-    if(k===P.Kd){ kick(t,1.6); cymbale(t,1.2); souffle(t,1.6,0.09,'lowpass',3000,0.7,0.6,0,200); }   // l'entrée de l'explosion : un grand coup
-    // avant le final : 2 mesures de montée et un roulement qui grossit peu à peu ; à l'entrée, une cymbale (pas de coup brutal)
-    if(part===3 && k===P.Kc-32) souffle(t,32*dsec,0.05,'bandpass',300,2.5,0.5,0,4800,30*dsec);
-    if(part===3 && k>=P.Kc-16){ const r = (k-(P.Kc-16))/16; if(i%2===0 || r>0.5) caisse(t,0.2+0.7*r); }
-    if(k===P.Kc) cymbale(t,1);
+    // tension : un souffle qui monte toutes les 4 mesures dès l'intro ; l'accalmie monte sur toute sa durée puis roulement avant l'explosion
+    if(part<2 && i===0 && bar%4===0) souffle(t,dsec*64,0.035,'bandpass',300,2.5,0.4,0,4500,dsec*60);
+    if(part===2 && k===P.Kb) souffle(t,(P.Kd-P.Kb)*dsec,0.07,'bandpass',220,2.5,0.5,0,5200,(P.Kd-P.Kb)*dsec*0.92);
+    if(part===2 && k>=P.Kd-16){ const r = (k-(P.Kd-16))/16; caisse(t,0.3+0.9*r); if(k>=P.Kd-8) caisse(t+dsec/2,0.4+0.8*r); }
+    if(k===P.Kd){ kick(t,1.7,0.8); cymbale(t,1.3); souffle(t,1.6,0.09,'lowpass',3000,0.7,0.6,0,200); }   // l'entrée de l'explosion : un grand coup
+    if(part===3 && i===0 && bar%8===0 && k!==P.Kd) cymbale(t,0.7);
+    // avant le final : 2 mesures de montée et un roulement qui grossit peu à peu ; à l'entrée, une cymbale
+    if(part===3 && k===P.Kc-32) souffle(t,32*dsec,0.06,'bandpass',300,2.5,0.5,0,4800,30*dsec);
+    if(part===3 && k>=P.Kc-16){ const r = (k-(P.Kc-16))/16; if(i%2===0 || r>0.5) caisse(t,0.25+0.75*r); }
+    if(k===P.Kc) cymbale(t,1.1);
     // final : une montée toutes les 4 mesures, pour ne jamais relâcher la pression
-    if(part===4 && cb>=4 && i===0 && bar%4===0) souffle(t,dsec*64,0.04,'bandpass',300,2.5,0.4,0,4500,dsec*60);
+    if(part===4 && vite && i===0 && bar%4===0) souffle(t,dsec*64,0.045,'bandpass',300,2.5,0.4,0,4500,dsec*60);
     if(part===4 && k>=P.Kf-8){ caisse(t,0.6+0.8*(k-(P.Kf-8))/8); caisse(t+dsec/2,0.5); }
-    if(i===0) drone.frequency.setTargetAtTime([170,230,320,420,560][part], t, 1.2);
+    if(i===0) drone.frequency.setTargetAtTime([200,300,260,460,620][part], t, 1.2);
   }
   // ---- l'horloge : la position du joueur donne le moment de la musique ----
   function tic(){
