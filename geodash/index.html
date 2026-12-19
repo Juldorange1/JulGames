@@ -5768,19 +5768,23 @@ const BASE_LEVELS = [
             ['orbes',1.49,null,92,{e:8,g:['spirale','escalier','rafale']}],['pieges',1.49,46,92,{e:10,g:['deuxFlammes','sang','flamme','croix']}],['orbes',1.53,null,106,{e:5,mob:1,g:['cascade','double','zigzag'],m:['orbite','flamme']}],['couloir',2.05,26,62,{e:10,g:['etau','pieu']}],['pieges',1.57,44,104,{e:11,g:['flamme','deuxFlammes','sang','pendule']}]]
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
-  { // Frénésie : chaque clic est obligatoire (au moins 170, même en jouant au plus juste) : figures de cube à orbes variées, vague facile, un peu d'ovni
+  { // Frénésie : environ une minute, au moins 170 clics même au plus juste, chaque clic avec au moins 50 ms de marge : toutes les orbes, plafond bas, vague (dents, vol serré), swing
     name:'Frénésie', bake:1, fabrique:1, seed:4242, fx:'eclipse', bgTop:'#5a2a12', bgBottom:'#120604',
     look:{bpm:150, pulse:1, flashs:0.6, camera:0.8, ondes:1, etincelles:1},
     palette:(i,n,style)=>{ const h = [20,280,190,330,45,160,300,0][i%8];
       return { block:[hslHex(h,32,11), hslHex(h,38,24)], slope:[hslHex(h,32,14), hslHex(h,40,28)], spike:[hslHex((h+40)%360,96,64), hslHex((h+20)%360,92,48)] }; },
     plan:[
-      {k:'cube', v:1.6, n:7, f:['gravite','chaine','zigzag'], decor:'tempete', col:{A:'#ffe08a',B:'#ff5a2a',C:'#1c0a06',H:'#7cf0ff'}},
-      {k:'vague', v:1.05, n:6, e:[1,2], pas:[-2,-1,1,2], decor:'nebuleuse', cam:'houle'},
-      {k:'cube', v:1.7, n:8, f:['zigzag','chaine','gravite'], decor:'couronne', cam:'penche'},
-      {k:'ufo', v:1.25, n:20, g:5, decor:'astrolabe', cam:'pano'},
-      {k:'cube', v:1.8, n:8, f:['gravite','zigzag','chaine'], decor:'fracture', col:{A:'#a8f0ff',B:'#2a7aff',C:'#060b26',H:'#ffd05a'}, cam:'houle'},
-      {k:'vague', v:1.15, n:6, e:[1,2], pas:[-2,-1,1,2], decor:'trounoir', cam:'vertige'},
-      {k:'cube', v:1.9, n:10, f:['zigzag','chaine','gravite'], decor:'singularite', col:{A:'#ffd0f0',B:'#ff3a8a',C:'#1a0612',H:'#8af4ff'}, cam:'gros'},
+      {k:'cube', v:1.8, decor:'tempete', col:{A:'#ffe08a',B:'#ff5a2a',C:'#1c0a06',H:'#7cf0ff'},
+        f:[{t:'chaine', o:[6,6]}, {t:'melange', n:12, tmax:18, orbes:['jumpHigh','jumpLow','double','gravity']}, {t:'plafond', m:2, dp:[1], ec:[0]}]},
+      {k:'vague', v:1.5, a:60, mini:1, decor:'nebuleuse', cam:'houle', f:[{t:'dents', n:5, e:[1,1], pas:[-1,1,2,-2]}, {t:'serre', g:2, l:48, m:6}]},
+      {k:'cube', v:1.9, decor:'couronne', cam:'penche', f:[{t:'zigzag', k:6}, {t:'melange', n:12, tmax:18, orbes:['dash','dashH','dashB','jumpLow','jumpHigh','gravity','double']}]},
+      {k:'swing', v:1.45, decor:'astrolabe', cam:'pano', f:[{t:'swing', n:16, h:3, e:[2,3]}]},
+      {k:'cube', v:1.9, decor:'fracture', col:{A:'#a8f0ff',B:'#2a7aff',C:'#060b26',H:'#ffd05a'}, cam:'houle',
+        f:[{t:'chaine', o:[4,4]}, {t:'gravite', k:4}, {t:'melange', n:12, tmax:18, orbes:['chute','swing','double','jumpHigh','jumpLow','gravity','dashH']}]},
+      {k:'vague', v:1.55, a:60, mini:1, decor:'trounoir', cam:'vertige', f:[{t:'serre', g:2, l:48, m:6}, {t:'dents', n:5, e:[1,1], pas:[-1,1]}]},
+      {k:'cube', v:2, decor:'singularite', col:{A:'#ffd0f0',B:'#ff3a8a',C:'#1a0612',H:'#8af4ff'}, cam:'gros',
+        f:[{t:'melange', n:12, tmax:18, orbes:['jumpHigh','jumpLow','double','gravity','chute','dash','dashH','dashB','swing']}, {t:'zigzag', k:6}, {t:'melange', n:12, tmax:18, orbes:['jumpHigh','jumpLow','double','gravity','chute','dash','dashH','dashB','swing']}]},
+      {k:'vague', v:1.6, a:60, mini:1, decor:'tempete', cam:'gros', f:[{t:'dents', n:6, e:[1,1], pas:[-1,1,2,-2]}, {t:'serre', g:2, l:60, m:5}]},
     ],
   },
 ];
@@ -5791,7 +5795,7 @@ const JUMP_WINDOW = 16;    // largeur visée pour déclencher un saut du cube, e
 function nivBoss(nom, bi, fait){
   const lire = ()=>{ const d = (window.NiveauxBoss||{})[nom]; if(!d){ fait(buildBaseLevel(bi)); return; } const l = deserializeLevel(d.niveau); Object.defineProperty(l, '_trajet', {value:d.trajet, enumerable:false}); fait(l); };
   if(window.NiveauxBoss){ lire(); return; }
-  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=21'; s.onload = s.onerror = lire; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=22'; s.onload = s.onerror = lire; document.head.appendChild(s);
 }
 // trajet fourni avec le niveau (durées alternées : relâché, appuyé, relâché…), s'il passe toujours jusqu'au bout
 function trajetFourni(chaine){
@@ -6599,66 +6603,119 @@ function fabriqueNiveau(cfg){
   let seed = cfg.seed; const rnd = ()=>{ seed=(seed+0x6D2B79F5)|0; let t=Math.imul(seed^(seed>>>15),1|seed); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
   const ri = (a,b)=>a+Math.floor(rnd()*(b-a+1)), pris = L=>L[Math.floor(rnd()*L.length)];
   const lvl = { name:cfg.name, length:0, objects:new Map(), musicUrl:'', ceilingHeight:1, bgTop:cfg.bgTop, bgBottom:cfg.bgBottom, fx:cfg.fx };
-  const add = (c,r,o)=>{ const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
-  const BAS = GROUND_ROW;   // hauteur du sol entre deux passages
+  const add = (c,r,o)=>{ if(r<0 || r>GROUND_ROW) return; const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
+  const BAS = GROUND_ROW, T = 1;   // sol (ligne 9) et plafond (lignes 0 et 1) entre deux passages
   let c = 0; const sections = [];
-  const colonne = (top, bot, pH, pB)=>{ for(let r=0;r<=top;r++) add(c,r,{type:'block'}); for(let r=bot;r<=GROUND_ROW;r++) add(c,r,{type:'block'}); if(pH) add(c,top+1,{type:'spike',rot:2}); if(pB) add(c,bot-1,{type:'spike',rot:0}); c++; };
-  const portails = (L)=>{ L.forEach((p,i)=>add(c+i,BAS-2-(i%3),Object.assign({type:'portal'},p))); };
-  const repos = (n,top)=>{ for(let i=0;i<n;i++) colonne(top===undefined ? 2 : top, BAS, false, false); };
-  const point = ()=>add(c,BAS-1,{type:'checkpoint', oy:7});
-  repos(6);
-  for(const P of cfg.plan){
-    const s = {style:P.k, start:c, speed:P.v}; point();
-    const pt = [{portal:'mode_'+(P.k==='vague' ? 'wave' : P.k), oy:0}, {portal:'speed', speedValue:P.v}, {portal:P.mini ? 'size_mini' : 'size_normal'}, {portal:'grav_normal'}];
-    if(P.k==='vague') pt.push({portal:'wave_angle', angle:P.a||45});
-    portails(pt); repos(3);
-    if(P.k==='ufo'){   // ovni à marteler : couloir hérissé des deux côtés qui monte et descend
-      let top = 3, bot = BAS, reste = P.n, ecart = P.g||5;
-      repos(2,top);
-      while(reste>0){ const l = ri(4,7); for(let i=0;i<l;i++) colonne(top,bot,true,true); reste -= l;
-        const nt = Math.max(1, Math.min(BAS-1-ecart, top+pris([-1,0,1]))); top = nt; bot = Math.min(BAS, top+ecart+1); }
-      for(let i=0;i<3;i++) colonne(top,bot,true,false); repos(3);
-    } else if(P.k==='vague'){   // vague : pointes du sol et du plafond qui se croisent, chaque paire impose de monter puis de redescendre
-      let R = 5; const bas = R=>{ add(c,0,{type:'block'}); add(c,R,{type:'spike',rot:0}); for(let r=R+1;r<=GROUND_ROW;r++) add(c,r,{type:'block'}); c++; };
-      const haut = R=>{ for(let r=0;r<=R-2;r++) add(c,r,{type:'block'}); add(c,R-1,{type:'spike',rot:2}); add(c,GROUND_ROW,{type:'block'}); c++; };
-      const vide = ()=>{ add(c,0,{type:'block'}); add(c,GROUND_ROW,{type:'block'}); c++; };
+  const bloc = (cc,r)=>add(cc,r,{type:'block'});
+  const piq = (X,r,bas)=>{ const cc = Math.floor(X/CELL), ox = Math.round(X-(cc*CELL+CELL/2)); add(cc, r, bas ? {type:'spike',rot:0,ox} : {type:'spike',rot:2,ox}); };   // bas : pointe vers le haut (posée au sol)
+  const orbe = (X,Y,o)=>{ const cc = Math.floor(X/CELL), rr = Math.floor(Y/CELL); add(cc, rr, Object.assign({type:'orb', ox:Math.round(X-(cc*CELL+CELL/2)), oy:Math.round(Y-(rr*CELL+CELL/2))}, o)); };
+  const colonne = (top, bot, pH, pB)=>{ for(let r=0;r<=top;r++) bloc(c,r); for(let r=bot;r<=BAS;r++) bloc(c,r); if(pH) add(c,top+1,{type:'spike',rot:2}); if(pB) add(c,bot-1,{type:'spike',rot:0}); c++; };
+  const sol = (n,top)=>{ for(let i=0;i<n;i++) colonne(top===undefined ? T : top, BAS, false, false); };
+  const portails = L=>{ L.forEach((p,i)=>add(c+i,BAS-2-(i%3),Object.assign({type:'portal'},p))); };
+  // vol du cube entre deux orbes, sous-pas par sous-pas, exactement comme physicsStep
+  const vol = (e, vpx, n)=>{ const out = []; for(let f=0; f<n; f++){ for(let s=0;s<SUBSTEPS;s++){ const dt = SUB_DT;
+      if(e.sw){ e.sw.f -= dt; const t = 1-e.sw.f/e.sw.n, k = t*t*(3-2*t); e.g = e.sw.a+(e.sw.b-e.sw.a)*k; if(e.sw.f<=0){ e.g = e.sw.b; e.sw = null; } }
+      if(e.dash){ e.dash.f -= dt; e.vy = 0; e.y += e.dash.vy*dt; if(e.dash.f<=0) e.dash = null; } else { e.vy += GRAVITY*dt*e.g; e.y += e.vy*dt; }
+      e.x += vpx*dt; } out.push({x:e.x, y:e.y, vy:e.vy, g:e.g, libre:!e.dash && !e.sw}); } return out; };
+  const effet = (e, k, vpx)=>{ const g = Math.sign(e.g)||1; e.sw = null;
+    if(k==='jumpHigh') e.vy = -JUMP_V*1*g; else if(k==='jumpLow') e.vy = -JUMP_V*0.7*g;
+    else if(k==='double'){ e.g = -g; e.vy = -JUMP_V*0.6*e.g; } else if(k==='chute') e.vy = 15*g;
+    else if(k==='gravity'){ e.g = -g; e.vy = 0; } else if(k==='swing'){ e.sw = {a:g, b:-g, f:SWING_ORB_DEFAULT_FRAMES, n:SWING_ORB_DEFAULT_FRAMES}; }
+    else if(k in DASH_DIR){ e.vy = 0; e.dash = {vy:DASH_DIR[k]*vpx, f:(DASH_DIR[k] ? DASH_DIAG : DASH_CASES)*CELL/vpx}; } };
+  const FIG = {
+    // plafond bas : les sauts sont courts, on peut ressauter vite ; les piques sont espacées irrégulièrement pour qu'il faille relâcher
+    plafond: (P,vpx)=>{ const m = P.m||5, H = BAS-4, toit = (H+1)*CELL; let y = 334, vy = -JUMP_V, F = 0;   // durée d'un saut qui se cogne au plafond bas
+      while(F<200){ for(let k=0;k<SUBSTEPS;k++){ vy += GRAVITY*SUB_DT; y += vy*SUB_DT; if(y<toit){ y = toit; vy = 0; } } F++; if(y>=334) break; }
+      const J = F*vpx/CELL; sol(2, H); let n = 0;
+      for(let j=0;j<m;j++){ const d = pris(P.dp||[1,1,2]); for(let i=0;i<d;i++) colonne(H,BAS,false,true); n++;
+        sol(Math.max(1, Math.ceil(J)-d+pris(P.ec||[0,1])), H);
+        colonne(H,BAS,true,false); sol(1, H); }   // piques pendues : interdit de ressauter en restant appuyé
+      sol(2, H); return n; },
+    // chaîne d'orbes jaunes à des hauteurs et des forces différentes
+    chaine: (P,vpx)=>{ sol(1); const n = ri(P.o ? P.o[0] : 4, P.o ? P.o[1] : 6), c0 = c; let x = c*CELL+70, y = 300; const X = [];
+      for(let i=0;i<n;i++){ const p = pris([0.45,0.55,0.65]), v = JUMP_V*p; X.push([x,y,p]); const ny = Math.max(180, Math.min(300, y+ri(-40,40))), q = v*v+2*GRAVITY*(ny-y); x += (v+Math.sqrt(Math.max(0,q)))/GRAVITY*vpx; y = ny; }
+      for(const [ox,oy,p] of X) orbe(ox, oy, {kind:'jumpLow', power:p});
+      const [xl,,pl] = X[n-1], cf = Math.floor((xl+2*JUMP_V*pl/GRAVITY*vpx*0.85)/CELL);
+      while(c<=cf){ for(let r=0;r<=T;r++) bloc(c,r); add(c,BAS-1,{type:'spike',rot:0}); bloc(c,BAS); c++; } sol(1); return n+1; },
+    // tremplin puis orbe : le tremplin lance très haut, l'orbe prolonge le vol par-dessus une longue fosse
+    tremplin: (P,vpx)=>{ sol(1); const c0 = c; add(c0, BAS-1, {type:'pad', kind:'jumpHigh'}); const e = {x:c0*CELL+20, y:334, vy:-JUMP_V*1.6, g:1}, tr = vol(e, vpx, 120), i = Math.round((2*JUMP_V*1.6/GRAVITY)*0.8), q = tr[i];
+      orbe(q.x+13, q.y+13, {kind:'jumpHigh', power:1}); const e2 = {x:q.x, y:q.y, vy:-JUMP_V, g:1}, t2 = vol(e2, vpx, 120), at = t2.find(z=>z.y+26>=320);
+      bloc(c,0); bloc(c,1); bloc(c,BAS); c++; const cf = Math.floor(at.x/CELL)-1; while(c<=cf){ for(let r=0;r<=T;r++) bloc(c,r); add(c,BAS-1,{type:'spike',rot:0}); bloc(c,BAS); c++; } sol(3); return 1; },
+    // toutes les orbes : un enchaînement en l'air où chaque orbe est différente, au-dessus d'une fosse hérissée en haut et en bas
+    melange: (P,vpx)=>{ sol(2); const c0 = c; let meilleur = null;
+      for(let tour=0; tour<40 && !(meilleur && meilleur.n>=(P.n||6)+1); tour++){ const r = (()=>{ const e = {x:c0*CELL+20-13, y:334, vy:0, g:1}, O = [[e.x+13, e.y+13, null]]; let der = '', n = 1;
+      const bande = z=>z.y+13>=150 && z.y+13<=300, N = P.n||6;
+      const libre = (t0, F)=>{ const t = Object.assign({}, t0, {sw:t0.sw ? Object.assign({},t0.sw) : null, dash:t0.dash ? Object.assign({},t0.dash) : null}), tr = vol(t, vpx, F||70), out = [];
+        for(let f=0; f<tr.length; f++){ out.push(tr[f]); const yc = tr[f].y+13; if(yc<133 || (yc>308 && f>10)) break; } return out; };   // jusqu'à la mort réelle (piques)
+      let prev = [-2,-1,0,1,2].map(d=>({x:e.x+d*vpx, y:e.y, vy:0, g:1, libre:true})), fe = 2;   // trajet qui mène à l'orbe actuelle
+      const marge = (k, Z)=>[-2,-1,1,2].every(d=>{ const q = prev[fe+d]; if(!q || !q.libre) return false; const t = {x:q.x, y:q.y, vy:q.vy, g:q.g, sw:null, dash:null}; effet(t, k, vpx); const tr = vol(t, vpx, 40);
+        for(let j=0;j<tr.length;j++){ const z = tr[j]; if(Math.hypot(z.x+13-Z.x, z.y+13-Z.y)<=(Math.abs(d)>1 ? 16 : 10)) return true; if(z.y+13<140) return false; if(z.y+13>305 && (j>10 || n>1)) return false; } return false; });   // appuyer une image plus tôt ou plus tard marche aussi
+      const raccourcis = [];   // trajets si l'on n'appuie plus jamais après une orbe : aucune orbe suivante ne doit s'y trouver
+      const loin = (X,Y)=>raccourcis.every(tr=>tr.every(z=>Math.hypot(z.x+13-X, z.y+13-Y)>44));
+      for(let i=0;i<N;i++){
+        let fait = false; const rac = libre(e); raccourcis.push(rac);   // trajet si l'on n'appuie pas sur l'orbe actuelle
+        for(let essai=0; essai<120 && !fait; essai++){
+          const k = pris(P.orbes), dernier = i===N-1; if(k===der) continue;
+          const t = Object.assign({}, e, {sw:e.sw ? Object.assign({},e.sw) : null, dash:e.dash ? Object.assign({},e.dash) : null}); effet(t, k, vpx); const tr = vol(t, vpx, 60);
+          const ok = []; for(let f=0; f<tr.length; f++){ if(!bande(tr[f]) && (f>10 || n>1 || tr[f].y+13<150)) break; if(f>=(P.tmin||11) && f<=(P.tmax||26) && tr[f].libre && loin(tr[f].x+13, tr[f].y+13) && marge(k, {x:tr[f].x+13, y:tr[f].y+13})) ok.push(f); }
+          if(!ok.length) continue;
+          const f = pris(ok), z = tr[f];
+          if(dernier && Math.sign(z.g)<0) continue;
+          for(let d=-8; d<=8; d++){ const q = prev[fe+d]; if(!q || d===0 || Math.hypot(q.x-e.x, q.y-e.y)>ORB_CLIC+19) continue; const t2 = {x:q.x, y:q.y, vy:q.vy, g:q.g, sw:null, dash:null}; effet(t2, k, vpx); raccourcis.push(libre(t2)); }   // appuis au bord de l'orbe
+          O[O.length-1][2] = k; prev = tr; fe = f; Object.assign(e, {x:z.x, y:z.y, vy:z.vy, g:z.g, sw:null, dash:null}); O.push([z.x+13, z.y+13, null]); der = k; n++; fait = true;
+        }
+        if(!fait) break;
+      }
+      return {O, e, n}; })(); if(!meilleur || r.n>meilleur.n) meilleur = r; }
+      const {O, e} = meilleur; let n = meilleur.n;
+      const kf = Math.sign(e.g)<0 ? 'gravity' : e.y+13<240 ? 'chute' : 'jumpLow'; O[O.length-1][2] = kf; effet(e, kf, vpx);   // la dernière orbe ramène au sol (et à l'endroit)
+      O.forEach(([X,Y,k])=>orbe(X, Y, {kind:k, power:k==='jumpLow' ? 0.7 : k==='jumpHigh' ? 1 : undefined}));
+      const tr = vol(e, vpx, 200), at = tr.find(z=>z.y+26>=320) || tr[tr.length-1], cf = Math.floor(at.x/CELL)-1;
+      while(c<=cf){ for(let r=0;r<=T;r++) bloc(c,r); add(c,T+1,{type:'spike',rot:2}); if(c>c0+1) add(c,BAS-1,{type:'spike',rot:0}); bloc(c,BAS); c++; } sol(2); return n; },
+    zigzag: (P,vpx)=>{ sol(2); const n = P.k||pris([4,6]), c0 = c; let x = c0*CELL+60, y = 340; const X = [], tt = A=>Math.sqrt(2*A/GRAVITY);
+      for(let i=0;i<n;i++){ X.push([x,y]); const monte = i%2===0, A = i===n-1 ? 0 : i===0 ? 190 : ri(60,95), ny = monte ? Math.max(150, y-A) : Math.min(330, y+A); x += tt(Math.abs(ny-y))*vpx; y = ny; }
+      for(const [ox,oy] of X) orbe(ox, oy, {kind:'gravity'});
+      const [xl,yl] = X[n-1], cf = Math.floor((xl+tt(Math.max(10,330-yl))*vpx*0.7)/CELL), cd = Math.floor(X[0][0]/CELL)+2;
+      while(c<=cf){ for(let r=0;r<=T;r++) bloc(c,r); add(c,T+1,{type:'spike',rot:2}); if(c>=cd) add(c,BAS-1,{type:'spike',rot:0}); bloc(c,BAS); c++; }
+      sol(2); return n; },
+    gravite: (P,vpx)=>{ const k = P.k||4, Tg = 5, h = BAS*CELL-(Tg+1)*CELL-26, d = Math.ceil(Math.sqrt(2*h/GRAVITY)*vpx/CELL+2.6), o0 = c+3, fin = o0+(k-1)*d+d+2;
+      for(let cc=c; cc<=fin; cc++){ for(let r=0;r<=(cc>c && cc<fin ? Tg : T);r++) bloc(cc,r); bloc(cc,BAS); }
+      for(let i=0;i<k;i++){ const o = o0+i*d, enHaut = i%2===0; add(o, enHaut ? BAS-1 : Tg+1, {type:'orb', kind:'gravity'});
+        const s0 = Math.ceil(Math.sqrt(2*44/GRAVITY)*vpx/CELL)+1; for(let cc=o+s0; cc<=o+d+1; cc++) add(cc, enHaut ? BAS-1 : Tg+1, enHaut ? {type:'spike',rot:0} : {type:'spike',rot:2}); }
+      c = fin+1; sol(1); return k; },
+    // vague : pointes du sol et du plafond qui se croisent, comme les dents d'une gueule
+    dents: (P)=>{ let R = 5, n = 0; const bas = R=>{ bloc(c,0); add(c,R,{type:'spike',rot:0}); for(let r=R+1;r<=BAS;r++) bloc(c,r); c++; };
+      const haut = R=>{ for(let r=0;r<=R-2;r++) bloc(c,r); add(c,R-1,{type:'spike',rot:2}); bloc(c,BAS); c++; };
+      const vide = ()=>{ bloc(c,0); bloc(c,BAS); c++; };
       vide(); vide();
-      for(let i=0;i<P.n;i++){ bas(R); for(let k=ri(P.e[0],P.e[1]);k>0;k--) vide(); haut(R); const nR = Math.max(3, Math.min(7, R+pris(P.pas||[-1,0,1]))); for(let k=ri(P.e[0],P.e[1])+(nR<R?1:0);k>0;k--) vide(); R = nR; }   // assez de place entre deux pointes
-      vide(); vide(); repos(3, 2);
-    } else {   // cube : une suite de figures toutes différentes (sauts, orbes, gravité, tremplin) à lire avant d'agir
-      const T = 1, vpx = BASE_SPEED*P.v;   // plafond : lignes 0 et 1
-      const sol = n=>{ for(let i=0;i<n;i++) colonne(T,BAS,false,false); };
-      const fosse = (n, haut, basP)=>{ for(let i=0;i<n;i++){ for(let r=0;r<=T;r++) add(c,r,{type:'block'}); if(haut) add(c,T+1,{type:'spike',rot:2}); if(basP!==false) add(c,BAS-1,{type:'spike',rot:0}); add(c,BAS,{type:'block'}); c++; } };
-      const FIG = {
-        // sauts : après chaque réception, un tunnel de piques pendues interdit de rester appuyé (il faut relâcher puis recliquer)
-        saut: ()=>{ const m = ri(2,4); for(let j=0;j<m;j++){ const d = pris([1,1,2]); for(let i=0;i<d;i++) colonne(T,BAS,false,true); sol(Math.ceil(2*JUMP_V/GRAVITY*vpx/CELL)-d+1); const L = ri(2,3); for(let i=0;i<L;i++){ for(let r=0;r<=T;r++) add(c,r,{type:'block'}); for(let r=T+1;r<BAS-2;r++) add(c,r,{type:'block'}); add(c,BAS-2,{type:'spike',rot:2}); add(c,BAS,{type:'block'}); c++; } sol(2); } sol(1); return m; },
-        chaine: ()=>{ sol(2); const n = ri(4,6), c0 = c; let x = c*CELL+70, y = 300; const X = [];   // orbes jaunes à des hauteurs et des forces différentes : chaque rebond est à lire
-          for(let i=0;i<n;i++){ const p = pris([0.45,0.55,0.65,0.75]), v = JUMP_V*p; X.push([x,y,p]); let ny = Math.max(180, Math.min(310, y+ri(-40,40))); const D = ny-y, q = v*v+2*GRAVITY*D;
-            const t = (v+Math.sqrt(Math.max(0,q)))/GRAVITY; x += t*vpx; y = ny; }
-          for(const [ox,oy,p] of X){ const cc = Math.floor(ox/CELL), rr = Math.floor(oy/CELL); add(cc, rr, {type:'orb', kind:'jumpLow', power:p, ox:Math.round(ox-(cc*CELL+CELL/2)), oy:Math.round(oy-(rr*CELL+CELL/2))}); }
-          const [xl,yl,pl] = X[n-1], cf = Math.floor((xl+2*JUMP_V*pl/GRAVITY*vpx*0.85)/CELL); fosse(cf-c0+1); sol(2); return n+1; },
-        gravite: ()=>{ const k = pris([4,4,6]), Tg = 5, vol = BAS*CELL-(Tg+1)*CELL-26, d = Math.ceil(Math.sqrt(2*vol/GRAVITY)*vpx/CELL)+2, o0 = c+2, fin = o0+(k-1)*d+d+2;   // couloir bas : on ne peut pas sauter les piques, seulement changer de côté
-          for(let cc=c; cc<=fin; cc++){ for(let r=0;r<=(cc>c && cc<fin ? Tg : T);r++) add(cc,r,{type:'block'}); add(cc,BAS,{type:'block'}); }
-          for(let i=0;i<k;i++){ const o = o0+i*d, enHaut = i%2===0; add(o, enHaut ? BAS-1 : Tg+1, {type:'orb', kind:'gravity'});
-            const fin2 = o+d+1; for(let cc=o+2; cc<=fin2; cc++) add(cc, enHaut ? BAS-1 : Tg+1, enHaut ? {type:'spike',rot:0} : {type:'spike',rot:2}); }
-          c = fin+1; sol(1); return k; },
-        // zigzag : orbes de gravité suspendues entre deux rangées de piques, chacune renvoie vers l'autre côté
-        zigzag: ()=>{ sol(1); const n = pris([4,4,6]), c0 = c; let x = c0*CELL+60, y = 340, X = []; const tt = A=>Math.sqrt(2*A/GRAVITY);
-          for(let i=0;i<n;i++){ X.push([x,y]); const monte = i%2===0, A = i===n-1 ? 0 : i===0 ? 190 : ri(55,105), ny = monte ? Math.max(150, y-A) : Math.min(330, y+A), dA = Math.abs(ny-y); x += tt(dA)*vpx; y = ny; }
-          for(const [ox,oy] of X){ const cc = Math.floor(ox/CELL), rr = Math.floor(oy/CELL); add(cc, rr, {type:'orb', kind:'gravity', ox:Math.round(ox-(cc*CELL+CELL/2)), oy:Math.round(oy-(rr*CELL+CELL/2))}); }
-          const [xl,yl] = X[n-1], cf = Math.floor((xl+tt(Math.max(10,330-yl))*vpx*0.7)/CELL), cd = Math.floor(X[0][0]/CELL)+2;
-          while(c<=cf){ for(let r=0;r<=T;r++) add(c,r,{type:'block'}); add(c,T+1,{type:'spike',rot:2}); if(c>=cd) add(c,BAS-1,{type:'spike',rot:0}); add(c,BAS,{type:'block'}); c++; }
-          sol(3); return n; },
-        tremplin: ()=>{ const c0 = c; add(c0, BAS-1, {type:'pad', kind:'jumpHigh'}); const f = 2*JUMP_V*1.6/GRAVITY, t = f*0.84, X = c0*CELL+20+t*vpx, Y = 334-(JUMP_V*1.6*t-GRAVITY/2*t*t)+13, cc = Math.floor(X/CELL), rr = Math.floor(Y/CELL);
-          add(cc, rr, {type:'orb', kind:'jumpHigh', power:1, ox:Math.round(X-(cc*CELL+CELL/2)), oy:Math.round(Y-(rr*CELL+CELL/2))}); for(let r=0;r<=T;r++) add(c,r,{type:'block'}); add(c,BAS,{type:'block'}); c++;
-          const cf = Math.floor((X+0.55*2*JUMP_V/GRAVITY*vpx)/CELL); fosse(cf-c+1); sol(4); return 1; },
-      };
-      sol(2); let der = '';
-      for(let i=0;i<P.n;i++){ let f; do f = pris(P.f); while(f===der && P.f.length>1); der = f; const d0 = c, att = FIG[f](); (s.figs = s.figs||[]).push([f,d0,c,att]); }
-    }
+      for(let i=0;i<P.n;i++){ bas(R); for(let k=ri(P.e[0],P.e[1]);k>0;k--) vide(); haut(R); n++; const nR = Math.max(3, Math.min(7, R+pris(P.pas||[-1,0,1]))); for(let k=ri(P.e[0],P.e[1])+(nR<R?1:0);k>0;k--) vide(); R = nR; }
+      vide(); vide(); return n; },
+    // vague : vol serré tout droit entre deux rangées de piques, le couloir monte et descend par marches
+    serre: (P)=>{ let top = 3; const g = P.g||2, n0 = P.l||24;   // couloir : lignes top+1 .. top+g
+      for(let i=0;i<n0;i++){ for(let r=0;r<=top;r++) bloc(c,r); add(c,top+1,{type:'spike',rot:2}); add(c,top+g+2,{type:'spike',rot:0}); for(let r=top+g+3;r<=BAS;r++) bloc(c,r); c++;
+        if(i%(P.m||6)===P.m-1){ const nt = Math.max(1, Math.min(BAS-3-g, top+pris([-1,1]))); top = nt; } }
+      return Math.round(n0/3); },
+    // swing : pointes du sol et du plafond en quinconce, chaque pointe impose de basculer
+    swing: (P)=>{ let n = 0; for(let i=0;i<P.n;i++){ const haut = i%2===1, L = pris(P.e||[3,4]);
+        for(let k=0;k<L;k++){ for(let r=0;r<=T;r++) bloc(c,r); bloc(c,BAS); if(k===1){ if(haut){ for(let r=T+1;r<=P.h;r++) bloc(c,r); add(c,P.h+1,{type:'spike',rot:2}); } else { for(let r=BAS-P.h+T;r<BAS;r++) bloc(c,r); add(c,BAS-P.h+T-1,{type:'spike',rot:0}); } } c++; } n++; }
+      return n; },
+    ufo: (P)=>{ let top = 3, bot = BAS, reste = P.n, ecart = P.g||5; sol(2,top);
+      while(reste>0){ const l = ri(4,7); for(let i=0;i<l;i++) colonne(top,bot,true,true); reste -= l; const nt = Math.max(1, Math.min(BAS-1-ecart, top+pris([-1,0,1]))); top = nt; bot = Math.min(BAS, top+ecart+1); }
+      for(let i=0;i<3;i++) colonne(top,bot,true,false); return 0; },
+  };
+  const MODE = {cube:'cube', vague:'wave', swing:'swing', ufo:'ufo'};
+  sol(4);
+  for(const P of cfg.plan){
+    seed = cfg.seed + 7919*(P.graine===undefined ? cfg.plan.indexOf(P) : P.graine);   // chaque partie a son propre tirage
+    const s = {style:P.k, start:c, speed:P.v, figs:[]}; add(c,BAS-1,{type:'checkpoint', oy:7});
+    const pt = [{portal:'mode_'+MODE[P.k], oy:0}, {portal:'speed', speedValue:P.v}, {portal:P.mini ? 'size_mini' : 'size_normal'}, {portal:'grav_normal'}];
+    if(P.k==='vague') pt.push({portal:'wave_angle', angle:P.a||45});
+    portails(pt); sol(2); const vpx = BASE_SPEED*P.v;
+    for(const F of P.f){ const d0 = c, att = FIG[F.t](F, vpx); s.figs.push([F.t, d0, c, att]); }
+    sol(2);
     s.end = c; sections.push(s);
   }
-  repos(8);
+  sol(8);
   lvl.length = c;
   lvl.look = Object.assign({}, LOOK_DEF, cfg.look||{}, {actes:cfg.plan.map((P,i)=>Object.assign({c:i ? sections[i].start+0.5 : 0, s:P.decor}, P.col||{}))});
   lvl.look.cam = cfg.plan.map((P,i)=>P.cam ? [sections[i].start, sections[i].end, P.cam] : null).filter(Boolean);
@@ -6761,8 +6818,8 @@ function refreshLevelsList(){
   // les enregistrer sous son propre nom (les originaux restent toujours disponibles ici)
   // rangés par sorte : courts, très durs, puis les niveaux du joueur
   const title = txt=>{ const t = document.createElement('div'); t.className = 'lvTitle'; t.textContent = txt; listEl.appendChild(t); };
-  const GROUPS = {0:'2 niveaux courts', 2:'5 niveaux très durs, dont trois combats de créatures', 7:'1 niveau où chaque clic compte et se réfléchit : au moins 170, même en jouant au plus juste (cube à orbes, vague et un peu d\'ovni)'};
-  const DUR = ['0:25','0:36','1:59','2:12','1:35','1:45','2:32','1:37'];
+  const GROUPS = {0:'2 niveaux courts', 2:'5 niveaux très durs, dont trois combats de créatures', 7:'1 niveau d\'une minute où chaque clic compte : au moins 170, même au plus juste (toutes les orbes, plafond bas, vague, swing)'};
+  const DUR = ['0:25','0:36','1:59','2:12','1:35','1:45','2:32','1:04'];
   // défi du jour, en premier : le même pour tout le monde, remplacé à minuit
   { const jour = defiJour(), n = defiNotes()[jour], t = document.createElement('div'); t.className = 'lvTitle'; t.id = 'defiTitre'; t.textContent = defiTitre(); listEl.appendChild(t);
     const row = document.createElement('div'); row.className = 'row defi'; row.dataset.jour = jour;
