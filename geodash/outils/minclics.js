@@ -14,6 +14,7 @@ function cherche(G, l, L){
       const key = G.searchStateKey(c,hold)+'|'+(fs>=MF?1:0), o = seen.get(key);
       if(!o||o.n>n) seen.set(key, {p:c, h:hold, fs, n, par:s});
     }
+    if(!seen.size && process.env.DEBUG) console.error('plus aucun état : image', f, 'case', Math.round(Math.max(...fr.map(e=>e.p.x))/40), fr[0].p.mode);
     fr = [...seen.values()]; f++;
     if(fr.length>L){
       // d'abord le moins de clics par tranche de hauteur (pour garder toutes les façons de passer), puis les moins chers
