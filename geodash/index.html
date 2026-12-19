@@ -119,6 +119,8 @@
     border-bottom:1px solid var(--border);font-size:16px;gap:10px;}
   .kb-row:last-child{border-bottom:none;}
   .kb-row button{min-width:90px;}
+  .sonBloc{border:1px solid #3a3a52;border-radius:10px;padding:4px 12px 6px;margin:8px 0;}
+  .sonBloc .kb-row{gap:12px;} .sonNom{min-width:190px;} .sonBloc input[type=range]{flex:1;} .sonVal{min-width:64px;text-align:right;} .sonBloc button{white-space:nowrap;}
   #keybindRows{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;}
   #keybindRows .kb-row:last-child{border-bottom:1px solid var(--border);}
   .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
@@ -483,23 +485,18 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
       </div>
       </div>
       <div class="stab" data-tab="sound" hidden>
-      <h2>🔊 Volume de la musique</h2>
-      <p class="desc">Volume de la musique Spotify associée au niveau, pendant que vous jouez.</p>
-      <div class="kb-row">
-        <input type="range" id="volumeSlider" min="0" max="100" step="1" value="25" style="flex:1;">
-        <span id="volumeVal" style="min-width:40px;text-align:right;">25%</span>
+      <p class="desc">Trois volumes séparés. Glissez vers la gauche pour baisser ; tout à gauche = coupé.</p>
+      <div class="sonBloc">
+        <div class="kb-row"><b class="sonNom">🎵 Musique du jeu</b><input type="range" id="sonVolSlider" min="0" max="100" step="1" value="60"><span id="sonVolVal" class="sonVal">60 %</span></div>
+        <p class="desc">La musique de chaque niveau et des défis du jour, qui suit l'endroit où vous êtes.</p>
       </div>
-      <h2>🕷 Musique des niveaux</h2>
-      <p class="desc">La musique créée pour le niveau de l'araignée (Recluse).</p>
-      <div class="kb-row">
-        <input type="range" id="sonVolSlider" min="0" max="100" step="1" value="60" style="flex:1;">
-        <span id="sonVolVal" style="min-width:56px;text-align:right;">60%</span>
+      <div class="sonBloc">
+        <div class="kb-row"><b class="sonNom">👆 Son des clics</b><input type="range" id="clicVolSlider" min="0" max="400" step="5" value="100"><span id="clicVolVal" class="sonVal">100 %</span><button id="clicEssai">▶ Écouter</button></div>
+        <div class="kb-row"><span>Entendre un « tic » à chaque clic (en jouant et dans les vidéos)</span><input type="checkbox" id="clicOnCheckbox"></div>
       </div>
-      <h2>🖱️ Volume des clics</h2>
-      <p class="desc">Le « tic » de chaque clic, pendant que vous jouez et dans les vidéos. Jusqu'à 400 % pour bien l'entendre.</p>
-      <div class="kb-row">
-        <input type="range" id="clicVolSlider" min="0" max="400" step="5" value="100" style="flex:1;">
-        <span id="clicVolVal" style="min-width:56px;text-align:right;">100%</span>
+      <div class="sonBloc">
+        <div class="kb-row"><b class="sonNom">🎧 Morceau Spotify</b><input type="range" id="volumeSlider" min="0" max="100" step="1" value="25"><span id="volumeVal" class="sonVal">25 %</span></div>
+        <p class="desc">Seulement pour un niveau auquel vous avez associé un morceau Spotify : il remplace alors la musique du jeu.</p>
       </div>
       </div>
       <div class="stab" data-tab="trail" hidden>
@@ -1892,30 +1889,23 @@ function coureuseShapes(o, x, y, px, zone){
 }
 // la boule de toile écrasée sur la porte : elle s'étale en étoile, des fils pendent
 // X,Y : point d'impact SUR la paroi ; ang : direction qui sort de la paroi ; R : rayon de la boule ; k : 0→1 pendant l'impact
-function drawToileEcrasee(X, Y, ang, R, k, t, graine){
-  const T = Math.PI*2, nx = Math.cos(ang), ny = Math.sin(ang), tx = -ny, ty = nx; let s = (graine===undefined ? 11 : graine)|0; const h = ()=>{ s = (s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; };
-  const P = (a,b)=>[X+tx*a+nx*b, Y+ty*a+ny*b], L = R*(0.75+0.5*k), E = R*(0.62-0.2*k);   // la boule s'aplatit : plus large, moins épaisse
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  // la plaque de soie collée : bord irrégulier, plus épaisse au centre
-  const bord = []; for(let i=0;i<=18;i++){ const a = i/18*Math.PI, r = 0.82+h()*0.3; bord.push(P(Math.cos(a)*L*r, Math.sin(a)*E*r)); }
-  let g = ctx.createRadialGradient(...P(0,E*0.3),0,...P(0,E*0.3),L); g.addColorStop(0,'rgba(242,245,252,0.78)'); g.addColorStop(0.7,'rgba(218,224,236,0.45)'); g.addColorStop(1,'rgba(200,206,220,0.12)');
-  ctx.fillStyle = g; ctx.beginPath(); bord.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](p[0],p[1])); ctx.closePath(); ctx.fill();
-  // fibres étirées le long de la paroi, quelques-unes collées un peu plus loin
-  for(let i=0;i<22;i++){ const a0 = (h()-0.5)*L*1.2, b0 = h()*E*0.8, a1 = a0+(h()-0.5)*L*1.1, b1 = h()*E*0.5, m = (h()-0.5)*E;
-    ctx.strokeStyle = i%5===4 ? 'rgba(120,128,146,0.4)' : 'rgba(255,255,255,'+(0.25+h()*0.4).toFixed(2)+')'; ctx.lineWidth = 0.5+h()*0.5;
-    const p0 = P(a0,b0), p1 = P(a1,b1), pm = P((a0+a1)/2, (b0+b1)/2+m); ctx.beginPath(); ctx.moveTo(...p0); ctx.quadraticCurveTo(...pm, ...p1); ctx.stroke(); }
-  for(const sg of [-1,1]){ const a = sg*L*(0.85+h()*0.2), p0 = P(a*0.7,E*0.2), p1 = P(a*(1.3+h()*0.25),0.5); ctx.strokeStyle = 'rgba(235,238,246,0.45)'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.stroke(); }
-  // un ou deux fils qui pendent sous leur poids (jamais sur un sol), une goutte de glu au bout
-  if(ny>-0.5) for(let i=0;i<2;i++){ const p0 = P((i-0.5)*L*0.7, E*0.6), l = (R*(0.5+0.45*i)+3*Math.sin(t*1.7+i))*k, x1 = p0[0]+1.2*Math.sin(t*2.2+i*2), y1 = p0[1]+l;
-    ctx.strokeStyle = 'rgba(232,236,244,0.55)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(...p0); ctx.quadraticCurveTo(p0[0]+(x1-p0[0])*0.3+2*nx, (p0[1]+y1)/2, x1, y1); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,250,238,0.85)'; ctx.beginPath(); ctx.arc(x1,y1,1.3,0,T); ctx.fill(); }
-  // perles de glu qui accrochent la lumière
-  for(let i=0;i<6;i++){ const p = P((h()-0.5)*L*1.3, h()*E*0.8), r = 0.6+h()*0.9, b = 0.55+0.45*Math.sin(t*3+i*1.7);
-    ctx.fillStyle = 'rgba(255,248,232,'+(0.45+0.4*b).toFixed(2)+')'; ctx.beginPath(); ctx.arc(p[0],p[1],r,0,T); ctx.fill(); }
+// boule de toile qui heurte un mur : elle n'y reste pas, elle éclate en fils de soie qui s'effilochent et disparaissent (k : 0 → 1)
+const toileVue = new WeakMap();
+function drawToileDissoute(X, Y, an, R, k, graine){
+  if(k>=1) return; let s = (graine|0)||13; const h = ()=>{ s = (s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; };
+  const nx = Math.cos(an), ny = Math.sin(an), tx = -ny, ty = nx, e = 1-Math.pow(1-k,2.2), al = Math.pow(1-k,1.3);
+  ctx.save(); ctx.lineCap = 'round';
+  // ce qui reste de la boule : elle s'aplatit contre la paroi et se défait
+  const r = R*(1-e)*0.9; if(r>0.6){ ctx.fillStyle = 'rgba(236,239,246,'+(0.75*al).toFixed(3)+')'; ctx.beginPath(); ctx.ellipse(X+nx*r*0.45, Y+ny*r*0.45, r*0.55, r*(1+0.6*e), an, 0, Math.PI*2); ctx.fill(); }
+  // fils de soie arrachés : ils partent en éventail, se courbent, s'amincissent puis s'évanouissent
+  for(let i=0;i<13;i++){ const a = (h()-0.5)*2.6, L = R*(0.7+1.6*h())*(0.35+1.25*e), cu = (h()-0.5)*1.4, dx = nx*Math.cos(a)+tx*Math.sin(a), dy = ny*Math.cos(a)+ty*Math.sin(a);
+    const x1 = X+dx*L, y1 = Y+dy*L+6*e*e, mx = X+dx*L*0.5-dy*L*cu*0.3, my = Y+dy*L*0.5+dx*L*cu*0.3;
+    ctx.strokeStyle = 'rgba(232,236,246,'+(0.7*al*(0.5+0.5*h())).toFixed(3)+')'; ctx.lineWidth = Math.max(0.4, 1.4*(1-0.7*e)); ctx.beginPath(); ctx.moveTo(X,Y); ctx.quadraticCurveTo(mx,my,x1,y1); ctx.stroke(); }
+  // fines gouttes de soie qui s'éparpillent
+  ctx.fillStyle = 'rgba(240,243,250,'+(0.8*al).toFixed(3)+')';
+  for(let i=0;i<10;i++){ const a = (h()-0.5)*2.8, D = R*(0.4+2.4*h())*e, dx = nx*Math.cos(a)+tx*Math.sin(a), dy = ny*Math.cos(a)+ty*Math.sin(a); ctx.beginPath(); ctx.arc(X+dx*D, Y+dy*D+10*e*e, Math.max(0.3,1.7*(1-e)), 0, Math.PI*2); ctx.fill(); }
   ctx.restore();
 }
-// boule de toile crachée : une pelote de soie translucide (des dizaines de fibres emmêlées, des perles de glu),
-// exactement dans le cercle de collision ; seuls quelques fils très fins traînent derrière elle
 function drawToileCrachee(e, R, al, graine){
   const t = performance.now()/1000, T = Math.PI*2, X = e.X, Y = e.Y, k = al===undefined ? 1 : al, rot = (e.u ? e.u/90 : t*0.6);
   let s = (graine===undefined ? 7 : graine)|0; const h = ()=>{ s = (s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; };
@@ -1947,10 +1937,11 @@ function drawToileCrachee(e, R, al, graine){
 function drawCoureuse(o, x, y, px, gr){
   const e = coureuseEtat(o,x,y,px), W = cv.width/currentZoom(); if(!e.actif || e.X<scrollX-150 || e.X>scrollX+W+150 || e.Y<-60 || e.Y>PLAYH+60) return;
   if(o.esp==='requin'){ envoiRequin(petitRequin(e,o.R), o.R, e.d, 0.35+0.3*Math.sin(e.u/40), gr, false); return; }
-  if(o.esp==='toile' && o.fu!==undefined && e.u>o.fu){ // elle s'est écrasée contre un mur : une tache de soie y reste collée
-    const X = x+o.a*o.fu, Y = y+(o.b||0)*o.fu, d = (e.u-o.fu)*(o.a-1); if(d>1400) return;
-    const an = o.fn!==undefined ? o.fn : Math.atan2(-e.ty,-e.tx);
-    ctx.save(); ctx.globalAlpha *= Math.max(0, 1-d/1400); drawToileEcrasee(X-Math.cos(an)*o.R, Y-Math.sin(an)*o.R, an, o.R, Math.min(1, (e.u-o.fu)*(o.a-1)/30), performance.now()/1000, (o.R*7+Math.round(o.fu))|0); ctx.restore(); return; }
+  if(o.esp==='toile' && o.fu!==undefined && e.u>o.fu){ // elle heurte un mur : elle éclate en fils de soie qui disparaissent
+    const X = x+o.a*o.fu, Y = y+(o.b||0)*o.fu, d = (e.u-o.fu)*(o.a-1), k = d/80; if(k>=1) return;
+    const an = o.fn!==undefined ? o.fn : Math.atan2(-e.ty,-e.tx), cx0 = X-Math.cos(an)*o.R, cy0 = Y-Math.sin(an)*o.R;
+    if(mode==='play' && !toileVue.get(o)){ toileVue.set(o,1); if(k<0.3) fxBurst(cx0, cy0, '#eef1f6', 10); }
+    drawToileDissoute(cx0, cy0, an, o.R, k, (o.R*7+Math.round(o.fu))|0); return; }
   if(o.esp==='toile'){ // crachée par l'araignée qui poursuit : elle sort de sa bouche, un fil de soie la retient un instant
     const h = araTete && performance.now()-araTete.t<250 ? araTete : null; if(h && e.X<h.x) return;   // pas encore crachée (bien trop loin derrière le joueur pour le toucher)
     if(h && e.X-h.x<260){ const k = 1-(e.X-h.x)/260; ctx.save(); ctx.strokeStyle = 'rgba(235,238,245,'+(0.75*k).toFixed(2)+')'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(h.x,h.y); ctx.quadraticCurveTo((h.x+e.X)/2,(h.y+e.Y)/2+14*k,e.X,e.Y); ctx.stroke(); ctx.restore(); }
@@ -2018,7 +2009,7 @@ function finaleDessin(){
     if(u<=0) araPoursuite(s=>[nz-R*1.5-s, y0+6*Math.sin(t*9)*(1-cab)-26*cab, 1, -0.35*cab], R/1.3, 0.4+0.6*camPas(0.8,1.8,t)+0.6*cab, gr);
     const TS = 1.44, TA = 1.80;
     if(t>TS && t<TA){ const k = (t-TS)/(TA-TS), X = hd[0]+(face-hd[0])*k, Y = hd[1]+(y0-12-hd[1])*k-38*Math.sin(k*Math.PI); if(k<0.6){ ctx.save(); ctx.strokeStyle = 'rgba(235,238,245,'+(0.7*(1-k/0.6)).toFixed(2)+')'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(hd[0],hd[1]); ctx.quadraticCurveTo((hd[0]+X)/2,(hd[1]+Y)/2+20,X,Y); ctx.stroke(); ctx.restore(); } drawToileCrachee({X, Y, tx:1, ty:0, u:t*60}, 16); }
-    if(t>=TA){ if(!F.sp){ F.sp = 1; fxBurst(face,y0-12,'#eef1f6',26); beteSecousse = {t:performance.now(),k:3}; } drawToileEcrasee(face+2, y0-12, Math.PI, 15, camPas(TA,TA+0.25,t), t); }
+    if(t>=TA){ if(!F.sp){ F.sp = 1; fxBurst(face,y0-12,'#eef1f6',26); beteSecousse = {t:performance.now(),k:3}; } drawToileDissoute(face, y0-12, Math.PI, 15, Math.min(1,(t-TA)/0.45), 7); }
     if(u>0){
       // le choc fend la porte : fissures qui partent du point d'impact
       { const k = camPas(0,0.12,u); ctx.save(); ctx.lineCap = 'round'; let sd = 5; const h = ()=>{ sd = (sd*1103515245+12345)&0x7fffffff; return sd/0x7fffffff; };
@@ -3722,7 +3713,7 @@ function togglePause(){
   paused = !paused;
   document.getElementById('pauseMenu').style.display = paused ? 'flex' : 'none';
   if(paused) pauseLevelMusic(); else resumeLevelMusic();
-  AraSon.baisse(paused);
+  Musique.baisse(paused);
   if(rafId) cancelAnimationFrame(rafId);
   if(!paused){ enterFullscreen(); resetSimClock(); loop(); }
 }
@@ -3769,7 +3760,7 @@ function startPlay(){
   document.getElementById('botClicBtn').style.display = '';
   placeMusicPlayer();
   playLevelMusic(); // la musique démarre (ou repart de zéro) avec le niveau, à chaque essai
-  AraSon.partie(movWide.some(m=>m.o.esp==='araignee' || m.o.type==='patte' || m.o.type==='tisseuse'));   // niveau de l'araignée : sa musique continue d'un essai à l'autre
+  Musique.partie(styleMusique());   // la musique du niveau, calée sur l'endroit où l'on part
   enterFullscreen();
   if(rafId) cancelAnimationFrame(rafId);
   resetSimClock();
@@ -3787,7 +3778,7 @@ function backToEdit(){
   document.getElementById('playControls').style.display = 'none';
   document.getElementById('playHint').style.display = 'none';
   placeMusicPlayer();
-  pauseLevelMusic(); AraSon.arret();
+  pauseLevelMusic(); Musique.arret();
   exitFullscreen();
   render();
 }
@@ -4045,7 +4036,7 @@ function die(){
   }, 500);
 }
 function win(){
-  mode = 'win'; defiNote(100, true); AraSon.baisse(true);
+  mode = 'win'; defiNote(100, true); Musique.fin();
   if(spOn){ const x = player.x+player.w/2, y = player.y+player.h/2, c = acteAt(x/CELL); showWave(x, y, 2.6); showFlash(c.a, 0.9); for(const k of [c.A,c.B,c.H,'#ffffff']) fxBurst(x, y, k, 40); }
   msgText.textContent = noDeathRun ? '🛡 Fin du niveau sans mort — '+hitCount+' contact'+(hitCount>1?'s':'')+' qui auraient été mortels' : '🎉 Niveau terminé !';
   msgBtn.textContent = 'Rejouer';
@@ -5471,102 +5462,140 @@ function botTic(appui){
     o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.06);
   }catch(e){}
 }
-// ---------- 🕷 Musique du niveau de l'araignée : créée au synthé par le jeu (aucun fichier, rien à télécharger) ----------
-// Chaque moment de la musique est attaché à un endroit du niveau : on y est au même endroit à chaque essai, et dans la vidéo
-// quand on avance ou recule. Elle monte en pression vers la fin : intro, montée, accalmie, explosion, puis final plus rapide et plus fort.
+// ---------- 🎵 Musique des niveaux : créée au synthé par le jeu (aucun fichier, rien à télécharger), un style par niveau ----------
+// Chaque moment de la musique est attaché à un endroit du niveau (le même à chaque essai, et dans la vidéo quand on avance ou recule).
+// Elle monte en pression : intro, montée, accalmie, explosion, final plus rapide et plus fort, puis un grand accord quand on a fini.
+// Un niveau auquel on a associé un morceau Spotify garde son morceau à la place.
 const SON_KEY = 'geodash_son_niveaux';
 let sonVol = (v=>isFinite(v) && v>=0 ? v : 0.6)(parseFloat(localStorage.getItem(SON_KEY)));
 function audioCtx(){ try{ if(!ticCtx){ const A = window.AudioContext||window.webkitAudioContext; if(!A) return null; ticCtx = new A(); } if(ticCtx.state==='suspended') ticCtx.resume(); return ticCtx; }catch(e){ return null; } }
-const AraSon = (()=>{
-  let c = null, maitre = null, mus, rev, eco, bruit, drone = null, minuteur = 0, actif = false, finFondu = 0, plan = null, dernier = -1, off = null;
+// les styles : tempo (début, explosion, final), 4 accords, motifs de mélodie (0-2 = notes de l'accord, 3 = fondamentale une octave plus haut), timbres, petits plus
+const MEL_A = [[0,2,1,2,0,2,1,3],[0,1,2,1,0,1,2,3],[0,2,1,2,0,2,1,3],[2,1,0,1,2,1,0,3]], MEL_B = [[0,1,2,3,2,1,0,1],[2,0,1,0,2,3,2,1],[0,1,2,3,2,1,2,3],[3,2,1,0,1,2,1,0]], MEL_C = [[0,0,2,1,0,3,2,1],[1,2,0,2,1,0,2,3],[0,2,3,2,0,1,2,1],[2,3,2,1,0,1,0,3]];
+const STYLES_MUS = {
+  'Braise':    {bpm:[128,138,150], acc:[[52,55,59],[48,52,55],[43,47,50],[50,54,57]], mel:MEL_B, melW:'square', melFc:2400, drone:41.2, crepite:1, fin:[52,56,59,64,68,71]},
+  'Aurore':    {bpm:[118,128,140], acc:[[54,57,61],[50,54,57],[45,49,52],[52,56,59]], mel:MEL_C, melW:'sine', drone:55, cloches:1, fin:[45,52,57,61,64,69]},
+  'Éclipse':   {bpm:[126,138,152], acc:[[48,51,55],[44,48,51],[51,55,58],[43,47,50]], mel:MEL_A, melW:'sawtooth', melFc:1900, drone:32.7, fin:[48,52,55,60,64,67]},
+  'Basilic':   {bpm:[122,134,148], acc:[[52,56,59],[53,57,60],[50,53,57],[52,56,59]], mel:MEL_C, melW:'sawtooth', melFc:1500, vibrato:1, drone:41.2, fin:[52,56,59,64,68,71]},
+  'Recluse':   {bpm:[124,136,150], acc:[[50,53,57],[46,50,53],[43,46,50],[45,49,52]], mel:MEL_A, melW:'triangle', drone:36.71, coeur:1, trotte:1, fin:[50,54,57,62,66,69]},
+  'Mégalodon': {bpm:[116,128,142], acc:[[43,46,50],[51,55,58],[46,50,53],[41,45,48]], mel:MEL_B, melW:'sine', drone:49, bulles:1, fin:[43,47,50,55,59,62]},
+  "L'Enfer":   {bpm:[138,150,164], acc:[[50,53,57],[46,50,53],[48,52,55],[45,49,52]], mel:MEL_A, melW:'sawtooth', melFc:2200, drone:36.71, coeur:1, crepite:1, sature:1, fin:[50,54,57,62,66,69]},
+};
+const AUTRES_MUS = ['Braise','Aurore','Éclipse','Basilic','Mégalodon'];
+function styleMusique(){
+  if(level.musicUrl) return null;   // un morceau Spotify est associé : il le remplace
+  if(STYLES_MUS[level.name]) return STYLES_MUS[level.name];
+  let g = 7; for(const ch of String(level.defi || level.name || '')) g = (g*31+ch.charCodeAt(0))>>>0;   // défis et niveaux du joueur : un style choisi d'après leur nom
+  return STYLES_MUS[AUTRES_MUS[g%AUTRES_MUS.length]];
+}
+const Musique = (()=>{
+  let c = null, maitre = null, mus, rev, eco, bruit, sat, drone = null, droneO = [], minuteur = 0, actif = false, finFondu = 0, plan = null, dernier = -1, off = null, st = null;
   const mtof = m=>440*Math.pow(2,(m-69)/12);
-  // ré mineur → si bémol → sol mineur → la majeur ; le ré grave reste en dessous tout du long
-  const ACC = [[50,53,57],[46,50,53],[43,46,50],[45,49,52]];
-  const MEL = [[0,2,1,2,0,2,1,3],[0,1,2,1,0,1,2,3],[0,2,1,2,0,2,1,3],[2,1,0,1,2,1,0,3]];
   function init(){
     c = audioCtx(); if(!c) return false; if(maitre) return true;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 3; comp.attack.value = 0.008; comp.release.value = 0.3; comp.connect(c.destination);
     maitre = c.createGain(); maitre.gain.value = sonVol*0.65; maitre.connect(comp);
     mus = c.createGain(); mus.gain.value = 0; mus.connect(maitre);
-    rev = c.createConvolver(); const L = Math.round(c.sampleRate*3.2), ir = c.createBuffer(2, L, c.sampleRate);   // grotte : écho qui s'éteint en 3 s
+    rev = c.createConvolver(); const L = Math.round(c.sampleRate*3.2), ir = c.createBuffer(2, L, c.sampleRate);   // salle : écho qui s'éteint en 3 s
     for(let ch=0;ch<2;ch++){ const d = ir.getChannelData(ch); let lp = 0; for(let i=0;i<L;i++){ const k = i/L; lp += (Math.random()*2-1-lp)*(0.6-0.5*k); d[i] = lp*Math.pow(1-k,2.4)*Math.min(1,i/(c.sampleRate*0.015)); } }
     rev.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.36; rev.connect(rg); rg.connect(mus);
     eco = c.createDelay(1); eco.delayTime.value = 0.36; const fb = c.createGain(); fb.gain.value = 0.36; const ef = c.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 2200;
     eco.connect(ef); ef.connect(fb); fb.connect(eco); const eg = c.createGain(); eg.gain.value = 0.5; ef.connect(eg); eg.connect(mus);
+    sat = c.createWaveShaper(); { const n = 1024, cu = new Float32Array(n); for(let i=0;i<n;i++){ const x = i/(n-1)*2-1; cu[i] = Math.tanh(x*3.2)/Math.tanh(3.2); } sat.curve = cu; } const sg = c.createGain(); sg.gain.value = 0.55; sat.connect(sg); sg.connect(mus);
     bruit = c.createBuffer(1, c.sampleRate*2, c.sampleRate); { const d = bruit.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1; }
+    // le bourdon grave, sous tout le morceau
+    drone = c.createBiquadFilter(); drone.type = 'lowpass'; drone.frequency.value = 200; drone.Q.value = 2.5; const g = c.createGain(); g.gain.value = 0.085; drone.connect(g); g.connect(mus); const s = c.createGain(); s.gain.value = 0.25; g.connect(s); s.connect(rev);
+    for(const [k,ty,de] of [[1,'sawtooth',-7],[1,'sawtooth',6],[2,'triangle',0],[1.5,'sine',4]]){ const o = c.createOscillator(); o.type = ty; o.frequency.value = 36.71*k; o.detune.value = de; o.connect(drone); o.start(); droneO.push([o,k]); }
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.06; lg.gain.value = 110; lfo.connect(lg); lg.connect(drone.frequency); lfo.start();
     return true;
   }
   const env = (g,t,a,v,d)=>{ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002,v),t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+d); };
-  const sortie = (n,envoi,pan)=>{ let x = n; if(pan){ const p = c.createStereoPanner(); p.pan.value = Math.max(-1,Math.min(1,pan)); x.connect(p); x = p; } x.connect(mus); if(envoi){ const s = c.createGain(); s.gain.value = envoi; x.connect(s); s.connect(rev); } };
-  function osc(type,f,t,a,v,d,envoi,pan,f2,fc){ const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+a+d); env(g,t,a,v,d);
-    if(fc){ const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = fc; o.connect(fl); fl.connect(g); } else o.connect(g); sortie(g,envoi,pan); o.start(t); o.stop(t+a+d+0.05); return g; }
+  const sortie = (n,envoi,pan,dest)=>{ let x = n; if(pan){ const p = c.createStereoPanner(); p.pan.value = Math.max(-1,Math.min(1,pan)); x.connect(p); x = p; } x.connect(dest||mus); if(envoi){ const s = c.createGain(); s.gain.value = envoi; x.connect(s); s.connect(rev); } };
+  function osc(type,f,t,a,v,d,envoi,pan,f2,fc,dest){ const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+a+d); env(g,t,a,v,d);
+    if(fc){ const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = fc; o.connect(fl); fl.connect(g); } else o.connect(g); sortie(g,envoi,pan,dest); o.start(t); o.stop(t+a+d+0.05); return {g,o}; }
   function souffle(t,d,v,type,f,q,envoi,pan,f2,a){ const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = bruit; s.loop = true; fl.type = type; fl.frequency.setValueAtTime(f,t); if(f2) fl.frequency.exponentialRampToValueAtTime(f2,t+(a||0)+d); fl.Q.value = q; env(g,t,a||Math.min(0.004,d/3),v,d); s.connect(fl); fl.connect(g); sortie(g,envoi,pan); s.start(t, Math.random()*1.5); s.stop(t+(a||0)+d+0.05); }
   const trotte = (t,n,v,pan)=>{ for(let k=0;k<n;k++) souffle(t+k*(0.018+Math.random()*0.02), 0.012, v*(0.6+Math.random()*0.4), 'bandpass', 2600+Math.random()*2600, 4, 0.25, pan); };
-  function bourdon(){ if(drone) return;
-    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 200; f.Q.value = 2.5; const g = c.createGain(); g.gain.value = 0.085; f.connect(g); g.connect(mus); const s = c.createGain(); s.gain.value = 0.25; g.connect(s); s.connect(rev);
-    for(const [fr,ty,de] of [[36.71,'sawtooth',-7],[36.71,'sawtooth',6],[73.42,'triangle',0],[55,'sine',4]]){ const o = c.createOscillator(); o.type = ty; o.frequency.value = fr; o.detune.value = de; o.connect(f); o.start(); }
-    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.06; lg.gain.value = 110; lfo.connect(lg); lg.connect(f.frequency); lfo.start(); drone = f; }
   function nappe(ch,t,d,v){ for(const m of ch) for(const de of [-9,9]){ const o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(m+12); o.detune.value = de; fl.type = 'lowpass'; fl.frequency.value = 700;
-    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+Math.min(0.9,d/3)); g.gain.setValueAtTime(v,t+d-0.15); g.gain.linearRampToValueAtTime(0.0001,t+d+1); o.connect(fl); fl.connect(g); sortie(g,0.5,de<0?-0.35:0.35); o.start(t); o.stop(t+d+1.1); } }
-  function basse(m,t,v,d){ const o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(m); fl.type = 'lowpass'; fl.Q.value = 6; fl.frequency.setValueAtTime(1200,t); fl.frequency.exponentialRampToValueAtTime(110,t+Math.max(0.1,d*0.8)); env(g,t,0.004,v,d); o.connect(fl); fl.connect(g); sortie(g,0.12); o.start(t); o.stop(t+d+0.1); }
+    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+Math.min(0.9,d/3)); g.gain.setValueAtTime(v,t+Math.max(0.1,d-0.15)); g.gain.linearRampToValueAtTime(0.0001,t+d+1); o.connect(fl); fl.connect(g); sortie(g,0.5,de<0?-0.35:0.35); o.start(t); o.stop(t+d+1.1); } }
+  function basse(m,t,v,d){ const o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(m); fl.type = 'lowpass'; fl.Q.value = 6; fl.frequency.setValueAtTime(st.sature ? 1800 : 1200,t); fl.frequency.exponentialRampToValueAtTime(110,t+Math.max(0.1,d*0.8)); env(g,t,0.004,v,d); o.connect(fl); fl.connect(g); sortie(g,0.12,0,st.sature ? sat : mus); o.start(t); o.stop(t+d+0.1); }
   const kick = (t,v)=>{ osc('sine',140,t,0.002,0.55*v,0.24,0.05,0,42); souffle(t,0.012,0.08*v,'highpass',3000,0.7,0); };
   const caisse = (t,v)=>{ souffle(t,0.17,0.17*v,'bandpass',1900,0.9,0.35); osc('triangle',215,t,0.002,0.1*v,0.09,0.2,0,150); };
   const charley = (t,v,ouvert,pan)=>souffle(t,ouvert ? 0.13 : 0.026,(ouvert ? 0.03 : 0.022)*v,'highpass',ouvert ? 6500 : 8000,0.7,0.06,pan);
+  const cymbale = (t,v)=>souffle(t,1.8,0.05*v,'highpass',5200,0.6,0.5,0);
   // ---- le plan : où commence chaque partie de la musique, d'après le temps du niveau et ses points de sauvegarde ----
   function tempsA(x){ const p = plan.v; let q = p[0]; for(const e of p) if(e[0]<=x) q = e; else break; return q[1]+(x-q[0])/(BASE_SPEED*q[2]*60); }
   function faitPlan(){
     const p = []; for(const [k,arr] of level.objects) for(const o of arr) if(o.type==='portal' && PORTAL_INFO[o.portal].kind==='speed') p.push([parseInt(k,10)*CELL+(o.ox||0), typeof o.speedValue==='number' ? o.speedValue : PORTAL_INFO[o.portal].value]);
     p.sort((a,b)=>a[0]-b[0]); let x0 = 0, t = 0, v = 1; const vv = [[0,0,1]]; for(const [px,nv] of p){ t += (px-x0)/(BASE_SPEED*v*60); x0 = px; v = nv; vv.push([x0,t,v]); }
-    plan = {l:level, v:vv}; const tot = tempsA(level.length*CELL), cps = allCheckpoints().map(cp=>tempsA(cp.x));
+    plan = {l:level, st, v:vv}; const tot = tempsA(level.length*CELL), cps = allCheckpoints().map(cp=>tempsA(cp.x)), B = st.bpm;
     const cale = f=>{ const T = f*tot; let b = T; for(const q of cps) if(Math.abs(q-T)<Math.abs(b-T)) b = q; return Math.abs(b-T)<7 ? b : T; };   // une partie de la musique commence avec une partie du niveau
-    // tempo par morceaux, chaque changement calé sur un début de mesure : 124 → 136 (explosion) → 150 (final)
-    const seg = [{T:0, k:0, r:124/15}], pas = T=>{ let s = seg[0]; for(const e of seg) if(e.T<=T) s = e; return s.k+(T-s.T)*s.r; };
-    for(const [f,bpm] of [[0.56,136],[0.79,150]]){ const T = cale(f), k = Math.ceil(pas(T)/16)*16, s = seg[seg.length-1]; seg.push({T:s.T+(k-s.k)/s.r, k, r:bpm/15}); }
+    // tempo par morceaux, chaque changement calé sur un début de mesure ; avant le final, 2 mesures à mi-chemin pour que l'accélération ne soit pas brutale
+    const seg = [{T:0, k:0, r:B[0]/15}], pas = T=>{ let s = seg[0]; for(const e of seg) if(e.T<=T) s = e; return s.k+(T-s.T)*s.r; };
+    const ajoute = (k,bpm)=>{ const s = seg[seg.length-1]; seg.push({T:s.T+(k-s.k)/s.r, k, r:bpm/15}); };
+    const Kd = Math.ceil(pas(cale(0.56))/16)*16; ajoute(Kd, B[1]);
+    const Kc = Math.max(Kd+64, Math.ceil(pas(cale(0.79))/16)*16); ajoute(Kc-32, (B[1]+B[2])/2); ajoute(Kc, B[2]);
     const mes = T=>Math.round(pas(T)/16)*16;
-    Object.assign(plan, {seg, pas, tot, Ki:mes(cale(0.1)), Kb:mes(cale(0.42)), Kd:seg[1].k, Kc:seg[2].k, Kf:Math.ceil(pas(tot)/16)*16});
+    Object.assign(plan, {seg, pas, tot, Ki:mes(cale(0.1)), Kb:Math.min(Kd-32, mes(cale(0.42))), Kd, Kc, Kf:Math.max(Kc+32, Math.ceil(pas(tot)/16)*16)});
   }
   const tempsPas = k=>{ let s = plan.seg[0]; for(const e of plan.seg) if(e.k<=k) s = e; return s.T+(k-s.k)/s.r; };
+  const rateA = k=>{ let s = plan.seg[0]; for(const e of plan.seg) if(e.k<=k) s = e; return s.r; };
   // ---- une double-croche ----
   function joue(k, t){
-    const P = plan, bar = Math.floor(k/16), i = k%16;
-    const part = k<P.Ki ? 0 : k<P.Kb ? 1 : k<P.Kd ? 2 : k<P.Kc ? 3 : k<P.Kf ? 4 : 5;   // intro, montée, accalmie, explosion, final, après la porte
-    const G = [0.55,0.75,0.65,1.3,1.6,0.6][part], ch = part===4 ? ACC[Math.floor(k/8)%4] : ACC[bar%4], tr = part===4 ? 1 : 0, dsec = 1/plan.seg[part>=4 ? 2 : part===3 ? 1 : 0].r;
-    // cœur qui bat (boum-boum) : il s'emballe vers la fin
-    if(part<3 || part===5){ if(i===0 || i===8) osc('sine',64,t,0.004,0.5*G,0.34,0.05,0,37); if((i===3 || i===11) && part!==2) osc('sine',58,t,0.004,0.3*G,0.26,0.05,0,35); }
+    const P = plan, S = st, bar = Math.floor(k/16), i = k%16, dsec = 1/rateA(k);
+    let part = k<P.Ki ? 0 : k<P.Kb ? 1 : k<P.Kd ? 2 : k<P.Kc ? 3 : k<P.Kf ? 4 : 5;   // intro, montée, accalmie, explosion, final, fin du niveau
+    const fb = Math.floor((k-P.Kf)/16);   // mesures depuis la fin du niveau
+    if(part===5 && fb===0) part = 4;      // une dernière mesure à fond, puis le grand accord
+    if(part===5){ if(fb===1 && i===0){ // le grand accord final : tout le monde, une dernière fois, et il résonne longtemps
+        kick(t,1.8); cymbale(t,1.6); souffle(t,2.2,0.08,'lowpass',2500,0.7,0.7,0,180);
+        for(const m of S.fin){ for(const de of [-8,8]){ const o = osc('sawtooth',mtof(m+12),t,0.01,0.03,4.5,0.6,de<0?-0.4:0.4,0,2200); o.o.detune.value = de; } osc('triangle',mtof(m+24),t,0.003,0.04,3.2,0.7); }
+        basse(S.fin[0]-12, t, 0.16, 3.5); osc('sine',mtof(S.fin[0]-24),t,0.01,0.25,4,0.2); }
+      return; }
+    const cb = part===4 ? Math.floor((k-P.Kc)/16) : 99;   // le final s'installe en 4 mesures, il ne tombe pas d'un coup
+    const G = [0.55,0.75,0.65,1.3,1.6][part], vite = part===4 && cb>=4, ch = vite ? S.acc[Math.floor(k/8)%4] : S.acc[bar%4], tr = part===4 && cb>=4 && k<P.Kf ? 1 : 0, mel = S.mel;
+    // cœur qui bat (boum-boum)
+    if(S.coeur && part<3){ if(i===0 || i===8) osc('sine',64,t,0.004,0.5*G,0.34,0.05,0,37); if((i===3 || i===11) && part!==2) osc('sine',58,t,0.004,0.3*G,0.26,0.05,0,35); }
+    if(!S.coeur && part<3 && part!==2 && i%8===0) kick(t,0.45*G);
     // batterie : à partir de l'explosion
-    if(part===3 || part===4){ if(i%4===0 || part===4 && i===14) kick(t,G); if(i===4 || i===12) caisse(t,G); if(part===4 && (i===7 || i===15) && Math.random()<0.6) caisse(t,0.35*G);
-      charley(t, G*(i%2 ? 1 : 0.6), part===4 && i%4===2, i%4<2 ? -0.3 : 0.3); }
+    if(part===3 || part===4){ if(i%4===0 || part===4 && cb>=2 && i===14) kick(t,G); if(i===4 || i===12) caisse(t,G); if(part===4 && cb>=2 && (i===7 || i===15) && Math.random()<0.6) caisse(t,0.35*G);
+      charley(t, G*(i%2 ? 1 : 0.6), part===4 && cb>=2 && i%4===2, i%4<2 ? -0.3 : 0.3); }
     if(part===1 && i%2===1) charley(t, 0.8*G, false, i%4===1 ? -0.3 : 0.3);
     // basse
-    if(part===1 && (i===0 || i===6 || i===10)) basse(ch[0]-12+tr, t, 0.12*G, 0.3);
+    if(part===1 && (i===0 || i===6 || i===10)) basse(ch[0]-12, t, 0.12*G, 0.3);
     if(part===3 && i%2===0) basse(ch[0]-12, t, (i%4 ? 0.08 : 0.12)*G, dsec*1.7);
     if(part===4) basse(ch[0]-12+tr+(i%4===2 ? 12 : 0), t, (i%4===0 ? 0.13 : 0.08)*G, dsec*0.9);
-    // petite mélodie de boîte à musique, avec son écho : en croches, puis en doubles-croches et une octave plus haut au final
-    const pasMel = part===4 ? 1 : 2;
-    if(i%pasMel===0 && (part!==0 || bar%8>=2) && part!==5){ const idx = part===4 ? MEL[bar%4][(i>>1)%8] : MEL[bar%4][i/2], m = (idx===3 ? ch[0]+12 : ch[idx])+24+tr+(part===4 && i%2 ? 12 : 0);
-      const g = osc('triangle',mtof(m),t,0.003,(part===2 ? 0.03 : 0.045)*G,part===4 ? 0.2 : 0.42,0.5,(i%4?0.25:-0.25)); osc('sine',mtof(m+12),t,0.002,0.016*G,0.22,0.4); const e = c.createGain(); e.gain.value = 0.45; g.connect(e); e.connect(eco); }
-    if(part===5 && i%4===0){ const m = ch[(i/4)%3]+24; osc('triangle',mtof(m),t,0.01,0.035*G,0.9,0.7); }
+    // la mélodie, avec son écho : en croches, puis en doubles-croches une octave plus haut quand le final est installé
+    const pasMel = vite ? 1 : 2;
+    if(i%pasMel===0 && (part!==0 || bar%8>=2)){ const idx = vite ? mel[bar%4][(i>>1)%8] : mel[bar%4][i/2], m = (idx===3 ? ch[0]+12 : ch[idx])+24+tr+(vite && i%2 ? 12 : 0);
+      const n = osc(S.melW,mtof(m),t,0.003,(part===2 ? 0.03 : 0.045)*G*(S.melW==='sawtooth' || S.melW==='square' ? 0.6 : 1),vite ? 0.2 : 0.42,0.5,(i%4?0.25:-0.25),0,S.melFc);
+      if(S.vibrato){ const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.value = mtof(m)*0.012; l.connect(lg); lg.connect(n.o.frequency); l.start(t); l.stop(t+0.5); }
+      osc('sine',mtof(m+12),t,0.002,0.016*G,0.22,0.4); const e = c.createGain(); e.gain.value = 0.45; n.g.connect(e); e.connect(eco); }
+    if(S.cloches && part<3 && i===0){ for(const [j,m] of ch.entries()) osc('sine',mtof(m+36),t+j*dsec*2,0.002,0.03*G,1.6,0.7,(j-1)*0.4); }
     // arpège nerveux (la pression) à l'explosion et au final
-    if(part>=3 && part<5 && (part===4 || i%2===0)){ const m = ch[[0,1,2,1][i%4]]+12+tr+(Math.floor(i/4)%2 ? 12 : 0); osc('sawtooth',mtof(m),t,0.003,(part===4 ? 0.03 : 0.022)*G,dsec*0.85,0.25,i%2 ? 0.4 : -0.4,0,part===4 ? 2600 : 1700); }
-    // nappe de cordes sombres
-    if((part===2 || part===3 || part===5) && i===0) nappe(ch,t,dsec*16,part===2 ? 0.022 : 0.016);
-    if(part===4 && i%8===0) nappe(ch.map(m=>m+tr),t,dsec*8,0.02);
-    // pattes qui trottinent dans le noir
-    if(i%2===1 && Math.random()<[0.05,0.09,0.15,0.08,0.12,0.03][part]) trotte(t, 3+Math.floor(Math.random()*4), 0.05*G, Math.random()*1.6-0.8);
+    if((part===3 && i%2===0) || part===4){ const m = ch[[0,1,2,1][i%4]]+12+tr+(Math.floor(i/4)%2 ? 12 : 0); osc('sawtooth',mtof(m),t,0.003,(part===4 ? 0.03 : 0.022)*G*(part===4 && cb<2 ? 0.6 : 1),dsec*0.85,0.25,i%2 ? 0.4 : -0.4,0,part===4 ? 2600 : 1700); }
+    // nappe de cordes
+    if((part===2 || part===3) && i===0) nappe(ch,t,dsec*16,part===2 ? 0.022 : 0.016);
+    if(part===4 && i%(vite ? 8 : 16)===0) nappe(ch.map(m=>m+tr),t,dsec*(vite ? 8 : 16),0.02);
+    // petits plus selon le niveau
+    if(S.trotte && i%2===1 && Math.random()<[0.05,0.09,0.15,0.08,0.12][part]) trotte(t, 3+Math.floor(Math.random()*4), 0.05*G, Math.random()*1.6-0.8);
+    if(S.bulles && Math.random()<[0.12,0.16,0.2,0.12,0.15][part]){ const f = 500+Math.random()*900; osc('sine',f,t,0.003,0.03*G,0.08,0.4,Math.random()*1.4-0.7,f*1.9); }
+    if(S.crepite && Math.random()<[0.25,0.3,0.35,0.3,0.4][part]) souffle(t,0.008+Math.random()*0.01,0.03*G,'highpass',2500,0.7,0.1,Math.random()*1.4-0.7);
     // accalmie : un souffle qui monte pendant toute la partie, puis un roulement de caisse claire juste avant l'explosion
     if(part===2 && k===P.Kb) souffle(t,(P.Kd-P.Kb)*dsec,0.06,'bandpass',220,2.5,0.5,0,5200,(P.Kd-P.Kb)*dsec*0.92);
     if(part===2 && k>=P.Kd-16){ const r = (k-(P.Kd-16))/16; caisse(t,0.25+0.9*r); if(k>=P.Kd-4) caisse(t+dsec/2,0.4+0.8*r); }
-    if(part===3 && k>=P.Kc-8){ const r = (k-(P.Kc-8))/8; caisse(t,0.4+0.9*r); caisse(t+dsec/2,0.3+0.8*r); }
+    if(k===P.Kd){ kick(t,1.6); cymbale(t,1.2); souffle(t,1.6,0.09,'lowpass',3000,0.7,0.6,0,200); }   // l'entrée de l'explosion : un grand coup
+    // avant le final : 2 mesures de montée et un roulement qui grossit peu à peu ; à l'entrée, une cymbale (pas de coup brutal)
+    if(part===3 && k===P.Kc-32) souffle(t,32*dsec,0.05,'bandpass',300,2.5,0.5,0,4800,30*dsec);
+    if(part===3 && k>=P.Kc-16){ const r = (k-(P.Kc-16))/16; if(i%2===0 || r>0.5) caisse(t,0.2+0.7*r); }
+    if(k===P.Kc) cymbale(t,1);
     // final : une montée toutes les 4 mesures, pour ne jamais relâcher la pression
-    if(part===4 && i===0 && bar%4===0) souffle(t,dsec*64,0.04,'bandpass',300,2.5,0.4,0,4500,dsec*60);
-    if((k===P.Kd || k===P.Kc) ) { kick(t,1.6); souffle(t,1.6,0.09,'lowpass',3000,0.7,0.6,0,200); }   // l'entrée de l'explosion et du final : un grand coup
-    if(drone && i===0) drone.frequency.setTargetAtTime([170,230,320,420,560,260][part], t, 1.2);
+    if(part===4 && cb>=4 && i===0 && bar%4===0) souffle(t,dsec*64,0.04,'bandpass',300,2.5,0.4,0,4500,dsec*60);
+    if(part===4 && k>=P.Kf-8){ caisse(t,0.6+0.8*(k-(P.Kf-8))/8); caisse(t+dsec/2,0.5); }
+    if(i===0) drone.frequency.setTargetAtTime([170,230,320,420,560][part], t, 1.2);
   }
   // ---- l'horloge : la position du joueur donne le moment de la musique ----
   function tic(){
     if(!c || !plan) return; const now = c.currentTime;
-    let T = null; try{ if(mode==='play' && !paused && !finale && plan.l===level) T = tempsA(player.x); }catch(e){}
     if(mode==='play' && paused) return;   // en pause : la musique attend (et baisse)
+    let T = null; try{ if(mode==='play' && !finale && plan.l===level) T = tempsA(player.x); }catch(e){}
     if(T!==null){ const o = T-now; if(off===null || Math.abs(o-off)>0.25){ off = o; dernier = Math.ceil(plan.pas(Math.max(0,T)))-1; } else off += (o-off)*0.08; }   // saut (vidéo avancée, nouvel essai) : on se recale
     if(off===null) return;
     const Tn = now+off; while(true){ const k = dernier+1, tk = tempsPas(k); if(tk>Tn+0.15) break; dernier = k; if(tk>=Tn-0.03 && k>=0) joue(k, now+(tk-Tn)); }
@@ -5574,8 +5603,15 @@ const AraSon = (()=>{
   }
   function vers(v,d){ const t = c.currentTime, g = mus.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value,t); g.linearRampToValueAtTime(v,t+d); }
   return {
-    partie(ara){ if(!ara){ this.arret(); return; } if(!init()) return; bourdon(); if(!plan || plan.l!==level) faitPlan(); actif = true; if(!minuteur) minuteur = setInterval(tic,25); vers(0.85,mus.gain.value<0.05 ? 1.5 : 0.8); },
+    partie(style){
+      if(!style){ this.arret(); return; } if(!init()) return;
+      if(!plan || plan.l!==level || plan.st!==style){ const change = actif && st && st!==style; st = style; faitPlan(); off = null;
+        for(const [o,k] of droneO) o.frequency.setTargetAtTime(style.drone*k, c.currentTime, change ? 1 : 0.01);
+        if(change){ vers(0,1.5); } }
+      actif = true; if(!minuteur) minuteur = setInterval(tic,25); const t = c.currentTime, g = mus.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value,t); g.linearRampToValueAtTime(0.85, t+(g.value<0.05 ? 1.5 : 0.8));
+    },
     baisse(oui){ if(!c || !actif) return; vers(oui ? 0.3 : 0.85, oui ? 1.6 : 1.2); },
+    fin(){ if(!c || !actif) return; const t = c.currentTime, g = mus.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value,t); g.linearRampToValueAtTime(1,t+0.6); g.setValueAtTime(1,t+8); g.linearRampToValueAtTime(0.3,t+11); },   // fin du niveau : à fond pour le grand accord, puis on baisse doucement
     arret(){ if(!c || !actif) return; actif = false; vers(0,3); finFondu = c.currentTime+3.2; },
     volume(v){ sonVol = v; if(maitre) maitre.gain.setTargetAtTime(v*0.65, c.currentTime, 0.05); },
     get plan(){ return plan; },
@@ -5904,7 +5940,7 @@ const BASE_LEVELS = [
     bgTop:'#2a2650', bgBottom:'#07060f',
     palette:(i,n,style)=>({ block:[hslHex(245,16,11), hslHex(240,18,24)], slope:[hslHex(245,16,14), hslHex(240,20,28)], spike:[hslHex(36,95,60), hslHex(20,90,44)], mover:[hslHex(30,90,58), hslHex(14,75,26)] }),
     trials:[['couloir',1.5,40,50,{e:5,g:['pieu','patte']}],['pieges',1.45,46,70,{e:5,g:['patte','pince','patte']}],['orbes',1.55,null,88,{dense:1,e:0,g:['trame','morsure']}],['couloir',1.8,26,60,{e:5,g:['pieu','etau']}],
-            ['pieges',1.4,48,74,{e:4,g:['tisseuse','patte','pince','patte']}],['spam',1.45,46,48,{e:1,fort:1}],['pieges',0.75,72,40,{e:5,g:['pince','orbite']}],['portes',1.8,30,60,{e:3}],
+            ['pieges',1.4,48,74,{e:4,g:['tisseuse','patte','pince','patte']}],['spam',1.45,46,48,{e:1,fort:1}],['pieges',0.75,64,40,{e:10,g:['pince','orbite']}],['portes',1.8,30,60,{e:3}],
             ['nuee',1.35,50,96,{e:6,crache:1}],['pieges',1.35,52,78,{e:8,g:['patte','pince','patte','croix']}],['orbes',1.65,null,88,{mob:1,g:['zigzag','chaine','catapulte'],m:['patte']}],['pieges',1.55,42,104,{e:9,v2:1.65,g:['pince','patte','etau','patte']}]]
       .map(([style,speed,angle,n,plus])=>Object.assign({style,speed,angle,n},plus||{})),
   },
@@ -7121,9 +7157,9 @@ document.getElementById('openSettings').addEventListener('click', ()=>{
   renderDifficultyTable();
   const vSlider = document.getElementById('volumeSlider');
   vSlider.value = Math.round(musicVolume*100);
-  document.getElementById('volumeVal').textContent = vSlider.value+'%';
-  document.getElementById('sonVolSlider').value = Math.round(sonVol*100); document.getElementById('sonVolVal').textContent = Math.round(sonVol*100)+'%';
-  document.getElementById('clicVolSlider').value = Math.round(clicVol*100); document.getElementById('clicVolVal').textContent = Math.round(clicVol*100)+'%';
+  document.getElementById('volumeVal').textContent = vSlider.value+' %';
+  document.getElementById('sonVolSlider').value = Math.round(sonVol*100); document.getElementById('sonVolVal').textContent = Math.round(sonVol*100)+' %';
+  document.getElementById('clicVolSlider').value = Math.round(clicVol*100); document.getElementById('clicVolVal').textContent = Math.round(clicVol*100)+' %'; document.getElementById('clicOnCheckbox').checked = botClicOn;
   document.getElementById('trailEnabledCheckbox').checked = trailLiveEnabled;
   document.getElementById('trailDurationInput').value = trailLiveDurationMs;
   document.getElementById('trailStyleSelect').value = trailStyle;
@@ -7131,14 +7167,15 @@ document.getElementById('openSettings').addEventListener('click', ()=>{
   document.getElementById('settingsModal').style.display = 'flex';
 });
 document.getElementById('clicVolSlider').addEventListener('input', e=>{
-  clicVol = parseInt(e.target.value, 10)/100; document.getElementById('clicVolVal').textContent = e.target.value+'%';
+  clicVol = parseInt(e.target.value, 10)/100; document.getElementById('clicVolVal').textContent = e.target.value+' %';
   try{ localStorage.setItem('geodash_clic_volume', String(clicVol)); }catch(er){}
 });
-document.getElementById('clicVolSlider').addEventListener('change', ()=>botTic(true));
-document.getElementById('sonVolSlider').addEventListener('input', e=>{ const v = parseInt(e.target.value, 10)/100; document.getElementById('sonVolVal').textContent = e.target.value+'%'; AraSon.volume(v); try{ localStorage.setItem(SON_KEY, String(v)); }catch(er){} });
+document.getElementById('clicEssai').addEventListener('click', ()=>{ const a = botClicOn; botClicOn = true; botTic(true); setTimeout(()=>botTic(false), 90); botClicOn = a; });
+document.getElementById('clicOnCheckbox').addEventListener('change', e=>{ botClicOn = e.target.checked; try{ localStorage.setItem(BOT_CLIC_KEY, botClicOn ? '1' : '0'); }catch(er){} botClicMaj(); });
+document.getElementById('sonVolSlider').addEventListener('input', e=>{ const v = parseInt(e.target.value, 10)/100; document.getElementById('sonVolVal').textContent = e.target.value+' %'; Musique.volume(v); try{ localStorage.setItem(SON_KEY, String(v)); }catch(er){} });
 document.getElementById('volumeSlider').addEventListener('input', e=>{
   musicVolume = parseInt(e.target.value, 10)/100;
-  document.getElementById('volumeVal').textContent = e.target.value+'%';
+  document.getElementById('volumeVal').textContent = e.target.value+' %';
   saveVolume();
   if(spotifyController) spotifyController.setVolume(musicVolume);
 });
