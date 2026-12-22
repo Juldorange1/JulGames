@@ -1,4 +1,4 @@
-﻿# Installe le programme « Custom Chess » dans %LOCALAPPDATA%\Programs\Custom Chess, sans rien télécharger :
+﻿# Installe le programme « Perfect Chess » dans %LOCALAPPDATA%\Programs\Custom Chess, sans rien télécharger :
 # il reprend le moteur de fenêtre Electron déjà installé avec Colosses, y met main.js, et pose l'icône du cavalier.
 # Crée aussi les raccourcis Bureau + menu Démarrer, et installe MoteurCustomChess.exe (lancé avec Windows).
 $ErrorActionPreference = 'Stop'
@@ -22,8 +22,9 @@ foreach ($f in 'main.js', 'package.json', 'icone.png') { Copy-Item (Join-Path $i
 # icône et nom du programme
 $rcedit = Get-ChildItem "$env:LOCALAPPDATA\electron-builder\Cache\winCodeSign" -Recurse -Filter 'rcedit-x64.exe' | Select-Object -First 1
 $ico = Join-Path $ici '..\windows\CustomChess.ico'
-if ($rcedit -and $exeNeuf) {
-  & $rcedit.FullName "$dest\Custom Chess.exe" --set-icon $ico --set-version-string FileDescription 'Custom Chess' --set-version-string ProductName 'Custom Chess' --set-version-string OriginalFilename 'Custom Chess.exe' --set-version-string CompanyName 'Juldorange'
+# (le dossier et le fichier gardent l'ancien nom, pour que les raccourcis existants marchent toujours)
+if ($rcedit) {
+  & $rcedit.FullName "$dest\Custom Chess.exe" --set-icon $ico --set-version-string FileDescription 'Perfect Chess' --set-version-string ProductName 'Perfect Chess' --set-version-string OriginalFilename 'Custom Chess.exe' --set-version-string CompanyName 'Juldorange'
 }
 Copy-Item $ico "$dest\CustomChess.ico" -Force
 
@@ -38,13 +39,17 @@ if ((-not (Test-Path "$moteurDir\MoteurCustomChess.exe")) -or ((Get-FileHash $no
 Set-ItemProperty -Path HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name MoteurCustomChess -Value ('"' + "$moteurDir\MoteurCustomChess.exe" + '" /demarrage')
 if (-not (Get-Process MoteurCustomChess -ErrorAction SilentlyContinue)) { Start-Process "$moteurDir\MoteurCustomChess.exe" -ArgumentList '/demarrage' }
 
-# raccourcis
+# raccourcis (ceux de l'ancien nom sont retirés)
+$bureau = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Perfect Chess.lnk'
+$surBureau = $exeNeuf -or (Test-Path $bureau) -or (Test-Path ($bureau -replace 'Perfect Chess', 'Custom Chess')) # retiré du Bureau par l'utilisateur : on ne le remet pas
+foreach ($d in 'Desktop', 'Programs') { $v = Join-Path ([Environment]::GetFolderPath($d)) 'Custom Chess.lnk'; if (Test-Path $v) { Remove-Item $v -Force } }
 $sh = New-Object -ComObject WScript.Shell
-$menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Custom Chess.lnk'
-foreach ($l in (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Custom Chess.lnk'), $menu) {
+$menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Perfect Chess.lnk'
+foreach ($l in $bureau, $menu) {
+  if ($l -eq $bureau -and -not $surBureau) { continue }
   $s = $sh.CreateShortcut($l)
   $s.TargetPath = "$dest\Custom Chess.exe"; $s.WorkingDirectory = $dest; $s.IconLocation = "$dest\CustomChess.ico,0"
-  $s.Description = 'Custom Chess : échecs avec le vrai Stockfish'
+  $s.Description = 'Perfect Chess : échecs avec le vrai Stockfish'
   $s.Save()
 }
 "Installé dans $dest"

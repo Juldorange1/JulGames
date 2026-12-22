@@ -121,7 +121,7 @@
   // ---------- écrans ----------
   function ecran(nom) {
     if (window.Coach && window.Coach.ouvert()) window.Coach.fermer(true);
-    if (App.ecranActuel === 'partie' && nom !== 'partie') arreterAnalyse();
+    if ((App.ecranActuel === 'partie' || App.ecranActuel === 'problemes') && nom !== App.ecranActuel) arreterAnalyse();
     $$('.ecran').forEach((e) => e.classList.toggle('visible', e.id === 'ecran-' + nom));
     if (App.ecranActuel && App.ecranActuel !== nom) window.Son.ecran();
     App.ecranActuel = nom;
@@ -179,7 +179,7 @@
         : 'Moteur réduit : recharge la page une fois pour avoir Stockfish complet. ');
       if (/Windows/i.test(navigator.userAgent) && !window.Config.surPC) {
         const a = document.createElement('a');
-        a.href = 'windows/MoteurCustomChess.exe'; a.download = 'MoteurCustomChess.exe';
+        a.href = 'windows/MoteurCustomChess.exe'; a.download = 'MoteurPerfectChess.exe';
         a.textContent = '⬇ Moteur Windows gratuit (4 fois plus de calcul)';
         a.title = 'Petit programme qui fait tourner le vrai Stockfish sur tous les cœurs du PC.';
         const b = document.createElement('a');
@@ -1617,7 +1617,7 @@
     const d = new Date(rec.date);
     const date = d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
     const lignes = [
-      '[Event "JulGame — Custom Chess (' + rec.varianteNom.replace(/"/g, '') + ')"]', '[Site "JulGame"]', '[Date "' + date + '"]',
+      '[Event "JulGame — Perfect Chess (' + rec.varianteNom.replace(/"/g, '') + ')"]', '[Site "JulGame"]', '[Date "' + date + '"]',
       '[White "' + rec.blancs + '"]', '[Black "' + rec.noirs + '"]', '[Result "' + rec.resultat + '"]'
     ];
     const std = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -1673,7 +1673,7 @@
     let pl = null, zone = null, barre = null;
     if (nom === 'partie') { pl = plateau; zone = $('#zone-partie'); barre = $('#barre-partie'); }
     else if (nom === 'bilan') { pl = window.Bilan.plateau; zone = $('#zone-bilan'); barre = $('#barre-bilan'); }
-    else if (nom === 'problemes') { pl = window.Problemes.plateau; zone = $('#zone-probleme'); }
+    else if (nom === 'problemes') { pl = window.Problemes.plateau; zone = $('#zone-probleme'); barre = $('#barre-probleme'); }
     else if (nom === 'jouer') { redimensionnerApercu(); return; }
     if (!pl || !zone) return;
     const r = zone.getBoundingClientRect();

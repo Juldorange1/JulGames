@@ -51,21 +51,24 @@
     defense: 'Avant de jouer, demande-toi toujours : que menace l’adversaire ? Puis cherche le seul coup qui pare tout (le bouton ⚠ Menaces de la partie aide à s’entraîner).',
     materiel: 'Compte les attaquants et les défenseurs de chaque pièce. Une pièce attaquée plus de fois qu’elle n’est défendue peut tomber.'
   };
-  // cote d'un problème (comme un classement Elo) et révisions espacées (1, 3, 7, 21, 60 jours)
+  // cote d'un problème (comme un classement Elo) ; un seul de ses coups est plus facile à trouver que toute la suite
   const COTE = { difficile: 1400, tres: 1700, extreme: 2000 };
-  const BOITES = [1, 3, 7, 21, 60];
+  const COUP_SEUL = 200;
   const aujourdhui = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
-  const plusJours = (j) => { const t = new Date(); t.setDate(t.getDate() + j); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
   const T_REPONSE = 220;   // l'adversaire répond presque tout de suite
   const T_ERREUR = 650;    // un mauvais coup reste affiché ce temps-là, puis il est repris
   const T_SOLUTION = 1900; // « Solution » : temps entre deux coups, pour avoir le temps de voir et comprendre
 
+  const STATS0 = () => ({ coups: { e: 0, r: 0 }, serie: 0, serieMax: 0, indices: 0, temps: 0 });
   function lire() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { d = null; }
     if (!d || !d.res) d = { phase: 'debut', res: {}, actuel: {} };
-    // statistiques discrètes : cote, réussite par thème, révisions, jours d'entraînement
-    return Object.assign({ elo: 1200, max: 1200, th: {}, hist: {}, jours: [], theme: '', jour: null }, d);
+    // statistiques : tout se compte par COUP (trouvé du premier coup ou non), pas par problème entier
+    // coups et th = { e: coups joués, r: trouvés du premier coup } ; serie = coups justes d'affilée ; aimes = problèmes aimés
+    d = Object.assign({ elo: 1200, max: 1200, th: {}, hist: {}, jours: [], theme: '', aimes: [], tours: [] }, STATS0(), d);
+    if (d.v !== 2) { d.v = 2; d.th = {}; d.hist = {}; delete d.jour; if (d.phase === 'jour') d.phase = 'debut'; } // avant : comptées par problème
+    return d;
   }
   function ecrire(d) { try { localStorage.setItem(CLE, JSON.stringify(d)); } catch (e) { /* plein */ } }
   // ---------- miroir : le camp qui résout prend toujours les pièces blanches ----------
@@ -109,6 +112,8 @@
         if (!t.filter((y) => y !== 'mat').length && !x.d) t.push('materiel');
         return Object.assign(x, { phase: phase(x.f), ordre: i, themes: t, cote: COTE[x.niveau] + (x.n - 3) * 60 });
       }).sort((a, b) => RANG[a.niveau] - RANG[b.niveau] || a.ordre - b.ordre);
+      const num = {};
+      for (const x of window.PROBLEMES) x.num = num[x.phase] = (num[x.phase] || 0) + 1; // son numéro dans début / milieu / fin
       this.plateau = new window.Plateau($('#plateau-probleme'), {
         surCoup: (uci) => this.surCoup(uci), reperes: true,
         surClicVide: () => { if (this.premove) { this.premove = null; this.plateau.marquerPremove(null); } }
@@ -122,21 +127,24 @@
       $('#pb-retourner').addEventListener('click', () => { this.plateau.retourner(!this.plateau.retourne); this.dessiner(false); });
       $('#pb-effacer-reperes').addEventListener('click', () => this.plateau.effacerReperes());
       document.querySelectorAll('#pb-niveaux button').forEach((b) => b.addEventListener('click', () => {
+        if (b.dataset.phase === 'aimes') { this.menuAimes(); return; }
         const d = lire(); d.phase = b.dataset.phase; ecrire(d);
         this.ouvrir();
       }));
-      $('#pb-theme').addEventListener('click', () => this.choisirTheme());
+      $('#pb-aimer').addEventListener('click', () => this.aimer());
+      $('#barre-probleme').addEventListener('click', () => this.basculerBarre());
+      $('#pb-theme').addEventListener('click', () => (this.mode === 'aimes' ? this.menuAimes() : this.choisirTheme()));
       $('#pb-stats').addEventListener('click', () => this.stats());
       $('#pb-statut').addEventListener('click', () => this.infoStatut());
     },
 
-    // mode = début / milieu / fin (avec le thème choisi) ou « jour » (l'entraînement du jour)
+    // mode = début / milieu / fin (avec le thème choisi) ou « aimes » (tes problèmes aimés)
     liste(mode, d) {
       d = d || lire();
-      if (mode === 'jour') { this.construireJour(d); const ids = (d.jour && d.jour.ids) || []; return ids.map((id) => window.PROBLEMES.find((x) => x.id === id)).filter(Boolean); }
+      if (mode === 'aimes') return d.aimes.map((id) => window.PROBLEMES.find((x) => x.id === id)).filter(Boolean);
       return (window.PROBLEMES || []).filter((x) => x.phase === mode && (!d.theme || x.themes.includes(d.theme)));
     },
-    phaseChoisie(d) { return d.phase === 'jour' || PHASES.some((x) => x.id === d.phase) ? d.phase : 'debut'; },
+    phaseChoisie(d) { return (d.phase === 'aimes' && d.aimes.length) || PHASES.some((x) => x.id === d.phase) ? d.phase : 'debut'; },
 
     ouvrir(pbVoulu) {
       const d = lire();
@@ -147,15 +155,14 @@
       window.App.ecran('problemes');
       if (!l.length) { this.majTextes(); $('#pb-titre').textContent = ''; $('#pb-consigne').textContent = 'Aucun problème ici avec ce thème : choisis un autre thème ou une autre partie de la partie.'; return; }
       let pb = pbVoulu && l.includes(pbVoulu) ? pbVoulu : l.find((x) => x.id === d.actuel[ph]);
-      if (!pb || (ph === 'jour' && this.faitAujourdhui(d, pb.id))) pb = l.find((x) => (ph === 'jour' ? !this.faitAujourdhui(d, x.id) : d.res[x.id] !== 'ok')) || pb || l[0];
+      if (!pb) pb = l.find((x) => d.res[x.id] !== 'ok') || l[0];
       this.charger(pb);
     },
-    faitAujourdhui(d, id) { const h = d.hist[id]; return !!(h && h.date === aujourdhui()); },
-
     aller(sens) {
       const l = this.liste(this.mode || this.phaseChoisie(lire()));
       if (!l.length) return;
-      let i = l.indexOf(this.pb) + sens;
+      let i = l.indexOf(this.pb);
+      i = i < 0 ? (sens > 0 ? 0 : l.length - 1) : i + sens; // (il vient d'être retiré des aimés)
       if (i < 0) i = l.length - 1;
       if (i >= l.length) i = 0;
       this.charger(l[i]);
@@ -170,14 +177,19 @@
       this.pb = pb;
       this.sol = pb.s.split(' ');
       this.k = 0;
-      if (!garder) { this.aide = 0; this.rate = false; this.compte = false; this.exempleEnCours = false; this.raisons = new Set(); }
+      const d = lire(); d.actuel[this.mode || pb.phase] = pb.id; ecrire(d);
+      if (!garder) {
+        this.aide = 0; this.rate = false; this.exempleEnCours = false; this.raisons = new Set();
+        this.eloDebut = d.elo; this.debutLe = Date.now();
+        this.barreVue = false; this.barreAide = false;
+      }
       this.indiceK = -1; this.indiceN = 0; this.vue = null;
       this.premove = null; this.plateau.marquerPremove(null);
-      const d = lire(); d.actuel[this.mode || pb.phase] = pb.id; ecrire(d);
       this.partie = new window.Regles.Partie(window.Config.variante(), pb.f, []);
       this.plateau.retourner(pb.joueur === 'b');
       this.plateau.effacerFleches();
       this.plateau.effacerReperes();
+      this.etat = 'reponse';
       this.dessiner(false);
       this.message('');
       // l'erreur des noirs est jouée sous tes yeux (on peut déjà préparer son coup : pré-move)
@@ -221,6 +233,7 @@
       const echec = window.App.caseRoiEnEchec(pos, p);
       this.plateau.afficher(pos, { variante: p.v, dernier: window.App.dernierCoupCases(p.coups[p.coups.length - 1]), echec, animer: !!animer });
       this.majVue();
+      this.majBarre();
     },
 
     // ← / → : revoir les coups d'avant sans rien changer au problème
@@ -239,6 +252,7 @@
       this.plateau.bloquer();
       this.plateau.afficher(pos, { variante: p.v, dernier: window.App.dernierCoupCases(p.coups[n - 1]), echec, animer: true });
       this.majVue();
+      this.majBarre();
     },
 
     majVue() {
@@ -264,7 +278,10 @@
       const attendu = this.sol[this.k];
       const dernier = this.k === this.sol.length - 1;
       this.plateau.effacerFleches();
+      const avecBarre = this.barreVue || this.barreAide;
+      this.barreAide = false;
       if (uci === attendu || this.matAussi(uci, dernier)) {
+        this.jugerCoup(this.k, !avecBarre);
         this.jouer(uci);
         this.k++;
         if (this.k >= this.sol.length) { this.reussi(); return; }
@@ -276,15 +293,16 @@
         return;
       }
       const san = this.sanDe(uci);
-      if (!this.jouer(uci)) { this.autoriser(); return; }
       this.etat = 'erreur';
+      if (!this.jouer(uci)) { this.etat = 'joue'; this.autoriser(); return; }
+      this.jugerCoup(this.k, false);
       this.plateau.bloquer();
       if (this.k === 0) {
         // raté dès le 1er coup : le problème recommence comme avec « Refaire », et ce n'est PAS compté comme raté
         this.message('✘ ' + san + ' : faux. Le problème recommence.', 'non');
         this.minuteur = setTimeout(() => {
           this.charger(this.pb, true);
-          this.message('✘ ' + san + ' était faux. Le problème recommence (ça ne compte pas comme raté).', 'non');
+          this.message('✘ ' + san + ' était faux. Le problème recommence, tu peux encore le réussir.', 'non');
         }, T_ERREUR);
         return;
       }
@@ -292,7 +310,6 @@
       this.rate = true;
       this.raisons.add('une faute');
       this.noter('rate');
-      this.compter(false);
       this.message('✘ ' + san + ' : faux. Un seul coup gagne ici, réessaie.', 'non');
       this.minuteur = setTimeout(() => {
         this.partie.annuler();
@@ -322,14 +339,21 @@
       this.etat = 'fini';
       this.plateau.bloquer();
       const premier = !this.rate && !this.aide;
+      const toutAvant = this.toutReussi();
       if (premier) this.noter('ok', true); else this.noter('aide');
-      const ec = this.compter(premier);
+      const d = lire();
+      d.temps += Math.min(900000, Date.now() - this.debutLe);
+      if (!d.jours.includes(aujourdhui())) d.jours.push(aujourdhui());
+      ecrire(d);
+      const gain = Math.round(d.elo) - Math.round(this.eloDebut);
       if (premier) { window.Son.victoire(); this.plateau.feuDeJoie(); }
       else window.Son.fin();
       const th = this.pb.themes.map((t) => THEME[t].sym + ' ' + THEME[t].nom).join(', ');
-      this.message((premier ? '🏆 Résolu du premier coup, sans aide !' : '✔ Résolu (avec ' + (this.rate ? 'des erreurs' : 'de l’aide') + ' : il reviendra demain pour le refaire sans faute).') +
-        (ec ? ' Cote ' + ec.apres + ' (' + (ec.apres >= ec.avant ? '+' : '') + (ec.apres - ec.avant) + ').' : '') + (th ? ' Thème : ' + th + '.' : ''), premier ? 'ok' : '');
+      this.message((premier ? '🏆 Résolu sans faute ni aide !' : '✔ Résolu (avec ' + (this.rate ? 'des erreurs' : 'de l’aide') + ' : ↺ Refaire pour le réussir sans faute).') +
+        ' Cote ' + Math.round(d.elo) + (gain ? ' (' + (gain > 0 ? '+' : '−') + Math.abs(gain) + ')' : '') + '.' + (th ? ' Thème : ' + th + '.' : ''), premier ? 'ok' : '');
       this.majTextes();
+      // le dernier problème qui manquait : le grand bilan
+      if (!toutAvant && this.toutReussi()) setTimeout(() => { if (window.App.ecranActuel === 'problemes') this.grandBilan(); }, 1600);
     },
 
     noter(r, force) {
@@ -346,7 +370,8 @@
       this.aide++;
       this.raisons.add('un indice');
       if (!this.rate) this.noter('aide');
-      this.compter(false);
+      this.jugerCoup(this.k, false);
+      const d = lire(); d.indices++; ecrire(d);
       const dec = window.Regles.decouper(this.sol[this.k]);
       if (!dec) return;
       // pour chaque coup à trouver : 1er clic = la pièce seulement, 2e clic = où elle va
@@ -382,7 +407,7 @@
       } else {
         if (this.vue != null) this.dessiner(false);
         this.aide = Math.max(this.aide, 2); this.raisons.add('le coach'); if (!this.rate) this.noter('aide');
-        this.compter(false);
+        this.jugerCoup(this.k, false);
         coups = this.partie.coups.slice();
       }
       const v = window.Config.variante();
@@ -444,72 +469,125 @@
       return out.join(' ');
     },
 
-    // ---------- statistiques discrètes ----------
-    // une fois par essai : réussi du premier coup sans aide, ou non. Met à jour la cote, les thèmes et les révisions.
-    compter(succes) {
-      if (this.compte || !this.pb) return null;
-      this.compte = true;
-      const d = lire(), pb = this.pb, j = aujourdhui();
-      const h = d.hist[pb.id] || { boite: 0, essais: 0, ok: 0 };
-      const dejaAujourdhui = h.date === j;
-      let ec = null;
-      if (!dejaAujourdhui) {
-        // cote : comme un classement Elo, contre la cote du problème
-        const avant = d.elo, attendu = 1 / (1 + Math.pow(10, (pb.cote - avant) / 400));
-        const nb = Object.values(d.hist).reduce((a, x) => a + (x.essais || 0), 0);
-        d.elo = Math.max(400, Math.round(avant + (nb < 30 ? 40 : 20) * ((succes ? 1 : 0) - attendu)));
-        d.max = Math.max(d.max || d.elo, d.elo);
-        ec = { avant, apres: d.elo };
-        for (const t of pb.themes) { const x = d.th[t] || { e: 0, r: 0 }; x.e++; if (succes) x.r++; d.th[t] = x; }
-        h.essais++; if (succes) h.ok++;
+    // ---------- barre d'avantage : cachée ; l'afficher pendant le problème compte comme un indice ----------
+    basculerBarre() {
+      if (!this.pb) return;
+      this.barreVue = !this.barreVue;
+      if (this.barreVue && this.etat !== 'fini' && this.etat !== 'solution') {
+        this.barreAide = true;
+        if (!this.raisons.has('la barre d’avantage')) { const d = lire(); d.indices++; ecrire(d); }
+        this.raisons.add('la barre d’avantage');
+        this.aide = Math.max(this.aide, 1);
+        if (!this.rate) this.noter('aide');
+        if (this.etat === 'joue') { this.jugerCoup(this.k, false); this.message('📊 Barre d’avantage affichée : elle compte comme un indice.', ''); }
       }
-      // révision espacée : raté → demain ; réussi → de plus en plus tard
-      if (succes) h.boite = Math.min(BOITES.length - 1, h.essais <= 1 ? 2 : h.boite + 1); else h.boite = 0;
-      h.prochain = plusJours(BOITES[h.boite]);
-      h.date = j;
-      d.hist[pb.id] = h;
-      if (!d.jours.includes(j)) { d.jours.push(j); d.jours = d.jours.slice(-400); }
+      this.majTextes();
+      this.majBarre();
+    },
+    majBarre() {
+      if (this.barreVue && this.etat === 'erreur') return; // un mauvais coup va être repris : la barre garde la vraie position
+      const b = $('#barre-probleme');
+      const moi = this.jetonBarre = (this.jetonBarre || 0) + 1;
+      clearTimeout(this.minuteurBarre);
+      b.classList.toggle('masquee', !this.barreVue);
+      b.title = this.barreVue ? 'Barre d’avantage (clique pour la cacher)' : 'Barre d’avantage cachée : clique pour l’afficher (compte comme un indice)';
+      if (!this.barreVue) { if (this.barreCalcule) { this.barreCalcule = false; window.App.arreterAnalyse(); } return; }
+      b.classList.add('attente');
+      const p = this.partie, v = p.v, f = this.pb.f;
+      const coups = p.coups.slice(0, this.vue == null ? p.coups.length : this.vue);
+      this.minuteurBarre = setTimeout(async () => {
+        let trait = 'w', mat = false, rien = false;
+        try { const t = new window.Regles.Partie(v, f, coups); trait = t.trait(); rien = !t.legaux().length; mat = rien && t.echec(); t.detruire(); } catch (e) { return; }
+        const montrer = (s) => { if (moi !== this.jetonBarre || !s) return; window.App.majBarre(b, trait === 'w' ? s : window.App.inverser(s), this.plateau.retourne); };
+        if (rien) { montrer(mat ? { mate: -1 } : { cp: 0 }); if (moi === this.jetonBarre) { b.classList.remove('attente'); if (mat) b.querySelector('.barre-texte').textContent = '#'; } return; }
+        window.App.arreterAnalyse();
+        this.barreCalcule = true;
+        // la même analyse que partout ailleurs dans le jeu : mêmes chiffres
+        const r = await window.App.analyser(v, f, coups, 3, { surInfo: (l) => { if (l[0]) montrer(l[0].score); } });
+        if (moi !== this.jetonBarre) return;
+        this.barreCalcule = false;
+        if (r && r.lignes[0]) { montrer(r.lignes[0].score); b.classList.remove('attente'); }
+      }, 260);
+    },
+
+    // ---------- problèmes aimés ----------
+    aimer() {
+      if (!this.pb) return;
+      const d = lire(), i = d.aimes.indexOf(this.pb.id);
+      if (i >= 0) d.aimes.splice(i, 1); else d.aimes.push(this.pb.id);
       ecrire(d);
-      return ec;
+      window.App.bulle(i >= 0 ? '🤍 Retiré de tes problèmes aimés.' : '❤ Ajouté à tes problèmes aimés.');
+      this.majTextes();
+    },
+    // le menu : une image de chaque problème aimé, un clic pour le refaire
+    menuAimes(page) {
+      const d = lire(), l = this.liste('aimes', d).reverse(); // les derniers aimés d'abord
+      if (!l.length) {
+        window.App.modale('<h2>❤ Tes problèmes aimés</h2><p>Tu n’en as pas encore. Clique le cœur 🤍 à côté du titre d’un problème pour le retrouver ici et le refaire quand tu veux.</p>', [{ texte: 'Fermer' }]);
+        return;
+      }
+      const PAR = 6, pages = Math.ceil(l.length / PAR);
+      page = Math.max(0, Math.min(pages - 1, page || 0));
+      const ici = l.slice(page * PAR, page * PAR + PAR);
+      const etat = (x) => ({ ok: '✔ réussi', aide: '○ avec aide', rate: '✘ raté' }[d.res[x.id]] || '○ à faire');
+      const m = window.App.modale('<h2>❤ Tes problèmes aimés (' + l.length + ')</h2><div class="pb-aimes">' +
+        ici.map((x, i) => '<button data-i="' + i + '" title="Refaire ce problème"><div class="pb-mini"></div><b>' + PHASES.find((y) => y.id === x.phase).nom.split(' ')[0] + ' n° ' + x.num + '</b><span>' + etat(x) + '</span></button>').join('') + '</div>' +
+        (pages > 1 ? '<div class="pb-pages"><button class="bouton" data-p="-1"' + (page ? '' : ' disabled') + '>◀</button><span>' + (page + 1) + ' / ' + pages + '</span><button class="bouton" data-p="1"' + (page < pages - 1 ? '' : ' disabled') + '>▶</button></div>' : ''), [{ texte: 'Fermer' }]);
+      this.minis = this.minis || [];
+      const v = window.Config.variante();
+      m.querySelectorAll('[data-i]').forEach((b) => {
+        const i = +b.dataset.i, x = ici[i];
+        if (!this.minis[i]) { const z = document.createElement('div'); this.minis[i] = { z, pl: new window.Plateau(z, {}) }; this.minis[i].pl.bloquer(); }
+        b.querySelector('.pb-mini').appendChild(this.minis[i].z);
+        const p = new window.Regles.Partie(v, x.f, [x.e]);
+        this.minis[i].pl.afficher(window.Regles.lireFen(p.fen), { variante: v, dernier: null, animer: false });
+        this.minis[i].pl.taille(20);
+        p.detruire();
+        b.addEventListener('click', () => {
+          const y = lire(); y.phase = 'aimes'; ecrire(y);
+          window.App.fermerModale();
+          this.ouvrir(x);
+        });
+      });
+      m.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => this.menuAimes(page + Number(b.dataset.p))));
+    },
+
+    // ---------- statistiques, COUP PAR COUP ----------
+    // chaque coup à trouver est jugé une seule fois (son premier essai) : trouvé du premier coup sans aide, ou non.
+    // Refaire le même problème le même jour ne recompte pas les coups déjà jugés.
+    jugerCoup(k, juste) {
+      if (this.exempleEnCours || !this.pb) return;
+      const d = lire(), pb = this.pb, j = aujourdhui();
+      let h = d.hist[pb.id];
+      if (!h || h.date !== j) h = d.hist[pb.id] = { date: j, ks: [] };
+      if (h.ks.includes(k)) return;
+      h.ks.push(k);
+      const attendu = 1 / (1 + Math.pow(10, (pb.cote - COUP_SEUL - d.elo) / 400));
+      d.elo = Math.max(400, d.elo + (d.coups.e < 90 ? 14 : 7) * ((juste ? 1 : 0) - attendu));
+      d.max = Math.max(d.max || d.elo, d.elo);
+      d.coups.e++; if (juste) d.coups.r++;
+      d.serie = juste ? d.serie + 1 : 0;
+      d.serieMax = Math.max(d.serieMax, d.serie);
+      for (const t of pb.themes) { const x = d.th[t] || { e: 0, r: 0 }; x.e++; if (juste) x.r++; d.th[t] = x; }
+      if (!d.jours.includes(j)) d.jours.push(j);
+      ecrire(d);
+      $('#pb-stats').textContent = '📊 Cote ' + Math.round(d.elo);
     },
     // réussite d'un thème (avec un petit a priori, pour ne pas juger sur un seul essai)
     taux(d, t) { const x = d.th[t] || { e: 0, r: 0 }; return (x.r + 1) / (x.e + 2); },
-    // ---------- entraînement du jour : 10 problèmes choisis pour toi ----------
-    construireJour(d) {
-      const j = aujourdhui();
-      if (d.jour && d.jour.date === j && d.jour.ids.length) return;
-      const tous = window.PROBLEMES || [];
-      // 1) les révisions dues (d'abord ceux ratés), 4 au plus
-      const dus = tous.filter((x) => d.hist[x.id] && d.hist[x.id].prochain && d.hist[x.id].prochain <= j)
-        .sort((a, b) => d.hist[a.id].boite - d.hist[b.id].boite || (d.hist[a.id].prochain < d.hist[b.id].prochain ? -1 : 1)).slice(0, 4);
-      // 2) des problèmes nouveaux, proches de ta cote, surtout dans tes thèmes les plus faibles
-      const pris = new Set(dus.map((x) => x.id));
-      let ecart = 200, cands = [];
-      while (cands.length < 30 && ecart <= 1200) { cands = tous.filter((x) => !d.hist[x.id] && d.res[x.id] !== 'ok' && Math.abs(x.cote - d.elo) <= ecart); ecart += 200; }
-      if (!cands.length) cands = tous.filter((x) => !pris.has(x.id));
-      const poids = (x) => Math.max(...x.themes.map((t) => 1.6 - this.taux(d, t)));
-      const choix = dus.slice();
-      while (choix.length < 10 && cands.length) {
-        const tot = cands.reduce((a, x) => a + poids(x), 0);
-        let r = Math.random() * tot, k = 0;
-        for (; k < cands.length - 1; k++) { r -= poids(cands[k]); if (r < 0) break; }
-        choix.push(cands[k]); cands.splice(k, 1);
-      }
-      choix.sort((a, b) => a.cote - b.cote);
-      d.jour = { date: j, ids: choix.map((x) => x.id) };
-      ecrire(d);
-    },
+    nbReussis(d) { return (window.PROBLEMES || []).filter((x) => d.res[x.id] === 'ok').length; },
+    toutReussi() { const n = (window.PROBLEMES || []).length; return n > 0 && this.nbReussis(lire()) === n; },
     // ---------- choix du thème ----------
     choisirTheme() {
       const d = lire();
-      const ph = this.mode === 'jour' ? null : this.mode;
+      const ph = this.mode === 'aimes' ? null : this.mode;
       const nb = (t) => (window.PROBLEMES || []).filter((x) => (!ph || x.phase === ph) && (!t || x.themes.includes(t))).length;
       const html = '<h2>🏷 Thème des problèmes</h2><p>Choisis ce que tu veux travailler' + (ph ? ' (' + PHASES.find((x) => x.id === ph).nom.toLowerCase() + ')' : '') + '.</p><div class="pb-themes">' +
         '<button data-t="" class="' + (!d.theme ? 'actif' : '') + '"><span class="pb-sym">✳</span><b>Tous</b><span>' + nb('') + '</span></button>' +
         THEMES.map((t) => '<button data-t="' + t.id + '" title="' + t.info + '" class="' + (d.theme === t.id ? 'actif' : '') + '"' + (nb(t.id) ? '' : ' disabled') + '><span class="pb-sym">' + t.sym + '</span><b>' + t.nom + '</b><span>' + nb(t.id) + '</span></button>').join('') + '</div>';
       const m = window.App.modale(html, [{ texte: '📘 Apprendre les thèmes', action: () => this.tutoriel() }, { texte: 'Fermer' }]);
       m.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
-        const x = lire(); x.theme = b.dataset.t; if (x.phase === 'jour') x.phase = this.pb ? this.pb.phase : 'debut'; ecrire(x);
+        const x = lire(); x.theme = b.dataset.t; if (x.phase === 'aimes') x.phase = this.pb ? this.pb.phase : 'debut'; ecrire(x);
         window.App.fermerModale();
         this.ouvrir();
       }));
@@ -523,7 +601,7 @@
       const nb = (window.PROBLEMES || []).filter((x) => x.themes.includes(t.id)).length;
       const m = window.App.modale(html, [
         { texte: '▶ Voir un exemple', classe: 'principal', action: () => this.exemple(t.id) },
-        { texte: '🧩 M’entraîner (' + nb + ')', action: () => { const x = lire(); x.theme = t.id; if (x.phase === 'jour') x.phase = 'debut'; ecrire(x); this.ouvrir(); } },
+        { texte: '🧩 M’entraîner (' + nb + ')', action: () => { const x = lire(); x.theme = t.id; if (x.phase === 'aimes') x.phase = 'debut'; ecrire(x); this.ouvrir(); } },
         { texte: 'Fermer' }
       ]);
       m.querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => { window.App.fermerModale(); this.tutoriel(b.dataset.o); }));
@@ -542,27 +620,76 @@
     },
     // ---------- tes statistiques ----------
     stats() {
-      const d = lire();
-      const j = aujourdhui();
-      let serie = 0;
-      for (let k = 0; k < 400; k++) { if (d.jours.includes(plusJours(-k))) serie++; else if (k > 0) break; }
-      const essais = Object.values(d.hist).reduce((a, x) => a + (x.essais || 0), 0);
-      const ok = Object.values(d.hist).reduce((a, x) => a + (x.ok || 0), 0);
+      const d = lire(), c = d.coups;
+      const total = window.PROBLEMES.length, faits = this.nbReussis(d), tout = faits === total;
+      const pct = (x) => (x.e ? Math.round(100 * x.r / x.e) : 0);
       const lignes = THEMES.filter((t) => d.th[t.id] && d.th[t.id].e).map((t) => {
-        const x = d.th[t.id], pc = Math.round(100 * x.r / x.e);
-        return '<button class="pb-stat" data-t="' + t.id + '" title="' + t.info + '"><span class="pb-sym">' + t.sym + '</span><b>' + t.nom + '</b><span class="pb-jauge"><span style="width:' + pc + '%;background:' + (pc >= 70 ? '#78c850' : pc >= 45 ? '#f0c541' : '#ff8a7a') + '"></span></span><span>' + pc + ' % (' + x.r + '/' + x.e + ')</span></button>';
+        const x = d.th[t.id], pc = pct(x), coul = pc >= 70 ? '120,200,80' : pc >= 45 ? '240,197,65' : '255,138,122';
+        return '<button class="pb-stat" data-t="' + t.id + '" title="' + t.info + '" style="background:linear-gradient(90deg, rgba(' + coul + ',.28) ' + pc + '%, transparent ' + pc + '%)"><span class="pb-sym">' + t.sym + '</span><b>' + t.nom + '</b><span>' + pc + ' %</span></button>';
       });
-      const faible = THEMES.filter((t) => d.th[t.id] && d.th[t.id].e >= 3).sort((a, b) => this.taux(d, a.id) - this.taux(d, b.id))[0];
-      const html = '<h2>📊 Tes statistiques</h2>' +
-        '<div class="pb-stat-tete"><div><b>' + d.elo + '</b><span>cote (record ' + (d.max || d.elo) + ')</span></div><div><b>' + serie + '</b><span>jour' + (serie > 1 ? 's' : '') + ' de suite</span></div><div><b>' + (essais ? Math.round(100 * ok / essais) : 0) + ' %</b><span>réussis du 1er coup (' + essais + ')</span></div></div>' +
-        (lignes.length ? '<div class="pb-stats">' + lignes.join('') + '</div>' + (faible ? '<p>Ton point faible : <b>' + faible.sym + ' ' + faible.nom + '</b>. L’entraînement du jour t’en donne plus. Clique un thème pour le travailler.</p>' : '<p>Clique un thème pour le travailler.</p>')
-          : '<p>Pas encore de statistiques : fais quelques problèmes, elles se remplissent toutes seules.</p>');
-      const m = window.App.modale(html, [{ texte: 'Fermer' }]);
+      const faible = THEMES.filter((t) => d.th[t.id] && d.th[t.id].e >= 5).sort((a, b) => this.taux(d, a.id) - this.taux(d, b.id))[0];
+      const html = '<h2>📊 Tes statistiques' + (d.tours.length ? ' · tour ' + (d.tours.length + 1) : '') + '</h2>' +
+        '<div class="pb-stat-tete"><button data-s="cote"><b>' + Math.round(d.elo) + '</b><span>cote (record ' + Math.round(d.max) + ')</span></button><button data-s="coups"><b>' + pct(c) + ' %</b><span>coups trouvés du premier coup</span></button><button data-s="serie"><b>' + d.serie + '</b><span>d’affilée (record ' + d.serieMax + ')</span></button></div>' +
+        '<button class="pb-avance" data-s="tout"><span class="pb-jauge"><span style="width:' + (100 * faits / total) + '%;background:#78c850"></span></span><b>' + faits + ' / ' + total + '</b><span>problèmes réussis</span></button>' +
+        (lignes.length ? '<div class="pb-stats">' + lignes.join('') + '</div><p>' + (faible ? 'Ton point faible : <b>' + faible.sym + ' ' + faible.nom + '</b>. ' : '') + 'Clique un thème pour le travailler.</p>'
+          : '<p>Tes thèmes se rempliront tout seuls, coup après coup.</p>');
+      const m = window.App.modale(html, [tout ? { texte: '🏆 Bilan et tout recommencer', classe: 'principal', action: () => this.grandBilan() } : { texte: '▶ Prochain à réussir', action: () => this.prochainAReussir() }, { texte: 'Fermer' }]);
       m.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
-        const x = lire(); x.theme = b.dataset.t; if (x.phase === 'jour') x.phase = this.pb ? this.pb.phase : 'debut'; ecrire(x);
+        const x = lire(); x.theme = b.dataset.t; if (x.phase === 'aimes') x.phase = this.pb ? this.pb.phase : 'debut'; ecrire(x);
         window.App.fermerModale();
         this.ouvrir();
       }));
+      const INFOS = {
+        cote: '<h2>📈 Ta cote</h2><p>Elle monte à chaque coup trouvé <b>du premier coup sans aide</b>, et baisse à chaque coup manqué ou aidé. Plus le problème est dur, plus un bon coup rapporte.</p>',
+        coups: '<h2>🎯 Coups trouvés du premier coup</h2><p><b>' + c.r + '</b> coup' + (c.r > 1 ? 's' : '') + ' sur <b>' + c.e + '</b>. Chaque coup à trouver est compté séparément : une erreur sur un coup n’enlève rien aux autres coups du problème.</p><p>Refaire le même problème le même jour ne compte pas deux fois.</p>',
+        serie: '<h2>🔥 Coups justes d’affilée</h2><p>Le nombre de coups trouvés du premier coup à la suite, d’un problème à l’autre. Ton record : <b>' + d.serieMax + '</b>.</p>',
+        tout: '<h2>🧩 Problèmes réussis</h2><p><b>' + faits + '</b> sur <b>' + total + '</b>. Un problème est réussi quand toute la suite est trouvée sans faute ni aide.</p><p>Quand tu les auras tous réussis, tu verras ton grand bilan et tu pourras <b>tout recommencer</b> à zéro.</p>'
+      };
+      m.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => window.App.modale(INFOS[b.dataset.s], [{ texte: '⟵ Retour', action: () => this.stats() }, { texte: 'Fermer' }])));
+    },
+    // le premier problème pas encore réussi, où qu'il soit
+    prochainAReussir() {
+      const d = lire();
+      const ordre = [this.pb ? this.pb.phase : 'debut', ...PHASES.map((x) => x.id)];
+      for (const ph of ordre) {
+        const pb = window.PROBLEMES.find((x) => x.phase === ph && x !== this.pb && d.res[x.id] !== 'ok') || (this.pb && this.pb.phase === ph && d.res[this.pb.id] !== 'ok' ? this.pb : null);
+        if (pb) { d.phase = ph; d.theme = ''; ecrire(d); this.ouvrir(pb); return; }
+      }
+    },
+    // ---------- tout est réussi : le grand bilan, puis (si on veut) tout recommence à zéro ----------
+    grandBilan() {
+      const d = lire(), c = d.coups, total = window.PROBLEMES.length;
+      const pc = c.e ? Math.round(100 * c.r / c.e) : 0;
+      const min = Math.round(d.temps / 60000), duree = min >= 60 ? Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0') : min + ' min';
+      const forts = THEMES.filter((t) => d.th[t.id] && d.th[t.id].e).sort((a, b) => this.taux(d, b.id) - this.taux(d, a.id));
+      const av = d.tours[d.tours.length - 1];
+      const tuile = (s, v, n) => '<div><i>' + s + '</i><b>' + v + '</b><span>' + n + '</span></div>';
+      const trouves = window.PROBLEMES.reduce((a, x) => a + (d.res[x.id] === 'ok' ? x.n : 0), 0);
+      const html = '<h2>🏆 Les ' + total + ' problèmes, tous réussis !</h2><p>Tu as trouvé toutes ces suites sans faute ni aide. Presque personne ne va jusque-là : bravo !</p><div class="pb-bilan">' +
+        tuile('🧩', trouves.toLocaleString('fr-FR'), 'coups gagnants trouvés') +
+        tuile('🎯', pc + ' %', 'du premier coup') +
+        tuile('📈', Math.round(d.max), 'meilleure cote') +
+        tuile('🔥', d.serieMax, 'coups justes d’affilée') +
+        tuile('📅', d.jours.length, 'jour' + (d.jours.length > 1 ? 's' : '') + ' d’entraînement') +
+        tuile('⏱', duree, 'de réflexion') +
+        (forts.length ? tuile(forts[0].sym, forts[0].nom, 'ton meilleur thème') : '') +
+        tuile('💡', d.indices, 'indice' + (d.indices > 1 ? 's' : '') + ' en tout') +
+        tuile('🔁', d.tours.length + 1, 'tour' + (d.tours.length ? 's' : '') + ' complet' + (d.tours.length ? 's' : '')) + '</div>' +
+        (av && av.e ? '<p>Au tour d’avant : ' + Math.round(100 * av.r / av.e) + ' % du premier coup, meilleure cote ' + Math.round(av.max) + '.</p>' : '<p>Au prochain tour, tu pourras comparer avec ces chiffres.</p>');
+      window.App.modale(html, [{ texte: '↻ Tout recommencer', classe: 'principal', action: () => this.confirmerRemise() }, { texte: 'Plus tard' }]);
+    },
+    confirmerRemise() {
+      window.App.modale('<h2>↻ Tout recommencer ?</h2><p>Les ' + window.PROBLEMES.length + ' problèmes redeviennent comme jamais joués ; ta cote et tes statistiques repartent de zéro. On ne peut pas revenir en arrière.</p><p>Tes problèmes ❤ aimés et le bilan de ce tour sont gardés.</p>',
+        [{ texte: 'Oui, tout recommencer', classe: 'principal', action: () => this.remettreAZero() }, { texte: 'Annuler', action: () => this.grandBilan() }]);
+    },
+    remettreAZero() {
+      if (!this.toutReussi()) return;
+      const d = lire();
+      const tours = d.tours.concat({ fin: aujourdhui(), max: d.max, e: d.coups.e, r: d.coups.r, serieMax: d.serieMax, jours: d.jours.length, temps: d.temps });
+      ecrire({ v: 2, phase: 'debut', res: {}, actuel: {}, aimes: d.aimes, tours });
+      this.pb = null;
+      this.ouvrir();
+      window.App.bulle('↻ C’est reparti : tour ' + (tours.length + 1) + ' !');
     },
 
     message(t, cls) {
@@ -577,18 +704,21 @@
       const mode = this.mode || this.phaseChoisie(d);
       document.querySelectorAll('#pb-niveaux button').forEach((b) => {
         const l = this.liste(b.dataset.phase, d);
-        const ok = b.dataset.phase === 'jour' ? l.filter((x) => this.faitAujourdhui(d, x.id)).length : l.filter((x) => d.res[x.id] === 'ok').length;
         b.classList.toggle('actif', b.dataset.phase === mode);
-        b.querySelector('.pb-compte').textContent = ok + ' / ' + l.length + (b.dataset.phase === 'jour' && l.length && ok === l.length ? ' ✔' : '');
+        b.querySelector('.pb-compte').textContent = b.dataset.phase === 'aimes' ? String(l.length) : l.filter((x) => d.res[x.id] === 'ok').length + ' / ' + l.length;
       });
       const t = THEME[d.theme];
-      $('#pb-theme').textContent = mode === 'jour' ? '🏷 Thèmes variés' : t ? t.sym + ' ' + t.nom : '🏷 Tous les thèmes';
-      $('#pb-stats').textContent = '📊 Cote ' + d.elo;
+      $('#pb-theme').textContent = mode === 'aimes' ? '❤ Voir la liste' : t ? t.sym + ' ' + t.nom : '🏷 Tous les thèmes';
+      $('#pb-stats').textContent = '📊 Cote ' + Math.round(d.elo);
       if (!pb) return;
       const l = this.liste(mode, d);
       const nom = NIVEAUX.find((x) => x.id === pb.niveau).nom;
       const r = d.res[pb.id];
-      $('#pb-titre').textContent = (mode === 'jour' ? '🎯 Du jour' : '🧩 ' + PHASES.find((x) => x.id === pb.phase).nom) + ' · ' + (l.indexOf(pb) + 1) + ' / ' + l.length + ' · niveau ' + nom + (r === 'ok' ? ' · ✔ réussi' : '');
+      $('#pb-titre').textContent = (mode === 'aimes' ? '❤ Aimés' : '🧩 ' + PHASES.find((x) => x.id === pb.phase).nom) + (l.includes(pb) ? ' · ' + (l.indexOf(pb) + 1) + ' / ' + l.length : '') + ' · niveau ' + nom + (r === 'ok' ? ' · ✔ réussi' : '');
+      const aime = d.aimes.includes(pb.id), coeur = $('#pb-aimer');
+      coeur.textContent = aime ? '❤' : '🤍';
+      coeur.classList.toggle('actif', aime);
+      coeur.title = aime ? 'Retirer de tes problèmes aimés' : 'Aimer ce problème (pour le retrouver dans « ❤ Aimés »)';
       const erreur = this.partie.coups.length ? this.partie.sans[0] : null;
       // le nombre de coups n'est jamais dit (ce serait un indice) : seulement ceux déjà trouvés
       $('#pb-consigne').innerHTML = (erreur ? 'L’adversaire vient de jouer <b>' + erreur + '</b>. ' : 'L’adversaire joue… ')
@@ -627,8 +757,9 @@
     infoStatut() {
       window.App.modale('<h2>✔ Quand un problème compte-t-il comme réussi ?</h2>' +
         '<p>Il faut trouver <b>toute la suite</b> sans faute et sans aide.</p>' +
-        '<p>✘ Ne compte pas : une <b>faute</b> à partir de ton 2e coup, un <b>indice</b>, le <b>coach</b> ou la <b>solution</b>. Le problème revient alors dans l’entraînement du jour pour le refaire sans faute.</p>' +
-        '<p>↻ Une faute dès ton <b>1er coup</b> fait seulement recommencer le problème : elle ne compte pas contre toi.</p>' +
+        '<p>✘ Ne compte pas : une <b>faute</b> à partir de ton 2e coup, un <b>indice</b>, la <b>barre d’avantage</b>, le <b>coach</b> ou la <b>solution</b>. Clique ↺ Refaire pour le réussir.</p>' +
+        '<p>↻ Une faute dès ton <b>1er coup</b> fait seulement recommencer le problème.</p>' +
+        '<p>📊 Ta cote et tes statistiques comptent chaque <b>coup</b> à part : trouvé du premier coup, ou non.</p>' +
         '<p>Ce qui est en haut te le dit à tout moment.</p>', [{ texte: 'Fermer' }]);
     },
 

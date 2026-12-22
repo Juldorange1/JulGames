@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <script>/* ?muet dans l'adresse : aucun son (tests automatiques) */if(/[?&]muet\b/.test(location.search)){(function(){var A=window.AudioContext||window.webkitAudioContext;if(A){var M=function(o){var c=new A(o);var g=c.createGain();try{Object.defineProperty(c,'destination',{value:g})}catch(e){}try{c.suspend()}catch(e){}c.resume=function(){return Promise.resolve()};return c};M.prototype=A.prototype;window.AudioContext=window.webkitAudioContext=M;}var P=HTMLMediaElement.prototype;P.play=function(){this.muted=true;return Promise.resolve()};})()}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Custom Chess — JulGame</title>
+<title>Perfect Chess — JulGame</title>
 <!-- Rend la page « isolée » (nécessaire aux moteurs qui calculent sur plusieurs cœurs) -->
 <script>window.coi = { quiet: true };</script>
 <script>/* mise à jour automatique : si le site a une version plus récente que cette page, on recharge.
    Vérifié au chargement, quand on revient sur la fenêtre (raccourci du Bureau) et toutes les 10 minutes ;
    pendant une partie ou un problème, on attend le retour au menu pour ne rien couper. */
 (function () {
-  var ICI = 83;
+  var ICI = 84;
   if (location.protocol === 'file:') return;
   function recharger(v) {
     var p = new URLSearchParams(location.search);
@@ -36,19 +36,19 @@
   setInterval(function () { verifier(false); }, 600000);
 })();</script>
 <script src="coi-serviceworker.js"></script>
-<link rel="stylesheet" href="css/jeu.css?v=83">
-<link rel="stylesheet" href="css/mobile.css?v=83">
+<link rel="stylesheet" href="css/jeu.css?v=84">
+<link rel="stylesheet" href="css/mobile.css?v=84">
 </head>
 <body>
 <div id="chargement" class="chargement">
-  <div class="chargement-titre">Custom Chess</div>
+  <div class="chargement-titre">Perfect Chess</div>
   <div class="chargement-texte" id="chargement-texte">Chargement des règles…</div>
 </div>
 
 <!-- ============ MENU PRINCIPAL ============ -->
 <section id="ecran-accueil" class="ecran">
   <header class="entete">
-    <h1>Custom <span class="et">Chess</span></h1>
+    <h1>Perfect <span class="et">Chess</span></h1>
   </header>
   <div class="menu-principal">
     <div class="menu-cartes trois">
@@ -56,9 +56,9 @@
       <button class="carte-menu principale" data-aller="jouer"><span class="carte-icone">▶</span><b>Jouer</b><span>Une partie d’échecs contre tes bots ou à deux.</span></button>
       <button class="carte-menu" id="btn-problemes"><span class="carte-icone">🧩</span><b>Problèmes</b><span>Trouve toute la suite gagnante, de vraies erreurs de parties.</span></button>
     </div>
-    <div class="ligne-boutons centre"><button class="bouton" id="btn-reprendre">Reprendre la partie en cours</button><button class="bouton" id="btn-quitter" title="Fermer Custom Chess">⏻ Quitter</button></div>
+    <div class="ligne-boutons centre"><button class="bouton" id="btn-reprendre">Reprendre la partie en cours</button><button class="bouton" id="btn-quitter" title="Fermer Perfect Chess">⏻ Quitter</button></div>
     <div class="note-moteur centre" id="note-moteur"></div>
-    <div class="note-moteur centre">Version 83</div>
+    <div class="note-moteur centre">Version 84</div>
   </div>
 </section>
 
@@ -86,6 +86,7 @@
 <!-- ============ PROBLÈMES ============ -->
 <section id="ecran-problemes" class="ecran">
   <div class="zone-jeu" id="zone-probleme">
+    <div class="barre-eval masquee" id="barre-probleme"><div class="barre-noir"></div><div class="barre-blanc"></div><span class="barre-texte"></span></div>
     <div id="plateau-probleme"></div>
   </div>
   <aside class="panneau panneau-probleme">
@@ -93,10 +94,10 @@
       <button data-phase="debut" title="Problèmes de début de partie">Début<span class="pb-compte"></span></button>
       <button data-phase="milieu" title="Problèmes de milieu de partie">Milieu<span class="pb-compte"></span></button>
       <button data-phase="fin" title="Problèmes de fin de partie">Fin<span class="pb-compte"></span></button>
-      <button data-phase="jour" title="Entraînement du jour : 10 problèmes choisis pour toi (révisions + tes thèmes faibles)">🎯 Jour<span class="pb-compte"></span></button>
+      <button data-phase="aimes" title="Tous les problèmes que tu as aimés, pour les refaire">❤ Aimés<span class="pb-compte"></span></button>
     </div>
     <div class="pb-boutons"><button class="bouton" id="pb-theme" title="Choisir le thème : fourchette, clouage, mat, défense…"></button><button class="bouton" id="pb-stats" title="Ta cote et ta réussite par thème"></button></div>
-    <div class="pb-titre" id="pb-titre"></div>
+    <div class="pb-tete"><div class="pb-titre" id="pb-titre"></div><button class="pb-aimer" id="pb-aimer"></button></div>
     <div class="pb-consigne" id="pb-consigne"></div>
     <button class="pb-statut" id="pb-statut" title="Clique pour savoir quand un problème compte comme réussi"></button>
     <div class="pb-etapes" id="pb-etapes"></div>
@@ -299,21 +300,21 @@
 <div id="modale" class="modale cachee"><div class="modale-boite" id="modale-boite"></div></div>
 <div id="bulle" class="bulle cachee"></div>
 
-<script src="js/bots.js?v=83"></script>
-<script src="js/pieces-svg.js?v=83"></script>
-<script src="js/pieces.js?v=83"></script>
-<script src="js/config.js?v=83"></script>
-<script src="js/savoir.js?v=83"></script>
-<script src="js/regles.js?v=83"></script>
-<script src="js/moteur.js?v=83"></script>
-<script src="js/son.js?v=83"></script>
-<script src="js/plateau.js?v=83"></script>
-<script src="js/coach.js?v=83"></script>
-<script src="js/repertoire.js?v=83"></script>
-<script src="js/bilan.js?v=83"></script>
-<script src="js/problemes-data.js?v=83"></script>
-<script src="js/problemes-themes.js?v=83"></script>
-<script src="js/problemes.js?v=83"></script>
-<script src="js/app.js?v=83"></script>
+<script src="js/bots.js?v=84"></script>
+<script src="js/pieces-svg.js?v=84"></script>
+<script src="js/pieces.js?v=84"></script>
+<script src="js/config.js?v=84"></script>
+<script src="js/savoir.js?v=84"></script>
+<script src="js/regles.js?v=84"></script>
+<script src="js/moteur.js?v=84"></script>
+<script src="js/son.js?v=84"></script>
+<script src="js/plateau.js?v=84"></script>
+<script src="js/coach.js?v=84"></script>
+<script src="js/repertoire.js?v=84"></script>
+<script src="js/bilan.js?v=84"></script>
+<script src="js/problemes-data.js?v=84"></script>
+<script src="js/problemes-themes.js?v=84"></script>
+<script src="js/problemes.js?v=84"></script>
+<script src="js/app.js?v=84"></script>
 </body>
 </html>
