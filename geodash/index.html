@@ -559,7 +559,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=36"></script>
+<script src="spectacle.js?v=37"></script>
 <script>
 (function(){
 "use strict";
@@ -6150,7 +6150,7 @@ const JUMP_WINDOW = 16;    // largeur visée pour déclencher un saut du cube, e
 function nivBoss(nom, bi, fait){
   const lire = ()=>{ const d = (window.NiveauxBoss||{})[nom]; if(!d){ fait(buildBaseLevel(bi)); return; } const l = deserializeLevel(d.niveau); Object.defineProperty(l, '_trajet', {value:d.trajet, enumerable:false}); fait(l); };
   if(window.NiveauxBoss){ lire(); return; }
-  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=26'; s.onload = s.onerror = lire; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'niveaux-boss.js?v=27'; s.onload = s.onerror = lire; document.head.appendChild(s);
 }
 // trajet fourni avec le niveau (durées alternées : relâché, appuyé, relâché…), s'il passe toujours jusqu'au bout
 function trajetFourni(chaine){
@@ -6181,7 +6181,7 @@ function buildBaseLevel(idx){
     bgTop:cfg.bgTop, bgBottom:cfg.bgBottom, fx:cfg.fx };
   const add = (c,r,o)=>{ const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
   for(let c=0;c<LEN;c++){ add(c,GROUND_ROW,{type:'block'}); add(c,0,{type:'block'}); }
-  if(!cfg.cube) add(3,8,{type:'portal',portal:'mode_wave'});
+  if(!cfg.cube) add(3,8,Object.assign({type:'portal',portal:'mode_wave'}, cfg.chronos ? {inv:1} : null));
 
   // difficulté ÉQUILIBRÉE : les mêmes marges et le même rythme dans toutes les épreuves
   const td = cfg.td;
@@ -6360,7 +6360,7 @@ function buildBaseLevel(idx){
       const o = {type:'portal', portal:p.portal, oy: Math.max(-20, Math.min(20, Math.round(cy-(r*CELL+CELL/2))))};
       if(p.speedValue) o.speedValue = p.speedValue;
       if(p.angle) o.angle = p.angle;
-      if(p.inv) o.inv = 1;
+      if(p.inv || cfg.chronos) o.inv = 1;   // Chronos : aucun portail ne se voit
       add(p.c, r, o); portalCols.add(p.c); cellCacheMap = null;
     }
     const sec = sectionAt(cx);
