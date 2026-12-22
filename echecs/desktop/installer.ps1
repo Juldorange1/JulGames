@@ -21,7 +21,7 @@ $exeNeuf = -not (Test-Path "$dest\Custom Chess.exe")
 if ($exeNeuf) { Copy-Item "$base\Colosses.exe" "$dest\Custom Chess.exe" -Force }
 foreach ($f in 'main.js', 'package.json', 'icone.png') { Copy-Item (Join-Path $ici $f) "$dest\resources\app\$f" -Force }
 # icône et nom du programme
-$rcedit = Get-ChildItem "$env:LOCALAPPDATA\electron-builder\Cache\winCodeSign" -Recurse -Filter 'rcedit-x64.exe' | Select-Object -First 1
+$rcedit = Get-ChildItem "$env:LOCALAPPDATA\electron-builder\Cache\winCodeSign" -Recurse -Filter 'rcedit-x64.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
 $ico = Join-Path $ici '..\windows\CustomChess.ico'
 # (le dossier et le fichier gardent l'ancien nom, pour que les raccourcis existants marchent toujours)
 if ($rcedit) {
