@@ -1,6 +1,7 @@
 ﻿# Installe le programme « Perfect Chess » dans %LOCALAPPDATA%\Programs\Custom Chess, sans rien télécharger :
 # il reprend le moteur de fenêtre Electron déjà installé avec Colosses, y met main.js, et pose l'icône du cavalier.
 # Crée aussi les raccourcis Bureau + menu Démarrer, et installe MoteurCustomChess.exe (lancé avec Windows).
+param([switch]$SansLancer) # -SansLancer : installe sans démarrer le moteur
 $ErrorActionPreference = 'Stop'
 $ici = Split-Path -Parent $MyInvocation.MyCommand.Path
 $base = Join-Path $env:LOCALAPPDATA 'Programs\Colosses'
@@ -37,7 +38,7 @@ if ((-not (Test-Path "$moteurDir\MoteurCustomChess.exe")) -or ((Get-FileHash $no
   Copy-Item $nouveau "$moteurDir\MoteurCustomChess.exe" -Force
 }
 Set-ItemProperty -Path HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name MoteurCustomChess -Value ('"' + "$moteurDir\MoteurCustomChess.exe" + '" /demarrage')
-if (-not (Get-Process MoteurCustomChess -ErrorAction SilentlyContinue)) { Start-Process "$moteurDir\MoteurCustomChess.exe" -ArgumentList '/demarrage' }
+if (-not $SansLancer -and -not (Get-Process MoteurCustomChess -ErrorAction SilentlyContinue)) { Start-Process "$moteurDir\MoteurCustomChess.exe" -ArgumentList '/demarrage' }
 
 # raccourcis (ceux de l'ancien nom sont retirés)
 $bureau = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Perfect Chess.lnk'
