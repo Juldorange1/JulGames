@@ -236,6 +236,62 @@ vec3 scene(vec2 p){
     col=mix(col,mix(uC*.5,mix(uB,uA,k.w),.25+ff*.75)*(.5+ff*.8),smoothstep(t,t-.002,m)); col+=uA*.0012/(abs(m-t)+.0012)*.55*smoothstep(.03,0.,abs(m-t)); }
   return col;
 }`,
+chronos:`
+// Chronos : buste colossal taillé dans le bronze (vrai volume), capuche, barbe de sable, yeux de lumière ; son cadran tourne derrière lui
+float trait(float d,float w){ return w/(abs(d)+w)*smoothstep(w*14.,0.,abs(d)); }
+float sm(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
+float el(vec3 p,vec3 r){ float k=length(p/r); return k*(k-1.)/length(p/(r*r)); }
+float cap(vec3 p,vec3 a,vec3 b,float r){ vec3 q=p-a,l=b-a; return length(q-l*clamp(dot(q,l)/dot(l,l),0.,1.))-r; }
+float corps(vec3 q){
+  vec3 s=vec3(abs(q.x),q.yz);
+  float d=el(q,vec3(.25,.36,.29));
+  d=sm(d,el(s-vec3(.125,-.07,-.20),vec3(.085,.07,.08)),.08);
+  d=-sm(-d,length(s-vec3(.108,.045,-.285))-.066,.05);
+  d=sm(d,cap(s,vec3(.02,.105,-.300),vec3(.185,.150,-.215),.027),.05);
+  d=sm(d,cap(q,vec3(0.,.09,-.295),vec3(0.,-.085,-.360),.027),.05);
+  float me=sin(q.x*46.+sin(q.y*9.)*2.+q.y*7.)*.010+sin(q.x*21.-q.y*12.+uT*.5)*.012;
+  float ba=el(q-vec3(.03*sin(q.y*6.+uT*.6),-.50,-.13),vec3(.215+.05*q.y,.40,.17))+me; d=sm(d,ba,.07);
+  d=sm(d,cap(s,vec3(.012,-.135,-.325),vec3(.165,-.265,-.235),.032)+me*.6,.03);
+  float ca=el(q-vec3(0.,.06,.07),vec3(.42,.50,.44)); ca=max(abs(ca)-.022,-(q.z+.19+.10*q.y)+0.); ca+=.010*sin(atan(q.x,q.y+.1)*17.);
+  float ep=el(q-vec3(0.,-.86,.20),vec3(1.0,.40,.36))+.012*sin(q.x*26.+q.y*8.);
+  d+=.0045*sin(q.y*62.+sin(s.x*11.)*2.5)*smoothstep(.15,.20,q.y)*smoothstep(.33,.27,q.y);            // rides du front
+  d+=.004*sin((s.x-q.y*.8)*70.)*smoothstep(.05,.0,abs(q.y+.10))*smoothstep(.10,.14,s.x);
+  return min(d,sm(ca,ep,.12));
+}
+vec3 scene(vec2 p){
+  vec2 c=uSo; float R0=length(p-c); vec3 col=mix(uC*1.1,uB*.50,smoothstep(1.05,-.05,R0));
+  float f=fbm(p*2.+vec2(uS*.05,uT*.03)); col+=uB*pow(f,3.)*1.1; col+=etoiles(p+vec2(uS*.02,0.),13.,.35)*.6;
+  // le cadran : graduations, chiffres, aiguilles qui filent avec le joueur
+  { vec2 q=p-c-vec2(0.,.02); float r=length(q), a=atan(q.x,q.y); col+=uA*(.020/(r*r+.05))*(.7+.4*uBeat);
+    for(int i=0;i<4;i++){ float fi=float(i), R=.44+fi*.115; float dr=r-R; if(abs(dr)>.06) continue; float an=a+(mod(fi,2.)<.5?1.:-1.)*(uT*.03+uS*.010*(1.+fi)); float larg=mod(fi,2.)<.5?.026:.010; float ba=smoothstep(larg,larg-.003,abs(dr)); col=mix(col,uC*.7+uA*.13,ba*.85); col+=uA*trait(abs(dr)-larg,.0013)*.9;
+      float nb=mod(fi,2.)<.5?60.:24.; float tk=abs(fract(an/TAU*nb)-.5)/nb*TAU*R; float gr=step(abs(dr),larg*(mod(floor(an/TAU*nb),5.)<.5?.9:.4)); col+=uA*gr*smoothstep(.0035,.0012,tk)*.9; }
+    for(int i=0;i<2;i++){ float fi=float(i), an=(fi<.5?uS*.045+uT*.05:uS*.54+uT*.6); vec2 h=rot(an)*q; float L=fi<.5?.52:.80; float w=(fi<.5?.020:.012)*(1.-.75*smoothstep(L*.62,L,h.y))*(1.+.8*smoothstep(.45,.62,h.y/L)*smoothstep(.8,.62,h.y/L)); float m=smoothstep(w,w-.003,abs(h.x))*step(0.,h.y)*step(h.y,L); col=mix(col,uA*.55+vec3(.10),m); col+=uA*exp(-max(abs(h.x)-w,0.)*70.)*step(0.,h.y)*smoothstep(L+.02,L-.05,h.y)*.18; } }
+  // sa faux immense balaie lentement le ciel
+  { vec2 q=rot(.55*sin(uT*.23+uS*.02)-.5)*(p-c-vec2(-.05,-.75)); float ma=smoothstep(.013,.009,abs(q.x+.012*sin(q.y*9.)))*step(0.,q.y)*step(q.y,1.22); vec2 l=q-vec2(-.34,.86); float r1=length(l)-.44, r2=length(l-vec2(-.035,-.085))-.44; float la=max(max(r1,-r2),-(l.y-.02)); float m=smoothstep(.003,-.003,la);
+    col=mix(col,uC*.9+vec3(.05),ma); col=mix(col,mix(vec3(.10,.11,.14),mix(uA,vec3(1.),.5)*.85,smoothstep(-.05,.0,-r2)*.35+.35*pow(n(vec2(atan(l.y,l.x)*6.,2.)),2.)),m); col+=uA*trait(r1,.0018)*step(.02,l.y)*.9*smoothstep(.02,.12,l.y); }
+  // le colosse
+  float S=.60+.02*sin(uT*.35)+.08*uProg; vec2 b=(p-c-vec2(0.,.06))/S; float ouv=(.75+.45*uBeat)*(1.-smoothstep(.985,1.,uProg));
+  if(abs(b.x)<1.05 && b.y<.62){
+    float ry=.30*sin(uT*.21)+.35*clamp(c.x,-.4,.6), rx=.10+.05*sin(uT*.33); mat2 A=rot(ry), B=rot(rx);
+    vec3 ro=vec3(b,-1.), rd=normalize(vec3(b*.10,1.)); ro.xz=A*ro.xz; rd.xz=A*rd.xz; ro.yz=B*ro.yz; rd.yz=B*rd.yz;
+    float t=.25, d=1.; for(int i=0;i<44;i++){ d=corps(ro+rd*t); if(d<.002||t>2.) break; t+=d*.85; }
+    vec3 E=vec3(.104,.043,-.262);
+    if(d<.006){ vec3 q=ro+rd*t; vec2 e=vec2(.004,0.); vec3 N=normalize(vec3(corps(q+e.xyy)-corps(q-e.xyy),corps(q+e.yxy)-corps(q-e.yxy),corps(q+e.yyx)-corps(q-e.yyx)));
+      float ao=clamp(corps(q+N*.09)/.09,0.,1.)*.7+.3*clamp(corps(q+N*.03)/.03,0.,1.); float gr=fbm(q.xy*9.+q.z*5.);
+      vec3 al=mix(uC*1.3+vec3(.030,.026,.022),mix(uB,uA,.45)*.42+vec3(.05,.04,.03),gr); float fe=smoothstep(.030,.0,abs(fbm(q.xy*3.2+q.z*2.+4.)-.5));
+      vec3 L1=normalize(vec3(-.65,.55,-.65)), L2=normalize(vec3(.75,.25,.55)); vec3 lu=uA*max(dot(N,L1),0.)*2.6+uB*max(dot(N,L2),0.)*3.2+uB*.35*(.5+.5*N.y); vec3 H=normalize(L1-rd); 
+      vec3 k=al*lu*ao+uA*pow(max(dot(N,H),0.),26.)*.55*ao+mix(uA,uB,.3)*pow(1.-abs(dot(N,rd)),3.5)*.95*(.35+.65*ao);
+      k+=uA*fe*(.10+.55*uProg)*(.6+.6*uBeat)*ao;                       // l'usure du temps : des fissures de lumière, de plus en plus vives
+      vec3 s=vec3(abs(q.x),q.yz); k*=1.-.75*smoothstep(.085,.03,length((s-E).xy)); k+=uA*exp(-length(s-E)*30.)*1.1*ouv;
+      k*=smoothstep(-1.15,-.35,q.y)*.85+.15; col=mix(col,k,smoothstep(1.05,.75,abs(b.x))); }
+    // les yeux, avec leur halo
+    for(int i=0;i<2;i++){ vec3 w=vec3(i==0?-.104:.104,.043,-.285); w.yz=w.yz*B; w.xz=w.xz*A; vec2 g=b-w.xy; g.y+=(i==0?-1.:1.)*g.x*-.18; float dd=dot(g*vec2(.62,1.7),g*vec2(.62,1.7)); col+=mix(uA,vec3(1.,.97,.9),.6)*(1.7*smoothstep(.0011,.0004,dd)+.0011/(dd+.0014))*ouv*smoothstep(.20,0.,length(g)); col+=uA*.10*exp(-length(g*vec2(.35,2.2))*11.)*ouv; } }
+  // le sable du temps tombe
+  for(int i=0;i<3;i++){ float fi=float(i); vec2 g=vec2(p.x+uS*(.05+.05*fi)+fi*.37,p.y+uT*(.35+.2*fi))*vec2(34.-7.*fi,9.-2.*fi); vec4 h=h4(floor(g)+fi*31.); vec2 q=fract(g)-.5; col+=uA*step(h.x,.16)*smoothstep(.13,.0,abs(q.x-(h.y-.5)*.6))*smoothstep(.5,.1,abs(q.y))*.30*(.4+h.z); }
+  // engrenages au premier plan
+  for(int i=0;i<3;i++){ float fi=float(i); float x=mod(fi*1.25+.3-uS*.13,3.75)-1.875; vec2 g=p-vec2(x,mod(fi,2.)<.5?-.45:.47); float r=length(g), a=atan(g.y,g.x)+(uT*.2+uS*.12)*(mod(fi,2.)<.5?1.:-1.); float R=.15+.04*fi; float de=R+.018*smoothstep(-.25,.25,cos(a*(18.+fi*4.))); float m=smoothstep(de,de-.003,r); float bras=step(r,R*.74)*step(R*.26,r)*step(.16,abs(fract(a/TAU*6.)-.5)); m*=1.-bras; col=mix(col,uC*.42,m); col+=uA*m*exp(-max(de-r,0.)*130.)*.55; }
+  return col;
+}`,
 astrolabe:`
 float trait(float d,float w){ return w/(abs(d)+w)*smoothstep(w*14.,0.,abs(d)); }
 vec3 scene(vec2 p){
@@ -871,12 +927,13 @@ const VS = `#version 300 es
 void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }`;
 
 // astre de chaque décor (position à l'écran selon l'avancée dans l'acte) et force de ses rayons
-const ASTRE = { enfer:p=>[.36-.55*p,.10,.45], epave:p=>[.35-.6*p,.62,.35], gueule:(p,t)=>[.06*Math.sin(t*.4),.02*Math.cos(t*.31),0], tisse:p=>[.25-.4*p,.20,.30], couronne:p=>[.74-.42*p,-.02+.17*p,1], tempete:p=>[.25,-.10+.12*p,.45], nebuleuse:p=>[1.15-2.0*p,.12,0], astrolabe:p=>[.42-.18*p,-.04,.8], trounoir:p=>[.52-.22*p,.04,.6],
+const ASTRE = { chronos:p=>[.34-.24*p,.05,.75], enfer:p=>[.36-.55*p,.10,.45], epave:p=>[.35-.6*p,.62,.35], gueule:(p,t)=>[.06*Math.sin(t*.4),.02*Math.cos(t*.31),0], tisse:p=>[.25-.4*p,.20,.30], couronne:p=>[.74-.42*p,-.02+.17*p,1], tempete:p=>[.25,-.10+.12*p,.45], nebuleuse:p=>[1.15-2.0*p,.12,0], astrolabe:p=>[.42-.18*p,-.04,.8], trounoir:p=>[.52-.22*p,.04,.6],
   tunnel:(p,t)=>[.40+.05*Math.sin(t*.3),.03*Math.cos(t*.23),.7], fracture:p=>[.34-.2*p,0,.6], singularite:p=>[.5-.2*p,0,1],
   prisme:p=>[.02+.22*p,.02,.45], abysse:p=>[.25-.3*p,.75,0], volcan:p=>[.42-.22*p,.08,.6], aurore:p=>[.2,.32,0], givre:p=>[.62-.45*p,.12,.5], jungle:p=>[.48-.30*p,.30,.55], antre:p=>[.30-.25*p,-.06,.35] };
-const NOMS = { enfer:'Enfers', couronne:'Couronne', tempete:'Tempête solaire', nebuleuse:'Nébuleuse', astrolabe:'Astrolabe', trounoir:'Trou noir', tunnel:'Tunnel', fracture:'Fracture', singularite:'Singularité', prisme:'Prisme', abysse:'Fonds marins', volcan:'Volcan', aurore:'Aurore boréale', givre:'Montagnes de glace', jungle:'Temple de la jungle', antre:'Antre du serpent', tisse:'Antre des toiles', epave:"Cimetière d'épaves", gueule:'Dans la gueule' };
+const NOMS = { chronos:'Chronos', enfer:'Enfers', couronne:'Couronne', tempete:'Tempête solaire', nebuleuse:'Nébuleuse', astrolabe:'Astrolabe', trounoir:'Trou noir', tunnel:'Tunnel', fracture:'Fracture', singularite:'Singularité', prisme:'Prisme', abysse:'Fonds marins', volcan:'Volcan', aurore:'Aurore boréale', givre:'Montagnes de glace', jungle:'Temple de la jungle', antre:'Antre du serpent', tisse:'Antre des toiles', epave:"Cimetière d'épaves", gueule:'Dans la gueule' };
 // couleurs d'origine de chaque décor : [claire, seconde, sombre, obstacles, motif des murs]
 const BASE = {
+  chronos:['#ffcf7a','#b8742a','#170d04','#ff5a3c',3],
   enfer:['#ff7444','#c01414','#1a0405','#ffc84a',14],
   couronne:['#ffcb85','#8d4bff','#1c0c3a','#ff3f68',0], tempete:['#ffb44a','#ff3a1a','#2e0707','#7cf0ff',1], nebuleuse:['#62f2e2','#e24dff','#0a1638','#ffd04a',2],
   astrolabe:['#ffd88a','#25b89c','#04262a','#ff4f4a',3], trounoir:['#ffd9a3','#4a74ff','#070a1e','#ff3d86',4], tunnel:['#6ee6ff','#a94dff','#0c0a30','#ffe04a',5],
