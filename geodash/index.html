@@ -88,6 +88,7 @@
   /* perdu : petit bandeau en haut, sans voile, pour bien voir la traînée et les obstacles */
   #msg.perdu{inset:10px auto auto 50%;transform:translateX(-50%);flex-direction:row;gap:14px;padding:8px 16px;border-radius:10px;background:rgba(10,8,16,.8);font-size:20px;white-space:nowrap;}
   #msg.perdu button{font-size:16px;}
+  #msg.perdu.robot{top:62px;}   /* sous les boutons de la vidéo du robot */
 
   #levelsList{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 24px;max-height:62vh;overflow:auto;
     background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px;}
@@ -127,7 +128,7 @@
   #keybindRows .kb-row:last-child{border-bottom:1px solid var(--border);}
   .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
 
-  #analyzeResult{padding:8px 12px;border-radius:8px;font-size:.85em;display:none;line-height:1.4;
+  #analyzeResult{padding:4px 12px;border-radius:8px;font-size:16px;display:none;line-height:1.4;
     align-items:center;gap:12px;}
   #analyzeResult.ok{background:rgba(57,255,106,.12);border:1px solid #39ff6a;color:#a9ffc0;}
   #analyzeResult.bad{background:rgba(255,140,0,.14);border:1px solid #ff8c00;color:#ffd199;}
@@ -615,7 +616,8 @@ const ORB_INFO = {
 const KIND_LABELS = { jumpHigh:'Saut haut', jumpLow:'Saut bas', gravity:'Inverse gravité', swing:'Inversion progressive (vert)', double:'Inverse gravité et saute', chute:'Plongeon', dash:'Déplacement →', dashH:'Déplacement ↗', dashB:'Déplacement ↘', faux:'Fausse orbe (appuyer dessus tue)' };
 const PAD_KINDS = ['jumpHigh','jumpLow','gravity'];
 const ORB_KINDS = ['jumpHigh','jumpLow','gravity','swing','double','chute','dash','dashH','dashB','faux'];
-// orbe de déplacement : le joueur file en ligne droite (→, ↗ ou ↘) sur DASH_CASES cases, sans gravité
+// orbe de déplacement : le joueur file en ligne droite (→, ↗ ou ↘), sans gravité, tant que le clic est maintenu (comme dans GD)
+// DASH_CASES / DASH_DIAG : longueur fixe d'avant, seulement pour revoir les anciennes vidéos (vieillePhys)
 const DASH_CASES = 3.5, DASH_DIAG = 2.5, DASH_DIR = {dash:0, dashH:-1, dashB:1};   // en biais : 2,5 cases
 
 // ---------- État niveau ----------
@@ -3522,18 +3524,20 @@ function renderCore(){
   // continuer — plus ce nombre est petit, plus le timing doit être précis.
   if(mode==='edit' && analysisMarks.length>0){
     ctx.save();
-    ctx.font = (11/zoom)+'px sans-serif';
+    ctx.font = 'bold '+(16/zoom)+'px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for(const m of analysisMarks){
+    const finRang = [];   // passages rapprochés : les étiquettes montent d'un rang au lieu de se recouvrir
+    for(const m of analysisMarks.slice().sort((a,b)=>a.x-b.x)){
       if(m.x < scrollX-60 || m.x > scrollX+visW+60) continue;
       const label = (m.tolMs<10 ? m.tolMs.toFixed(1) : Math.round(m.tolMs))+' ms';
-      const y = Math.max(10/zoom, m.y-14/zoom);
-      const w = ctx.measureText(label).width + 8/zoom;
-      ctx.fillStyle = 'rgba(220,40,40,0.88)';
-      ctx.fillRect(m.x-w/2, y-8/zoom, w, 14/zoom);
+      const w = ctx.measureText(label).width + 10/zoom; let rang = 0; while(rang<6 && finRang[rang]>m.x-w/2) rang++;
+      finRang[rang] = m.x+w/2+3/zoom;
+      const y = Math.max(12/zoom, m.y-(14+rang*24)/zoom);
+      ctx.fillStyle = 'rgba(200,30,30,0.92)';
+      ctx.fillRect(m.x-w/2, y-11/zoom, w, 21/zoom);
       ctx.fillStyle = '#fff';
-      ctx.fillText(label, m.x, y-1/zoom);
+      ctx.fillText(label, m.x, y);
     }
     ctx.restore();
   }
@@ -4128,6 +4132,7 @@ function hitboxOverlapsCircle(h, cx, cy, r){
 // mort : on voit d'abord OÙ (contour rouge de la hitbox au moment du coup), puis au bout de
 // 0,5 s un clic / une touche relance
 let deathMark = null, deadAt = 0;
+const texteMort = ()=>(botSeq && !botSeq.video ? '🤖 Le robot meurt ici ('+progressPercentAt(player.x)+'%)'+(botSeq.cherche ? ' — il cherche encore un passage…' : ' : aucun passage trouvé plus loin') : 'Perdu ! ('+progressPercentAt(player.x)+'%)')+noteVitesse();
 function die(){
   mode = 'dead'; defiNote(progressPercentAt(player.x), false);
   if(player.faux){ fxBurst(player.faux.cx, player.faux.cy, '#d9ccff', 26); fxBurst(player.faux.cx, player.faux.cy, '#3a2f5a', 14); }   // la fausse orbe vole en éclats
@@ -4136,9 +4141,9 @@ function die(){
   const myDeath = deadAt;
   setTimeout(()=>{
     if(mode!=='dead' || deadAt!==myDeath) return;
-    msgText.textContent = 'Perdu ! ('+progressPercentAt(player.x)+'%)'+noteVitesse();
-    msgBtn.textContent = 'Réessayer'; document.getElementById('msgSuivant').style.display = 'none';
-    msg.classList.add('perdu');
+    msgText.textContent = texteMort();
+    msgBtn.textContent = botSeq ? 'Revoir' : 'Réessayer'; document.getElementById('msgSuivant').style.display = 'none';
+    msg.classList.add('perdu'); msg.classList.toggle('robot', !!botSeq);
     msg.style.display = 'flex';
   }, 500);
 }
@@ -4183,7 +4188,7 @@ function checkPortals(){
       markTriggered(key);
       const info = PORTAL_INFO[o.portal];
       if(!info) continue;
-      if(info.kind==='mode'){ player.dash = null; player.mode = info.value; player.vy = 0; }
+      if(info.kind==='mode'){ if(vieillePhys) player.dash = null; player.mode = info.value; player.vy = 0; }
       else if(info.kind==='grav'){ player.swingT = null; player.gravDir = info.value; }
       else if(info.kind==='speed'){ player.speedMult = (typeof o.speedValue==='number') ? o.speedValue : info.value; }
       else if(info.kind==='waveAngle'){ player.waveAngle = (typeof o.angle==='number') ? o.angle : info.value; }
@@ -4400,6 +4405,27 @@ function spikeHit(){
   return false;
 }
 
+// araignée : téléportation immédiate sur la première surface en face (bloc ou pente). S'il n'y a rien en face, elle s'accroche
+// au bord du niveau, à la hauteur habituelle du plafond ou du sol : elle ne tombe jamais lentement comme la balle.
+function araigneeSaut(dir){
+  const y0 = player.y, h = player.h, surf = blockSurfaceFrom(dir); player.bord = 0;
+  let y;
+  if(surf!==null) y = dir===1 ? surf-h-0.5 : surf+0.5;
+  else {
+    player.bord = dir; player.bordY = dir===1 ? (y0+h<=GROUND_ROW*CELL ? GROUND_ROW*CELL : PLAYH)-0.5 : (y0>=CELL ? CELL : 0)+0.5;
+    y = dir===1 ? player.bordY-h : player.bordY;
+  }
+  const L = Math.abs(y-y0), c0 = Math.floor(player.x/CELL)-1, c1 = Math.floor((player.x+player.w)/CELL)+1; let best = L;
+  for(let c=c0;c<=c1;c++) for(let r=0;r<ROWS;r++){ const arr = cellObjs(c,r); if(arr) for(const o of arr){
+    if(o.type!=='slope') continue; const x = c*CELL+(o.ox||0); if(x>=player.x+player.w || x+CELL<=player.x) continue;
+    const poly = polySlope(c,r,o.rot,o.ox,o.oy), touche = d=>{ player.y = y0+dir*d; return hitboxOverlapsPoly(playerHitbox(), poly); };
+    if(touche(0)) continue;
+    for(let d=4;d<best+4;d+=4) if(touche(Math.min(d,best))){ let ok = d-4, bad = Math.min(d,best); for(let k=0;k<12;k++){ const m = (ok+bad)/2; if(touche(m)) bad = m; else ok = m; } best = ok; player.bord = 0; break; }
+  } }
+  player.y = y0+dir*best; player.grounded = true;
+}
+let finMesure = null, butMesure = null;   // analyse d'un niveau bloqué : on mesure les clics comme si l'arrivée était juste avant le blocage
+let vieillePhys = false;   // vrai seulement pendant un pas d'une vidéo enregistrée avant le 23/12/2026 (anciennes orbes de déplacement et araignée)
 // Coeur physique pur (sans effets de bord DOM), réutilisé tel quel par le vrai jeu
 // ET par l'analyseur de faisabilité, pour garantir que l'IA "voit" exactement la même
 // physique que le joueur. held = touche maintenue, pe = appui déclenché ce tick (edge).
@@ -4428,10 +4454,11 @@ function physicsStep(held, pe, dt){
   const speed = BASE_SPEED * player.speedMult;
   let dx = speed*dt, dy = 0;
 
+  if(player.dash && !held && !vieillePhys) player.dash = null;   // relâcher le clic arrête le déplacement, et rien d'autre
   if(player.dash){
     // orbe de déplacement : ligne droite, sans gravité, puis on retombe normalement
-    player.dash.f -= dt; player.vy = 0; dy = player.dash.vy*dt;
-    if(player.dash.f<=0) player.dash = null;
+    player.vy = 0; dy = player.dash.vy*dt;
+    if(vieillePhys && (player.dash.f -= dt)<=0) player.dash = null;
   } else if(player.mode==='cube'){
     if(act && groundedAtStart) player.vy = -JUMP_V*player.gravDir;
     player.vy += GRAVITY*dt*player.gravDir;
@@ -4501,8 +4528,9 @@ function physicsStep(held, pe, dt){
       // sur TOUTE la largeur du joueur et avec les vrais blocs (décalages compris) : avant, seule
       // la colonne du centre était regardée, d'où des téléports dans un bloc voisin (mort) ou à
       // travers une plateforme décalée
-      const surf = blockSurfaceFrom(player.gravDir);
-      if(surf!==null){
+      const surf = vieillePhys ? blockSurfaceFrom(player.gravDir) : null;
+      if(!vieillePhys) araigneeSaut(player.gravDir);
+      else if(surf!==null){
         player.y = player.gravDir===1 ? surf - player.h - 0.5 : surf + 0.5;
         player.grounded = true;
       }
@@ -4518,6 +4546,10 @@ function physicsStep(held, pe, dt){
 
   const xAv = player.x, basAv = player.y+player.h, deadCollision = solveBlocksAxis(dx,dy);
   if(zonesPlates.length) posePlate(xAv, basAv, act && groundedAtStart);
+  if(player.bord){   // araignée accrochée au bord du niveau, là où il n'y a pas de bloc
+    if(player.mode!=='spider' || player.bord!==gravSign()) player.bord = 0;
+    else { const y = player.bord===1 ? player.bordY-player.h : player.bordY; if((player.y-y)*player.bord>=0){ player.y = y; player.vy = 0; player.grounded = true; } }
+  }
   // le joueur ne doit jamais sortir de la carte, ni par le bas ni par le haut (toujours visible)
   let hit = false;
   if(simNoDeath){
@@ -4551,9 +4583,10 @@ function physicsStep(held, pe, dt){
 
   checkPortals();
   if(checkPadsOrbs(pe)==='faux'){ if(simNoDeath) hit = true; else return {dead:true, won:false}; }   // fausse orbe : appuyer dessus tue
-  if(hit) return {dead:false, won:player.x >= level.length*CELL, hit:true};
+  const arrivee = finMesure!==null ? finMesure : level.length*CELL;
+  if(hit) return {dead:false, won:player.x >= arrivee, hit:true};
 
-  if(player.x >= level.length*CELL) return {dead:false, won:true};
+  if(player.x >= arrivee) return {dead:false, won:true};
   return {dead:false, won:false};
 }
 
@@ -4643,9 +4676,9 @@ function update(){
     if(edge || held && !clicPrec) botTic(true); else if(!held && clicPrec) botTic(false); clicPrec = held ? 1 : 0;
     if(enreg) enreg.push((held?1:0)|(edge?2:0));
   }
-  simNoDeath = noDeathRun;
+  simNoDeath = noDeathRun; vieillePhys = !!(botSeq && botSeq.vieux);
   const r = physicsStep(held, edge, SUB_DT);
-  simNoDeath = false;
+  simNoDeath = vieillePhys = false;
   // petits flashs d'ambiance : changement de portail, point de sauvegarde passé
   if(fxTheme()){
     const pc = player.x+player.w/2, pcy = player.y+player.h/2;
@@ -4749,7 +4782,7 @@ function searchStateKey(p, heldPrev){
   const vyB = Math.round(p.vy/0.4);
   const gB = Math.round(p.gravDir*8);
   const swingB = (p.swingT ? ('s'+Math.round(p.swingT.framesLeft/2)) : 'n')+(p.dash ? 'd'+Math.round(p.dash.f)+p.dash.vy : '');
-  return p.mode+'|'+yB+'|'+vyB+'|'+gB+'|'+p.sizeMult+'|'+p.speedMult+'|'+(p.waveAngle||0)+'|'+(heldPrev?1:0)+'|'+swingB+'|'+Math.round(p.holdFrames||0)+'|'+(p.robotBoost?1:0);
+  return p.mode+'|'+yB+'|'+vyB+'|'+gB+'|'+p.sizeMult+'|'+p.speedMult+'|'+(p.waveAngle||0)+'|'+(heldPrev?1:0)+'|'+swingB+'|'+Math.round(p.holdFrames||0)+'|'+(p.robotBoost?1:0)+(p.bord ? 'b' : '');
 }
 function reconstructPath(state){
   const rev = [];
@@ -4942,7 +4975,7 @@ function findPressSegments(heldSeq){
 // état du joueur au début de chaque image (snaps[i] = avant l'image i) pour une séquence donnée :
 // permet de rejouer à partir de n'importe quelle image sans tout resimuler depuis le début
 function buildSnaps(seq){
-  const savedPlayer = player;
+  const savedPlayer = player; finMesure = butMesure;
   player = freshSimPlayer();
   const snaps = [cloneSimPlayer(player)];
   let won = false;
@@ -4954,17 +4987,17 @@ function buildSnaps(seq){
     snaps.push(cloneSimPlayer(player));
     if(r.won){ won = true; break; }
   }
-  player = savedPlayer;
+  player = savedPlayer; finMesure = null;
   return { snaps, won };
 }
 // deux états strictement identiques : la suite sera identique si les appuis le sont
 function samePlayerState(a, b){
   for(const k in a){
-    if(k==='triggered' || k==='trigShared' || k==='swingT') continue;
+    if(k==='triggered' || k==='trigShared' || k==='swingT' || k==='dash') continue;
     if(a[k]!==b[k]) return false;
   }
   for(const k in b){ if(!(k in a) && b[k]!==undefined && k!=='trigShared') return false; }
-  if(!!a.swingT !== !!b.swingT) return false;
+  if(!!a.swingT !== !!b.swingT || !!a.dash !== !!b.dash || a.dash && a.dash.vy!==b.dash.vy) return false;
   if(a.swingT && (a.swingT.framesLeft!==b.swingT.framesLeft || a.swingT.target!==b.swingT.target || a.swingT.startDir!==b.swingT.startDir)) return false;
   if(a.triggered!==b.triggered){
     if(a.triggered.size!==b.triggered.size) return false;
@@ -4976,7 +5009,7 @@ function samePlayerState(a, b){
 // partant de snaps[s] ; s'arrête dès que la trajectoire redevient exactement celle de référence
 // (la fin est alors forcément la même, gagnante). Renvoie les nouveaux instantanés, ou null.
 function trialWinsFrom(trial, s, e, snaps){
-  const savedPlayer = player;
+  const savedPlayer = player; finMesure = butMesure;
   player = cloneSimPlayer(snaps[s]);
   const recorded = [];
   let result = null;
@@ -4992,7 +5025,7 @@ function trialWinsFrom(trial, s, e, snaps){
       break;
     }
   }
-  player = savedPlayer;
+  player = savedPlayer; finMesure = null;
   return result;
 }
 // la recherche exhaustive trouve N'IMPORTE QUELLE séquence qui marche, pas forcément la plus
@@ -5045,7 +5078,7 @@ function heldAtTime(intervals, t){
 // `fromFrame` repart directement de là (résultat identique, sans resimuler tout le début)
 let replayBase = null;
 function fineReplaySurvivesGeneric(heldAtFn, cutoffTime, fineFrom, subDt, fromFrame){
-  const savedPlayer = player;
+  const savedPlayer = player; finMesure = butMesure;
   let t = 0, prevHeld = false;
   const start = (replayBase && fromFrame>0) ? Math.min(Math.floor(fromFrame), replayBase.snaps.length-1) : 0;
   if(start>0){
@@ -5065,7 +5098,7 @@ function fineReplaySurvivesGeneric(heldAtFn, cutoffTime, fineFrom, subDt, fromFr
     if(r.won) break;
     t += dt;
   }
-  player = savedPlayer;
+  player = savedPlayer; finMesure = null;
   return ok;
 }
 const FINE_SUB_DT = 1/32; // ~1920 "images/s" équivalentes, résolution ≈ 0,5 ms — largement assez
@@ -5311,7 +5344,7 @@ function chaineDeSeq(seq){
 }
 const ANNULE = { annule:true };
 function analyzeLevel(onProgress){
-  buildCellCache(); analyseStop = false;
+  buildCellCache(); analyseStop = false; butMesure = null;
   const maxFrames = Math.ceil((level.length*CELL) / (BASE_SPEED*0.5)) + 200;
   // niveau « Auto » (rien à presser) : inutile de chercher plus loin
   const auto = checkAutoLevel(maxFrames);
@@ -5326,7 +5359,14 @@ function analyzeLevel(onProgress){
   .then(search=>{
     if(!search) return ANNULE;
     if(!search.possible){
-      return { possible:false, path:search.path, blockedX:search.blockedX, marks:[] };
+      // bloqué : on donne quand même l'intervalle de temps de chaque clic du début jusqu'au blocage
+      const brut = [], but = search.blockedX-CELL; for(let i=1;i<search.path.length;i++) brut.push(!!search.path[i].held);
+      const rate = { possible:false, path:search.path, blockedX:search.blockedX, marks:[], segCount:0 };
+      if(but<=search.path[0].x) return rate;
+      butMesure = but; const fini = r=>{ butMesure = null; return r; };
+      return simplifyHeldSeqAsync(brut, p=>{ if(onProgress) onProgress(0.5+p*0.15); })
+        .then(seq => seq===null ? null : estimateHumanDifficultyAsync(seq, search.path.filter(q=>q.x<but), p=>{ if(onProgress) onProgress(0.65+p*0.35); }))
+        .then(h=>fini(h ? Object.assign(rate, { marks:h.marks.filter(m=>m.x<but), segCount:h.segCount }) : ANNULE));
     }
     const rawHeldSeq = reconstructHeldSeq(search.winState);
     return simplifyHeldSeqAsync(rawHeldSeq, p=>{ if(onProgress) onProgress(0.5+p*0.15); })
@@ -5362,20 +5402,16 @@ document.getElementById('analyzeBtn').addEventListener('click', async ()=>{
   analysisMarks = res.marks;
   if(res.possible){
     banner.className = 'ok';
-    let summary;
-    if(res.isAutoLevel) summary = ' — aucune action du joueur n\'est nécessaire';
-    else if(res.marks.length===0) summary = ' — les '+res.segCount+' action'+(res.segCount>1?'s':'')+' du niveau laissent toutes une marge de timing confortable';
-    else summary = ' — '+res.marks.length+' action'+(res.marks.length>1?'s':'')+' sur '+res.segCount+' nécessite'+(res.marks.length>1?'nt':'')+' un timing serré';
-    textEl.textContent = '✅ Niveau jouable'+summary+' — Difficulté estimée : '+res.points+' points ('+res.tier+
-      '). Le chemin trouvé par l\'IA est affiché en rouge, avec les passages les plus exigeants signalés le long du niveau.';
+    const n = res.marks.length;
+    textEl.textContent = '✅ Niveau jouable — Difficulté : '+res.points+' points ('+res.tier+')'+(res.isAutoLevel ? ' — aucune action nécessaire.'
+      : n ? ' — '+n+' passage'+(n>1?'s':'')+' exigeant'+(n>1?'s':'')+' sur '+res.segCount+', avec leur intervalle de temps.' : ' — tous les clics ont une marge de temps confortable.');
     analyzeMarkerX = null;
   } else {
     const pct = progressPercentAt(res.blockedX);
     banner.className = 'bad';
-    textEl.textContent = '⚠️ Blocage détecté vers '+pct+'% du niveau (case ~'+Math.floor(res.blockedX/CELL)+
-      ', ligne orange) — après avoir exploré toutes les façons plausibles d\'appuyer, aucune ne passe ce point : '+
-      'le niveau semble injouable tel quel (pas de difficulté estimée tant qu\'il n\'est pas franchissable). '+
-      'Le meilleur essai de l\'IA est affiché en rouge.';
+    const n = res.marks.length;
+    textEl.textContent = '⚠️ Blocage vers '+pct+'% (case '+Math.floor(res.blockedX/CELL)+', ligne orange) : rien ne passe plus loin. Meilleur essai en rouge'
+      +(n ? ', avec l\'intervalle de temps de '+(n>1 ? 'ses '+n+' passages exigeants.' : 'son passage exigeant.') : '.');
     analyzeMarkerX = res.blockedX;
     scrollX = Math.max(0, Math.min(maxScrollX(), res.blockedX-200));
   }
@@ -5459,7 +5495,7 @@ let botRunning = false;
 const BOT_NIV = [{pas:4, ecart:24, max:500, y:3, v:0.4}, {pas:4, ecart:0, max:900, y:2, v:0.3}, {pas:2, ecart:0, max:1500, y:1, v:0.2}, {pas:1, ecart:0, max:2400, y:0.5, v:0.1}];
 const BOT_ESSAIS = [[40,1],[70,2],[70,3],[150,3],[320,3],[700,3]];   // [images de recul, finesse]
 function botCle(p, h, N){
-  return p.mode+'|'+Math.round(p.y/N.y)+'|'+Math.round(p.vy/N.v)+'|'+Math.round(p.gravDir*8)+'|'+p.sizeMult+'|'+p.speedMult+'|'+(p.waveAngle||0)+'|'+(h?1:0)+'|'+(p.swingT ? 's'+Math.round(p.swingT.framesLeft/2) : 'n')+(p.dash ? 'd'+Math.round(p.dash.f)+p.dash.vy : '')+'|'+Math.round(p.holdFrames||0)+'|'+(p.robotBoost?1:0)+(p.grounded?'g':'');
+  return p.mode+'|'+Math.round(p.y/N.y)+'|'+Math.round(p.vy/N.v)+'|'+Math.round(p.gravDir*8)+'|'+p.sizeMult+'|'+p.speedMult+'|'+(p.waveAngle||0)+'|'+(h?1:0)+'|'+(p.swingT ? 's'+Math.round(p.swingT.framesLeft/2) : 'n')+(p.dash ? 'd'+Math.round(p.dash.f)+p.dash.vy : '')+'|'+Math.round(p.holdFrames||0)+'|'+(p.robotBoost?1:0)+(p.grounded?'g':'')+(p.bord ? 'b' : '');
 }
 function botSuite(state, sub){   // du dernier état jusqu'au départ → appuis (par image si c'est possible, sinon par sous-pas)
   const l = []; for(let c=state; c && c.parent; c=c.parent) l.push(c); l.reverse();
@@ -5472,11 +5508,12 @@ function computeBotSeq(onProgress, flux){
     buildCellCache(); buildBotHazards(); const tout = trajetFourni(); if(tout){ resolve(tout); return; }
     const maxSub = (Math.ceil((level.length*CELL) / (BASE_SPEED*0.25)) + 200)*SUBSTEPS; let savedPlayer = player;
     let frontier = [{ p: freshSimPlayer(), heldPrev:false, parent:null, n:0, s:0, since:99, cost:0 }];
+    let loin = null, tBloc = performance.now();   // l'essai qui va le plus loin : c'est lui qu'on montre si rien ne passe
     let winners = [], S = 0, sur = frontier[0], niv = 0, finNiv = 0, mort = -1, essai = 0, perdu = false;
     let hist = [{S:0, f:frontier}];   // des étapes gardées pour pouvoir revenir en arrière
     const commun = f=>{ let s = new Set(f); while(s.size>1){ let m = -1; for(const e of s) m = Math.max(m, e.s); const n = new Set(); for(const e of s) n.add(e.s===m && e.parent ? e.parent : e); s = n; } return s.values().next().value; };
     function recule(){
-      if(S>mort+6*SUBSTEPS){ essai = mort>=0 && S<mort+200*SUBSTEPS ? Math.min(2, Math.max(0, essai-1)) : 0; mort = S; }   // il a avancé : s'il bute encore tout près, il garde la même finesse
+      if(S>mort+6*SUBSTEPS){ essai = mort>=0 && S<mort+200*SUBSTEPS ? Math.min(2, Math.max(0, essai-1)) : 0; mort = S; tBloc = performance.now(); }   // il a avancé : s'il bute encore tout près, il garde la même finesse
       else { mort = Math.max(mort, S); essai++; }
       if(essai>=BOT_ESSAIS.length+1){ perdu = true; return; }
       const [rec, n] = BOT_ESSAIS[Math.min(essai, BOT_ESSAIS.length-1)], but = essai>=BOT_ESSAIS.length ? 0 : mort-rec*SUBSTEPS;
@@ -5496,7 +5533,7 @@ function computeBotSeq(onProgress, flux){
             if(pe && state.since < N.ecart) continue;
             const clone = cloneSimPlayer(state.p); player = clone; let r;
             for(let i=0;i<N.pas;i++){ r = physicsStep(holdChoice, pe && i===0, SUB_DT); if(r.dead || r.won) break; }
-            if(r.dead) continue;
+            if(r.dead){ if(!loin || clone.x>loin.p.x+0.01) loin = { p:clone, heldPrev:holdChoice, parent:state, n:N.pas }; continue; }
             const since = pe ? N.pas : Math.min(24, state.since+N.pas);
             // petit coût par changement d'appui : pas de tremblote inutile
             const cost = state.cost + botDangerCost(clone)*N.pas/4 + (holdChoice!==state.heldPrev ? 0.15 : 0);
@@ -5533,10 +5570,12 @@ function computeBotSeq(onProgress, flux){
         if(performance.now()-t0 > budget) break;
       }
       if(onProgress) onProgress(Math.min(1, S/SUBSTEPS/Math.max(1, estimateLevelDurationFrames())));
-      if(flux && !winners.length && frontier.length && !perdu && !niv){   // on ne promet que ce qui a déjà deux secondes et demie d'avance : de quoi revenir en arrière
+      if(flux && flux.avance && !winners.length && frontier.length && !perdu && !niv){   // on ne promet que ce qui a déjà deux secondes et demie d'avance : de quoi revenir en arrière
         const h = hist.filter(q=>q.S<=S-150*SUBSTEPS).pop(), a = h && h.f.some(e=>e) ? commun(frontier) : null; let b = a; while(b && b.s>(h ? h.S : 0) && b.parent) b = b.parent;
-        if(b && b.s>sur.s){ sur = b; player = savedPlayer; flux.avance(botSuite(b, true), S/SUBSTEPS); savedPlayer = player; }
+        if(b && b.s>sur.s){ sur = b; for(let q=loin;q!==b;q=q.parent) if(!q){ loin = null; break; }   // l'essai montré doit prolonger ce qui est déjà promis
+          player = savedPlayer; flux.avance(botSuite(b, true), S/SUBSTEPS); savedPlayer = player; }
       }
+      if(flux && loin && !winners.length && flux.essai && (perdu || S>=maxSub || niv && performance.now()-tBloc>flux.patience())){ player = savedPlayer; flux.essai(botSuite(loin, true)); savedPlayer = player; }
       const stop = botCancel || (flux && flux.stop());
       if(S<maxSub && !perdu && !winners.length && !stop){ player = savedPlayer; cede(tick); return; }
       player = savedPlayer;
@@ -5557,7 +5596,7 @@ function startWatch(seq, enCours){
 // avance / recule de sec secondes du niveau : on repart de l'état gardé chaque seconde, puis on
 // rejoue la même séquence jusqu'à l'instant voulu
 function botSeek(sec){
-  if(!botSeq || (mode!=='play' && mode!=='win')) return;
+  if(!botSeq || (mode!=='play' && mode!=='win' && mode!=='dead') || mode==='dead' && sec>0) return;
   if(mode==='win' && sec>0){ finaleFin(); return; }   // avancer pendant la scène de fin : le message tout de suite
   finale = null;
   const target = Math.max(0, botSub + sec*240);
@@ -5566,7 +5605,7 @@ function botSeek(sec){
     player = cloneSimPlayer(sn.p);
     botSub = k*240; subCount = 0; frameEdge = false;
     lastRunPath.length = sn.path; fxNextCp = sn.cp;
-    if(mode==='win'){ mode = 'play'; msg.style.display = 'none'; }
+    if(mode==='win' || mode==='dead'){ mode = 'play'; deathMark = null; msg.style.display = 'none'; }
   }
   botSaute = true; while(botSub<target && mode==='play') if(update()===false) break; botSaute = false;
   scrollX = Math.max(0, player.x - placeJoueur());
@@ -5783,40 +5822,50 @@ document.getElementById('watchBtn').addEventListener('click', async e=>{
   // plein écran TOUT DE SUITE : le navigateur ne l'accepte que juste après le clic, pas après le calcul
   enterFullscreen();
   const key = JSON.stringify(Object.assign(serializeLevel(), {look:0}));   // l'apparence ne change pas le parcours
-  if(botCache.key===key && botCache.seq){ startWatch(botCache.seq); return; }
+  if(botCache.key===key && (botCache.seq || botCache.essai)){ startWatch(botCache.seq || botCache.essai); return; }
   const wait = document.getElementById('botWait');
   botRunning = true; botCancel = false;
   wait.style.display = 'flex'; wait.textContent = '🤖 Le robot prépare son parcours… 0 %';
   // la vidéo démarre dès que le calcul a assez d'avance pour ne pas être rattrapé
-  const L = Math.max(1, estimateLevelDurationFrames()), t0 = performance.now(); let vu = null, lance = false;
+  const L = Math.max(1, estimateLevelDurationFrames()), t0 = performance.now(); let vu = null, lance = false, montre = false, promis = false;
+  const quitte = ()=>lance && (botSeq!==vu || mode==='edit');
+  const pousse = seq=>{ for(let i=vu.length;i<seq.length;i++) vu.push(seq[i]); };
   const flux = {
-    court: ()=>lance,
-    stop: ()=>lance && (botSeq!==vu || mode==='edit'),
+    court: ()=>lance, stop: quitte,
     avance(pref, f){
+      if(montre) return;
       if(!vu){ vu = []; vu.sub = true; }
-      for(let i=vu.length;i<pref.length;i++) vu.push(pref[i]);
+      pousse(pref); promis = true;
       if(lance) return;
       const r = f/Math.max(0.05, (performance.now()-t0)/1000), seuil = Math.max(180, L*(1-r/90))*SUBSTEPS;   // r : images de trajet cherchées par seconde
       wait.textContent = '🤖 Le robot prépare son parcours… '+Math.min(99, Math.round(vu.length/seuil*100))+' %';
       if(vu.length>=seuil && !botCancel){ lance = true; botRunning = false; wait.style.display = 'none'; startWatch(vu, true); }
+    },
+    // rien ne passe (pour l'instant) : la vidéo ne s'arrête pas, le robot joue son meilleur essai jusqu'à sa mort pendant qu'il cherche encore
+    patience: ()=>montre ? Infinity : !lance ? 8000 : botAttente ? 3000 : Infinity,
+    essai(seq){
+      if(montre || botCancel || quitte()) return; montre = true;
+      if(!vu){ vu = []; vu.sub = true; } pousse(seq); vu.cherche = true;
+      if(lance) botFini = true; else { lance = true; botRunning = false; wait.style.display = 'none'; startWatch(vu); }
     }
   };
   let seq = await computeBotSeq(()=>{}, flux);
-  if(!seq && lance && botSeq===vu && mode!=='edit' && !botCancel){   // le début déjà montré ne mène nulle part : on reprend tout, sans rien montrer avant la fin
-    backToEdit(true); lance = false; botRunning = true; wait.style.display = 'flex'; wait.textContent = '🤖 Passage très difficile : le robot cherche mieux…';
-    seq = await computeBotSeq(p=>{ wait.textContent = '🤖 Passage très difficile : le robot cherche mieux… '+Math.round(p*100)+' %'; });
-  }
+  if(!seq && promis && !botCancel && !quitte()) seq = await computeBotSeq(()=>{}, { court:()=>true, stop:quitte });   // le début promis menait peut-être à une impasse : on reprend tout, sans déranger la vidéo
   botRunning = false; wait.style.display = 'none';
-  if(lance){
-    if(seq) botCache = { key, seq };
-    if(botSeq!==vu) return;   // on a quitté la vidéo entre-temps
-    if(seq){ for(let i=vu.length;i<seq.length;i++) vu.push(seq[i]); botFini = true; return; }
-    botFini = true; backToEdit(); exitFullscreen(); alert('Le robot ne trouve aucun chemin jusqu\'à la fin : ce niveau semble impossible tel quel (lancez 🔍 Analyser pour voir où ça bloque).'); return;
+  if(seq) botCache = { key, seq };
+  if(!lance){
+    if(botCancel) return;
+    if(seq) startWatch(seq); else { exitFullscreen(); alert('Le robot n\'a trouvé aucun essai à montrer sur ce niveau.'); }
+    return;
   }
-  if(botCancel) return;
-  if(!seq){ exitFullscreen(); alert('Le robot ne trouve aucun chemin jusqu\'à la fin : ce niveau semble impossible tel quel (lancez 🔍 Analyser pour voir où ça bloque).'); return; }
-  botCache = { key, seq };
-  startWatch(seq);
+  if(quitte()) return;   // on a quitté la vidéo entre-temps
+  vu.cherche = false;
+  if(!seq){ botCache = { key, seq:null, essai:vu }; if(mode==='dead') msgText.textContent = texteMort(); return; }
+  // le trajet complet : la vidéo continue sans coupure, ou revient un peu avant l'endroit où le robot se trompait
+  const s4 = seq.sub ? seq : seq.flatMap((h,i)=>[(h?1:0)|(h && !seq[i-1] ? 2 : 0), h?1:0, h?1:0, h?1:0]);
+  let d = 0; while(d<vu.length && vu[d]===s4[d]) d++;
+  vu.length = d; pousse(s4); botFini = true;
+  if(botSub>d) botSeek(-(botSub-d)/240-2);
 });
 
 // souris immobile depuis 6 s : le curseur disparaît, il revient dès qu'elle bouge
@@ -6292,10 +6341,6 @@ function buildBaseLevel(idx){
     ressac:   ()=>[['saut'],['orbe','jumpLow',20,0.8],['orbe','gravity',14],['orbe','gravity',13],['orbe','jumpLow',22,0.82],['pose',16,ri(10,14)]],
     trame:    ()=>[['saut'],['orbe','gravity',9],['orbe','gravity',8],['pose',6,1],['saut'],['orbe','jumpLow',10,0.6],['orbe','gravity',9],['orbe','gravity',8],['orbe','jumpLow',11,0.6],['pose',6,1],['saut'],['pose',8,2]],
     morsure:  ()=>[['saut'],['orbe','jumpLow',10,0.58],['orbe','jumpLow',10,0.58],['orbe','jumpLow',10,0.58],['orbe','gravity',9],['pose',6,1],['saut'],['orbe','gravity',9],['pose',7,2]],
-    fleche:   ()=>[['saut'],['orbe','dash',ri(12,16)],['orbe','jumpLow',ri(8,12),0.8],['pose',14,ri(10,14)]],
-    eclair:   ()=>[['saut'],['orbe','dashH',ri(10,13)],['orbe','dash',ri(6,9)],['pose',12,ri(10,14)]],
-    plonge:   ()=>[['saut'],['orbe','jumpLow',ri(20,24),0.84],['orbe','dashB',ri(14,18)],['pose',4,ri(10,14)]],
-    virage:   ()=>[['saut'],['orbe','gravity',ri(11,13)],['orbe','dash',ri(8,10)],['orbe','gravity',ri(9,11)],['pose',10,ri(10,14)]],
     catapulte:()=>[['pad',1.2],['orbe','gravity',17],['pose',10,ri(12,16)],['saut'],['orbe','jumpLow',ri(24,27),0.85],['orbe','gravity',15],['pose',14,ri(12,18)]],
   };
   const plaques = [], surPlaque = (c,r)=>plaques.some(p=>c*CELL<p.x1+6 && c*CELL+CELL>p.x0-6 && r*CELL<p.y1+8 && r*CELL+CELL>p.y0-34);
@@ -6336,8 +6381,6 @@ function buildBaseLevel(idx){
     }
     if(q[0]==='orbe'){
       if(O.n<q[2] && !(vg>0 && bord<52 && O.n>8)) return false;
-      { const haut = cy-CELL-DASH_DIAG*CELL >= 36, bas = GROUND_ROW*CELL-cy-DASH_DIAG*CELL >= 36;   // pas la place de filer vers le haut : vers le bas, sinon tout droit
-        if(q[1]==='dashH' && !haut) q[1] = bas ? 'dashB' : 'dash'; else if(q[1]==='dashB' && !bas) q[1] = haut ? 'dashH' : 'dash'; }
       const c = Math.floor(cx/CELL), r = Math.floor(cy/CELL), o = {type:'orb', kind:q[1], ox:Math.round(cx-c*CELL-CELL/2), oy:Math.round(cy-r*CELL-CELL/2)};
       if(q[1]==='jumpLow' || q[1]==='jumpHigh') o.power = Math.round(Math.min(q[3], Math.sqrt(2*GRAVITY*Math.max(16,(g>0 ? cy-CELL : GROUND_ROW*CELL-cy)-40))/JUMP_V)*100)/100;
       if(q[1]==='double') o.power = Math.round(Math.max(0.25,Math.min(q[3], Math.sqrt(2*GRAVITY*Math.max(16,(g>0 ? GROUND_ROW*CELL-cy : cy-CELL)-44))/JUMP_V))*100)/100;
@@ -7332,7 +7375,7 @@ const vidDuree = s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'
 async function vidRanger(){ const l = await vidTous(); for(const v of l.slice(vidMax)) await vidTx(s=>s.delete(v.id), true); }
 async function vidSauver(seq, autre){
   try{
-    const d = serializeLevel(), v = autre || {id:Date.now(), nom:level.name||'Niveau sans nom', src: level.defi ? {d:level.defi} : level._src!==undefined ? {b:level._src} : null, t:seq.length/240, seq:rleCode(seq)};
+    const d = serializeLevel(), v = autre || {id:Date.now(), nom:level.name||'Niveau sans nom', src: level.defi ? {d:level.defi} : level._src!==undefined ? {b:level._src} : null, t:seq.length/240, seq:rleCode(seq), phys:2};
     v.niveau = d; v.h = niveauEmpreinte(d); await vidTx(s=>s.put(v), true); await vidRanger(); vidNeuve = v.id;
   }catch(e){}
 }
@@ -7356,11 +7399,11 @@ async function vidAfficher(){
 function vidRevoir(v){
   level = deserializeLevel(v.niveau); level.name = v.nom; cellCacheMap = null; if(v.src && v.src.b!==undefined) Object.defineProperty(level, '_src', {value:v.src.b, configurable:true});
   document.getElementById('levelName').value = v.nom; scrollX = 0; syncEditorUI(); document.getElementById('videosModal').style.display = 'none';
-  const s = rleLire(v.seq); s.sub = true; startWatch(s);
+  const s = rleLire(v.seq); s.sub = true; s.video = true; s.vieux = !v.phys; startWatch(s);
 }
 const b64u = u8=>{ let s = ''; for(let i=0;i<u8.length;i+=8192) s += String.fromCharCode.apply(null, u8.subarray(i,i+8192)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
 async function vidPartager(v, bt){
-  const p = {n:v.nom, t:v.t, h:v.h, seq:v.seq, src:v.src}; if(!v.src) p.niveau = v.niveau;
+  const p = {n:v.nom, t:v.t, h:v.h, seq:v.seq, src:v.src, phys:v.phys}; if(!v.src) p.niveau = v.niveau;
   let code;
   try{ const z = new Blob([JSON.stringify(p)]).stream().pipeThrough(new CompressionStream('deflate-raw')); code = 'z'+b64u(new Uint8Array(await new Response(z).arrayBuffer())); }
   catch(e){ code = 'j'+b64u(new TextEncoder().encode(JSON.stringify(p))); }
@@ -7372,7 +7415,7 @@ async function vidRecue(code){
     const b = atob(code.slice(1).replace(/-/g,'+').replace(/_/g,'/')), u8 = Uint8Array.from(b, c=>c.charCodeAt(0));
     const txt = code[0]==='z' ? await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(u8), p = JSON.parse(txt);
     const garder = ()=>{ const d = serializeLevel(); if(niveauEmpreinte(d)!==p.h){ alert('Cette vidéo a été faite sur une autre version du niveau « '+p.n+' » : elle ne peut plus être rejouée.'); return; }
-      vidSauver(null, {id:Date.now(), nom:p.n, src:p.src||null, t:p.t, seq:p.seq, recue:1}).then(()=>{ vidPage = 0; vidAfficher(); document.getElementById('videosModal').style.display = 'flex'; }); };
+      vidSauver(null, {id:Date.now(), nom:p.n, src:p.src||null, t:p.t, seq:p.seq, phys:p.phys, recue:1}).then(()=>{ vidPage = 0; vidAfficher(); document.getElementById('videosModal').style.display = 'flex'; }); };
     if(p.src && p.src.b!==undefined) chargerBase(p.src.b, l=>{ level = l; level.name = BASE_LEVELS[p.src.b].name; cellCacheMap = null; document.getElementById('levelName').value = level.name; scrollX = 0; syncEditorUI(); backToEdit(); garder(); });
     else if(p.src && p.src.d){ if(await defiCharger(p.src.d)) garder(); }
     else { level = deserializeLevel(p.niveau); level.name = p.n; cellCacheMap = null; document.getElementById('levelName').value = p.n; scrollX = 0; syncEditorUI(); backToEdit(); garder(); }
