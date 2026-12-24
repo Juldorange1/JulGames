@@ -28,7 +28,8 @@ const COUL_PHASE = ['#e3cfa8', '#4fb8ff', '#ffe2bf', '#ffe94a', '#f1ecff', '#ff5
 let APPARENCE = { contour: 'base', motif: 'rien', yeux: 'base', tete: 'rien', trainee: 'rien', aura: 'rien' };   // apparences portées (boutique)
 function choisirApparence(a) { APPARENCE = Object.assign({ contour: 'base', motif: 'rien', yeux: 'base', tete: 'rien', trainee: 'rien', aura: 'rien' }, a || {}); }
 
-let cv, cx, LARG = 0, HAUT = 0, DPR = 1;
+let cv, cx, LARG = 0, HAUT = 0, DPR = 1, QUALITE = 1;
+function qualite(q) { if (q != null) { QUALITE = Math.max(0.4, Math.min(1, q)); redim(); } return QUALITE; }   // moins de points à dessiner si l'ordinateur ne suit pas
 let niv = null, th = THEMES.carriere, ZF = 2;
 const derVue = { ox: 0, oy: 0, z: 2 };
 let transi = 0, transiC = '#fff';               // nouvelle région : un voile de sa couleur qui s'efface
@@ -51,7 +52,7 @@ function init(canvas) {
   redim(); addEventListener('resize', redim);
 }
 function redim() {
-  DPR = Math.min(2, devicePixelRatio || 1);
+  DPR = Math.min(2, devicePixelRatio || 1) * QUALITE;
   LARG = innerWidth; HAUT = innerHeight;
   cv.width = Math.round(LARG * DPR); cv.height = Math.round(HAUT * DPR);
   cv.style.width = LARG + 'px'; cv.style.height = HAUT + 'px';
@@ -949,6 +950,12 @@ function dessiner(e, fantome, hud, dt) {
   if (hud && niv && ACCES.contraste) contrastePieges(g, e, ox, oy, vw, vh);
   if (hud && hud.trajet) trajetRobot(g, hud.trajet, ox, vw);
   if (fantome && !fantome.fini) joueur(g, fantome, hud && hud.fantomeFort ? 0.62 : 0.32, true);   // en entraînement, le robot se voit mieux
+  if (hud && hud.autres) for (const a of hud.autres) {              // les autres joueurs en ligne : leur état, entouré de leur couleur
+    joueur(g, a.e, 0.85, true);
+    const fo2 = M.FORMES[a.e.phase] || M.FORMES[0];
+    g.beginPath(); for (let i = 0; i < fo2.length; i += 2) g.lineTo(a.e.x + fo2[i], a.e.y + fo2[i + 1]); g.closePath();
+    g.strokeStyle = a.c; g.lineWidth = 1.6; g.stroke();
+  }
   competences(g, e);
   if (e.mortT === 0) { ombreSol(g, e.x + 6, e.y + 12, 7); ombreLumiere(g, e); joueur(g, e, 1, false); }
   if (e.mortT === 0 && hud && hud.actifs) effetsSurvie(g, e, hud.actifs);
@@ -2319,6 +2326,17 @@ function interfaceJeu(g, e, hud) {
     g.font = `800 ${Math.round(22 * P)}px "Chakra Petch", sans-serif`; g.textAlign = 'center';
     g.fillStyle = hud.messageC || '#fff'; g.fillText(hud.message, LARG / 2, HAUT * 0.3);
   }
+  const nomsPoses = [];
+  if (hud.autres) for (const a of hud.autres) {                  // leur nom au-dessus d'eux ; s'ils sont hors de l'écran, au bord, avec une flèche
+    g.font = '700 16px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const wx = (a.e.x + PW / 2 - derVue.ox) * derVue.z, wy = (a.e.y - derVue.oy) * derVue.z - 14, gche = wx < 0, dte = wx > LARG, txt = (gche ? '◀ ' : '') + a.nom + (dte ? ' ▶' : '');
+    let sy = Math.max(100, Math.min(HAUT - 24, wy));
+    const w = g.measureText(txt).width + 12, sx = Math.max(w / 2 + 6, Math.min(LARG - w / 2 - 6, wx));
+    for (const q of nomsPoses) if (Math.abs(q[0] - sx) < (q[2] + w) / 2 && Math.abs(q[1] - sy) < 23) sy = q[1] - 24;   // deux noms au même endroit : l'un au-dessus de l'autre
+    nomsPoses.push([sx, sy, w]);
+    g.globalAlpha = 0.8; g.fillStyle = 'rgba(10,8,18,.7)'; arrondi(g, sx - w / 2, sy - 11, w, 22, 7); g.fill();
+    g.globalAlpha = 1; g.fillStyle = a.c; g.fillText(txt, sx, sy + 1); g.textBaseline = 'top';
+  }
   const posees = [];
   if (hud.bulles) for (const b of hud.bulles) {                  // messages rapides à deux : une bulle au-dessus du joueur
     g.save(); g.globalAlpha = b.a;
@@ -2350,5 +2368,5 @@ function couper(g, texte, max) {
   return out;
 }
 
-racine.Rendu = { recadrerMenu: () => { camNeuve = true; }, versCase, vue: () => derVue, init, choisirApparence, apercu, apercuAnime, accessibilite, SYMBOLES, preparer, etendre, dessiner, evenements, chrono, ecart, THEMES, COUL_PHASE, redim };
+racine.Rendu = { recadrerMenu: () => { camNeuve = true; }, versCase, vue: () => derVue, init, choisirApparence, apercu, apercuAnime, accessibilite, SYMBOLES, preparer, etendre, dessiner, evenements, chrono, ecart, THEMES, COUL_PHASE, redim, qualite };
 })(window);

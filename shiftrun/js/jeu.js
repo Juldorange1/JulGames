@@ -638,6 +638,7 @@ function majSurvie() {
   J.maxEnnemis = Math.max(J.maxEnnemis, J.monstres.length);
   // bonus à ramasser : un toutes les 20 s environ, posé sur un sol loin du joueur ; il disparaît au bout de 10 s
   J.bonusS = J.bonusS || [];
+  const autres = partenairesVivants();
   if (J.sols && J.sols.length && (J.bonusT = (J.bonusT || 900) - 1) <= 0) {
     J.bonusT = 1000 + Math.floor(hasardJ() * 400);
     const l2 = J.sols.filter(([tx, ty]) => Math.hypot(tx * T2 - pcx, ty * T2 - pcy) > 6 * T2), [tx, ty] = l2[Math.floor(hasardJ() * l2.length)] || J.sols[0];
@@ -650,9 +651,9 @@ function majSurvie() {
       appliquerBonusS(b.sorte, true); e.ev |= M.EV.BONUS; e.evX = Math.floor(b.x / T2); e.evY = Math.floor(b.y / T2);
       return false;
     }
-    if (J.coop && J.partenaire && J.partenaire.mortT === 0 && M.polyCercle(M.formeJoueur(J.partenaire), b.x, b.y, 6)) {   // ramassé par l'ami
-      if (b.sorte === 'lent') appliquerBonusS('lent', false);                  // ralentir les ennemis vaut pour les deux
-      EnLigne.envoyer({ t: 'bonus', sorte: b.sorte });
+    for (const p of autres) if (M.polyCercle(M.formeJoueur(p), b.x, b.y, 6)) {   // ramassé par un autre joueur
+      if (b.sorte === 'lent') appliquerBonusS('lent', false);                  // ralentir les ennemis vaut pour tous
+      EnLigne.envoyer({ t: 'bonus', sorte: b.sorte }, p.num);
       return false;
     }
     return true;
@@ -670,12 +671,11 @@ function majSurvie() {
     else if (tt === M.BOUCLE_D && m.vx > 0) m.x = (j % n.w) * T2 + 1;
     else if (tt === M.BOUCLE_G && m.vx < 0) m.x = (j % n.w + 1) * T2 - m.r * 2 - 1;
   };
-  const P2 = J.coop && J.partenaire && J.partenaire.mortT === 0 ? J.partenaire : null;
   for (const m of J.monstres) {
     m.t++; if (m.touchT > 0) m.touchT--;
     const d2 = m.r * 2, cx = m.x + m.r, cy = m.y + m.r;
     let tcx = pcx, tcy = pcy;
-    if (P2) { const qx = P2.x + 6, qy = P2.y + 6; if (Math.hypot(qx - cx, qy - cy) < Math.hypot(tcx - cx, tcy - cy)) { tcx = qx; tcy = qy; } }
+    for (const p of autres) { const qx = p.x + 6, qy = p.y + 6; if (e.mortT > 0 || Math.hypot(qx - cx, qy - cy) < Math.hypot(tcx - cx, tcy - cy)) { tcx = qx; tcy = qy; } }   // il vise le joueur le plus proche
     if (m.type === 'boss' && m.sorte === 'spectre') {               // le Spectre flotte à travers les murs et lâche un anneau de tirs
       const dx = tcx - cx, dy = tcy - cy, dd = Math.hypot(dx, dy) || 1;
       m.vx = dx / dd * 0.36; m.vy = dy / dd * 0.36 + Math.sin(m.t * 0.05) * 0.3;
@@ -753,25 +753,35 @@ function majSurvie() {
     }
     if (m.type === 'bombe') {                                        // mèche qui s'allume près du joueur, puis boum
       if (!m.meche && Math.hypot(tcx - cx, tcy - cy) < 3 * T2) m.meche = 90;
-      if (m.meche && --m.meche === 0) { m.explose = true; if (Math.hypot(pcx - cx, pcy - cy) < 3 * T2 && !(e.invT > 0) && e.mortT === 0) { e.mortT = 20; e.morts++; e.ev |= M.EV.MORT; e.evX = pcx; e.evY = pcy; } if (P2 && Math.hypot(P2.x + 6 - cx, P2.y + 6 - cy) < 3 * T2) EnLigne.envoyer({ t: 'tue' }); }
+      if (m.meche && --m.meche === 0) { m.explose = true; if (Math.hypot(pcx - cx, pcy - cy) < 3 * T2 && !(e.invT > 0) && e.mortT === 0) { e.mortT = 20; e.morts++; e.ev |= M.EV.MORT; e.evX = pcx; e.evY = pcy; } }
     }
   }
   J.monstres = J.monstres.filter(m => !m.explose);
   majArene();
-  if (P2) contactAmi(P2);
-  // balles des tireurs
   J.balles = J.balles.filter(b => { b[0] += b[2]; b[1] += b[3]; if (b[5]) b[3] += 0.12; b[4]--; return b[4] > 0 && !dur(b[0], b[1]); });
-  if (e.mortT === 0) for (const b of J.balles) if (M.polyCercle(M.formeJoueur(e), b[0], b[1], R_BALLE) && !(e.invT > 0)) { e.mortT = 20; e.morts++; e.ev |= M.EV.MORT; e.evX = pcx; e.evY = pcy; break; }
-  // contact : par-dessus on écrase (sauf les hérissés), sinon on meurt
+  contactsSurvie();
+}
+function mourirSurvie() { const e = J.e; e.mortT = 20; e.morts++; e.ev |= M.EV.MORT; e.evX = e.x + 6; e.evY = e.y + 6; }
+// un ennemi vient de perdre son dernier point de vie
+function tuerMonstre(k) {
+  const m = J.monstres[k];
+  J.monstres.splice(k, 1); J.kills += m.type === 'boss' ? 2 : 1; cristalEnnemi(m);
+  if (m.type === 'boss') { J.bossVaincus = (J.bossVaincus || 0) + 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; J.bonusT = 1; }
+  if (m.type === 'eclateur' || J.regle === 'eclats') eclatement(m);
+  if (m.type === 'diviseur') for (const s2 of [-1, 1]) { const p2 = nouveauMonstre('petit', m.x + s2 * 6, m.y); p2.dir = s2; p2.vy = -4; J.monstres.push(p2); }
+}
+const piedsDe = (f) => { const p = M.formeJoueur(f); let y = -Infinity; for (let i = 1; i < p.length; i += 2) if (p[i] > y) y = p[i]; return y; };
+// mes contacts : projectiles, puis ennemis (par-dessus on écrase, sauf les hérissés ; sinon on meurt)
+function contactsSurvie() {
+  const e = J.e, pcx = e.x + 6, pcy = e.y + 6;
+  if (e.mortT === 0) for (const b of J.balles) if (Math.abs(b[0] - pcx) < 30 && Math.abs(b[1] - pcy) < 30 && M.polyCercle(M.formeJoueur(e), b[0], b[1], R_BALLE) && !(e.invT > 0)) { mourirSurvie(); break; }
   if (e.mortT === 0) for (let k = J.monstres.length - 1; k >= 0; k--) {
     const m = J.monstres[k], cx = m.x + m.r, cy = m.y + m.r;
     if (m.invisible || m.touchT > 0) continue;        // juste après un coup : ni lui ni nous ne pouvons être touchés (jamais deux coups d'un seul saut)
     if (Math.abs(cx - pcx) > 20 || Math.abs(cy - pcy) > 20) continue;
     if (!M.polyCercle(M.formeJoueur(e), cx, cy, m.r)) continue;
-    // écraser : il faut lui tomber dessus (en l'air, en descente, les pieds encore au-dessus de son centre juste avant)
     // écraser : il suffit que le bas de notre corps touche le haut de sa tête (pas besoin de lui tomber dessus)
-    const pieds = (f) => Math.max(...M.formeJoueur(f).filter((_, i) => i % 2 === 1));
-    const piedsAv = Math.min(pieds(e), J.ePrec ? pieds(J.ePrec) : Infinity);
+    const piedsAv = Math.min(piedsDe(e), J.ePrec ? piedsDe(J.ePrec) : Infinity);
     const foncePlasma = e.phase === M.P && e.dash > 0;               // foncer sur un ennemi en éclair de plasma : c'est nous qui y passons
     // l'ennemi a bougé cette image (en sautant, il monte vers nos pieds) : on compare aussi avec sa position d'avant ;
     // et si on est au-dessus de lui en descendant plus vite que lui, c'est nous qui l'écrasons
@@ -779,27 +789,27 @@ function majSurvie() {
     if (!foncePlasma && dessus && m.type !== 'herisse') {
       e.vy = -6.6; e.sol = false; e.charges = M.K.charges; e.ev |= M.EV.BOND; e.evX = cx; e.evY = cy;
       m.touchT = 10;
-      if (--m.pv <= 0) {
-        J.monstres.splice(k, 1); J.kills += m.type === 'boss' ? 2 : 1; if (!J.video) S.cumul.kills++; cristalEnnemi(m);
-        if (m.type === 'boss') { J.bossVaincus = (J.bossVaincus || 0) + 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; J.bonusT = 1; }
-        if (m.type === 'eclateur' || J.regle === 'eclats') eclatement(m);
-        if (m.type === 'diviseur') for (const s2 of [-1, 1]) { const p2 = nouveauMonstre('petit', m.x + s2 * 6, m.y); p2.dir = s2; p2.vy = -4; J.monstres.push(p2); }
-      }
+      const dernier = --m.pv <= 0;
+      if (dernier && !J.video) S.cumul.kills++;
+      if (J.coop && EnLigne.role === 'invite') {                     // l'hôte tient les comptes : on lui dit, sans attendre pour rebondir
+        EnLigne.envoyer({ t: 'coup', id: m.id }, 0);
+        if (dernier) { J.monstres.splice(k, 1); J.finis.set(m.id, J.nPas + 90); if (m.type === 'boss') { message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; } }
+      } else if (dernier) tuerMonstre(k);
     } else if (!(e.invT > 0) && J.actifs && J.actifs.bouclier) {      // le bouclier se brise à la place du joueur
       J.actifs.bouclier = 0; e.invT = 60; e.vy = -5; e.ev |= M.EV.CASSE; e.evX = pcx; e.evY = pcy;
       message = tr('Bouclier brisé !'); messageT = 70; J.couleurMsg = '#ffd84a';
-    } else if (!(e.invT > 0)) { e.mortT = 20; e.morts++; e.ev |= M.EV.MORT; e.evX = pcx; e.evY = pcy; break; }
+    } else if (!(e.invT > 0)) { mourirSurvie(); break; }
   }
 }
 /* L'arène du Survivant change un peu de temps en temps : un bout de plateforme se brise, ou un bloc apparaît en l'air.
    Un seul changement à la fois, annoncé 2 s avant, jamais sur un joueur, et il ne dure pas (20 à 25 s). */
 function occupeArene(cases) {
-  const T2 = M.T, gens = [J.e, J.coop ? J.partenaire : null].filter(p => p && p.mortT === 0);
+  const T2 = M.T, gens = [J.e].concat(partenairesVivants()).filter(p => p.mortT === 0);
   return cases.some(([x, y]) => gens.some(p => p.x + 12 > x * T2 - 3 && p.x < (x + 1) * T2 + 3 && p.y + 12 > y * T2 - 3 && p.y < (y + 1) * T2 + 3)
     || J.monstres.some(m => Math.abs(m.x + m.r - (x + 0.5) * T2) < m.r + T2 / 2 + 1 && Math.abs(m.y + m.r - (y + 0.5) * T2) < m.r + T2 / 2 + 1));
 }
 function loinDesJoueurs(cases, d) {
-  const T2 = M.T, gens = [J.e, J.coop ? J.partenaire : null].filter(p => p && p.mortT === 0);
+  const T2 = M.T, gens = [J.e].concat(partenairesVivants()).filter(p => p.mortT === 0);
   return cases.every(([x, y]) => gens.every(p => Math.hypot(p.x + 6 - (x + 0.5) * T2, p.y + 6 - (y + 0.5) * T2) > d * T2));
 }
 function poserArene(cases, vals) {
@@ -862,47 +872,63 @@ function recevoirArene(d) {
   if (d.cases && d.cases.length) poserArene(d.cases, d.v);
   J.areneEv = d.etape === 'fait' ? { sorte: d.sorte, cases: d.cases, etape: 'fait', t: d.d } : null;
 }
-/* ---------- Jeu en ligne à deux (Survivant, Expédition) ----------
-   Chacun fait tourner son propre personnage (aucun retard dans les commandes) et envoie sa position à l'autre.
-   Expédition : les deux générent les mêmes salles (même graine) ; si l'un meurt, l'autre aussi (chacun perd une vie).
-   Survivant : l'hôte fait vivre les ennemis et les bonus pour les deux et les envoie à l'invité ; une seule vie pour
-   les deux : si l'un meurt, la partie s'arrête pour les deux. */
-let enligneMode = 'survie', enligneOuvert = false, enligneNiv = '0';
-/* Qui je suis (pour mes amis), mes amis, et nos records à deux (séparés des records en solo). */
+/* ---------- Jeu en ligne de 2 à 4 (Survivant, Expédition, Course) ----------
+   Chacun fait tourner son propre personnage (aucun retard dans les commandes) et envoie sa position aux autres.
+   Expédition : tous génèrent les mêmes salles (même graine) ; si l'un meurt, les autres aussi (chacun perd une vie).
+   Survivant : l'hôte fait vivre les ennemis et les envoie 15 fois par seconde ; entre deux envois, chaque joueur les fait
+   avancer lui-même, et c'est lui qui juge ses propres contacts (écraser, mourir) : rien n'attend le réseau.
+   Une seule vie pour tous : si l'un meurt, la partie s'arrête pour tous. */
+let enligneOuvert = false, enligneNiv = '0';
+/* Qui je suis (pour mes amis), mes amis, et nos records ensemble (séparés des records en solo). */
 function moi() {
   if (!S.moi) { let id = ''; for (let i = 0; i < 10; i++) id += 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 32)]; S.moi = { id, nom: tr('Joueur') + ' ' + (100 + Math.floor(Math.random() * 900)) }; sauver(); }
   return S.moi;
 }
 if (!S.amis) S.amis = {};                 // id -> { nom }
-if (!S.duo) S.duo = {};                   // id -> { nom, parties, survie: { kills, t }, expedition: { salles, t } }
+if (!S.duo) S.duo = {};                   // groupe -> { nom, parties, survie: { kills, t }, expedition: { salles, t } } (groupe à deux = id de l'ami)
 EnLigne.identite = () => ({ id: moi().id, nom: moi().nom });
 function ecouterAmis() { if (Object.keys(S.amis).length) EnLigne.ecouter(moi().id); }
 setTimeout(ecouterAmis, 1500);            // joignable par ses amis tant que le jeu est ouvert
-const nomAmi = () => (EnLigne.ami && EnLigne.ami.nom) || tr('Ton ami');
-function duoDe(id) { if (!S.duo[id]) S.duo[id] = { nom: '', parties: 0 }; if (EnLigne.ami && EnLigne.ami.id === id) S.duo[id].nom = EnLigne.ami.nom; return S.duo[id]; }
-// propositions : l'un propose, l'autre accepte ou refuse (« rejoindre » = l'invitation d'un ami)
-let propRecue = null, propEnvoyee = null, refusMsg = '';
-const NOMS_MODES = { survie: 'Survivant', expedition: 'Expédition', duel: 'Course', rejoindre: 'Jouer ensemble', achat: 'Amélioration à deux' };
+const COULS_J = ['#7ae8ff', '#ffb04a', '#ff8ae0', '#8dff8a'];   // la couleur de chaque joueur (par numéro)
+const nomDe = (num) => (EnLigne.gens.get(num) && EnLigne.gens.get(num).nom) || (J && J.noms && J.noms[num]) || tr('Un joueur');
+const nomsAmis = () => [...EnLigne.gens.values()].map(q => q.nom).join(', ') || (J && J.noms && Object.values(J.noms).join(', ')) || '';
+function cleGroupe() { return (J && J.groupe) || [...EnLigne.gens.values()].map(q => q.id).sort().join('+'); }   // les mêmes joueurs = les mêmes records
+function duoDe(id) { if (!S.duo[id]) S.duo[id] = { nom: '', parties: 0 }; const n = nomsAmis(); if (n) S.duo[id].nom = n; return S.duo[id]; }
+// après le lancement d'une partie : qui joue avec nous
+function entrerEnLigne() {
+  J.coop = true; J.partenaires = {}; J.bullesJ = {}; J.finis = new Map(); J.nPas = 0; J.nRecu = {};
+  J.groupe = null; J.groupe = cleGroupe();
+  J.joueurs = new Set(EnLigne.gens.keys()); J.nbJ = J.joueurs.size + 1;
+  J.noms = {}; for (const [m, q] of EnLigne.gens) J.noms[m] = q.nom;
+  lancerVeilleur();
+}
+const partenairesVivants = () => J.coop ? Object.values(J.partenaires).filter(p => p.mortT === 0) : [];
+// propositions : l'un propose, tous les autres acceptent (un refus l'annule) ; « rejoindre » = l'invitation d'un ami
+let propRecue = null, propEnvoyee = null, propAcceptee = null, refusMsg = '';
+const NOMS_MODES = { survie: 'Survivant', expedition: 'Expédition', duel: 'Course', rejoindre: 'Jouer ensemble', achat: 'Amélioration ensemble' };
 function textePropo(p) {
   if (p.mode === 'achat') { const [id, nv] = String(p.niv).split(':'), a = AMELIOS.find(x => x[0] === id); return a ? tr(NOMS_MODES.achat) + ' · ' + a[1] + ' ' + tr(a[2]) + ' — ' + tr('chacun paie {0} 🧩', prixDuo(id, +nv)) : ''; }
   return tr(NOMS_MODES[p.mode]) + (p.mode === 'duel' ? ' · ' + nomDuel(p.niv) : '');
 }
-/* Améliorations de l'Expédition à deux : achetées ensemble (chacun paie la moitié avec ses propres fragments), l'autre peut
-   refuser ; elles ne valent que pour les expéditions avec cet ami. « Partir plus loin » n'y est pas (les deux doivent partir
-   de la même salle). */
+function direRefus(t) { refusMsg = t; setTimeout(() => { if (refusMsg === t) { refusMsg = ''; if (ecran !== 'jeu') insererPropo(); } }, 5000); }
+function oublierPropos() { propRecue = null; propEnvoyee = null; propAcceptee = null; }
+/* Améliorations de l'Expédition ensemble : le prix est partagé entre tous (avec leurs propres fragments), chacun peut
+   refuser ; elles ne valent que pour les expéditions avec ce même groupe. « Partir plus loin » n'y est pas (tous doivent
+   partir de la même salle). */
 const AM_DUO = ['serie', 'gain', 'vie', 'choix', 'souvent'];
-function prixDuo(id, nv) { const a = AMELIOS.find(x => x[0] === id); return a && a[3][nv] != null ? Math.ceil(a[3][nv] / 2) : Infinity; }
-function amDuo() { const a = EnLigne.ami; if (!a) return {}; const D = duoDe(a.id); return D.am || (D.am = {}); }
+function prixDuo(id, nv) { const a = AMELIOS.find(x => x[0] === id); return a && a[3][nv] != null ? Math.ceil(a[3][nv] / Math.max(2, EnLigne.nombre())) : Infinity; }
+function amDuo() { const c = cleGroupe(); if (!c) return {}; const D = duoDe(c); return D.am || (D.am = {}); }
+function achatPossible(code) { const [id, nvS] = String(code).split(':'), nv = +nvS; return AM_DUO.includes(id) && (amDuo()[id] || 0) <= nv && expe().frag >= prixDuo(id, nv); }
 function appliquerAchatDuo(code) {
-  const [id, nvS] = String(code).split(':'), nv = +nvS, am = amDuo(), p = prixDuo(id, nv);
-  if (!AM_DUO.includes(id) || (am[id] || 0) > nv || expe().frag < p) return false;
-  expe().frag -= p; am[id] = nv + 1; sauver(); return true;
+  const [id, nvS] = String(code).split(':'), nv = +nvS;
+  if (!AM_DUO.includes(id)) return;
+  expe().frag = Math.max(0, expe().frag - prixDuo(id, nv)); amDuo()[id] = nv + 1; sauver();
 }
-let refaireDuo = null;                                     // l'écran à deux à redessiner quand quelque chose change
+let refaireDuo = null;                                     // l'écran en ligne à redessiner quand quelque chose change
 function menuAmeliosDuo() {
   J = null; ecran = 'menu'; ecranDuo = true; refaireDuo = menuAmeliosDuo;
   const am = amDuo(), x = expe();
-  montrer(`<h2>🧩 ${tr('Améliorations à deux')}</h2><p class="note">${tr('Pour vos expéditions ensemble. Chacun paie la moitié avec ses fragments : ton ami accepte ou refuse.')}</p>
+  montrer(`<h2>🧩 ${tr('Améliorations ensemble')}</h2><p class="note">${tr('Pour vos expéditions avec ce groupe. Le prix est partagé entre tous ; chacun accepte ou refuse.')}</p>
     <div class="lignes"><div>🧩 <b>${x.frag}</b> ${tr('fragments')}</div></div>
     <div class="grille">${AMELIOS.filter(a => AM_DUO.includes(a[0])).map(([id, ic, nom, prix], k) => {
       const nv = am[id] || 0, max = nv >= prix.length, c = prixDuo(id, nv);
@@ -911,26 +937,26 @@ function menuAmeliosDuo() {
     <div class="menu ligne"><button class="btn" data-a="accueil">${tr('Retour')}</button></div>`, 'large');
   insererPropo();
 }
-// messages rapides à deux (touches 1 à 6 en partie, boutons dans les menus) : des phrases toutes faites, rien à écrire
+// messages rapides (touches 1 à 6 en partie, boutons dans les menus) : des phrases toutes faites, rien à écrire
 const BULLES = ['Bravo !', 'Attends-moi !', 'Vas-y !', 'Attention !', 'Encore une ?', 'Oups !'];
-let bulleRecue = null;                                   // dernier message de l'ami, montré dans les menus { i, quand }
+let bulleRecue = null;                                   // dernier message reçu, montré dans les menus { i, de, quand }
 function envoyerBulle(i) {
   if (!EnLigne.ensemble() || !BULLES[i]) return;
   const now = performance.now(); if (now - (envoyerBulle.der || 0) < 700) return; envoyerBulle.der = now;   // pas de rafale
   EnLigne.envoyer({ t: 'bulle', i });
-  if (J && J.coop) { J.bulleMoi = { i, t: 180 }; }
+  if (J && J.coop) J.bulleMoi = { i, t: 180 };
   SON.bruitMenu('menu');
   majChat();
 }
-function recevoirBulle(i) {
+function recevoirBulle(i, de) {
   if (!BULLES[i]) return;
-  bulleRecue = { i, quand: performance.now() };
-  if (J && J.coop && ecran === 'jeu') J.bulleAmi = { i, t: 180 };
+  bulleRecue = { i, de, nom: nomDe(de), quand: performance.now() };
+  if (J && J.coop && ecran === 'jeu') J.bullesJ[de] = { i, t: 180 };
   SON.bruitMenu('menu');
   majChat();
 }
 function htmlChat() {
-  const recu = bulleRecue && performance.now() - bulleRecue.quand < 8000 ? `<div class="chat-recu"><b>${echapper(nomAmi())}</b> : ${tr(BULLES[bulleRecue.i])}</div>` : '';
+  const recu = bulleRecue && performance.now() - bulleRecue.quand < 8000 ? `<div class="chat-recu"><b>${echapper(bulleRecue.nom)}</b> : ${tr(BULLES[bulleRecue.i])}</div>` : '';
   return `${recu}<div class="chat-btns">${BULLES.map((b, i) => `<button class="btn mini" data-a="bulle" data-i="${i}">${i + 1} · ${tr(b)}</button>`).join('')}</div>`;
 }
 function majChat() {
@@ -938,10 +964,12 @@ function majChat() {
   else insererPropo();
 }
 function boitePropo() {
-  if (propRecue) return `<div class="propo"><b>${propRecue.mode === 'rejoindre' ? tr('{0} veut jouer avec toi', nomAmi()) : tr('{0} propose : {1}', nomAmi(), textePropo(propRecue))}</b>
+  if (propRecue) return `<div class="propo"><b>${propRecue.mode === 'rejoindre' ? tr('{0} veut jouer avec toi', echapper(propRecue.nom)) : tr('{0} propose : {1}', echapper(nomDe(propRecue.de)), textePropo(propRecue))}</b>
     <div class="menu ligne"><button class="btn" data-a="el-oui" autofocus>${tr('Accepter')}</button><button class="btn" data-a="el-non">${tr('Refuser')}</button></div></div>`;
-  if (propEnvoyee) return `<div class="propo"><b>${tr('Proposé à {0} : {1}', nomAmi(), textePropo(propEnvoyee))}</b><div class="gris">${tr('En attente de sa réponse…')}</div>
-    <div class="menu ligne"><button class="btn" data-a="el-annuler">${tr('Annuler')}</button></div></div>`;
+  if (propEnvoyee) { const reste = [...EnLigne.gens].filter(([m]) => !propEnvoyee.oui.has(m)).map(([, q]) => echapper(q.nom)).join(', ');
+    return `<div class="propo"><b>${tr('Tu proposes : {0}', textePropo(propEnvoyee))}</b><div class="gris">${tr('En attente de la réponse de {0}…', reste)}</div>
+    <div class="menu ligne"><button class="btn" data-a="el-annuler">${tr('Annuler')}</button></div></div>`; }
+  if (propAcceptee) return `<div class="propo"><b>${textePropo(propAcceptee)}</b><div class="gris">${tr('Accepté ! En attente des autres joueurs…')}</div></div>`;
   if (refusMsg) return `<div class="propo"><b class="rouge">${refusMsg}</b></div>`;
   return '';
 }
@@ -950,18 +978,20 @@ function insererPropo() {
   const v = ui.querySelector('.propo'); if (v) v.remove();
   if (!ui.classList.contains('visible')) return;
   const cadreC = ui.querySelector('.cadre');
-  if (cadreC && EnLigne.ensemble() && !ui.querySelector('.chat')) {      // à deux : les messages rapides en bas de chaque écran
+  if (cadreC && EnLigne.ensemble() && !ui.querySelector('.chat')) {      // ensemble : les messages rapides en bas de chaque écran
     cadreC.insertAdjacentHTML('beforeend', `<div class="chat">${htmlChat()}</div>`);
   }
-  const h = boitePropo(); if (!h) return;
-  const cadre = ui.querySelector('.cadre'); if (!cadre) return;
-  cadre.insertAdjacentHTML('afterbegin', h);
-  if (window.Icones) Icones.iconiser(cadre.firstElementChild);
-  const b = cadre.querySelector('.propo [autofocus]') || cadre.querySelector('.propo .btn'); if (b) b.focus();
+  const h = boitePropo(), cadre = ui.querySelector('.cadre'); if (!cadre) return;
+  if (h) {
+    cadre.insertAdjacentHTML('afterbegin', h);
+    if (window.Icones) Icones.iconiser(cadre.firstElementChild);
+    const b = cadre.querySelector('.propo [autofocus]') || cadre.querySelector('.propo .btn'); if (b) b.focus();
+  }
+  ajuster();
 }
 function rafraichirEnLigne() {
   if (ecran === 'jeu') {
-    if (propRecue) { message = tr('{0} propose : {1}', nomAmi(), textePropo(propRecue)) + ' — ' + tr('Échap pour répondre'); messageT = 400; if (J) J.couleurMsg = '#ffd84a'; }
+    if (propRecue) { message = (propRecue.mode === 'rejoindre' ? tr('{0} veut jouer avec toi', propRecue.nom) : tr('{0} propose : {1}', nomDe(propRecue.de), textePropo(propRecue))) + ' — ' + tr('Échap pour répondre'); messageT = 400; if (J) J.couleurMsg = '#ffd84a'; }
     return;
   }
   if (ecran === 'menu' && (enligneOuvert || ecranDuo)) { if (EnLigne.ensemble()) (refaireDuo || accueilDuo)(); else menuEnLigne(); return; }
@@ -969,79 +999,114 @@ function rafraichirEnLigne() {
 }
 function proposer(mode, niv) {
   if (!EnLigne.actif()) return;
-  propEnvoyee = { mode, niv: niv != null ? String(niv) : enligneNiv }; refusMsg = '';
-  EnLigne.envoyer({ t: 'propose', mode, niv: propEnvoyee.niv });
+  const n2 = niv != null ? String(niv) : enligneNiv;
+  if (propRecue && propRecue.mode === mode && String(propRecue.niv) === n2) { repondre(true); return; }   // un autre propose déjà la même chose
+  propEnvoyee = { mode, niv: n2, oui: new Set() }; propAcceptee = null; refusMsg = '';
+  EnLigne.envoyer({ t: 'propose', mode, niv: n2 });
   rafraichirEnLigne();
+}
+// tout le monde a dit oui : on y va
+function verifierPropo() {
+  const p = propEnvoyee; if (!p || !EnLigne.actif() || [...EnLigne.gens.keys()].some(m => !p.oui.has(m))) return false;
+  if (p.mode === 'achat') { oublierPropos(); EnLigne.envoyer({ t: 'achat', code: p.niv }); appliquerAchatDuo(p.niv); rafraichirEnLigne(); }
+  else { enligneNiv = p.niv; demarrerEnLigne(p.mode); }
+  return true;
 }
 function repondre(oui) {
   const p = propRecue; propRecue = null; if (!p) return;
-  if (p.mode === 'achat' && oui && !appliquerAchatDuo(p.niv)) { oui = false; refusMsg = tr('Pas assez de fragments pour ta moitié.'); setTimeout(() => { refusMsg = ''; }, 4000); }
-  EnLigne.envoyer({ t: 'reponse', oui, mode: p.mode });
   if (p.mode === 'rejoindre') {
-    if (oui) { EnLigne.accepte = true; accueil(); }
-    else { setTimeout(() => EnLigne.fermer(), 300); EnLigne.changer(''); accueil(); }
+    p.repondre(oui);
+    if (!oui) { rafraichirEnLigne(); return; }
+    J = null; menuEnLigne(); EnLigne.rejoindre(p.code);
     return;
   }
-  rafraichirEnLigne();                                 // si oui, l'autre lance la partie pour les deux
+  if (p.mode === 'achat' && oui && !achatPossible(p.niv)) { oui = false; direRefus(tr('Pas assez de fragments pour ta part.')); }
+  EnLigne.envoyer({ t: 'reponse', oui, mode: p.mode }, p.de);
+  if (oui) propAcceptee = p;
+  rafraichirEnLigne();                                 // quand tous ont accepté, celui qui a proposé lance la partie
 }
-// course à deux : les deux jouent le même niveau (ou le défi de la semaine / du mois) ; le plus rapide gagne
-function choixNiveauDuel() {
-  const opt = (v, t) => `<option value="${v}" ${String(enligneNiv) === String(v) ? 'selected' : ''}>${t}</option>`;
-  return `<select id="el-niv">${opt('semaine', tr('Défi de la semaine'))}${opt('mois', tr('Défi du mois'))}${NIV.ZONES.map((z, zi) =>
-    `<optgroup label="${zi + 1}. ${tr(z.nom)}">${LISTE.map((l, i) => [l, i]).filter(([l]) => l.zi === zi).map(([l, i]) => opt(i, l.id + ' ' + tr(l.def.nom))).join('')}</optgroup>`).join('')}</select>`;
-}
+// course : tous jouent le même niveau (ou le défi de la semaine / du mois) ; le plus rapide gagne
 function nomDuel(niv) { if (niv && niv[0] === 'z') return tr('Zone {0} entière', niv.slice(1)); return niv === 'semaine' ? tr('Défi de la semaine') : niv === 'mois' ? tr('Défi du mois') : LISTE[+niv] ? LISTE[+niv].id + ' ' + tr(LISTE[+niv].def.nom) : ''; }
 function lancerDuel(niv) {
   niv = String(niv);
   if (niv[0] === 'z') lancerCourse(niv); else if (niv === 'semaine' || niv === 'mois') lancerDefiLong(niv); else lancerNiveau(+niv);
-  J.coop = true; J.fantome = null; J.duel = { niv: String(niv), moi: null, ami: null };
+  J.fantome = null; J.duel = { niv: String(niv), temps: {}, moi: null };
 }
 function boutonsFinDuo() {
-  return `<div class="menu ligne"><button class="btn" data-a="rejouer" autofocus>${tr('Proposer de rejouer')}</button><button class="btn" data-a="accueil">${tr('Menu à deux')}</button></div>`;
+  return `<div class="menu ligne"><button class="btn" data-a="rejouer" autofocus>${tr('Proposer de rejouer')}</button><button class="btn" data-a="accueil">${tr('Menu du groupe')}</button></div>`;
 }
 function finDuel(total) {
   const D = J.duel;
   if (D.moi == null) { D.moi = total != null ? total : J.e.temps; EnLigne.envoyer({ t: 'arrivee', temps: D.moi }); }
   ecran = 'fin'; SON.attenuer(true);
-  const verdict = D.ami == null ? `<div class="gris">${tr('{0} est encore en course…', nomAmi())}</div>`
-    : D.moi < D.ami ? `<div class="vert">${tr('Tu gagnes !')}</div>` : D.moi > D.ami ? `<div class="rouge">${tr('{0} gagne !', nomAmi())}</div>` : `<div>${tr('Égalité !')}</div>`;
-  montrer(`<div class="fin"><div class="nomniv">${tr('Course à deux')} · ${nomDuel(D.niv)}</div><div class="temps">${R.chrono(D.moi)}</div>
-    <div class="lignes">${verdict}<div>${tr('Toi')} : <b>${R.chrono(D.moi)}</b></div><div>${nomAmi()} : <b>${D.ami == null ? '…' : R.chrono(D.ami)}</b></div>
+  const l = [{ nom: tr('Toi'), t: D.moi, c: COULS_J[EnLigne.num], moi: true }];
+  for (const m of Object.keys(J.noms)) if (D.temps[m] != null || J.joueurs.has(+m)) l.push({ nom: nomDe(+m), t: D.temps[m], c: COULS_J[m] });
+  l.sort((a, b) => (a.t == null ? Infinity : a.t) - (b.t == null ? Infinity : b.t));
+  const attend = l.some(x => x.t == null), mieux = l.find(x => !x.moi && x.t != null && x.t <= D.moi), rang = 1 + l.filter(x => x.t != null && x.t < D.moi).length;
+  const verdict = attend && rang === 1 ? `<div class="gris">${tr('Premier arrivé ! Les autres courent encore…')}</div>` : !mieux ? `<div class="vert">${tr('Tu gagnes !')}</div>`
+    : rang === 1 ? `<div>${tr('Égalité !')}</div>` : `<div class="rouge">${tr('{0} gagne !', echapper(l[0].nom))}</div>`;
+  montrer(`<div class="fin"><div class="nomniv">${tr('Course')} · ${nomDuel(D.niv)}</div><div class="temps">${R.chrono(D.moi)}</div>
+    <div class="lignes">${verdict}${l.map((x, k) => `<div>${x.t == null ? '…' : k + 1 + '.'} <span style="color:${x.c}">${echapper(x.nom)}</span> : <b>${x.t == null ? tr('en course') : R.chrono(x.t)}</b></div>`).join('')}
     <div class="gris">${tr('Une course ne rapporte pas de cristaux.')}</div></div>${boutonsFinDuo()}</div>`, 'fin');
 }
-// fin d'une partie à deux (Survivant, Expédition) : records avec cet ami, quelques cristaux ; rien ne touche aux records en solo
+// fin d'une partie ensemble (Survivant, Expédition) : records de ce groupe, quelques cristaux ; rien ne touche aux records en solo
 function finDuo(quoi) {
-  const t = J.e.temps, a = EnLigne.ami, D = a ? duoDe(a.id) : { parties: 0 };
+  const t = J.e.temps, noms = Object.values(J.noms).map(echapper).join(', '), D = duoDe(J.groupe);
   D.parties = (D.parties || 0) + 1;
   let record = false, valeur;
   if (quoi === 'survie') { valeur = J.kills; const v = D.survie; record = !v || valeur > v.kills || (valeur === v.kills && t > v.t); if (record) D.survie = { kills: valeur, t }; }
   else { valeur = J.salle + (J.base || 0); const v = D.expedition; record = !v || valeur > v.salles; if (record) D.expedition = { salles: valeur, t }; }
-  const frag = quoi === 'expedition' ? fragExpe(valeur) : 0; if (frag) expe().frag += frag;   // les fragments servent aussi aux achats à deux
-  const gain = gagnerBonus(gainTemps(t) + (t >= 1800 ? 1 : 0));          // un peu de cristal à deux (jamais pour une course)
+  const frag = quoi === 'expedition' ? fragExpe(valeur) : 0; if (frag) expe().frag += frag;   // les fragments servent aussi aux achats ensemble
+  const gain = gagnerBonus(gainTemps(t) + (t >= 1800 ? 1 : 0));          // un peu de cristal ensemble (jamais pour une course)
   sauver();
   ecran = 'fin'; SON.attenuer(true);
   const anc = quoi === 'survie' ? D.survie : D.expedition;
-  montrer(`<div class="fin"><div class="nomniv">${quoi === 'survie' ? '⚔ ' + tr('Survivant à deux') : '🎲 ' + tr('Expédition à deux')} · ${tr('avec {0}', nomAmi())}</div>
+  montrer(`<div class="fin"><div class="nomniv">${quoi === 'survie' ? '⚔ ' + tr('Survivant') : '🎲 ' + tr('Expédition')} · ${tr('avec {0}', noms)}</div>
     <div class="temps">${quoi === 'survie' ? valeur + ' ✖' : tr('Salles franchies : {0}', valeur)}</div>
-    <div class="lignes">${record ? '<div class="vert">' + tr('Nouveau record à deux !') + '</div>' : `<div>${tr('Record avec {0} : {1}', nomAmi(), '<b>' + (quoi === 'survie' ? anc.kills + ' ✖' : tr('Salles : {0}', anc.salles)) + '</b>')}</div>`}
+    <div class="lignes">${record ? '<div class="vert">' + tr('Nouveau record de votre groupe !') + '</div>' : `<div>${tr('Record avec {0} : {1}', noms, '<b>' + (quoi === 'survie' ? anc.kills + ' ✖' : tr('Salles : {0}', anc.salles)) + '</b>')}</div>`}
     <div class="gris">${R.chrono(t)} · ${tr('Parties ensemble : {0}', D.parties)}</div>${frag ? `<div class="rose">+${frag} 🧩 ${tr('fragments')}</div>` : ''}${gain ? `<div class="rose">+${gain} ◆ ${tr('pour la boutique')}</div>` : ''}</div>
     ${boutonsFinDuo()}</div>`, 'fin');
 }
-// le menu quand on est connecté avec un ami : seulement des parties à deux
+// le menu quand on est dans une salle avec d'autres joueurs : seulement des parties ensemble
 let ecranDuo = false;
+const etatInvit = {};                                // id d'ami -> 'appel', 'envoyee', 'absent', 'refus', 'occupe', 'oui'
+function texteInvit(id) {
+  const t = { appel: 'Appel…', envoyee: 'Invitation envoyée…', absent: 'N’a pas le jeu ouvert', refus: 'A refusé', occupe: 'Joue déjà avec quelqu’un', oui: 'Arrive !' }[etatInvit[id]];
+  return t ? tr(t) : '';
+}
 function accueilDuo() {
   J = null; ecran = 'menu'; ecranDuo = true; enligneOuvert = false; SON.jouerMusique(0); refaireDuo = accueilDuo;
-  const a = EnLigne.ami, D = duoDe(a.id), estAmi = !!S.amis[a.id];
+  const D = duoDe(cleGroupe()), n = EnLigne.nombre(), place = n < EnLigne.MAX;
   const carte = (a2, titre, sous) => `<button class="btn carte" data-a="${a2}"><b>${titre}</b><small>${sous}</small></button>`;
-  montrer(`<h2>${tr('À deux avec {0}', a.nom)}</h2>
-    <p class="note">${tr('Tant que vous êtes connectés, on ne joue qu’à deux. Si l’un meurt, l’autre aussi. Chacun peut proposer une partie, l’autre accepte ou refuse.')}</p>
+  const joueur = (m, q) => `<div class="ami"><span><b style="color:${COULS_J[m]}">${echapper(q.nom)}</b></span>${m === EnLigne.num ? `<small>${tr('toi')}</small>`
+    : (S.amis[q.id] ? `<small>${tr('ami')}</small>` : `<button class="btn mini" data-a="el-ajouter" data-i="${m}">${tr('Ajouter en ami')}</button>`) + `<button class="btn mini" data-a="profil" data-c="${q.id}">${tr('Profil')}</button>`}</div>`;
+  const tous = [[EnLigne.num, moi()], ...EnLigne.gens].sort((a, b) => a[0] - b[0]);
+  montrer(`<h2>${tr('Ensemble : {0} joueurs sur {1}', n, EnLigne.MAX)}</h2>
+    <p class="note">${place ? tr('Code de la salle : {0}', '<b class="jaune">' + EnLigne.code + '</b>') + ' · ' : ''}${tr('Si l’un meurt, les autres aussi. Chacun peut proposer une partie : elle commence quand tous acceptent.')}</p>
+    <div class="amis deux">${tous.map(([m, q]) => joueur(m, q)).join('')}</div>
     <div class="grille">
-      ${carte('el-prop-survie', '⚔ ' + tr('Survivant à deux'), D.survie ? tr('record ensemble : {0}', D.survie.kills + ' ✖') : tr('mêmes ennemis, une seule vie pour les deux'))}
-      ${carte('el-prop-expedition', '🎲 ' + tr('Expédition à deux'), D.expedition ? tr('record ensemble : {0}', tr('Salles : {0}', D.expedition.salles)) : tr('les mêmes salles pour les deux'))}
+      ${carte('el-prop-survie', '⚔ ' + tr('Survivant'), D.survie ? tr('record ensemble : {0}', D.survie.kills + ' ✖') : tr('mêmes ennemis, une seule vie pour tous'))}
+      ${carte('el-prop-expedition', '🎲 ' + tr('Expédition'), D.expedition ? tr('record ensemble : {0}', tr('Salles : {0}', D.expedition.salles)) : tr('les mêmes salles pour tous'))}
       ${carte('el-course', '⏱ ' + tr('Course'), tr('le même niveau, le plus rapide gagne (sans cristaux)'))}
-      ${carte('el-amelios', '🧩 ' + tr('Améliorations à deux'), tr('pour vos expéditions ensemble, payées à deux'))}
+      ${carte('el-amelios', '🧩 ' + tr('Améliorations ensemble'), tr('pour vos expéditions, prix partagé'))}
     </div>
-    <div class="menu ligne">${estAmi ? `<span class="vert">${tr('{0} est dans tes amis', a.nom)}</span>` : `<button class="btn" data-a="el-ajouter">${tr('Ajouter {0} en ami', a.nom)}</button>`}<button class="btn" data-a="profil" data-c="${a.id}">${tr('Profil de {0}', echapper(a.nom))}</button><button class="btn" data-a="el-quitter">${tr('Quitter la partie à deux')}</button></div>`, 'large');
+    <div class="menu ligne">${place && Object.keys(S.amis).length ? `<button class="btn" data-a="el-inviter">${tr('Inviter un ami')}</button>` : ''}<button class="btn" data-a="el-quitter">${tr('Quitter la salle')}</button></div>`, 'large');
+  insererPropo();
+}
+// inviter d'autres amis alors qu'on est déjà dans une salle
+let amisPage = 0;
+function listeAmis(ids, profils) {                    // 4 amis par page : rien ne défile
+  const nb = Math.max(1, Math.ceil(ids.length / 4)); amisPage = Math.max(0, Math.min(nb - 1, amisPage));
+  const ligne = (id) => { const D = S.duo[id] || {}, et = texteInvit(id), pris = [...EnLigne.gens.values()].some(q => q.id === id);
+    return `<div class="ami"><span><b>${echapper(S.amis[id].nom)}</b> <small>${pris ? tr('Dans la salle') : et || tr('Parties ensemble : {0}', D.parties || 0) + (D.survie ? ' · ' + tr('Survivant') + ' ' + D.survie.kills + ' ✖' : '') + (D.expedition ? ' · ' + tr('Expédition') + ' ' + D.expedition.salles : '')}</small></span>
+    <button class="btn mini" data-a="el-appeler" data-c="${id}" ${pris || EnLigne.attentes.has(id) || EnLigne.nombre() >= EnLigne.MAX ? 'disabled' : ''}>${tr('Inviter')}</button>${profils ? `<button class="btn mini" data-a="profil" data-c="${id}">${tr('Profil')}</button><button class="btn mini" data-a="el-retirer" data-c="${id}">${tr('Retirer')}</button>` : ''}</div>`; };
+  return `<div class="amis deux">${ids.slice(amisPage * 4, amisPage * 4 + 4).map(ligne).join('')}</div>${nb > 1 ? `<div class="onglets">${Array.from({ length: nb }, (_, k) => `<button class="btn mini ${k === amisPage ? 'choisi' : ''}" data-a="el-page" data-i="${k}">${k + 1}</button>`).join('')}</div>` : ''}`;
+}
+function menuInviter() {
+  J = null; ecran = 'menu'; ecranDuo = true; refaireDuo = menuInviter;
+  montrer(`<h2>${tr('Inviter un ami')}</h2><p class="note">${tr('Ton ami doit avoir le jeu ouvert pour recevoir ton invitation.')}</p>
+    ${listeAmis(Object.keys(S.amis), false)}
+    <div class="menu ligne"><button class="btn" data-a="accueil" autofocus>${tr('Retour')}</button></div>`, 'large');
   insererPropo();
 }
 let courseZone = -1;                                 // -1 : les défis
@@ -1051,7 +1116,7 @@ function menuCourseDuo() {
     NIV.ZONES.map((z, zi) => `<button class="btn mini ${courseZone === zi ? 'choisi' : ''}" data-a="el-czone" data-i="${zi}" ${courseZone === zi ? 'autofocus' : ''}>${zi + 1}. ${tr(z.nom)}</button>`).join('');
   const choix = courseZone < 0 ? [['semaine', '📅 ' + tr('Défi de la semaine')], ['mois', '🗓 ' + tr('Défi du mois')]].filter(([p]) => typeDefi(p).score === 'temps')
     : [['z' + (courseZone + 1), '⏱ <b>' + tr('Toute la zone') + '</b> ' + tr('les 6 niveaux d’affilée')]].concat(LISTE.map((l, i) => [l, i]).filter(([l]) => l.zi === courseZone).map(([l, i]) => [String(i), '<b>' + l.id + '</b> ' + tr(l.def.nom)]));
-  montrer(`<h2>⏱ ${tr('Course à deux')}</h2><p class="note">${tr('Choisis le niveau : ton ami reçoit la proposition. Le plus rapide gagne. Une course ne rapporte pas de cristaux.')}</p>
+  montrer(`<h2>⏱ ${tr('Course')}</h2><p class="note">${tr('Choisis le niveau : les autres reçoivent la proposition. Le plus rapide gagne. Une course ne rapporte pas de cristaux.')}</p>
     <div class="onglets">${onglets}</div>
     <div class="grille">${choix.map(([v, t]) => `<button class="btn carte" data-a="el-prop-duel" data-c="${v}">${t}</button>`).join('')}</div>
     <div class="menu ligne"><button class="btn" data-a="accueil">${tr('Retour')}</button></div>`, 'large');
@@ -1065,7 +1130,7 @@ if (!Array.isArray(S.videos)) S.videos = [];
 if (S.verSurvie !== 2) { S.videos = S.videos.filter(v => v.sorte !== 'survie'); delete S.survieReprise; S.verSurvie = 2; }   // le Survivant a changé (gaz, cartes) : ses anciennes vidéos ne se rejouent plus
 // une partie de défi, de course ou de Survivant : on garde ses touches (et de quoi refaire exactement le même monde)
 function noterVideo(o) {
-  if (!J || J.video || J.coop || J.entrainement) return;
+  if (!J || J.video || J.coop || J.groupe || J.entrainement) return;
   const ent = (J.coursEnt || []).concat(J.entrees || []);
   if (!ent.length) return;
   dernieresParties.unshift(Object.assign({ k: 'n' + Date.now(), t: J.e.temps, f: M.compresser(ent), date: Date.now() }, o));
@@ -1206,138 +1271,242 @@ function appliquerBonusS(sorte, local) {
 }
 function texteEnLigne() {
   const et = EnLigne.etat;
-  return et === 'creation' ? tr('Création de la salle…') : et === 'attente' ? tr('Salle {0} : donne ce code à ton ami et attends qu’il la rejoigne.', EnLigne.code)
-    : et === 'connecte' ? (EnLigne.viaAmi && EnLigne.role === 'invite' ? tr('Invitation envoyée, en attente de sa réponse…') : tr('Connexion…'))
-    : et === 'appel' ? tr('Appel de ton ami…') : et === 'absent' ? tr('Ton ami n’a pas le jeu ouvert en ce moment.')
-    : et === 'recherche' ? tr('Recherche de la salle {0}…', EnLigne.code) : et === 'introuvable' ? tr('Salle introuvable : vérifie le code, et que ton ami a bien sa salle ouverte.')
+  return et === 'creation' ? tr('Création de la salle…') : et === 'attente' ? tr('Donne ce code à tes amis (jusqu’à 3) et attends qu’ils te rejoignent.')
+    : et === 'connecte' ? tr('Connexion…') : et === 'plein' ? tr('Cette salle est déjà complète (4 joueurs).')
+    : et === 'recherche' ? tr('Recherche de la salle {0}…', EnLigne.code) : et === 'introuvable' ? tr('Salle introuvable : vérifie le code, et que la salle est toujours ouverte.')
     : et === 'internet' ? tr('Connexion impossible : vérifie Internet.') : et === 'impossible' ? tr('Impossible de créer la salle pour le moment.')
-    : et === 'code' ? tr('Le code fait 4 lettres.') : et === 'parti' ? tr('Ton ami s’est déconnecté.') : '';
+    : et === 'code' ? tr('Le code fait 4 lettres.') : et === 'parti' ? tr('La salle est fermée : celui qui l’a créée est parti.') : '';
 }
-// le menu « En ligne à deux » quand on n'est avec personne : son nom, ses amis, et une salle pour rencontrer quelqu'un
+// le menu « En ligne » quand on n'est avec personne : son nom, ses amis, et une salle pour se retrouver
 function menuEnLigne() {
   J = null; ecran = 'menu'; enligneOuvert = true; ecranDuo = false;
   ecouterAmis();
-  const ids = Object.keys(S.amis);
-  const ligneAmi = (id) => { const D = S.duo[id] || {}; return `<div class="ami"><span><b>${echapper(S.amis[id].nom)}</b> <small>${tr('Parties ensemble : {0}', D.parties || 0)}${D.survie ? ' · ' + tr('Survivant') + ' ' + D.survie.kills + ' ✖' : ''}${D.expedition ? ' · ' + tr('Expédition') + ' ' + D.expedition.salles : ''}</small></span>
-    <button class="btn mini" data-a="el-appeler" data-c="${id}">${tr('Inviter')}</button><button class="btn mini" data-a="profil" data-c="${id}">${tr('Profil')}</button><button class="btn mini" data-a="el-retirer" data-c="${id}">${tr('Retirer')}</button></div>`; };
-  montrer(`<h2>🌐 ${tr('En ligne à deux')}</h2>
-    <p class="note">${tr('Chacun sur son ordinateur. Survivant, Expédition ou course : si l’un meurt, l’autre aussi. Vos records à deux sont à part de tes records en solo.')}</p>
-    ${texteEnLigne() ? `<div class="lignes"><div>${texteEnLigne()}</div></div>` : ''}
-    ${EnLigne.code && EnLigne.role === 'hote' ? `<div class="temps">${EnLigne.code}</div>` : ''}
+  const ids = Object.keys(S.amis), saisie = (ui.querySelector('#el-code') || {}).value || '';
+  montrer(`<h2>🌐 ${tr('En ligne, de 2 à 4 joueurs')}</h2>
+    ${texteEnLigne() ? `<div class="lignes"><div>${texteEnLigne()}</div></div>` : `<p class="note">${tr('Chacun sur son ordinateur. Survivant, Expédition ou course : si l’un meurt, les autres aussi.')}</p>`}
+    ${EnLigne.code && EnLigne.role === 'hote' ? `<div class="code-salle">${EnLigne.code}</div>` : ''}
+    <div class="menu ligne"><button class="btn" data-a="el-creer" ${ids.length ? '' : 'autofocus'}>${tr('Créer une salle')}</button><input id="el-code" maxlength="4" placeholder="${tr('Code')}" value="${echapper(saisie)}" autocomplete="off" data-entree="el-rejoindre"><button class="btn" data-a="el-rejoindre">${tr('Rejoindre')}</button></div>
+    ${ids.length ? `<h3>${tr('Mes amis')}</h3>${listeAmis(ids, true)}` : `<p class="note">${tr('Aucun ami pour l’instant : retrouvez-vous dans une salle, puis ajoute-les en amis.')}</p>`}
     <div class="menu ligne"><label class="nom-joueur">${tr('Ton nom')} <input id="el-nom" maxlength="16" value="${echapper(moi().nom)}" autocomplete="off" data-entree="el-nom-ok"></label><button class="btn mini" data-a="el-nom-ok">${tr('Enregistrer')}</button><button class="btn mini" data-a="profil">${tr('Mon profil')}</button></div>
-    <h3>${tr('Mes amis')}</h3>
-    ${ids.length ? `<div class="amis">${ids.map(ligneAmi).join('')}</div><p class="note">${tr('Ton ami doit avoir le jeu ouvert pour recevoir ton invitation.')}</p>` : `<p class="note">${tr('Aucun ami pour l’instant : rencontre-toi avec une salle, puis ajoute-le en ami.')}</p>`}
-    <h3>${tr('Rencontrer quelqu’un')}</h3>
-    <div class="menu ligne"><button class="btn" data-a="el-creer" ${ids.length ? '' : 'autofocus'}>${tr('Créer une salle')}</button><input id="el-code" maxlength="4" placeholder="${tr('Code')}" autocomplete="off" data-entree="el-rejoindre"><button class="btn" data-a="el-rejoindre">${tr('Rejoindre')}</button></div>
     <div class="menu ligne">${EnLigne.role ? `<button class="btn" data-a="el-quitter">${tr('Annuler')}</button>` : ''}<button class="btn" data-a="retour-solo">${tr('Retour')}</button></div>`, 'large');
   insererPropo();
 }
 function echapper(t) { return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 EnLigne.surChange = () => {
   const et = EnLigne.etat;
-  if (et === 'parti' || et === '') { propRecue = null; propEnvoyee = null; }
-  if (et === 'parti' && J && J.coop) { message = tr('Ton ami s’est déconnecté.'); messageT = 200; J.couleurMsg = '#ff8a8a'; J.coop = false; J.partenaire = null; return; }
-  if (et === 'parti' && (ecranDuo || enligneOuvert || ecran === 'fin') && ecran !== 'jeu') { menuEnLigne(); return; }
-  if (ecran === 'menu' && enligneOuvert) menuEnLigne();
+  if (et === 'parti' || et === '') oublierPropos();
+  if (J && J.coop && ecran !== 'fin' && ecran !== 'menu') return;                 // en pleine partie : surDepart a déjà tout dit
+  if (et === 'connecte' && enligneOuvert) { accueil(); return; }
+  if (!EnLigne.actif() && (ecranDuo || enligneOuvert || (ecran === 'fin' && J && J.coop))) { menuEnLigne(); return; }
+  if (ecran === 'menu' && ecranDuo) rafraichirEnLigne();
+};
+EnLigne.surArrivee = (num) => {
+  const q = EnLigne.gens.get(num); if (!q) return;
+  if (S.amis[q.id]) { S.amis[q.id].nom = q.nom; sauver(); }
+  delete etatInvit[q.id];
+  EnLigne.envoyer({ t: 'profil', p: monProfil() }, num);
+  propAcceptee = null; if (propEnvoyee) EnLigne.envoyer({ t: 'propose', mode: propEnvoyee.mode, niv: propEnvoyee.niv }, num);
+  if (J && J.coop && ecran === 'jeu') { message = tr('{0} est arrivé dans la salle.', q.nom); messageT = 150; J.couleurMsg = COULS_J[num]; }
+};
+EnLigne.surDepart = (num, q) => {
+  if (propRecue && propRecue.de === num) propRecue = null;
+  if (propAcceptee && propAcceptee.de === num) propAcceptee = null;
+  if (J && J.coop) joueurSorti(num, tr('{0} s’est déconnecté.', q.nom), true);
+  verifierPropo();
+};
+// quelqu'un n'est plus dans la partie : les autres continuent ; s'il ne reste que moi, elle s'arrête (ou continue seul si coupure)
+function joueurSorti(num, texte, coupure) {
+  delete J.partenaires[num];
+  if (!J.joueurs.delete(num)) return;
+  if (ecran === 'fin') { if (J.duel) finDuel(); return; }
+  message = texte; messageT = 200; J.couleurMsg = '#ff8a8a';
+  const perduHote = num === 0 && J.mode === 'survie';
+  if (coupure) { if (!J.joueurs.size || perduHote || !EnLigne.actif()) J.coop = false; return; }
+  if (J.joueurs.size && !perduHote) return;
+  if (J.mode === 'expedition' && J.finT === 0) { J.vies = 0; J.finT = 50; }
+  else if (J.mode === 'survie') J.mortForcee = true;
+  else if (J.duel) J.coop = false;
+}
+EnLigne.surInvite = (p) => {                                         // un ami nous envoie le code de sa salle
+  if (propRecue) { p.repondre(false, true); return; }
+  propRecue = Object.assign({ mode: 'rejoindre' }, p); rafraichirEnLigne();
+};
+EnLigne.surInvitation = (id, etat) => {
+  etatInvit[id] = etat;
+  if (ecran === 'menu' && (enligneOuvert || refaireDuo === menuInviter)) rafraichirEnLigne();
 };
 EnLigne.surMessage = (d) => {
-  if (d.t === 'profil' && EnLigne.ami && d.p) {                      // le profil de l'ami (ses temps, son avancée, ses vidéos publiques)
-    profilsVus[EnLigne.ami.id] = d.p;
-    if (S.amis[EnLigne.ami.id]) { S.amis[EnLigne.ami.id].profil = d.p; sauver(); }
+  const de = d.de;
+  if (d.t === 'profil') {                                            // le profil d'un joueur (ses temps, son avancée, ses vidéos publiques)
+    const q = EnLigne.gens.get(de); if (!q || !d.p) return;
+    profilsVus[q.id] = d.p;
+    if (S.amis[q.id]) { S.amis[q.id].profil = d.p; sauver(); }
     return;
   }
-  if (d.t === 'moi') {                                               // l'autre se présente
-    EnLigne.ami = { id: String(d.id || '').slice(0, 20), nom: String(d.nom || tr('Ton ami')).slice(0, 16) };
-    envoyerProfil();
-    if (S.amis[EnLigne.ami.id]) { S.amis[EnLigne.ami.id].nom = EnLigne.ami.nom; sauver(); }
-    if (!EnLigne.viaAmi) { EnLigne.accepte = true; if (ecran !== 'jeu') accueil(); }            // salle à code : on s'est donné rendez-vous
-    else if (EnLigne.role === 'hote') { propRecue = { mode: 'rejoindre' }; rafraichirEnLigne(); }   // un ami nous invite : on accepte ou non
-    else rafraichirEnLigne();
-    return;
+  if (d.t === 'propose') {
+    if (propEnvoyee) {                                               // deux propositions en même temps : celle du plus petit numéro l'emporte
+      const meme = propEnvoyee.mode === d.mode && propEnvoyee.niv === String(d.niv);
+      if (de > EnLigne.num) { if (meme) { propEnvoyee.oui.add(de); if (!verifierPropo()) rafraichirEnLigne(); } return; }
+      propEnvoyee = null;
+      if (meme && d.mode !== 'achat') { propRecue = { de, mode: d.mode, niv: d.niv }; repondre(true); return; }
+    } else if (propRecue && propRecue.mode !== 'rejoindre' && propRecue.de < de) return;
+    propRecue = { de, mode: d.mode, niv: d.niv }; propAcceptee = null; refusMsg = ''; rafraichirEnLigne(); return;
   }
-  if (d.t === 'propose') { propRecue = { mode: d.mode, niv: d.niv }; propEnvoyee = null; refusMsg = ''; rafraichirEnLigne(); return; }
   if (d.t === 'reponse') {
-    const p = propEnvoyee; propEnvoyee = null;
-    if (d.mode === 'rejoindre') { if (d.oui) { EnLigne.accepte = true; accueil(); } else { refusMsg = tr('{0} a refusé ton invitation.', nomAmi()); EnLigne.fermer(); menuEnLigne(); } return; }
-    if (d.oui && p && p.mode === 'achat') { appliquerAchatDuo(p.niv); refusMsg = ''; rafraichirEnLigne(); }
-    else if (d.oui && p) { enligneNiv = p.niv; demarrerEnLigne(p.mode); }
-    else { refusMsg = tr('{0} a refusé ta proposition.', nomAmi()); rafraichirEnLigne(); setTimeout(() => { refusMsg = ''; }, 4000); }
+    const p = propEnvoyee; if (!p || p.mode !== d.mode) return;
+    if (d.oui) { p.oui.add(de); if (!verifierPropo()) rafraichirEnLigne(); return; }
+    propEnvoyee = null; EnLigne.envoyer({ t: 'annule' }); direRefus(tr('{0} a refusé ta proposition.', echapper(nomDe(de)))); rafraichirEnLigne();
     return;
   }
-  if (d.t === 'annule') { propRecue = null; rafraichirEnLigne(); return; }
-  if (d.t === 'bulle') { recevoirBulle(d.i | 0); return; }
-  if (d.t === 'debut' && d.am) { const am = amDuo(); for (const k of AM_DUO) if ((d.am[k] | 0) > (am[k] || 0)) am[k] = d.am[k] | 0; sauver(); }
-  if (d.t === 'debut') { enligneOuvert = false; ecranDuo = false; propRecue = null; propEnvoyee = null; refusMsg = ''; if (d.mode === 'duel') lancerDuel(d.niv); else if (d.mode === 'survie') lancerSurvie(d.graine, true); else lancerExpedition(d.graine, true); return; }
-  if (!J || !J.coop) return;
-  if (d.t === 'e') {                                                 // la position de l'ami
-    if (d.i != null && J.idx != null && d.i !== J.idx) { J.partenaire = null; return; }   // pas sur le même niveau (course sur une zone)
-    if (!J.partenaire) J.partenaire = M.nouvelEtat(J.n);
-    const p = J.partenaire; J.partenairePrec = { x: p.x, y: p.y, phase: p.phase };
-    Object.assign(p, { x: d.x, y: d.y, phase: d.ph, face: d.f, vx: d.vx, vy: d.vy, sol: d.s, mortT: d.m, dash: d.d, temps: J.e.temps, demarre: true });
-  } else if (d.t === 'mort' || d.t === 'tue') J.mortForcee = true;
-  else if (d.t === 'fin') { if (J.mode === 'expedition' && J.finT === 0) { J.vies = 0; J.finT = 50; } }
-  else if (d.t === 'quitte') {                                       // l'ami a quitté la partie : elle s'arrête pour les deux
-    message = tr('{0} a quitté la partie.', nomAmi()); messageT = 200; J.couleurMsg = '#ff8a8a';
-    if (J.mode === 'expedition' && J.finT === 0) { J.vies = 0; J.finT = 50; }
-    else if (J.mode === 'survie') J.mortForcee = true;
-    else if (J.duel && ecran === 'jeu') { J.coop = false; J.partenaire = null; }
+  if (d.t === 'annule') { if (propRecue && propRecue.de === de) propRecue = null; if (propAcceptee && propAcceptee.de === de) { propAcceptee = null; direRefus(tr('La proposition est annulée.')); } rafraichirEnLigne(); return; }
+  if (d.t === 'achat') { oublierPropos(); appliquerAchatDuo(d.code); rafraichirEnLigne(); return; }
+  if (d.t === 'bulle') { recevoirBulle(d.i | 0, de); return; }
+  if (d.t === 'debut') {
+    J = null; const am = amDuo(); for (const k of AM_DUO) if (((d.am || {})[k] | 0) > (am[k] || 0)) am[k] = d.am[k] | 0; sauver();
+    lancerEnLigne(d.mode, d.graine, d.niv); return;
   }
-  else if (d.t === 's' && EnLigne.role === 'invite') { J.monstres = d.m; J.balles = d.b; J.bonusS = d.bo; J.kills = d.k; J.prochainBoss = d.pb; J.prochain = d.pr; J.vague = d.v; }
-  else if (d.t === 'bond') { J.e.vy = -6.6; J.e.sol = false; J.e.charges = M.K.charges; J.e.ev |= M.EV.BOND; }
+  if (!J || !J.coop || !J.joueurs.has(de)) return;
+  if (d.t === 'e') recevoirPosition(de, d);
+  else if (d.t === 'mort') J.mortForcee = true;
+  else if (d.t === 'fin') { if (J.mode === 'expedition' && J.finT === 0) { J.vies = 0; J.finT = 50; } }
+  else if (d.t === 'quitte') joueurSorti(de, tr('{0} a quitté la partie.', nomDe(de)));
+  else if (d.t === 's' && de === 0) recevoirEnnemis(d);
+  else if (d.t === 'coup' && EnLigne.role === 'hote') coupRecu(d.id);
   else if (d.t === 'bonus') appliquerBonusS(d.sorte, true);
   else if (d.t === 'arene') recevoirArene(d);
   else if (d.t === 'arrivee' && J.duel) {
-    J.duel.ami = d.temps;
-    if (ecran === 'fin') finDuel(); else { message = tr('{0} est arrivé en {1} !', nomAmi(), R.chrono(d.temps)); messageT = 150; J.couleurMsg = '#ffd84a'; }
+    J.duel.temps[de] = d.temps;
+    if (ecran === 'fin') finDuel(); else { message = tr('{0} est arrivé en {1} !', nomDe(de), R.chrono(d.temps)); messageT = 150; J.couleurMsg = COULS_J[de]; }
   }
 };
+function lancerEnLigne(mode, graine, niv) {
+  oublierPropos(); refusMsg = ''; enligneOuvert = false; ecranDuo = false;
+  if (mode === 'duel') lancerDuel(niv); else if (mode === 'survie') lancerSurvie(graine, true); else lancerExpedition(graine, true);
+  entrerEnLigne();
+}
 function demarrerEnLigne(mode) {
   const graine = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-  propRecue = null; propEnvoyee = null; refusMsg = '';
+  J = null;
   EnLigne.envoyer({ t: 'debut', mode, graine, niv: enligneNiv, am: amDuo() });
-  enligneOuvert = false; ecranDuo = false;
-  if (mode === 'duel') lancerDuel(enligneNiv); else if (mode === 'survie') lancerSurvie(graine, true); else lancerExpedition(graine, true);
+  lancerEnLigne(mode, graine, enligneNiv);
 }
-// après chaque image : mort partagée, et on envoie sa position (et, pour l'hôte du Survivant, les ennemis)
-function apresPasEnLigne() {
-  const e = J.e;
-  if (J.mortForcee) { J.mortForcee = false; if (e.mortT === 0) { e.mortT = 20; e.morts++; e.ev |= M.EV.MORT; e.evX = e.x + 6; e.evY = e.y + 6; J.mortRecue = true; } }
-  else if ((e.ev & M.EV.MORT) && !J.mortRecue) EnLigne.envoyer({ t: 'mort' });
-  if (!(e.ev & M.EV.MORT)) J.mortRecue = false;
-  EnLigne.envoyer({ t: 'e', x: e.x, y: e.y, ph: e.phase, f: e.face, vx: e.vx, vy: e.vy, s: e.sol, m: e.mortT, d: e.dash, i: J.idx });
-  if (J.mode === 'survie' && EnLigne.role === 'hote' && !(e.temps % 2)) {
-    EnLigne.envoyer({ t: 's', m: J.monstres, b: J.balles, bo: J.bonusS || [], k: J.kills, pb: J.prochainBoss, pr: J.prochain, v: J.vague });
+/* ---- positions des autres : reçues 30 fois par seconde, et avancées en douceur entre deux ---- */
+const d1 = (v) => Math.round(v * 10) / 10, d2x = (v) => Math.round(v * 100) / 100;
+function recevoirPosition(de, d) {
+  if (d.n <= (J.nRecu[de] || 0)) return;                             // arrivé trop tard : un plus récent est déjà là
+  J.nRecu[de] = d.n;
+  const [x, y, ph, face, vx, vy, sol, mortT, dash, idx] = d.p;
+  if (idx != null && J.idx != null && idx !== J.idx) { delete J.partenaires[de]; return; }   // pas sur le même niveau (course sur une zone)
+  let p = J.partenaires[de], neuf = false;
+  if (!p) { p = J.partenaires[de] = M.nouvelEtat(J.n); p.num = de; neuf = true; }
+  if (neuf || Math.abs(p.x - x) > 70 || Math.abs(p.y - y) > 70 || (p.mortT > 0) !== (mortT > 0)) { p.x = p.ax = x; p.y = p.ay = y; }
+  Object.assign(p, { ciX: x, ciY: y, phase: ph, face, vx, vy, sol: !!sol, mortT, dash, age: 0, demarre: true });
+}
+function majPartenaires() {
+  for (const k in J.partenaires) {
+    const p = J.partenaires[k];
+    p.ax = p.x; p.ay = p.y; p.temps = J.e.temps;
+    if (++p.age > 600) { delete J.partenaires[k]; continue; }
+    if (p.mortT > 0) continue;
+    if (p.age <= 8) { p.ciX += p.vx; if (!p.sol) p.ciY += p.vy; }       // on prolonge son mouvement en attendant la suite
+    p.x += (p.ciX - p.x) * 0.4; p.y += (p.ciY - p.y) * 0.4;
   }
 }
-// Survivant, chez l'invité : les ennemis viennent de l'hôte ; ici, seulement les effets des bonus pris
+// au début de chaque image : une mort ailleurs nous tue aussi
+function avantPasEnLigne() {
+  const e = J.e; J.nPas++;
+  if (J.mortForcee) {
+    J.mortForcee = false;
+    if (e.mortT === 0 && J.nPas - (J.derMort || -99) > 60) { e.mortT = 20; e.morts++; e.ev |= M.EV.MORT; e.evX = e.x + 6; e.evY = e.y + 6; J.mortRecue = true; }
+  }
+}
+// à la fin : on dit si on est mort, et on envoie sa position (et, pour l'hôte du Survivant, les ennemis)
+function apresPasEnLigne() {
+  const e = J.e, meurt = e.ev & M.EV.MORT;
+  if (meurt) { if (!J.mortRecue) EnLigne.envoyer({ t: 'mort' }); J.derMort = J.nPas; }
+  J.mortRecue = false;
+  if (J.nPas % 2 === 0 || meurt) EnLigne.envoyerVite({ t: 'e', n: J.nPas, p: [d1(e.x), d1(e.y), e.phase, e.face, d2x(e.vx), d2x(e.vy), e.sol ? 1 : 0, e.mortT, e.dash, J.idx] });
+  if (J.mode === 'survie' && EnLigne.role === 'hote' && J.nPas % 4 === 0) envoyerEnnemis();
+  majPartenaires();
+}
+/* ---- Survivant : les ennemis de l'hôte, en version courte ---- */
+const TYPES_E = Object.keys(ENNEMIS);
+function envoyerEnnemis() {
+  const m2 = J.monstres.map(m => {
+    if (!m.id) m.id = J.idM = (J.idM || 0) + 1;
+    const l = [m.id, TYPES_E.indexOf(m.type), d1(m.x), d1(m.y), d2x(m.vx), d2x(m.vy), m.dir, m.pv, m.pvMax, m.t, m.r, (m.sol ? 1 : 0) | (m.invisible ? 2 : 0) | (m.elite ? 4 : 0), m.prep || 0, m.charge || 0, m.meche || 0, m.sorte || 0, m.dx ? d2x(m.dx) : 0, m.dy ? d2x(m.dy) : 0];
+    while (l[l.length - 1] === 0) l.pop();
+    return l;
+  });
+  EnLigne.envoyerVite({ t: 's', n: J.nPas, m: m2, b: J.balles.map(b => [d1(b[0]), d1(b[1]), d2x(b[2]), d2x(b[3]), b[4], b[5]]), bo: J.bonusS || [], k: J.kills, pb: J.prochainBoss, pr: J.prochain, st: J.spawnT, v: J.vague });
+}
+const VOLE = { volant: 1, fantome: 1, rapace: 1 };
+function recevoirEnnemis(d) {
+  if (d.n <= (J.nRecu.s || 0)) return;
+  J.nRecu.s = d.n;
+  const avant = new Map(J.monstres.map(m => [m.id, m])), l = [];
+  for (const a of d.m) {
+    const fini = J.finis.get(a[0]); if (fini && J.nPas < fini) continue;            // on vient de l'écraser ici : l'hôte ne le sait pas encore
+    let m = avant.get(a[0]); const type = TYPES_E[a[1]], neuf = !m;
+    if (!m) { m = nouveauMonstre(type, a[2], a[3]); m.id = a[0]; m.px = m.x; m.py = m.y; }
+    avant.delete(a[0]);
+    const pv = a[7] || 0, bits = a[11] || 0;
+    Object.assign(m, { ciX: a[2], ciY: a[3], vx: a[4] || 0, vy: a[5] || 0, dir: a[6] || 1, pv: m.touchT > 0 && !neuf ? Math.min(m.pv, pv) : pv, pvMax: a[8] || 1, t: a[9] || 0, r: a[10],
+      sol: !!(bits & 1), invisible: !!(bits & 2), elite: !!(bits & 4), prep: a[12] || 0, charge: a[13] || 0, meche: a[14] || 0, sorte: a[15] || undefined, dx: a[16] || 0, dy: a[17] || 0, age: 0 });
+    if (Math.abs(m.x - a[2]) > 60 || Math.abs(m.y - a[3]) > 60) { m.x = m.px = a[2]; m.y = m.py = a[3]; }
+    l.push(m);
+  }
+  for (const m of avant.values()) if (m.type === 'boss' && !J.finis.has(m.id)) { message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; }
+  if (d.pr && d.pr.type === 'boss' && !(J.prochain && J.prochain.type === 'boss')) { message = tr('Un boss arrive : {0}', tr(NOMS_BOSS[d.pr.sorte])); messageT = 150; J.couleurMsg = '#ff6a6a'; }
+  J.monstres = l; J.balles = d.b; J.bonusS = d.bo; J.kills = d.k; J.prochainBoss = d.pb; J.prochain = d.pr; J.spawnT = d.st; J.vague = d.v;
+}
+// chez les invités : on fait avancer ce que l'hôte a envoyé, puis on juge ses propres contacts
 function majSurvieInvite() {
-  const e = J.e, A = J.actifs || {};
+  const e = J.e, n = J.n, T2 = M.T, A = J.actifs || {};
   if (J.areneEv && J.areneEv.t > 0) J.areneEv.t--;
   for (const k of ['lent', 'charges', 'sauts']) if (A[k] > 0) A[k]--;
   if (A.charges > 0) e.charges = M.K.charges;
   if (A.sauts > 0) { e.bonus = Math.max(e.bonus, 1.25); e.bonusT = e.temps + 2; }
+  if (J.finT > 0) return;
+  const dur = (px, py) => M.plein(n, FAUX, Math.floor(px / T2), Math.floor(py / T2));
+  if (J.prochain && J.spawnT > 0) J.spawnT--;
+  J.monstres = J.monstres.filter(m => {
+    m.t++; if (m.touchT > 0) m.touchT--; if (m.prep > 0) m.prep--; if (m.charge > 0) m.charge--;
+    if (++m.age <= 10) {
+      m.ciX += m.vx;
+      if (VOLE[m.type] || m.sorte === 'spectre') m.ciY += m.vy;
+      else if (!m.sol) { m.vy = Math.min(8, m.vy + 0.45); if (!(m.vy > 0 && dur(m.ciX + m.r, m.ciY + m.r * 2 + m.vy))) m.ciY += m.vy; }
+    }
+    m.x += (m.ciX - m.x) * 0.35; m.y += (m.ciY - m.y) * 0.35;
+    if (m.meche > 0 && --m.meche === 0) {                            // la bombe explose : chacun regarde s'il est dedans
+      if (Math.hypot(e.x + 6 - m.x - m.r, e.y + 6 - m.y - m.r) < 3 * T2 && !(e.invT > 0) && e.mortT === 0) mourirSurvie();
+      J.finis.set(m.id, J.nPas + 60); return false;
+    }
+    return true;
+  });
+  J.balles = J.balles.filter(b => { b[0] += b[2]; b[1] += b[3]; if (b[5]) b[3] += 0.12; b[4]--; return b[4] > 0 && !dur(b[0], b[1]); });
+  for (const b of J.bonusS || []) b.vie--;
+  if (e.demarre) contactsSurvie();
 }
-// Survivant, chez l'hôte : l'ami écrase les ennemis (par le bas de son corps) ou meurt en les touchant
-function contactAmi(P2) {
-  const pieds = (f) => Math.max(...M.formeJoueur(f).filter((_, i) => i % 2 === 1));
-  const prec = J.partenairePrec ? Object.assign(M.nouvelEtat(J.n), J.partenairePrec) : null;
-  const piedsAv = Math.min(pieds(P2), prec ? pieds(prec) : Infinity), qcx = P2.x + 6, qcy = P2.y + 6;
-  for (let k = J.monstres.length - 1; k >= 0; k--) {
-    const m = J.monstres[k], cx = m.x + m.r, cy = m.y + m.r;
-    if (m.invisible || m.touchT > 0 || Math.abs(cx - qcx) > 20 || Math.abs(cy - qcy) > 20) continue;
-    if (!M.polyCercle(M.formeJoueur(P2), cx, cy, m.r)) continue;
-    const plasma = P2.phase === M.P && P2.dash > 0;
-    const dessus = piedsAv <= cy - m.r * 0.35 + Math.abs(m.vy) + 3 || (qcy < cy - m.r * 0.4 && P2.vy >= m.vy);
-    if (!plasma && dessus && m.type !== 'herisse') {
-      EnLigne.envoyer({ t: 'bond' }); P2.vy = -6.6; m.touchT = 10;
-      if (--m.pv <= 0) { J.monstres.splice(k, 1); J.kills += m.type === 'boss' ? 2 : 1; cristalEnnemi(m); if (m.type === 'eclateur') eclatement(m); if (m.type === 'boss') { J.bonusT = 1; message = tr('Boss vaincu !'); messageT = 100; J.couleurMsg = '#7dff9a'; } }
-    } else { EnLigne.envoyer({ t: 'tue' }); break; }
-  }
+// chez l'hôte : un autre joueur a écrasé cet ennemi sur son écran
+function coupRecu(id) {
+  const k = J.monstres.findIndex(m => m.id === id); if (k < 0) return;
+  const m = J.monstres[k]; m.touchT = 10;
+  if (--m.pv <= 0) tuerMonstre(k);
+}
+/* ---- même si l'onglet est caché (on regarde ailleurs), la partie continue pour les autres ---- */
+let veilleur = null;
+function lancerVeilleur() {
+  if (veilleur) return;
+  try {
+    veilleur = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},16)'], { type: 'text/javascript' })));
+    veilleur.onmessage = () => { if (!document.hidden && performance.now() - derImage < 150) return; if (J && J.coop && ecran !== 'fin') avancer(performance.now()); else if (!EnLigne.actif()) { veilleur.terminate(); veilleur = null; } };
+  } catch (e) { veilleur = null; }
 }
 /* Survivant quitté en cours : on garde l'arène, le hasard et toutes les touches ; en revenant, le jeu rejoue tout très vite
    (sans son ni effet) et on repart exactement au même instant de la partie. */
 function noterReprise() {
-  if (!J || J.mode !== 'survie' || J.coop || J.video || J.defiS || J.jour || J.fini || J.finT > 0 || J.e.mortT > 0 || !J.e.demarre || !J.entrees.length) return;   // jamais une partie perdue
+  if (!J || J.mode !== 'survie' || J.coop || J.groupe || J.video || J.defiS || J.jour || J.fini || J.finT > 0 || J.e.mortT > 0 || !J.e.demarre || !J.entrees.length) return;   // jamais une partie perdue
   S.survieReprise = { graine: J.graine, alea: J.alea0, depart: J.depart, f: M.compresser(J.entrees) };
   sauver();
 }
@@ -1359,7 +1528,7 @@ function reprendreSurvie() {
 }
 function finSurvie() {
   if (J.video) { finVideo(); return; }
-  if (J.coop) { finDuo('survie'); return; }
+  if (J.coop || J.groupe) { finDuo('survie'); return; }
   if (J.defiS) { finDefi(); return; }
   J.fini = true; const jr = J.jour, titre = jr ? tr('Arène du jour') : tr('Survivant');
   if (!jr) delete S.survieReprise;                           // une partie perdue ne se reprend jamais
@@ -1921,7 +2090,8 @@ function succesEcran() {
 }
 /* ---------- Pas de simulation ---------- */
 function pas() {
-  if (!J || !(ecran === 'jeu' || (ecran === 'pause' && J.coop))) return;      // à deux, la pause n'arrête pas la partie
+  if (!J || !(ecran === 'jeu' || (ecran === 'pause' && J.coop))) return;      // ensemble, la pause n'arrête pas la partie
+  if (J.monstres) for (const m of J.monstres) { m.px = m.x; m.py = m.y; }      // positions d'avant : le dessin glisse entre les deux
   let inp;
   if (J.mode === 'fantome') { inp = J.rejeu[J.ri++] || 0; if (J.ri > J.rejeu.length + 90) { finFantome(); return; } }
   else if (J.video) { inp = J.video.ent[J.video.ri++] || 0; if (J.video.ri > J.video.ent.length + 240) { finVideo(); return; } }
@@ -1936,11 +2106,12 @@ function pas() {
   const fige = J.mode === 'niveau' && J.entrainement && J.attenteG && J.fantome && J.e.demarre && J.e.mortT === 0 && !(inp & ~(J.inpAv || 0));
   if (fige) { J.inpAv = inp; J.e.ev = 0; return; }
   M.pas(J.n, J.e, inp);
-  if (J.coop) apresPasEnLigne();
+  if (J.coop) avantPasEnLigne();
   if (J.entrainement && (J.e.ev & M.EV.INVINCIBLE)) J.e.invT = 0;   // entraînement : aucune invincibilité en réapparaissant
   compterStats(J.e, x0, y0);
   if (J.mode !== 'fantome') { noterDrapeau(); cristalDrapeau(); }
   if (J.mode === 'survie') { if (J.coop && EnLigne.role === 'invite') majSurvieInvite(); else majSurvie(); }
+  if (J.coop) apresPasEnLigne();
   if (J.mode === 'expedition' && (J.e.ev & M.EV.MORT)) J.sansChute = 0;
   if (J.mode === 'expedition' && (J.e.ev & M.EV.MORT) && --J.vies <= 0) J.finT = 50;
   if (J.mode === 'expedition' && J.finT > 0) { J.e.mortT = Math.max(J.e.mortT, 2); if (--J.finT === 0) { finExpedition(); return; } }
@@ -2088,14 +2259,37 @@ let derniere = 0, acc = 0;
 const VITESSE_JEU = 0.79;
 function boucle(t) {
   requestAnimationFrame(boucle);
-  const dt = Math.min(0.1, (t - (derniere || t)) / 1000);
+  derImage = performance.now();
+  const dt = avancer(t);
+  surveillerFluidite(t);
+  dessiner(dt);
+}
+/* Si l'ordinateur n'arrive pas à suivre, on dessine avec un peu moins de points (l'image reste à la même taille). Si ça
+   n'aide pas (le ralentissement vient d'ailleurs), on remet la netteté d'avant et on n'insiste plus. */
+let derImage = 0;                                       // quand l'écran a été dessiné pour la dernière fois
+const FL = { deb: 0, n: 0, lent: 0, avant: 0, fini: false };
+function surveillerFluidite(t) {
+  if (FL.fini || !J || ecran !== 'jeu' || document.hidden) { FL.deb = 0; return; }
+  if (!FL.deb || t - FL.deb > 4000) { FL.deb = t; FL.n = 0; return; }
+  FL.n++;
+  if (t - FL.deb < 2000) return;
+  const ips = FL.n * 1000 / (t - FL.deb); FL.deb = 0;
+  if (FL.avant) {                                                    // on vient de baisser : est-ce que ça a servi ?
+    if (ips < FL.avant * 1.08) { R.qualite(R.qualite() / 0.8); FL.fini = true; FL.avant = 0; return; }
+    FL.avant = 0;
+  }
+  FL.lent = ips < 50 ? FL.lent + 1 : 0;
+  if (FL.lent >= 2) { FL.lent = 0; if (R.qualite() > 0.45) { FL.avant = ips; R.qualite(R.qualite() * 0.8); } else FL.fini = true; }
+}
+function avancer(t) {
+  const dt = Math.max(0, Math.min(0.1, (t - (derniere || t)) / 1000));
   derniere = t;
   acc += dt * VITESSE_JEU * (+S.reglages.vitesse || 1) * vitEffet() * (J && J.entrainement && J.mode !== 'fantome' && !(J.e && J.e.mortT > 0) ? (+S.vitEntr || 1) : 1) * (J && J.ralenti && J.salle < J.ralenti ? 0.8 : 1) * (J && J.mode === 'fantome' ? (J.pauseRejeu ? 0 : J.vitesse || 1) : 1);
   barreRejeu();
   let k = 0;
   while (acc >= 1 / 60 && k < 6) { if (J) J.ePrec = M.cloner(J.e); pas(); acc -= 1 / 60; k++; }
   if (k === 6) acc = 0;
-  dessiner(dt);
+  return dt;
 }
 function dessiner(dt) {
   if (!J) { fondMenu(dt); return; }
@@ -2171,10 +2365,12 @@ function dessiner(dt) {
     if (J.limite && hud.chrono < 900) hud.couleurChrono = '#ff9a7a';
     hud.texteCentre = J.kills + ' ✖';                              // le score : les ennemis écrasés
     hud.titre = J.defiS ? tr(varianteDefi(J.periode, J.cle).nom) : (J.jour ? tr('Arène du jour') : tr('Survivant')) + ' · ' + tr(J.arene.nom);
-    hud.sousChrono = S.survie ? tr('record : {0}', S.survie.kills + ' ✖') : tr('Ennemis écrasés');
+    { const rec = J.groupe ? (S.duo[J.groupe] || {}).survie : S.survie; hud.sousChrono = rec ? tr('record : {0}', rec.kills + ' ✖') : tr('Ennemis écrasés'); }
     hud.prochain = J.prochain && { x: J.prochain.x, y: J.prochain.y, r: ENNEMIS[J.prochain.type].r, t: J.spawnT };
     if (e.temps < 900) hud.lignes.push({ t: tr('Touche leur tête avec le bas de ton corps !'), c: '#ffd84a' });   // le conseil, seulement au début
-    hud.monstres = J.monstres; hud.balles = J.balles; hud.rBalle = R_BALLE; hud.bonusS = J.bonusS; hud.areneEv = J.areneEv;
+    const al = ecran === 'jeu' ? Math.max(0, Math.min(1, acc * 60)) : 1;                // ennemis et projectiles dessinés à mi-chemin entre deux images du moteur
+    hud.monstres = J.monstres.map(m => m.px == null || Math.abs(m.px - m.x) > 40 || Math.abs(m.py - m.y) > 40 ? m : Object.assign({}, m, { x: m.px + (m.x - m.px) * al, y: m.py + (m.y - m.py) * al }));
+    hud.balles = J.balles.map(b => [b[0] - b[2] * (1 - al), b[1] - b[3] * (1 - al), b[2], b[3], b[4], b[5]]); hud.rBalle = R_BALLE; hud.bonusS = J.bonusS; hud.areneEv = J.areneEv;
     const A = J.actifs || {}, act = [];
     hud.actifs = A;                                                  // effets visibles sur le personnage
     if (A.bouclier) act.push(tr('Bouclier'));
@@ -2243,20 +2439,21 @@ function dessiner(dt) {
     for (const l of hud.droite || []) if (l && typeof l.t === 'string') l.t = se(l.t);
   }
   if (J.video) hud.lignes.unshift({ t: '⏺ ' + J.video.nom, c: '#ff9ae6' });
-  if (J.coop && J.partenaire && !J.fantome) hud.fantomeFort = true;
   if (J.coop) {                                               // messages rapides : une bulle au-dessus de celui qui parle
     hud.bulles = [];
-    for (const [k, qui] of [['bulleMoi', e], ['bulleAmi', J.partenaire]]) {
-      const b = J[k]; if (!b) continue;
-      if (--b.t <= 0) { J[k] = null; continue; }
-      const q = qui && qui.mortT === 0 ? qui : e;
-      hud.bulles.push({ x: q.x + M.W / 2, y: q.y, t: (k === 'bulleAmi' ? nomAmi() + ' : ' : '') + tr(BULLES[b.i]), c: k === 'bulleAmi' ? '#ffd84a' : '#ffffff', a: Math.min(1, b.t / 30) });
+    const al = Math.max(0, Math.min(1, acc * 60));
+    hud.autres = partenairesVivants().map(p => ({ e: Object.assign({}, p, { x: p.ax + (p.x - p.ax) * al, y: p.ay + (p.y - p.ay) * al }), c: COULS_J[p.num], nom: nomDe(p.num) }));
+    if (J.bulleMoi) { const b = J.bulleMoi; if (--b.t <= 0) J.bulleMoi = null; else hud.bulles.push({ x: e.x + M.W / 2, y: e.y, t: tr(BULLES[b.i]), c: '#ffffff', a: Math.min(1, b.t / 30) }); }
+    for (const m of Object.keys(J.bullesJ)) {
+      const b = J.bullesJ[m]; if (--b.t <= 0) { delete J.bullesJ[m]; continue; }
+      const a = hud.autres.find(x => x.e.num === +m), q = a ? a.e : e;
+      hud.bulles.push({ x: q.x + M.W / 2, y: q.y - 12, t: nomDe(+m) + ' : ' + tr(BULLES[b.i]), c: COULS_J[m], a: Math.min(1, b.t / 30) });
     }
-    if (!J.bulleAide) { J.bulleAide = 1; message = tr('Touches 1 à 6 : messages rapides à ton ami'); messageT = 200; J.couleurMsg = '#ffd84a'; }
+    if (!J.bulleAide) { J.bulleAide = 1; message = tr('Touches 1 à 6 : messages rapides aux autres joueurs'); messageT = 200; J.couleurMsg = '#ffd84a'; }
   }
-  if (J.duel) hud.lignes.push({ t: J.duel.ami != null ? tr('Ton ami est arrivé en {0} !', R.chrono(J.duel.ami)) : tr('Course à deux : ton ami court aussi (le fantôme)'), c: '#ffd84a' });
+  if (J.duel) for (const m of Object.keys(J.duel.temps)) hud.lignes.push({ t: tr('{0} est arrivé en {1} !', nomDe(+m), R.chrono(J.duel.temps[m])), c: COULS_J[m] });
   if (J.entrainement && J.mode === 'niveau' && J.botDrap && J.botDrap.traj && J.fantome) hud.trajet = J.botDrap.traj;   // entraînement : le chemin du robot au lieu du robot
-  R.dessiner(e, hud.trajet ? null : J.fantome ? J.fantome.e : (J.coop ? J.partenaire : null), hud, dt);
+  R.dessiner(e, hud.trajet ? null : J.fantome ? J.fantome.e : null, hud, dt);
   if (window.VITRINE_DESSUS) window.VITRINE_DESSUS();
 }
 
@@ -2344,7 +2541,7 @@ function accueil() {
     ${carte('expedition', '🎲 ' + tr('Expédition'), (S.expedition ? tr('record : {0} salles', S.expedition.salles) + ' · ' : '') + '🧩 ' + expe().frag + ' ' + tr('fragments'))}
     ${carte('survie', '⚔ ' + tr('Survivant'), S.survieReprise ? tr('partie en cours : tu reprends où tu en étais') : S.survie ? tr('record : {0}', S.survie.kills + ' ✖') : '')}
     ${carte('arene-jour', '☀ ' + tr('Arène du jour'), tr(regleJour(cleJour()).regle.nom) + (S.areneJour && S.areneJour.cle === cleJour() ? ' · ' + tr('ton meilleur : {0}', S.areneJour.kills + ' ✖') : ''))}
-    ${carte('enligne', '🌐 ' + tr('En ligne à deux'), EnLigne.actif() ? tr('connecté à ton ami') : '')}
+    ${carte('enligne', '🌐 ' + tr('En ligne'), tr('de 2 à 4 joueurs'))}
     ${carte('defi-semaine', '📅 ' + tr('Défi de la semaine'), tr(varianteDefi('semaine').nom) + (meilleurDefi('semaine') ? ' · ' + tr('ton meilleur : {0}', meilleurDefi('semaine')) : ''))}
     ${carte('defi-mois', '🗓 ' + tr('Défi du mois'), tr(varianteDefi('mois').nom) + (meilleurDefi('mois') ? ' · ' + tr('ton meilleur : {0}', meilleurDefi('mois')) : ''))}
   </div>
@@ -2641,14 +2838,15 @@ function acheterAmelio(id) {
 }
 function lancerExpedition(graineImp, coop) {
   const graine = graineImp != null ? graineImp : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-  const base = coop ? 0 : niv_am('depart') * 10;                                        // à deux : le même départ pour les deux                                                   // départ plus loin : plus dur, mais chaque salle rapporte plus
+  const nvA = (id) => coop ? (AM_DUO.includes(id) ? (amDuo()[id] || 0) : 0) : (expe().am[id] || 0);
+  const base = coop ? 0 : nvA('depart') * 10;                                        // à deux : le même départ pour les deux                                                   // départ plus loin : plus dur, mais chaque salle rapporte plus
   const monde = new Gen.Infini(graine, 2, { drapeaux: true, rampe: [0.08, 0.008], depart: base, parEtats: true });     // la difficulté monte très lentement
   const def = { id: 'exp', nom: 'Expédition', phases: monde.etats.slice(), etats: monde.etats, carte: monde.ajouter(6), panneaux: [] };
   const n = M.charger(def), e = M.nouvelEtat(n);
   R.preparer(n, (x) => monde.theme(x));
   recadrer = true;
-  const pas5 = 8 - niv_am('souvent') * 2;                                            // un bonus toutes les 8 salles (6 avec l'amélioration)
-  J = { mode: 'expedition', monde, n, e, entrees: [], L: { id: 'exp', def, zi: 0 }, salle: 0, base, finT: 0, vies: 3 + (coop ? 0 : niv_am('vie')), prochainChoix: pas5, pasChoix: pas5, bonusPris: [],
+  const pas5 = 8 - nvA('souvent') * 2;                                            // un bonus toutes les 8 salles (6 avec l'amélioration)
+  J = { mode: 'expedition', monde, n, e, entrees: [], L: { id: 'exp', def, zi: 0 }, salle: 0, base, finT: 0, vies: 3 + nvA('vie'), prochainChoix: pas5, pasChoix: pas5, bonusPris: [],
     bouclier: undefined, coop: !!coop };
   S.essais++;
   ecran = 'jeu'; cacherUI();
@@ -2684,7 +2882,7 @@ function fragExpe(n) {
   return Math.round(frag * k);
 }
 function finExpedition() {
-  if (J.coop) { EnLigne.envoyer({ t: 'fin' }); finDuo('expedition'); return; }   // à deux : l'expédition s'arrête pour les deux
+  if (J.coop || J.groupe) { EnLigne.envoyer({ t: 'fin' }); finDuo('expedition'); return; }   // ensemble : l'expédition s'arrête pour tous
   const n = J.salle + (J.base || 0), t = J.e.temps, ancien = S.expedition;
   const record = !ancien || n > ancien.salles;
   if (record && !assiste()) S.expedition = { salles: n, t };
@@ -2847,7 +3045,7 @@ function action(a, el) {
   if (typeof a === 'string' && a.startsWith('course-z')) { lancerCourse(a.slice(7)); return; }
   // partie à deux : recommencer = l'hôte relance pour les deux ; l'invité attend
   if (J && J.coop && ['rejouer', 'exp-partir', 'survie', 'recommencer'].includes(a)) {
-    if (a === 'recommencer' && ecran === 'jeu') { message = tr('À deux, on recommence ensemble : propose-le à la fin de la partie.'); messageT = 150; return; }
+    if (a === 'recommencer' && ecran === 'jeu') { message = tr('En ligne, on recommence ensemble : propose-le à la fin de la partie.'); messageT = 150; return; }
     if (EnLigne.actif()) proposer(J.duel ? 'duel' : J.mode === 'expedition' ? 'expedition' : 'survie', J.duel ? J.duel.niv : null);
     return;
   }
@@ -2904,8 +3102,10 @@ function action(a, el) {
     case 'enligne': if (EnLigne.ensemble()) accueilDuo(); else menuEnLigne(); break;
     case 'el-creer': EnLigne.heberger(); break;
     case 'el-rejoindre': { const c = ui.querySelector('#el-code'); EnLigne.rejoindre(c ? c.value : ''); break; }
-    case 'el-quitter': EnLigne.fermer(); propRecue = null; propEnvoyee = null; refusMsg = ''; menuEnLigne(); break;
-    case 'retour-solo': enligneOuvert = false; EnLigne.code && !EnLigne.actif() && EnLigne.fermer(); accueil(); break;
+    case 'el-quitter': EnLigne.fermer(); oublierPropos(); refusMsg = ''; menuEnLigne(); break;
+    case 'el-inviter': menuInviter(); break;
+    case 'el-page': amisPage = i; if (enligneOuvert) menuEnLigne(); else menuInviter(); break;
+    case 'retour-solo': enligneOuvert = false; if (!EnLigne.actif()) EnLigne.fermer(); accueil(); break;
     case 'el-prop-survie': proposer('survie'); break;
     case 'el-prop-expedition': proposer('expedition'); break;
     case 'el-course': menuCourseDuo(); break;
@@ -2916,7 +3116,7 @@ function action(a, el) {
     case 'el-oui': repondre(true); break;
     case 'el-non': repondre(false); break;
     case 'el-annuler': if (propEnvoyee) { EnLigne.envoyer({ t: 'annule' }); propEnvoyee = null; } rafraichirEnLigne(); break;
-    case 'el-ajouter': if (EnLigne.ami) { S.amis[EnLigne.ami.id] = { nom: EnLigne.ami.nom, profil: profilsVus[EnLigne.ami.id] }; sauver(); ecouterAmis(); accueilDuo(); } break;
+    case 'el-ajouter': { const q = EnLigne.gens.get(i); if (q) { S.amis[q.id] = { nom: q.nom, profil: profilsVus[q.id] }; sauver(); ecouterAmis(); accueilDuo(); } break; }
     case 'profil': profilOnglet = 'temps'; menuProfil(el.dataset.c || null); break;
     case 'prof-zone': profilZone = i; menuProfil(profilDe); break;
     case 'prof-onglet': profilOnglet = el.dataset.c; menuProfil(profilDe); break;
@@ -2931,7 +3131,7 @@ function action(a, el) {
     case 'vid-suppr': supprimerVideo(el.dataset.c); break;
     case 'maudit': prendreMaudit(el.dataset.c === 'oui'); break;
     case 'el-retirer': delete S.amis[el.dataset.c]; sauver(); menuEnLigne(); break;
-    case 'el-appeler': refusMsg = ''; EnLigne.appeler(el.dataset.c); break;
+    case 'el-appeler': refusMsg = ''; EnLigne.inviter(el.dataset.c); break;
     case 'el-nom-ok': { const c = ui.querySelector('#el-nom'), v = c ? c.value.trim().slice(0, 16) : ''; if (v) { moi().nom = v; sauver(); } menuEnLigne(); const b = ui.querySelector('[data-a="el-nom-ok"]'); if (b) b.focus(); break; }
     case 'defis': menuDefis(); break;
     case 'reprendre': ecran = 'jeu'; cacherUI(); break;
@@ -3248,6 +3448,6 @@ accueil();
 SON.demarrer();                                         // la musique du menu démarre tout de suite (sinon au premier geste)
 requestAnimationFrame(boucle);
 window.Jeu = { SUCCES, RANGS, LISTE, S, DEFIS, defiDuJour, cleJour, get J() { return J; }, lancerNiveau, regarder, lancerCourse, pas, action,
-  test: { lancerDefiLong, lancerSurvie, voirVideo, varianteDefi, typeDefi, finSurvie, get dernieres() { return dernieresParties; }, envoyerBulle, recevoirBulle } };   // pour les essais automatiques
+  test: { lancerDefiLong, lancerSurvie, voirVideo, varianteDefi, typeDefi, dessiner, finSurvie, get dernieres() { return dernieresParties; }, envoyerBulle, recevoirBulle, ajuster, get ecran() { return ecran; }, get FL() { return FL; } } };   // pour les essais automatiques
 if (MUET) console.log('Phase : son coupé (?muet)');
 })();
