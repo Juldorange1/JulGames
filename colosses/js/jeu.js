@@ -1164,7 +1164,7 @@ function majCombat(dt) {
   G.fx = G.fx.filter(f => f.t < f.dur);
   G.lumieres = G.lumieres.filter(l => l.t < l.dur);
   G.parts = G.parts.filter(q => q.life > 0);
-  const maxP = { faible: 250, normale: 900, elevee: 1800 }[G.opts.particules] || 900;
+  const maxP = Fluide.mini() ? 80 : { faible: 160, normale: 600, elevee: 1500 }[G.opts.particules] || 600;
   if (G.parts.length > maxP) G.parts.splice(0, G.parts.length - maxP);
   if (G.arretHz > 0) G.arretHz -= dt;
   if (G.mut('energie')) p.energie = ST.eMax;
@@ -1189,6 +1189,8 @@ function majCombat(dt) {
 let dernier = performance.now();
 let erreursBoucle = 0;
 function boucle(now) {
+  if (Fluide.saute(now)) return void requestAnimationFrame(boucle);
+  Fluide.mesurer(now);
   // la boucle continue même si une image plante (sinon l'écran restait figé)
   try { pasBoucle(now); } catch (e) { if (erreursBoucle++ < 20) console.error(e); }
   if (typeof PostFX !== 'undefined') try { PostFX.rendre(); } catch (e) { PostFX.ok = false; }

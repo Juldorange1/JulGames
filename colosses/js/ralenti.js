@@ -15,10 +15,10 @@ const Video = {
     const src = typeof PostFX !== 'undefined' && PostFX.ok && PostFX.cv && PostFX.cv.isConnected ? PostFX.cv : cv;
     if (!window.MediaRecorder || !src || !src.captureStream) return;
     try {
-      const st = src.captureStream(60);
+      const st = src.captureStream(30);
       const types = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
       this.type = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-      const r = this.rec = new MediaRecorder(st, this.type ? { mimeType: this.type, videoBitsPerSecond: 16000000 } : { videoBitsPerSecond: 16000000 });
+      const r = this.rec = new MediaRecorder(st, this.type ? { mimeType: this.type, videoBitsPerSecond: 7000000 } : { videoBitsPerSecond: 7000000 });
       const morceaux = []; r.ondataavailable = e => { if (e.data && e.data.size) morceaux.push(e.data); };
       r.onstop = () => { try { st.getTracks().forEach(t => t.stop()); } catch (e) { } if (r._jeter) return; this.parts.push({ url: URL.createObjectURL(new Blob(morceaux, { type: this.type || 'video/webm' })), t0: r._t0 }); if (this.parts.length > 2) { const x = this.parts.shift(); URL.revokeObjectURL(x.url); } };
       r._t0 = performance.now(); this.partT0 = r._t0; if (!this.t0 || !this.parts.length) this.t0 = r._t0;

@@ -722,3 +722,7 @@ html, body { overscroll-behavior: none; }
 .multi-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .multi-2 .bloc { margin: 0; }
 @media (max-width: 700px) { .joueurs.j-multi, .multi-2 { grid-template-columns: 1fr; } }
+
+/* paliers légers : pas de flou ni d'animation sans fin dans les menus */
+body.leger #ecran { backdrop-filter: none; background: rgba(5, 4, 12, .9); }
+body.leger *, body.leger *::before, body.leger *::after { animation-iteration-count: 1 !important; }

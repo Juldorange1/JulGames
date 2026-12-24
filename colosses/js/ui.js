@@ -280,7 +280,7 @@ const UI = {
 
   // ---------- Paramètres ----------
   options(o, onglet) {
-    const qualiteOpt = op => op.qualite || (op.postfx === false ? 'basse' : op.decorAnime === false ? 'moyenne' : 'haute');
+    const qualiteOpt = op => op.qualite || 'auto';
     const op = Save.d.opts, depuis = o === 'pause' ? 'pause' : 'menu';
     onglet = onglet || this.ongletOpt || 'son'; this.ongletOpt = onglet; this.ongletOptDepuis = depuis;
     this.retour = depuis === 'pause' ? () => this.pause() : () => this.menu();
@@ -290,7 +290,7 @@ const UI = {
     let corps = '';
     if (onglet === 'son') corps = curseur('o-master', 'Général', op.master, 0, 1, .05) + curseur('o-vol', 'Bruitages', op.vol, 0, 1, .05) + curseur('o-mus', 'Musique', op.musique, 0, 1, .05) +
       `<div class="rang"><button id="o-test">🔊 Tester le son</button></div><p class="mini">Pas de son ? Choisis ton casque comme sortie audio de Windows.</p>`;
-    else if (onglet === 'image') corps = choix('o-qual', 'Qualité des effets', qualiteOpt(op), [['haute', 'Haute (le plus beau)'], ['moyenne', 'Moyenne'], ['basse', 'Basse (le plus fluide et le plus lisible)']]) +
+    else if (onglet === 'image') corps = choix('o-qual', 'Qualité des effets', qualiteOpt(op), [['auto', 'Automatique (conseillé)'], ['haute', 'Haute (le plus beau)'], ['moyenne', 'Moyenne'], ['basse', 'Basse'], ['mini', 'Très basse (vieil appareil)']]) +
       curseur('o-lumi', 'Luminosité', op.luminosite, .7, 1.4, .05) + curseur('o-tremble', 'Tremblements', +op.tremble, 0, 1, .1) +
       choix('o-alerte', 'Couleur des zones dangereuses', op.alerte, [['rouge', 'Rouge'], ['magenta', 'Magenta'], ['jaune', 'Jaune']]) +
       choix('o-dalto', 'Mode daltonien', op.dalto || 'non', [['non', 'Désactivé'], ['rv', 'Rouge-vert'], ['bj', 'Bleu-jaune']]) +
@@ -328,7 +328,7 @@ const UI = {
     lier('o-fps', t => op.fps = t.checked); lier('o-auto', t => op.auto = t.checked); lier('o-chiffres', t => op.chiffres = t.checked);
     lier('o-conseils', t => op.conseils = t.checked); lier('o-noms', t => op.nomsAttaques = t.checked); lier('o-pause', t => op.autoPause = t.checked); lier('o-chrono', t => op.chrono = t.checked);
     lier('o-vit', t => op.vitesse = +t.value);
-    lier('o-qual', t => { op.qualite = t.value; Object.assign(op, QUALITES[t.value] || {}); });
+    lier('o-qual', t => { Fluide.choisir(t.value); });
     const test = q('o-test');
     if (test) test.addEventListener('click', () => { Son.init(); Son.play('explo'); setTimeout(() => Son.play('parade'), 350); Musique.sting(MUS.victoire); });
     this.el.querySelectorAll('.tch').forEach(b => b.addEventListener('click', ev => {

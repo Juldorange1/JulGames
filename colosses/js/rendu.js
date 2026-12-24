@@ -3,8 +3,8 @@
 
 let cv, ctx, scale = 1, offX = 0, offY = 0, dpr = 1;
 function redim() {
-  dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  dpr = typeof Fluide !== 'undefined' ? Fluide.dpr() : Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
   scale = Math.min(innerWidth / W, innerHeight / H);
   offX = (innerWidth - W * scale) / 2; offY = (innerHeight - H * scale) / 2;
 }
@@ -168,6 +168,7 @@ function brasero(c, x, y) {
 }
 
 function dessinerArene(c) {
+  if (Fluide.mini()) return areneSimple(c);
   const hue = G.def ? G.def.hue : 260, th = THEMES[Decor.themeActif()];
   { const tf = texteFond(), m = tf.monde || { x: 0, y: 0, w: W, h: H }; c.drawImage(tf, m.x, m.y, m.w, m.h); }
   c.save(); cheminArene(c); c.clip();
@@ -1160,16 +1161,17 @@ function rendu() {
   else if (G.opts.lumiere && !G.opts.effetsReduits) { bloom(); base(); } else base();
   // voiles d'ambiance
   const p = G.p;
-  if (p && p.hp > 0 && p.hp < p.hpMax * .3) {
+  if (p && p.hp > 0 && p.hp < p.hpMax * .3 && Fluide.mini()) { c.strokeStyle = `rgba(200,0,40,${.4 + .3 * Math.sin(G.t * 7.4)})`; c.lineWidth = 24; c.strokeRect(0, 0, W, H); }
+  else if (p && p.hp > 0 && p.hp < p.hpMax * .3) {
     const k = .35 + .25 * Math.sin(G.t * 7.4);
     const v = c.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 760);
     v.addColorStop(0, 'rgba(120,0,20,0)'); v.addColorStop(1, `rgba(160,0,30,${k})`);
     c.fillStyle = v; c.fillRect(0, 0, W, H);
   }
   if (p && p.rouge > 0) { c.fillStyle = `rgba(255,30,60,${p.rouge * .5})`; c.fillRect(0, 0, W, H); }
-  const vg = c.createRadialGradient(W / 2, H / 2, 380, W / 2, H / 2, 820);
+  if (!G.opts.effetsReduits) { const vg = c.createRadialGradient(W / 2, H / 2, 380, W / 2, H / 2, 820);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)');
-  c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  c.fillStyle = vg; c.fillRect(0, 0, W, H); }
   if (G.ralenti > 0) { c.fillStyle = 'rgba(120,160,255,.07)'; c.fillRect(0, 0, W, H); }
   dessinerHUD(c);
   if (G.flash > 0) { c.fillStyle = `rgba(255,255,255,${Math.min(.6, G.flash)})`; c.fillRect(0, 0, W, H); }

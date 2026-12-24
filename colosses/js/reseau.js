@@ -59,14 +59,40 @@ const Reseau = {
       j = Coop.ajouter({ type: 'reseau', nom: String((conn.metadata && conn.metadata.nom) || 'Ami').replace(/[<>&"']/g, '').slice(0, 16), conn });
       if (!j) return;
       // image nette dès le départ : débit de départ élevé (sinon le navigateur commence en toute petite image)
-      const debit = sdp => { const m = /a=rtpmap:(\d+) VP8\/90000/.exec(sdp); return m ? sdp.replace(m[0], m[0] + '\r\na=fmtp:' + m[1] + ' x-google-start-bitrate=2500;x-google-min-bitrate=1000;x-google-max-bitrate=6000') : sdp; };
+      const debit = sdp => { const m = /a=rtpmap:(\d+) VP8\/90000/.exec(sdp); return m ? sdp.replace(m[0], m[0] + '\r\na=fmtp:' + m[1] + ' x-google-start-bitrate=1500;x-google-max-bitrate=4000') : sdp; };
       j.appel = this.peer.call(conn.peer, this.fluxJeu(), { sdpTransform: debit });
-      setTimeout(() => { try { for (const s of j.appel.peerConnection.getSenders()) { if (!s.track || s.track.kind !== 'video') continue; const pr = s.getParameters(); pr.degradationPreference = 'balanced'; (pr.encodings = pr.encodings && pr.encodings.length ? pr.encodings : [{}])[0].maxBitrate = 6000000 / Math.max(1, Coop.inscrits.filter(x => x.type === 'reseau').length * .7); s.setParameters(pr); } } catch (e) { } }, 1500);
+      setTimeout(() => this.reglerDebits(), 1200);
       this.annoncer();
     });
     conn.on('data', d => { if (j && d && d.cmd) j.entree = d; });
     const fin = () => { if (j) { try { j.appel.close(); } catch (e) { } Coop.retirer(j); j = null; } };
     conn.on('close', fin); conn.on('error', fin);
+  },
+  // plus il y a d'amis, plus l'image envoyée à chacun est légère ; si la connexion ne suit pas, on garde la fluidité
+  reglerDebits() {
+    const l = Coop.inscrits.filter(x => x.type === 'reseau' && x.appel), n = Math.min(3, l.length);
+    for (const j of l) try {
+      for (const s of j.appel.peerConnection.getSenders()) {
+        if (!s.track || s.track.kind !== 'video') continue;
+        const pr = s.getParameters(); pr.degradationPreference = 'maintain-framerate';
+        if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
+        const e = pr.encodings[0]; e.maxBitrate = [0, 3500000, 2400000, 1700000][n]; e.maxFramerate = 30; e.scaleResolutionDownBy = [1, 1, 1.15, 1.25][n];
+        const r = s.setParameters(pr); if (r && r.catch) r.catch(() => { });
+      }
+    } catch (e) { }
+  },
+  // invité : afficher l'image dès qu'elle arrive, sans réserve d'avance
+  sansAttente(call) { try { for (const r of call.peerConnection.getReceivers()) { if ('jitterBufferTarget' in r) r.jitterBufferTarget = 0; if ('playoutDelayHint' in r) r.playoutDelayHint = 0; } } catch (e) { } },
+  // les commandes partent dès qu'une touche change ; la visée seule 30 fois par seconde ; sinon un simple rappel
+  envoyerCommandes(conn) {
+    if (!conn.open) return;
+    const dc = conn.dataChannel; if (dc && dc.bufferedAmount > 4000) return; // la ligne est bouchée : inutile d'empiler
+    try {
+      const e = this.entreeInvite(), t = performance.now(); for (const k of ['mx', 'my']) if (typeof e[k] === 'number') e[k] = Math.round(e[k]); if (typeof e.a === 'number') e.a = Math.round(e.a * 1000) / 1000;
+      const tc = [e.h, e.b, e.g, e.d, e.f, e.s, e.t].map(x => x ? 1 : 0).join(''), v = e.mx + '|' + e.my + '|' + e.a, d = t - (this.envT || 0);
+      if (tc === this.envC && (v === this.envV ? d < 250 : d < 30)) return;
+      this.envC = tc; this.envV = v; this.envT = t; conn.send(e);
+    } catch (e) { }
   },
   // ce que les invités ont besoin de savoir (position de l'image, leur vie, l'état de la partie)
   annoncer() {
@@ -94,9 +120,9 @@ const Reseau = {
         if (d.t === 'info') { if (!this.info) clearTimeout(delai); this.info = d; this.majInvite(); }
       });
       conn.on('close', () => this.echec('La partie est terminée : ton ami a fermé la salle.'));
-      setInterval(() => { if (conn.open) { try { conn.send(this.entreeInvite()); } catch (e) { } } }, 33);
+      setInterval(() => this.envoyerCommandes(conn), 16);
     });
-    peer.on('call', call => { call.answer(); call.on('stream', st => { const v = this.video; v.srcObject = st; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play(); }); }); });
+    peer.on('call', call => { call.answer(); call.on('stream', st => { this.sansAttente(call); const v = this.video; v.srcObject = st; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play(); }); }); });
     peer.on('error', e => { if (e.type === 'peer-unavailable') this.echec('Salle introuvable : vérifie le code, et que ton ami a bien sa salle ouverte.'); });
   },
   ecranInvite(txt) {
