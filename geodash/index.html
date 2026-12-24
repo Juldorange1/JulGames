@@ -95,7 +95,7 @@
   #levelsList .lvTitle{grid-column:1/-1;color:var(--accent);font-weight:bold;font-size:16px;}
   #levelsList .row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:16px;}
   #levelsList .row.defi{grid-column:1/-1;background:rgba(255,210,63,.10);border:1px solid rgba(255,210,63,.45);border-radius:8px;padding:6px 10px;margin-bottom:4px;}
-  #levelsList .row.defi{flex-direction:column;align-items:stretch;gap:8px;} .creeLigne{display:flex;align-items:center;gap:8px;} .creeLigne button{font-size:16px;padding:4px 12px;} .creeLigne button.choisi{background:var(--accent,#ffd23f);color:#111;font-weight:bold;}
+  #levelsList .row.defi{flex-direction:column;align-items:stretch;gap:8px;} .creeLigne{display:flex;align-items:center;gap:8px;} .creeLigne button{font-size:16px;padding:4px 12px;white-space:nowrap;} .creeLigne .creeNom:not(:first-child){margin-left:18px;} .creeLigne .creeNom:first-child{min-width:122px;} .creeLigne button.choisi{background:var(--accent,#ffd23f);color:#111;font-weight:bold;}
   #levelsList .row span{overflow-wrap:anywhere;}
   #levelsList .row .btns{display:flex;gap:4px;}
   #levelsList .row .btns button{padding:2px 8px;font-size:16px;}
@@ -6230,7 +6230,7 @@ function buildBaseLevel(idx){
     bgTop:cfg.bgTop, bgBottom:cfg.bgBottom, fx:cfg.fx };
   const add = (c,r,o)=>{ const k=c+','+r; let a=lvl.objects.get(k); if(!a){a=[];lvl.objects.set(k,a);} a.push(o); };
   for(let c=0;c<LEN;c++){ add(c,GROUND_ROW,{type:'block'}); add(c,0,{type:'block'}); }
-  if(!cfg.cube) add(3,8,Object.assign({type:'portal',portal:'mode_wave'}, cfg.chronos ? {inv:1} : null));
+  if(!cfg.cube) add(3,8,Object.assign({type:'portal',portal:'mode_'+(cfg.debut||'wave')}, cfg.chronos ? {inv:1} : null));
 
   // difficulté ÉQUILIBRÉE : les mêmes marges et le même rythme dans toutes les épreuves
   const td = cfg.td;
@@ -6253,7 +6253,7 @@ function buildBaseLevel(idx){
     // cube : marges à part (son trajet est en arcs)
     if(t.style==='cube'){ sec.mb = 10; sec.ms = 9; }
     if(t.style==='orbes'){ sec.mb = Math.round(34-17*pr); sec.ms = Math.round(30-13*pr); }
-    if(t.style==='vol'){ sec.mb += 16; sec.ms += t.mode==='ball' ? 8 : 13; }
+    if(t.style==='vol'){ sec.mb += 16; sec.ms += t.mode==='ball' || t.mode==='spider' ? 8 : 13; }
     if(t.e){ sec.mb += t.e; sec.ms += t.e; }   // e : place en plus (ou en moins) pour cette épreuve
     sections.push(sec);
     col += t.n;
@@ -6276,10 +6276,10 @@ function buildBaseLevel(idx){
   sections.forEach((s,i)=>{
     if(!cfg.modes) return;
     // changement de mode : taille, mode, vitesse puis angle, chacun dans sa colonne
-    const m = modeOf(s), pm = i ? modeOf(sections[i-1]) : cfg.cube ? 'cube' : 'wave';
+    const m = modeOf(s), pm = i ? modeOf(sections[i-1]) : cfg.cube ? 'cube' : cfg.debut || 'wave';
     let c = s.start;
     if(s.size) pending.push({c:c++, portal: s.size==='mini' ? 'size_mini' : 'size_normal'});
-    if(m!=='wave' && s.style!=='orbes' && cfg.niv) pending.push({c:c++, portal:'grav_normal'});   // posé seulement si la gravité est inversée
+    if((m!=='wave' && s.style!=='orbes' && !(m===pm && (m==='swing' || m==='spider')) || m!==pm && (pm==='swing' || pm==='spider')) && cfg.niv) pending.push({c:c++, portal:'grav_normal'});   // posé seulement si la gravité est inversée
     if(m!==pm) pending.push({c:c++, portal:'mode_'+m});
     pending.push({c:c++, portal:'speed', speedValue:s.speed});
     if(m==='wave'){
@@ -6355,7 +6355,7 @@ function buildBaseLevel(idx){
   };
   const orbesPas = sec=>{
     const g = player.gravDir>0 ? 1 : -1, vg = player.vy*g, cx = player.x+player.w/2, cy = player.y+player.h/2, v = BASE_SPEED*player.speedMult;
-    if(!O || O.s!==sec) etats[sec.start] = cloneSimPlayer(player), O = {s:sec, mc:Math.floor((player.x+player.w)/CELL), sol:null, n:0, run:0, to:0, plan:[['pose',0,cfg.esp==='enfer' || sec.dense ? 12 : 34]], tour:0};
+    if(!O || O.s!==sec) etats[sec.start] = cloneSimPlayer(player), O = {s:sec, mc:Math.floor((player.x+player.w)/CELL), sol:null, n:0, run:0, to:0, plan:[['pose',0,cfg.esp==='enfer' || sec.dense || cfg.libre ? 12 : 34]], tour:0};
     O.n++;
     const lc = Math.floor(player.x/CELL), rc = Math.floor((player.x+player.w)/CELL);
     const sol = n=>{ while(O.to<Math.min(n,sec.end-1)){ O.to++; if(O.g>0) for(let r=O.sol;r<GROUND_ROW;r++) add(O.to,r,{type:'block',floor:1}); else for(let r=O.sol;r>0;r--) add(O.to,r,{type:'block',floor:1}); } cellCacheMap = null; };
@@ -6365,7 +6365,7 @@ function buildBaseLevel(idx){
       if(!isGroundedCheck() || --O.run>0) return false;
       const noms = sec.g || ['chaine','plafond'], nf = noms[O.tour%noms.length], f = Array.isArray(nf) ? nf.map(q=>q.slice()) : FIG[nf](), im = f.reduce((t,q)=>t+(q[0]==='orbe' ? q[2] : q[0]==='pose' ? q[1]+22+q[2] : q[0]==='pad' ? 8 : 0), 0);
       if(player.x+im*v > (sec.end-4)*CELL){ if(noms.length>1 && !O.der){ O.der = 1; O.tour++; O.run = 1; return false; } if(cfg.defi && !sec.pl && player.x+80*v<(sec.end-4)*CELL){ O.der = 0; O.plan = [['saut'],['orbe',rnd()<0.5 ? 'jumpLow' : 'gravity',ri(16,22),0.8],...(rnd()<0.5 ? [] : [['orbe','gravity',ri(13,16)]])]; if(O.plan.filter(q=>q[1]==='gravity').length%2) O.plan.push(['orbe','gravity',ri(13,16)]); O.plan.push(['pose',ri(12,16),ri(6,10)]); O.run = 1; return false; }   // défi : jamais de long passage sans rien à faire
-        if((cfg.esp==='enfer' || sec.dense || cfg.esp==='araignee' || cfg.defi) && !sec.pl && player.x+(cfg.esp==='araignee' ? 30 : 48)*v<(sec.end-4)*CELL){ O.der = 0; O.plan = [['saut'],['pose',ri(14,20),ri(6,10)]]; O.run = 1; return false; } O.run = 1e9; if(O.plate){ const p = plaques[plaques.length-1]; p.x1 = (sec.end+1)*CELL; p.o.w = Math.round(p.x1-p.x0); cellCacheMap = null; } return false; }
+        if((cfg.esp==='enfer' || sec.dense || cfg.esp==='araignee' || cfg.defi) && !sec.pl && player.x+(cfg.esp==='araignee' || cfg.libre ? 30 : 48)*v<(sec.end-4)*CELL){ O.der = 0; O.plan = [['saut'],['pose',ri(14,20),ri(6,10)]]; O.run = 1; return false; } O.run = 1e9; if(O.plate){ const p = plaques[plaques.length-1]; p.x1 = (sec.end+1)*CELL; p.o.w = Math.round(p.x1-p.x0); cellCacheMap = null; } return false; }
       O.der = 0; O.tour++; O.plan = f;
     }
     const q = O.plan[0], bord = g>0 ? GROUND_ROW*CELL-(player.y+player.h) : player.y-CELL, fin = ()=>{ O.plan.shift(); O.n = 0; };
@@ -6393,6 +6393,18 @@ function buildBaseLevel(idx){
     if(sec.pl){ plaquePose(q,v); fin(); return false; }
     O.g = g; O.sol = g>0 ? Math.min(GROUND_ROW, Math.floor((player.y+player.h)/CELL)+1) : Math.max(0, Math.floor(player.y/CELL)-1);
     O.to = cfg.niv ? Math.max(rc-1, O.mc-1) : lc-1; O.run = q[2]; sol(rc+1); fin(); return false;
+  };
+  // araignée : une plateforme l'attend à chaque téléportation, à une hauteur qui change ; elle se prolonge sous ses pattes jusqu'à la suivante
+  const araigneePas = (sec, reste)=>{
+    const lc = Math.floor(player.x/CELL), rc = Math.floor((player.x+player.w)/CELL), g = player.gravDir>0 ? 1 : -1;
+    const sol = (c,L,g)=>{ if(portalCols.has(c)) return; for(let r=L; g>0 ? r<GROUND_ROW : r>0; r+=g) if(!lvl.objects.has(c+','+r)) add(c,r,{type:'block',floor:1}); cellCacheMap = null; };
+    if(V.sol!==undefined) while(V.to<Math.min(rc+1,sec.end-1)) sol(++V.to,V.sol,g);
+    if(!isGroundedCheck() || lc<sec.start+5 && !(sec===sections[0] && lc>=5 && lc<sec.start-2) || V.n<V.t && !(g<0 && reste<5) || g>0 && reste<=8) return false;
+    const ici = g>0 ? Math.round((player.y+player.h)/CELL) : Math.round(player.y/CELL)-1;
+    if(V.sol!==undefined) sol(rc+2,V.sol,g);   // on peut partir un peu tard sans tomber dans le vide
+    const L = g>0 ? ri(0,Math.max(0,Math.min(3,ici-5))) : ri(Math.min(GROUND_ROW,Math.max(6,ici+5)),GROUND_ROW);
+    V.sol = L; V.to = lc-2; while(V.to<rc+1) sol(++V.to,L,-g);
+    V.n = 0; V.t = ri(24,44); return true;
   };
   while(guard++ < 600000){
     const cx = player.x+player.w/2, cy = player.y+player.h/2;
@@ -6475,13 +6487,17 @@ function buildBaseLevel(idx){
     }
     if(player.mode==='cube' && sec && sec.style==='orbes' && subCountGen()===0) genPe = orbesPas(sec);
     // vaisseau, ovni, balle : le trajet vise une hauteur qui change (la balle : le sol puis le plafond)
-    if(sec && sec.style==='vol' && player.mode===sec.mode && subCountGen()===0){
-      if(!V || V.s!==sec) V = {s:sec, y:cy, left:0, n:0, h:false, t:10};
+    const sv = sec || (!cfg.libre ? null : cx<sections[0].start*CELL ? sections[0] : V && cx>V.s.end*CELL ? V.s : null);   // sv : il vole déjà avant la première épreuve, et encore jusqu'à l'arrivée après la dernière
+    if(sv && sv.style==='vol' && player.mode===sv.mode && subCountGen()===0){
+      if(!V || V.s!==sv) V = {s:sv, y:cy, left:0, n:0, h:false, t:10};
       V.n++; if(--V.left<=0){ V.y = CELL+78+rnd()*(8*CELL-156); V.left = ri(30,55); }
-      const reste = sec.end-cx/CELL;
-      if(sec.mode==='ship'){ const want = Math.max(-4.6,Math.min(4.6,(V.y-cy)*0.07)); if(V.n>=5 && (player.vy>want)!==V.h){ V.h = !V.h; V.n = 0; } }
-      else if(sec.mode==='ufo'){ if(V.n>=(cy>8*CELL-70 ? 6 : 12) && cy>V.y && player.vy>1.5){ genPe = true; V.n = 0; } }
-      else if(isGroundedCheck() && (V.n>=V.t || player.gravDir<0 && reste<9) && (player.gravDir<0 || reste>15)){ genPe = true; V.n = 0; V.t = ri(42,66); }
+      const reste = sv.end-cx/CELL;
+      if(sv.mode==='ship'){ const want = Math.max(-4.6,Math.min(4.6,(V.y-cy)*0.07)); if(V.n>=5 && (player.vy>want)!==V.h){ V.h = !V.h; V.n = 0; } }
+      else if(sv.mode==='ufo'){ if(cfg.libre && reste<5) V.y = Math.min(V.y,5*CELL); if(V.n>=(cy>8*CELL-70 ? 6 : 12) && cy>V.y && (player.vy>1.5 || cfg.libre && isGroundedCheck())){ genPe = true; V.n = 0; } }
+      else if(sv.mode==='swing'){   // il oscille autour de la hauteur visée ; il finit toujours la tête en haut
+        if(V.n>=12 && (reste<7 ? player.gravDir<0 : isGroundedCheck() || (cy-V.y)*player.gravDir>0 && player.vy*player.gravDir>1.2)){ genPe = true; V.n = 0; } }
+      else if(sv.mode==='spider') genPe = araigneePas(sv, reste);
+      else if(isGroundedCheck() && (V.n>=V.t || player.gravDir<0 && reste<(cfg.libre ? 6 : 9)) && (player.gravDir<0 || reste>(cfg.libre ? 9 : 15))){ genPe = true; V.n = 0; V.t = cfg.libre ? ri(34,54) : ri(42,66); }
     }
     if((player.mode==='cube' || player.mode==='robot') && cfg.modes){ cubeRing.push(cloneSimPlayer(player)); if(cubeRing.length>60) cubeRing.shift(); }
     const held = player.mode==='wave' ? cx > 6*CELL && ((dir==='up') === (player.gravDir>0)) : player.mode==='ship' && !!V && V.h || appuiR>0 && player.mode==='robot' && appuiR-->0;
@@ -6494,6 +6510,7 @@ function buildBaseLevel(idx){
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
       if(h.type==='circle'){ x0=h.cx-h.r; x1=h.cx+h.r; y0=h.cy-h.r; y1=h.cy+h.r; } else if(!h.pts){ x0=h.cx-h.rx; x1=h.cx+h.rx; y0=h.cy-h.ry; y1=h.cy+h.ry; }
       else for(const q of h.pts){ x0=Math.min(x0,q.x); x1=Math.max(x1,q.x); y0=Math.min(y0,q.y); y1=Math.max(y1,q.y); }
+      if(genPe && player.mode==='spider' && boxes.length){ const b = boxes[boxes.length-1]; y0 = Math.min(y0,b.y0); y1 = Math.max(y1,b.y1); }   // téléportation : tout le chemin doit rester libre
       boxes.push({x0,x1,y0,y1,w:player.w,px:player.x});
     }
     if(res.dead || res.won){ genEnd = res; break; }
@@ -7003,10 +7020,13 @@ function buildBaseLevel(idx){
 // Un niveau créé est entièrement décrit par son code « nNuméro-difficulté-secondes-graine » (une ancienne date de défi marche encore, pour les vidéos partagées)
 const CREE_KEY = 'geodash_crees', CREE_NIV = 'geodash_cree_niveau', MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 let defiEntier = true;   // partie commencée au début du niveau et à vitesse normale : seule celle-là compte
-const creeLire = code=>{ const m = /^n(\d+)-([123])-(30|60|120)-(\w+)$/.exec(code||''); return m ? {n:+m[1], diff:+m[2], dur:+m[3]} : null; };
+// (à la fin du code, depuis le 24 décembre 2026 : les modes choisis, une lettre chacun, puis spectacle 1/0 et objets en mouvement 1/0)
+const CREE_MODES = {c:'cube', w:'wave', s:'ship', u:'ufo', b:'ball', r:'robot', a:'spider', g:'swing'};
+const creeLire = code=>{ const m = /^n(\d+)-([123])-(30|60|120)-(\w+?)(?:-([cwsubrag]+)([01])([01]))?$/.exec(code||''); return m ? Object.assign({n:+m[1], diff:+m[2], dur:+m[3]}, m[5] ? {modes:[...m[5]].map(l=>CREE_MODES[l]), show:m[6]==='1', mob:m[7]==='1'} : {show:true, mob:true}) : null; };
 const defiNom = j=>{ const q = creeLire(j); if(q) return 'Niveau créé n° '+q.n; const [,m,d] = j.split('-').map(Number); return 'Défi du '+(d===1 ? '1er' : d)+' '+MOIS[m-1]; };
-let crees = {diff:2, dur:60, n:0, code:null, best:0, fini:false, essaye:false, reussis:0};
+let crees = {diff:2, dur:60, modes:'cw', show:1, mob:1, n:0, code:null, best:0, fini:false, essaye:false, reussis:0};
 try{ Object.assign(crees, JSON.parse(localStorage.getItem(CREE_KEY)||'{}')); }catch(e){}
+if(!/^[cwsubrag]+$/.test(crees.modes)) crees.modes = 'cw';
 function creeGarder(){ try{ localStorage.setItem(CREE_KEY, JSON.stringify(crees)); }catch(e){} }
 const noteVitesse = ()=>level.defi && !botSeq && !noDeathRun && gameSpeed!==1 ? ' — vitesse à '+Math.round(gameSpeed*100)+' % : record non compté' : '';
 function defiNote(pc, fini){
@@ -7056,13 +7076,27 @@ function defiRecette(jour, essai){
   // deux jours sur trois, un passage dans un autre mode ; un jour sur cinq, deux
   const autres = mele(['ship','ufo','ball','robot']), nb = Math.min(cree.dur<60 ? 1 : 4, (h()<0.65 ? (h()<0.3 ? 2 : 1) : 0)+(cree.dur>60 ? 1 : 0));
   for(let i=0;i<nb;i++){ const m = autres[i], v = vit(0.95,1.2), o = {style: m==='robot' ? 'cube' : 'vol', mode:m, speed:v, angle:null, n:long(m==='robot' ? 7 : 6.5,v)}; trials.splice(cree.dur<60 ? 1+ent(0,1) : 2+i*3+ent(0,1), 1, o); }
+  if(cree.modes){   // modes choisis par le joueur : ils reviennent chacun leur tour, dans un ordre tiré au hasard, jamais deux fois de suite s'il y en a plusieurs
+    trials.length = 0; let tour = [], der = null, nc = ent(0,2), styles = [];
+    const mob = cree.mob, M3 = ()=>[simple(),meca(),simple(),meca()];
+    for(let i=0;i<NP*2;i++){
+      if(!tour.length){ tour = mele(cree.modes); if(tour.length>1 && tour[0]===der) tour.push(tour.shift()); }
+      const m = der = tour.shift(); let o;
+      if(m==='wave'){ if(!styles.length) styles = mele(mob ? ['pieges','motifs','machines','couloir','pente','portes','piliers','piques'] : ['motifs','couloir','pente','portes','piliers','piques']); o = VAGUES[styles.shift()](); if(!mob) delete o.g; }
+      else if(m==='cube'){ o = cube(nc++%3!==2); if(!mob) delete o.m; }
+      else { const v = m==='spider' ? vit(0.95,1.15) : vit(0.95,1.2); o = {style: m==='robot' ? 'cube' : 'vol', mode:m, speed:v, angle:null, n:long(7,v)}; if(mob && m!=='robot') o.g = M3(); }
+      if(!mob && o.style==='cube') o.g = [];   // [] : aucune scie ni aucun pieu
+      trials.push(o);
+    }
+    const k = cree.dur*0.98/trials.reduce((t,q)=>t+q.n*CELL/(q.speed*BASE_SPEED*60),0); for(const t of trials) t.n = Math.round(t.n*k);
+  }
   if(ED) for(const t of trials) t.e = (t.e||0)+ED;   // difficulté 1 : plus de place partout ; 3 : un peu moins
   // difficulté qui monte régulièrement : dans chaque famille (vague, cube à orbes, cube, autres modes), les vitesses tirées vont en croissant
   for(const fam of [t=>!t.mode && t.style!=='orbes' && t.style!=='cube', t=>t.style==='orbes', t=>t.style==='cube' && !t.mode, t=>!!t.mode]){ const T = trials.filter(fam), v = T.map(t=>t.speed).sort((a,b)=>a-b); T.forEach((t,i)=>{ t.n = Math.round(t.n*v[i]/t.speed); t.speed = v[i]; }); }
   const DEC = ['couronne','tempete','nebuleuse','astrolabe','trounoir','tunnel','fracture','singularite','prisme','abysse','volcan','aurore','givre'], TH = {prisme:'prisme',abysse:'abysse',volcan:'braise',aurore:'aurore',givre:'givre'};
   const dec = mele(DEC).slice(0,3), th = h()*360, n = trials.length;
-  return { name:defiNom(jour), defi:1, seed:g>>>0, td:0.6, tdM:0.8, mk:7, dur:true, niv:0.5, modes:true, deadlyP:0.6, startSize:'normal', fx:TH[dec[0]]||'eclipse',
-    actes:[[0,dec[0],{t:defiNom(jour)}],[Math.round(n*0.36),dec[1]],[Math.round(n*0.7),dec[2]]], bgTop:hslHex(th,45,24), bgBottom:hslHex(th+20,50,7),
+  return { name:defiNom(jour), defi:1, libre:!!cree.modes, cube:!!cree.modes && !trials[0].mode && (trials[0].style==='cube' || trials[0].style==='orbes'), debut:cree.modes && trials[0].mode, seed:g>>>0, td:0.6, tdM:0.8, mk:7, dur:true, niv:0.5, modes:true, deadlyP:0.6, startSize:'normal', fx:cree.show===false ? '' : TH[dec[0]]||'eclipse',
+    actes:cree.show===false ? null : [[0,dec[0],{t:defiNom(jour)}],[Math.round(n*0.36),dec[1]],[Math.round(n*0.7),dec[2]]], bgTop:hslHex(th,45,24), bgBottom:hslHex(th+20,50,7),
     palette:i=>{ const a = (th+i*14)%360; return { block:[hslHex(a,32,12),hslHex(a+10,36,24)], slope:[hslHex(a,34,16),hslHex(a+10,42,28)], spike:[hslHex(a+170,90,62),hslHex(a+190,85,44)], mover:[hslHex(a+150,90,60),hslHex(a+165,75,28)] }; },
     trials };
 }
@@ -7110,8 +7144,8 @@ function defiComble(lvl){
   level = L; player = P; simNoDeath = S; cellCacheMap = null; lvl._poses = poses; return bon;
 }
 function defiEssai(jour, k){
-  const D = (creeLire(jour)||{dur:60}).dur, lvl = buildBaseLevel(defiRecette(jour,k)), s = lvl._entrees.length/240; lvl._essai = k;
-  lvl._bon = lvl._gen.end.won && lvl._gen.movers>=18*D/60 && s>D*0.9 && s<D*1.17 && defiTenable(lvl) && (creeLire(jour) ? defiComble(lvl) && defiTenable(lvl) : !defiInactif(lvl)); return lvl;
+  const q = creeLire(jour)||{dur:60}, D = q.dur, lvl = buildBaseLevel(defiRecette(jour,k)), s = lvl._entrees.length/240; lvl._essai = k;
+  lvl._bon = lvl._gen.end.won && lvl._gen.movers>=(q.modes ? q.mob ? 8 : 0 : 18)*D/60 && s>D*0.9 && s<D*1.17 && defiTenable(lvl) && (creeLire(jour) ? defiComble(lvl) && defiTenable(lvl) : !defiInactif(lvl)); return lvl;
 }
 function defiNiveau(jour){ let lvl = null; for(let k=0;k<40;k++){ lvl = defiEssai(jour,k); if(lvl._bon) return lvl; } return lvl; }
 // même chose sans bloquer la page : un essai à la fois
@@ -7140,7 +7174,7 @@ async function creerSuivant(jouer){
   if(creeOccupe) return; creeOccupe = true; msg.style.display = 'none'; document.getElementById('levelsModal').style.display = 'none'; creePlein = !!jouer; backToEdit(creePlein); if(jouer && !isFs()) enterFullscreen(); let ok = false;
   try{
     const n = crees.n+1;
-    for(let t=0;t<3 && !ok;t++){ const code = 'n'+n+'-'+crees.diff+'-'+crees.dur+'-'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'').padEnd(4,'0');
+    for(let t=0;t<3 && !ok;t++){ const code = 'n'+n+'-'+crees.diff+'-'+crees.dur+'-'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'').padEnd(4,'0')+'-'+crees.modes+(crees.show ? 1 : 0)+(crees.mob ? 1 : 0);
       if(!await defiCharger(code)) continue; ok = true;
       Object.assign(crees, {n, code, best:0, fini:false, essaye:false}); creeGarder();
       try{ localStorage.setItem(CREE_NIV, JSON.stringify({code, data:serializeLevel(), subs:level._subs})); }catch(e){}
@@ -7167,13 +7201,16 @@ function refreshLevelsList(){
   // niveaux créés, en premier : celui en cours, puis de quoi en inventer un nouveau
   { title('♾️ Niveaux créés rien que pour vous'+(crees.reussis ? ' — '+crees.reussis+' réussi'+(crees.reussis>1?'s':'') : ''));
     const boite = document.createElement('div'); boite.className = 'row defi'; const q = creeLire(crees.code), bouton = (t,f,c)=>{ const b = document.createElement('button'); b.textContent = t; if(c) b.className = c; b.addEventListener('click', f); return b; };
-    const haut = document.createElement('div'), bas = document.createElement('div'); haut.className = bas.className = 'creeLigne';
+    const ligne = ()=>{ const d = document.createElement('div'); d.className = 'creeLigne'; return d; }, haut = ligne(), bas = ligne(), modes = ligne(), fin = ligne();
     const sp = document.createElement('span'); sp.style.flex = '1'; sp.textContent = q ? 'N° '+q.n+' — difficulté '+q.diff+' — '+q.dur+' s — '+(crees.fini ? '✅ réussi' : crees.essaye ? 'record '+crees.best+' %' : 'pas encore essayé') : 'Choisissez, puis appuyez sur « Niveau suivant » : un niveau tout neuf est inventé.'; haut.appendChild(sp);
     if(q){ haut.appendChild(bouton('▶ Jouer', ()=>creeOuvrir(true), 'primary')); haut.appendChild(bouton('✏️ Ouvrir', ()=>creeOuvrir(false))); }
-    const choix = (nom, vals, cle, suf)=>{ const l = document.createElement('span'); l.textContent = nom; bas.appendChild(l); for(const v of vals) bas.appendChild(bouton(v+suf, ()=>{ crees[cle] = v; creeGarder(); refreshLevelsList(); }, crees[cle]===v ? 'choisi' : '')); };
-    choix('Difficulté', [1,2,3], 'diff', ''); choix('Longueur', [30,60,120], 'dur', ' s');
-    const e = document.createElement('span'); e.style.flex = '1'; bas.appendChild(e); bas.appendChild(bouton('⏭ Niveau suivant', ()=>creerSuivant(true), q ? '' : 'primary'));
-    boite.appendChild(haut); boite.appendChild(bas); listEl.appendChild(boite); }
+    const choix = (ou, nom, vals, cle, suf)=>{ const l = document.createElement('span'); l.className = 'creeNom'; l.textContent = nom; ou.appendChild(l); for(const v of vals) ou.appendChild(bouton(typeof suf==='string' ? v+suf : suf[v], ()=>{ crees[cle] = v; creeGarder(); refreshLevelsList(); }, crees[cle]===v ? 'choisi' : '')); };
+    choix(bas, 'Difficulté', [1,2,3], 'diff', ''); choix(bas, 'Longueur', [30,60,120], 'dur', ' s');
+    { const l = document.createElement('span'); l.className = 'creeNom'; l.textContent = 'Modes de jeu'; modes.appendChild(l);
+      for(const k of Object.keys(CREE_MODES)){ const on = crees.modes.includes(k), b = bouton(SKIN_MODES.find(q=>q[0]===CREE_MODES[k])[1], ()=>{ const m = on ? crees.modes.replace(k,'') : crees.modes+k; if(!m) return; crees.modes = m; creeGarder(); refreshLevelsList(); }, on ? 'choisi' : ''); b.title = on && crees.modes.length===1 ? 'Il faut garder au moins un mode' : on ? 'Cliquez pour l’enlever du prochain niveau' : 'Cliquez pour l’ajouter au prochain niveau'; modes.appendChild(b); } }
+    choix(fin, 'Mode spectacle', [1,0], 'show', {1:'Avec', 0:'Sans'}); choix(fin, 'Objets en mouvement', [1,0], 'mob', {1:'Avec', 0:'Sans'});
+    const e = document.createElement('span'); e.style.flex = '1'; fin.appendChild(e); fin.appendChild(bouton('⏭ Niveau suivant', ()=>creerSuivant(true), q ? '' : 'primary'));
+    boite.append(haut, bas, modes, fin); listEl.appendChild(boite); }
   BASE_LEVELS.forEach((cfg, bi)=>{
     if(GROUPS[bi]) title(GROUPS[bi]);
     const row = document.createElement('div'); row.className = 'row';
