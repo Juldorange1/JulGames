@@ -96,7 +96,7 @@ ES.atk = {
   artillerie: ['Bombardeo de artillería', 'Caen obuses por oleadas a tu alrededor: mira los pequeños círculos que se encienden y cuélate entre ellos.'],
   fractures: ['Líneas de fractura', 'Tres franjas largas se encienden en un sentido y luego tres en el otro: colócate en un hueco de la cuadrícula.'],
   poingCeleste: ['Puño celeste', 'Una enorme sombra te sigue y se detiene en seco: en ese momento sal de ella con tu talento o corriendo.'],
-  serres: ['Garras', 'Tres golpes en abanico delante del jefe, a la izquierda, a la derecha y en el centro: retrocede o pasa detrás de él.'],
+  serres: ['Garras', 'Tres golpes en cono: el cono te sigue y se fija justo antes del golpe, luego el jefe embiste. Esquiva de lado cuando se fija, nunca hacia atrás en línea recta.'],
   vagueZones: ['Ola de golpes', 'Unas franjas golpean la arena de un borde al otro, siempre con un hueco en el mismo sitio: encuéntralo y espera allí.'],
   piliersFeu: ['Pilares de llamas', 'Cinco círculos se encienden y se vuelven columnas de fuego durante 4 s: sal de los círculos y rodea las columnas.'],
   laserCible: ['Mira láser', 'Tres disparos: el trazo te sigue y se fija (se vuelve blanco). En ese momento, da un paso de lado.'],
@@ -258,7 +258,7 @@ const UIES = {
   'Viseur du jeu': 'Mira del juego', 'Curseur du système': 'Cursor del sistema', 'Couleur du viseur': 'Color de la mira', 'Images par seconde': 'Imágenes por segundo', 'Viseur': 'Mira', '(plus facile)': '(más fácil)', 'Particules': 'Partículas',
   'Rouge-vert (protanopie, deutéranopie) : dangers en bleu': 'Rojo-verde (protanopía, deuteranopía): peligros en azul', 'Bleu-jaune (tritanopie) : bleus en rose': 'Azul-amarillo (tritanopía): azules en rosa',
   'Le boss et toi repartez à pleine vie, avec les mêmes armes · Échap — menu': 'Tú y el jefe volvéis con toda la vida y las mismas armas · Esc — menú', 'CE QUI T\'A FAIT LE PLUS MAL': 'LO QUE MÁS DAÑO TE HIZO', 'TES DÉGÂTS': 'TU DAÑO',
-  'premier essai': 'primer intento', 'combat parfait : ': 'combate perfecto: ', 'encore ': 'aún ', ' à ce rythme': ' a este ritmo', 'Seigneur du palier — ': 'Señor del nivel — ', 'Souverain des Colosses': 'Soberano de los Colosos',
+  'tu progresses': 'progresas', 'parfait : ': 'perfecto: ', 'premier essai': 'primer intento', 'combat parfait : ': 'combate perfecto: ', 'encore ': 'aún ', ' à ce rythme': ' a este ritmo', 'Seigneur du palier — ': 'Señor del nivel — ', 'Souverain des Colosses': 'Soberano de los Colosos',
   'V (ou Y à la manette) : revoir la fin au ralenti': 'V (o Y en el mando): ver el final a cámara lenta', 'Statistiques': 'Estadísticas', 'Plus loin atteint': 'Lo más lejos alcanzado', 'Victoire la plus rapide': 'Victoria más rápida',
   'Titre porté': 'Título llevado', 'Derniers combats gagnés': 'Últimos combates ganados', 'Changer de titre': 'Cambiar de título', 'meilleure série': 'mejor racha', 'boss légendaire': 'jefe legendario', 'Acheter · ': 'Comprar · ',
   'J1 à terre': 'J1 caído', 'J2 à terre': 'J2 caído', 'Bourrasque ': 'Ráfaga ', 'épuisé ×': 'agotado ×', ' · pression ': ' · presión ', 'Échap : pause': 'Esc: pausa', 'Échap — menu': 'Esc — menú', 'Échap : reprendre': 'Esc: continuar'

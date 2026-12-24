@@ -19,7 +19,7 @@ function bossSel(k) {
       return { salle: 2, seed: RNG(hashStr(x.cle + ':0')).int(1, 2e9), mega: false, cle: k + x.cle };
     }
     if (k === 'affront') { const n = Affront.prochain(); return { salle: Affront.salle(), seed: n.seed, mega: true, cle: 'af' + n.seed }; }
-    if (k === 'chasse') { const c = chasseCourante(); return { salle: clamp(PR().palier * 5 + 1, 8, 30), seed: hashStr('chasse-boss-' + c.cle), esp: c.esp, mega: false, cle: k + c.cle }; }
+    if (k === 'chasse') { const c = chasseCourante(); return { salle: clamp(PR().palier * 4 + 1, 5, 22), seed: hashStr('chasse-boss-' + c.cle + c.esp), esp: c.esp, mega: false, cle: k + c.cle }; }
     if (k === 'survie') {
       const r = Save.d.survieRun; if (r && r.seed) return { salle: 10, seed: r.seed, esp: r.esp, mega: false, cle: 'sv' + r.seed };
       const n = Save.d.survieProchain = Save.d.survieProchain || { esp: R.pick(ESP_TOUTES()), seed: R.int(1, 2e9) };
@@ -77,7 +77,7 @@ function texteSel(k) {
     for (const m of x.mut) regles.push(MUTATEURS[m].ico + ' <b>' + MUTATEURS[m].nom + '</b> : ' + MUTATEURS[m].desc);
     if (x.boss.length > 1) regles.push(x.boss.length + ' ' + T2('boss à la suite'));
     const o = typeof objectifJour === 'function' ? objectifJour(x) : null;
-    rec = (bon ? '🏆 ' + T2('Ton record') + ' : ' + F.fmt(bon.score) + '<br>' : '') + (o !== null ? '👑 ' + T2('Record du Colosse') + ' : ' + F.fmt(o) + (r && r.couronne ? ' ✔' : ' (' + T2('presque impossible') + ')') : '');
+    rec = (bon ? '🏆 ' + T2('Ton record') + ' : ' + F.fmt(bon.score) + '<br>' : '') + (o !== null ? '👑 ' + T2('Record du Colosse') + ' : ' + F.fmt(o) + (r && r.couronne ? ' ✔' : ' (' + T2('perfection') + ')') : '');
     if (x.boss[0] && x.format !== 'danse') regles.push(ligneArmes(x.boss[0].ars));
   } else if (k === 'survie') {
     titre = '🛡 ' + T2('Survie'); regles.push(FORMATS.survie.obj, T2('Le boss s\'adapte à la force de tes armes.'));

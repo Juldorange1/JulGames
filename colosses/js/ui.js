@@ -100,7 +100,7 @@ const UI = {
         <div class="defis2">${defi('jour')}
           <button class="defi2 d-survie" data-a="survie" title="${(FORMATS.horde || FORMATS.survie).obj}"><span class="di">🛡</span><span class="dtx"><b>Survie</b><span class="dm">des ennemis sans fin, toujours plus nombreux${d.survieRun && d.survieRun.horde2 ? ' · en cours : ' + fmtTemps(d.survieRun.temps || 0) + ' (reprendre)' : ''}</span></span><span class="dr">${(() => { const r = d.defis.horde; return r && r.cle === 'horde2' && r.best && r.best.score !== undefined ? '🏆<small>' + fmtTemps(r.best.score) + '</small>' : '—'; })()}</span></button>
           ${modeOuvert('abysses') ? `<button class="defi2 d-abysses" data-a="abysses" title="${FORMATS.abysses.obj}"><span class="di">🌌</span><span class="dtx"><b>Abysses</b><span class="dm">boss sans fin, toujours plus fous · 1 vie${d.abyssesRun ? ' · en cours : profondeur ' + d.abyssesRun.i + ' (reprendre)' : G.repriseAbysses() ? ' · reprise : ' + G.repriseAbysses() + ' boss vaincus' : ''}</span></span><span class="dr">${(d.abysses || {}).best ? '🏆<small>prof. ' + d.abysses.best + '</small>' : '—'}</span></button>` : verrou('abysses', '🌌', 'Abysses', 'boss sans fin, toujours plus fous · 1 vie')}
-          ${(() => { const c = chasseCourante(), e = ESPECES[c.esp]; if (!modeOuvert('chasse')) return verrou('chasse', '🎯', 'Chasse : ' + e.nom, 'un boss par semaine, de plus en plus vite'); return `<button class="defi2 d-chasse" data-a="chasse" title="Approche-toi du temps parfait : la moindre seconde perdue coûte très cher. Clique pour le combattre."><span class="di">🎯</span><span class="dtx"><b>Chasse : ${e.nom}</b><span class="dm">vise le temps parfait, au centième près</span></span><span class="dr">${c.bestP ? '🏆<small>' + fmtPct(c.bestP) + '</small>' : '—'}</span></button>`; })()}
+          ${(() => { const c = chasseCourante(), e = ESPECES[c.esp]; if (!modeOuvert('chasse')) return verrou('chasse', '🎯', 'Chasse : ' + e.nom, 'un colosse différent à chaque essai'); return `<button class="defi2 d-chasse" data-a="chasse" title="Approche-toi du temps parfait : la moindre seconde perdue coûte très cher. Clique pour le combattre."><span class="di">🎯</span><span class="dtx"><b>Chasse : ${e.nom}</b><span class="dm">vise le temps parfait, au centième près</span></span><span class="dr">${c.bestP ? '🏆<small>' + fmtPct(c.bestP) + '</small>' : '—'}</span></button>`; })()}
         </div>
         <div class="tuiles">
           ${tuile('forge', '🎲', 'Affinités', forgeSave().eclats + ' 💎')}
@@ -145,7 +145,7 @@ const UI = {
     const ids = ESP_ORDRE.concat(['chimere']);
     const tuiles = ids.map(i => {
       const e = ESPECES[i], vu = cx.especes[i];
-      return `<button class="esp ${cfg.esp === i ? 'actif' : ''} ${vu ? '' : 'verrou'}" ${vu ? `data-a="entrEsp" data-e="${i}"` : 'disabled'} style="--ec:${e.hue != null ? hsl(e.hue, 90, 62) : '#ccc'}">
+      return `<button class="esp ${cfg.esp === i ? 'actif' : ''} ${vu ? '' : 'verrou'}" ${vu || Coop.inscrits.length ? `data-a="entrEsp" data-e="${i}"` : 'disabled'} style="--ec:${e.hue != null ? hsl(e.hue, 90, 62) : '#ccc'}">
         <b>${vu ? nomMaj(e.nom) : '???'}</b><span>${'★'.repeat(etoiles(i))}${'☆'.repeat(3 - etoiles(i))}</span></button>`;
     }).join('');
     const sel = (cat, id) => `<label class="opt">${{ p: '🔫 Arme', s: '💥 Spéciale', t: '💨 Talent' }[cat]}<select id="${id}"><option value="">Au hasard</option>${ARS[cat].filter(a => cx.arm[cat + ':' + a.id]).map(a => `<option value="${a.id}" ${cfg[cat] === a.id ? 'selected' : ''}>${a.ico} ${a.nom}</option>`).join('')}</select></label>`;
@@ -154,7 +154,7 @@ const UI = {
       <div class="grille-esp">${tuiles}</div>
       <label class="opt">Niveau <input type="range" min="1" max="60" step="1" value="${cfg.salle}" id="e-salle"><span class="val" id="e-salle-v">salle ${cfg.salle}</span></label>
       ${sel('p', 'e-p')}${sel('s', 'e-s')}${sel('t', 'e-t')}
-      <div class="rang"><button class="gros" data-a="entrGo" data-def ${cx.especes[cfg.esp] ? '' : 'disabled'}>▶ Lancer</button></div>`);
+      <div class="rang"><button class="gros" data-a="entrGo" data-def ${cx.especes[cfg.esp] || Coop.inscrits.length ? '' : 'disabled'}>▶ Lancer</button></div>`);
     const q = id => document.getElementById(id);
     q('e-salle').addEventListener('input', e => { cfg.salle = +e.target.value; q('e-salle-v').textContent = 'salle ' + cfg.salle; Save.write(); });
     for (const c of ['p', 's', 't']) q('e-' + c).addEventListener('change', e => { cfg[c] = e.target.value; Save.write(); });
@@ -265,7 +265,7 @@ const UI = {
       <div class="panneau">
         <div class="barre-titre"><button class="rond" data-a="retour" data-echap title="Retour">←</button><h2>❔ Aide</h2></div>
         <div class="aide-g">
-          <div><kbd>${nt(K.haut)}${nt(K.gauche)}${nt(K.bas)}${nt(K.droite)}</kbd><span>se déplacer</span></div><div><kbd>Souris</kbd><span>viser</span></div>
+          <div><kbd>${nt(K.haut)}${nt(K.gauche)}${nt(K.bas)}${nt(K.droite)}</kbd><span>se déplacer</span></div><div><kbd>Souris</kbd><span>viser</span></div><div><kbd>↑ ↓ ← →</kbd><span>viser et tirer sans souris</span></div>
           <div><kbd>${nt(K.tir)}</kbd><span>arme</span></div><div><kbd>${nt(K.spec)}</kbd> <kbd>${nt(K.spec2)}</kbd><span>spéciale</span></div>
           <div><kbd>${nt(K.tal)}</kbd> <kbd>${nt(K.tal2)}</kbd><span>talent</span></div><div><kbd>Échap</kbd><span>pause</span></div>
         </div>
@@ -280,7 +280,7 @@ const UI = {
 
   // ---------- Paramètres ----------
   options(o, onglet) {
-    const qualiteOpt = op => op.qualite || (op.postfx === false ? 'basse' : op.decorAnime === false ? 'moyenne' : 'haute');
+    const qualiteOpt = op => op.qualite || 'auto';
     const op = Save.d.opts, depuis = o === 'pause' ? 'pause' : 'menu';
     onglet = onglet || this.ongletOpt || 'son'; this.ongletOpt = onglet; this.ongletOptDepuis = depuis;
     this.retour = depuis === 'pause' ? () => this.pause() : () => this.menu();
@@ -290,7 +290,7 @@ const UI = {
     let corps = '';
     if (onglet === 'son') corps = curseur('o-master', 'Général', op.master, 0, 1, .05) + curseur('o-vol', 'Bruitages', op.vol, 0, 1, .05) + curseur('o-mus', 'Musique', op.musique, 0, 1, .05) +
       `<div class="rang"><button id="o-test">🔊 Tester le son</button></div><p class="mini">Pas de son ? Choisis ton casque comme sortie audio de Windows.</p>`;
-    else if (onglet === 'image') corps = choix('o-qual', 'Qualité des effets', qualiteOpt(op), [['haute', 'Haute (le plus beau)'], ['moyenne', 'Moyenne'], ['basse', 'Basse (le plus fluide et le plus lisible)']]) +
+    else if (onglet === 'image') corps = choix('o-qual', 'Qualité des effets', qualiteOpt(op), [['auto', 'Automatique (conseillé)'], ['haute', 'Haute (le plus beau)'], ['moyenne', 'Moyenne'], ['basse', 'Basse'], ['mini', 'Très basse (vieil appareil)']]) +
       curseur('o-lumi', 'Luminosité', op.luminosite, .7, 1.4, .05) + curseur('o-tremble', 'Tremblements', +op.tremble, 0, 1, .1) +
       choix('o-alerte', 'Couleur des zones dangereuses', op.alerte, [['rouge', 'Rouge'], ['magenta', 'Magenta'], ['jaune', 'Jaune']]) +
       choix('o-dalto', 'Mode daltonien', op.dalto || 'non', [['non', 'Désactivé'], ['rv', 'Rouge-vert'], ['bj', 'Bleu-jaune']]) +
@@ -301,7 +301,7 @@ const UI = {
       curseur('o-zoom', 'Taille des menus', op.zoomMenu, .8, 1.4, .05) +
       `<div class="rang"><button data-a="plein">⛶ Plein écran</button></div>`;
     else if (onglet === 'manette') corps = UI._corpsManette ? UI._corpsManette(op) : '';
-    else corps = [['haut', '⬆ Haut'], ['bas', '⬇ Bas'], ['gauche', '⬅ Gauche'], ['droite', '➡ Droite'], ['tir', '🔫 Arme'], ['spec', '💥 Spéciale'], ['spec2', '💥 Spéciale (2e)'], ['tal', '💨 Talent'], ['tal2', '💨 Talent (2e)'], ['pause', '⏸ Pause']].map(([k, n]) => `<div class="ligne touche-l"><span>${n}</span><button class="tch" data-k="${k}">${this.capture === k ? '… appuie' : nomTouche(op.touches[k])}</button></div>`).join('') + '<p class="mini">Clique sur une case puis appuie sur une touche <b>ou un bouton de la souris</b> (Échap : annuler). Les mêmes touches servent partout : parties, défis, Abysses, entraînement.</p><p class="mini"><b>Manette</b> : stick gauche = bouger, stick droit = viser, gâchette droite = tirer, RB ou gâchette gauche = spéciale, A ou LB = talent, Start = pause. Dans les menus : croix ou stick = choisir, A = valider, B = retour. En coop, le joueur 2 joue à la manette.</p><div class="rang"><button data-a="touchesDef">Touches par défaut</button></div>';
+    else corps = [['haut', '⬆ Haut'], ['bas', '⬇ Bas'], ['gauche', '⬅ Gauche'], ['droite', '➡ Droite'], ['tir', '🔫 Arme'], ['spec', '💥 Spéciale'], ['spec2', '💥 Spéciale (2e)'], ['tal', '💨 Talent'], ['tal2', '💨 Talent (2e)'], ['pause', '⏸ Pause']].map(([k, n]) => `<div class="ligne touche-l"><span>${n}</span><button class="tch" data-k="${k}">${this.capture === k ? '… appuie' : nomTouche(op.touches[k])}</button></div>`).join('') + '<p class="mini"><b>Les flèches ↑ ↓ ← → visent et tirent toutes seules</b> : on peut jouer sans souris.</p><p class="mini">Clique sur une case puis appuie sur une touche <b>ou un bouton de la souris</b> (Échap : annuler). Les mêmes touches servent partout : parties, défis, Abysses, entraînement.</p><p class="mini"><b>Manette</b> : stick gauche = bouger, stick droit = viser, gâchette droite = tirer, RB ou gâchette gauche = spéciale, A ou LB = talent, Start = pause. Dans les menus : croix ou stick = choisir, A = valider, B = retour. En coop, le joueur 2 joue à la manette.</p><div class="rang"><button data-a="touchesDef">Touches par défaut</button></div>';
     const manette = onglet === 'manette' || (navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(Boolean)); // l'onglet Manette n'apparaît qu'avec une manette branchée
     const onglets = [['son', '🔊 Son'], ['image', '🖼 Image'], ['jeu', '🎮 Jeu'], ['commandes', '⌨ Touches']].concat(manette ? [['manette', '🎮 Manette']] : []);
     this.montrer(`
@@ -328,7 +328,7 @@ const UI = {
     lier('o-fps', t => op.fps = t.checked); lier('o-auto', t => op.auto = t.checked); lier('o-chiffres', t => op.chiffres = t.checked);
     lier('o-conseils', t => op.conseils = t.checked); lier('o-noms', t => op.nomsAttaques = t.checked); lier('o-pause', t => op.autoPause = t.checked); lier('o-chrono', t => op.chrono = t.checked);
     lier('o-vit', t => op.vitesse = +t.value);
-    lier('o-qual', t => { op.qualite = t.value; Object.assign(op, QUALITES[t.value] || {}); });
+    lier('o-qual', t => { Fluide.choisir(t.value); });
     const test = q('o-test');
     if (test) test.addEventListener('click', () => { Son.init(); Son.play('explo'); setTimeout(() => Son.play('parade'), 350); Musique.sting(MUS.victoire); });
     this.el.querySelectorAll('.tch').forEach(b => b.addEventListener('click', ev => {

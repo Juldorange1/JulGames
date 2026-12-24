@@ -32,6 +32,16 @@ function EB(x, y, a, spd, o) {
 // au plus 30 balles par cercle : il reste toujours un passage entre deux balles
 function anneauTirs(x, y, n, a0, spd, o) { n = Math.min(30, n); for (let k = 0; k < n; k++) EB(x, y, a0 + k * TAU / n, spd, o); }
 // toute zone prévient au moins 0,6 s avant de frapper (même en Cauchemar, même tard) : tout reste esquivable
+// impact d'une zone : un cœur brûlant qui s'éteint, un bord rougeoyant et des fissures (au lieu d'un aplat blanc)
+function impactZone(c, u, cx, cy, R, regle) {
+  const a = Math.max(0, 1 - u), g = c.createRadialGradient(cx, cy, 0, cx, cy, Math.max(8, R));
+  g.addColorStop(0, `rgba(255,150,80,${.42 * a})`); g.addColorStop(.4, `rgba(210,70,40,${.32 * a})`); g.addColorStop(.85, `rgba(140,20,20,${.28 * a})`); g.addColorStop(1, `rgba(90,8,14,${.22 * a})`);
+  c.save(); c.fillStyle = g; if (regle) c.fill(regle); else c.fill();
+  c.clip(regle || 'nonzero'); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,170,90,${.5 * a})`; c.lineWidth = 2;
+  const n = 7, rr = Math.min(R, 260) * (.5 + .6 * u); c.beginPath();
+  for (let i = 0; i < n; i++) { const an = i * TAU / n + cx * .013 + cy * .007; let x = cx, y = cy; c.moveTo(x, y); for (let j = 1; j <= 3; j++) { const aj = an + Math.sin(i * 3.1 + j * 1.7) * .35; x = cx + Math.cos(aj) * rr * j / 3; y = cy + Math.sin(aj) * rr * j / 3; c.lineTo(x, y); } }
+  c.stroke(); c.restore();
+}
 const ANNONCE_MIN = .6, ANNONCE_RAYON = .65;
 function zoneC(x, y, r, warn, o) { warn = Math.max(ANNONCE_MIN, warn); const h = Object.assign({ kind: 'cercle', x, y, r, warn, t: 0, act: .14, dmg: DMG(1.3), src: G.atkCourante }, o || {}); G.hz.push(h); Son.play('tele'); return h; }
 function zoneR(x, y, w, h, warn, o) { warn = Math.max(ANNONCE_MIN, warn); const z = Object.assign({ kind: 'rect', x, y, w, h, warn, t: 0, act: .16, dmg: DMG(1.3), src: G.atkCourante }, o || {}); G.hz.push(z); return z; }
@@ -74,7 +84,7 @@ const HZ = {
         c.strokeStyle = k > .8 && (G.t * 20 | 0) % 2 ? '#fff' : ROUGE; c.lineWidth = 2;
         c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.stroke();
       } else {
-        c.fillStyle = `rgba(255,220,200,${.7 * (1 - h.at / h.act)})`; c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.fill();
+        c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); impactZone(c, h.at / h.act, h.x, h.y, h.r);
       }
     }
   },
@@ -90,7 +100,7 @@ const HZ = {
         const k = clamp(h.t / h.warn, 0, 1);
         c.fillStyle = `rgba(${AL},${.08 + .22 * k})`; c.fillRect(h.x + 3, h.y + 3, h.w - 6, h.h - 6);
         c.strokeStyle = k > .8 && (G.t * 20 | 0) % 2 ? '#fff' : ROUGE; c.lineWidth = 2; c.strokeRect(h.x + 3, h.y + 3, h.w - 6, h.h - 6);
-      } else { c.fillStyle = `rgba(255,220,200,${.75 * (1 - h.at / h.act)})`; c.fillRect(h.x, h.y, h.w, h.h); }
+      } else { c.beginPath(); c.rect(h.x, h.y, h.w, h.h); impactZone(c, h.at / h.act, h.x + h.w / 2, h.y + h.h / 2, Math.hypot(h.w, h.h) / 2); }
     }
   },
   rayon: {
@@ -454,11 +464,11 @@ def('fragmentation', {
 });
 def('invocation', {
   nom: 'Invocation', cat: 'invoc', conseil: 'Tue les invocations vite (les grenades, l\'éclair et les zones aident) ou elles finiront par te submerger.',
-  params: (r, D) => ({ n: Math.min(4, Math.round(r.int(2, 3) * Math.min(1.5, D.C))) }),
+  params: (r, D) => ({ n: Math.min(3, Math.round(r.int(2, 3) * Math.min(1.3, D.C))) }),
   *gen(b, p) {
     yield* prep(b, .7);
     if (!b.def.invoc) return;
-    const n = Math.min(p.n, 7 - G.minions.length);
+    const n = Math.min(p.n, 5 - G.minions.length);
     for (let i = 0; i < n; i++) { const pt = G.arene.pointAuHasard(60, 200); G.invoquer(b.def.invoc, pt.x, pt.y); yield .12; }
     yield .8;
   }
@@ -548,7 +558,7 @@ HZ.sauf = {
     const bb = G.arene.bb(), k = clamp(h.t / h.warn, 0, 1);
     c.save(); c.beginPath(); c.rect(bb.x, bb.y, bb.w, bb.h);
     for (const s of h.surs) { c.moveTo(s.x + s.r, s.y); c.arc(s.x, s.y, s.r, 0, TAU, true); }
-    c.fillStyle = h.boom ? `rgba(255,220,200,${.6 * (1 - h.at / h.act)})` : `rgba(${AL},${.07 + .2 * k})`; c.fill('evenodd');
+    if (h.boom) impactZone(c, h.at / h.act, bb.x + bb.w / 2, bb.y + bb.h / 2, Math.hypot(bb.w, bb.h) / 2, 'evenodd'); else { c.fillStyle = `rgba(${AL},${.07 + .2 * k})`; c.fill('evenodd'); }
     if (!h.boom) for (const s of h.surs) { c.strokeStyle = k > .8 && (G.t * 20 | 0) % 2 ? '#fff' : '#7dffb0'; c.lineWidth = 3; c.beginPath(); c.arc(s.x, s.y, s.r, 0, TAU); c.stroke(); }
     c.restore();
   }

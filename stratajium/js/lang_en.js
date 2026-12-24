@@ -1331,6 +1331,10 @@
     "Revoir toute la partie coup par coup": "Review the whole game move by move",
     "Analyse…": "Analysing…",
   });
+  Object.assign(D.ui, {
+    "Énigme suivante": "Next puzzle",
+    "Recommencer": "Restart",
+  });
 })();
 // équilibrage du 2026-10-24
 I18N.DICT.en.T.g3[1] = "Shoots diagonally: kills the first enemy on the diagonal without moving. Or takes 1 step in any direction.";

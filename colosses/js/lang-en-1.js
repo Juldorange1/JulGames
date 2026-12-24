@@ -96,7 +96,7 @@ LANG_EN.atk = {
   artillerie: ['Artillery Barrage', 'Shells fall in waves around you: watch the small circles light up and weave between them.'],
   fractures: ['Fracture Lines', 'Three long strips light up one way, then three the other way: stand in one of the gaps of the grid.'],
   poingCeleste: ['Celestial Fist', 'A huge shadow follows you, then stops dead: at that moment, get out with your talent or by running.'],
-  serres: ['Talons', 'Three fan-shaped strikes in front of the boss, left, right, then centre: back out of reach or slip behind it.'],
+  serres: ['Talons', 'Three cone strikes: the cone follows you and freezes just before the hit, then the boss lunges forward. Dodge sideways when it freezes, never straight back.'],
   vagueZones: ['Strike Wave', 'Strips strike the arena from one edge to the other, always with a gap in the same place in each strip: find it and wait there.'],
   piliersFeu: ['Flame Pillars', 'Five circles light up, then become columns of fire for 4 s: leave the circles, then go around the columns.'],
   laserCible: ['Laser Sight', 'Three shots: the line follows you, then freezes (it turns white). At that moment, take a step aside.'],

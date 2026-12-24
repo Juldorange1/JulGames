@@ -22,7 +22,7 @@ const mainOf = (goal, d) => goal === 'vite' ? d.t : goal === 'econome' ? d.m : g
 const winP = v => 100 / (1 + Math.exp(-v / 17));
 
 function search(c, s0, P) {
-  const fix = hashStr('fixe-' + c.seed), goal = c.goal, memo = new Map();
+  const fix = c.fix || hashStr('fixe-' + c.seed), goal = c.goal, memo = new Map();
   let thinks = 0;
   // l'adversaire répond exactement comme dans le jeu
   const opp = s => {
@@ -101,7 +101,7 @@ function search(c, s0, P) {
 const R_better = (goal, x, y) => { const mx = mainOf(goal, x.d), my = mainOf(goal, y.d); return mx < my || (mx === my && x.sc > y.sc); };
 // la partie de base : le bot stratège joue ton camp du début à la fin (il cherche seulement à gagner)
 function rollout(c, s0) {
-  const fix = hashStr('fixe-' + c.seed), s = E.clone(s0), n = { s, m: 0, a: 0, seq: [] };
+  const fix = c.fix || hashStr('fixe-' + c.seed), s = E.clone(s0), n = { s, m: 0, a: 0, seq: [] };
   for (let i = 0; i < 900 && s.winner === null; i++) {
     const p = s.turn, sd = hashStr('bot-' + fix + '-' + s.ply + '-' + s.turn);
     const o = p === 0 ? { canExtend: false, maxNodes: E.BOT_NODES, budget: 1e9, seed: hashStr('robot-' + sd) } : { perso: c.perso, canExtend: false, budget: 60000, seed: sd, maxNodes: c.level === 'impossible' ? E.BOT_NODES : 4000 };

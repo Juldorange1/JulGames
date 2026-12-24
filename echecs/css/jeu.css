@@ -776,13 +776,13 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 .pb-themes button.actif { border-color: var(--accent); }
 .pb-themes button:disabled { opacity: .4; cursor: default; }
 .pb-sym { font-size: 20px; width: 26px; text-align: center; }
-.pb-stats { display: grid; grid-template-columns: 1fr; gap: 5px; margin: 10px 0; }
-.pb-stat b { width: 150px; font-weight: 600; }
-.pb-stat span:last-child { margin-left: auto; font-size: 16px; color: var(--gris); }
+.pb-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.pb-stat b { flex: 1; font-weight: 600; text-align: left; }
+.pb-stat span:last-child { font-size: 16px; }
 .pb-jauge { flex: 1; height: 12px; background: #1b1e23; border-radius: 6px; overflow: hidden; }
 .pb-jauge span { display: block; height: 100%; }
-.pb-stat-tete { display: flex; gap: 10px; }
-.pb-stat-tete div { flex: 1; background: var(--panneau); border-radius: 10px; padding: 8px; text-align: center; display: flex; flex-direction: column; }
+.pb-stat-tete { display: flex; gap: 8px; }
+.pb-stat-tete button { flex: 1; background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; padding: 8px; text-align: center; display: flex; flex-direction: column; font: inherit; color: inherit; cursor: pointer; }
 .pb-stat-tete b { font-size: 28px; color: var(--accent); }
 .pb-stat-tete span { font-size: 16px; color: var(--gris); }
 
@@ -796,7 +796,7 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 .aff-fin { font-size: 20px; font-weight: 650; color: var(--accent); }
 #btn-menaces.actif { border-color: #e04848; color: #ff8a8a; }
 /* barre d'avantage cachée : un œil, un clic l'affiche */
-#barre-partie { cursor: pointer; }
+#barre-partie, #barre-probleme { cursor: pointer; }
 .barre-eval.masquee > * { visibility: hidden; }
 .barre-eval.masquee { background: #2c2c2c; }
 .barre-eval.masquee::after { content: '👁'; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 24px; opacity: .8; }
@@ -814,3 +814,32 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 /* contre Rival : aides grisées pendant la partie */
 .sans-aide { opacity: .35; cursor: not-allowed !important; }
 .barre-eval.sans-aide::after { content: '🔒'; }
+/* problèmes : ce que l'essai deviendra (réussi ou non) */
+.pb-statut { display: block; width: 100%; margin: 6px 0; padding: 6px 10px; font: inherit; font-size: 17px; font-weight: 650; text-align: left; border-radius: 8px; border: 2px solid var(--bord); background: var(--panneau); color: var(--texte, #e8e6e3); cursor: pointer; }
+.pb-statut.ok { border-color: #5fae4a; color: #9be27f; }
+.pb-statut.non { border-color: #c05050; color: #ff9c9c; }
+.pb-avance { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; padding: 8px 12px; background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; font: inherit; font-size: 17px; color: inherit; cursor: pointer; }
+/* problèmes aimés */
+.pb-tete { display: flex; align-items: center; gap: 8px; }
+.pb-tete .pb-titre { flex: 1; min-width: 0; }
+.pb-aimer { flex: none; width: 44px; height: 40px; font-size: 24px; line-height: 1; color: #ff5d6c; background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; }
+.pb-aimer.actif { border-color: #ff5d6c; }
+.pb-aimes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.pb-aimes button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 6px; font: inherit; font-size: 17px; color: var(--texte, #e8e6e3); background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; }
+.pb-aimes button:hover { border-color: var(--accent); }
+.pb-aimes span { font-size: 16px; color: var(--gris); }
+.pb-mini { pointer-events: none; }
+.pb-mini .coord { display: none; }
+.pb-pages { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 17px; }
+/* grand bilan : tous les problèmes réussis */
+.pb-bilan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.pb-bilan div { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 6px; background: var(--panneau); border-radius: 10px; }
+.pb-bilan i { font-style: normal; font-size: 22px; }
+.pb-bilan b { font-size: 24px; color: var(--accent); }
+.pb-bilan span { font-size: 16px; color: var(--gris); }
+/* coach : le titre et la croix en haut, les onglets dessous sur 2 colonnes (plus de place pour l'explication) */
+@media (min-width: 901px) {
+  .coach-tete { flex-wrap: wrap; row-gap: 6px; }
+  .coach-tete b { flex: 1; }
+  .coach-onglets { order: 3; flex: 0 0 100%; display: grid; grid-template-columns: 1fr 1fr; }
+}

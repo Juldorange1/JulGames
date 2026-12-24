@@ -133,7 +133,7 @@ const _majSurvieSt = majCombat;
 majCombat = function (dt) {
   const t0 = G.t;
   _majSurvieSt.apply(this, arguments);
-  try { const df = G.defi; if (G.mode === 'survie' && df && G.etat === 'combat' && !G.finDefi && G.p && G.p.hp > 0) { if (df.st === undefined) df.st = df.temps || 0; df.st += Math.max(0, Math.min(.1, G.t - t0)); } } catch (e) { }
+  try { const df = G.defi; if (G.mode === 'survie' && df && G.etat === 'combat' && !G.finDefi && G.p && (G.p.hp > 0 || (Coop.actif() && Coop.vivants().length))) { if (df.st === undefined) df.st = df.temps || 0; df.st += Math.max(0, Math.min(.1, G.t - t0)); } } catch (e) { }
 };
 // Chasse : le temps réalisé à côté du temps parfait, sur l'écran de fin
 const _ecranChasse = dessinerEcranDefi;
@@ -179,6 +179,6 @@ dessinerEcranDefi = function (c) {
   const F = FORMATS[df.format];
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
   if (f.couronne) texteOmbre(c, '👑 Record du Colosse battu !', W / 2, 440, '#ffd24d', `900 24px ${POLICE}`, 5);
-  else texteOmbre(c, '👑 Record du Colosse : ' + F.fmt(f.objectif) + ' (presque impossible)', W / 2, 440, '#e8c47a', `800 19px ${POLICE}`, 4);
+  else texteOmbre(c, '👑 Record du Colosse : ' + F.fmt(f.objectif) + ' (' + (typeof T2 === 'function' ? T2('perfection') : 'perfection') + ')', W / 2, 440, '#e8c47a', `800 19px ${POLICE}`, 4);
   c.restore();
 };

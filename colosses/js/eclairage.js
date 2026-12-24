@@ -47,7 +47,7 @@ const Eclairage = {
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
     // accueil : lumière neutre (seulement le halo et l'étalonnage)
     if (this.menu) { x.fillStyle = 'rgb(128,128,128)'; x.fillRect(0, 0, w, h); return; }
-    x.fillStyle = AMBIANCE_LUM[th] || AMBIANCE_LUM.temple; x.fillRect(0, 0, w, h);
+    x.fillStyle = Arene.noir ? 'rgb(92,88,100)' : AMBIANCE_LUM[th] || AMBIANCE_LUM.temple; x.fillRect(0, 0, w, h); // dans le noir : la lanterne du héros fait le travail
     x.setTransform(dpr * scale * k, 0, 0, dpr * scale * k, dpr * offX * k, dpr * offY * k);
     x.globalCompositeOperation = 'lighter';
     const L = (col, px, py, r, a) => {
@@ -56,7 +56,7 @@ const Eclairage = {
     };
     const p = G.p, b = G.boss;
     // toi : une lumière chaude qui te suit, et celle de tes alliés
-    if (p && p.hp > 0) L('rgba(255,232,200,.34)', p.x, p.y, 300, 1);
+    if (p && p.hp > 0) L(Arene.noir ? 'rgba(255,225,180,.5)' : 'rgba(255,232,200,.34)', p.x, p.y, Arene.noir ? 290 : 300, 1);
     for (const a of G.allies || []) if (a && a.x !== undefined) L('rgba(200,230,255,.4)', a.x, a.y, 220, 1);
     // le colosse : sa couleur, plus forte quand il est ouvert
     if (b && !b.mort && b.def) {
@@ -80,13 +80,15 @@ const Eclairage = {
     for (const z of G.hz) {
       if (n++ > 60) break;
       if (z.x === undefined || z.y === undefined) continue;
-      const r = z.r || z.w || 60; L(z.col && /^#|^rgb|^hsl/.test(z.col) ? z.col : 'rgba(255,70,50,.7)', z.x, z.y, Math.min(400, r * 1.3), .22);
+      const r = z.r || z.R || z.r2 || z.w || 60, cx = z.w ? z.x + z.w / 2 : z.x, cy = z.h ? z.y + z.h / 2 : z.y;
+      if (z.boom) L('rgba(255,140,70,.6)', cx, cy, Math.min(420, r * 1.3), .3 * (1 - (z.at || 0) / (z.act || .2))); // l'impact éclaire le sol tout autour
+      else L(z.col && /^#|^rgb|^hsl/.test(z.col) ? z.col : 'rgba(255,70,50,.7)', cx, cy, Math.min(400, r * 1.3), .22);
     }
     // balles du colosse et tirs : chaque balle est une petite lumière
     n = 0;
     for (const e of G.eb) { if (n++ > 180) break; L(e.col || '#ff6a5a', e.x, e.y, Math.max(24, (e.r || 6) * 4), .26); }
     n = 0;
-    for (const s of G.pb) { if (n++ > 90) break; if (s.delai > 0) continue; L('rgba(255,244,226,.9)', s.x, s.y, Math.max(26, (s.r || 5) * 5), .1); }
+    for (const s of G.pb) { if (n++ > 90) break; if (s.delai > 0) continue; L(s.col && /^#|^rgb|^hsl/.test(s.col) ? s.col : 'rgba(255,244,226,.9)', s.x, s.y, Math.max(30, (s.r || 5) * 6), .17); }
     x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
   }
 };
@@ -164,17 +166,17 @@ const Eclairage = {
           if (ab > .02) { vec2 off = d * px * 9. * ab; float rr = texture2D(monde, q + off).r, bb = texture2D(monde, q - off).b; col.r = mix(rr * fac.r, max(rr * fac.r, rr * 1.06), e); col.b = mix(bb * fac.b, max(bb * fac.b, bb * 1.06), e); }
           // étalonnage : un peu désaturé, ombres froides, lumières dorées, contraste, courbe filmique
           float l = lumi(col);
-          col = mix(vec3(lumi(col)), col, mix(1., .86, force));
-          col *= mix(vec3(1.), mix(vec3(.88, .95, 1.06), vec3(1.08, 1.0, .86), smoothstep(.1, .8, l)), force);
-          col = mix(col, (col - .5) * 1.08 + .5, force);
+          col = mix(vec3(lumi(col)), col, mix(1., .8, force)); // un peu plus terne, plus « réel »
+          col *= mix(vec3(1.), mix(vec3(.84, .93, 1.08), vec3(1.1, 1.0, .84), smoothstep(.1, .8, l)), force);
+          col = mix(col, (col - .5) * 1.12 + .5, force); col = mix(col, col * smoothstep(0., .35, l) + col * .25 * (1. - smoothstep(0., .35, l)), .35 * force); // noirs plus profonds
           vec3 f = col * (2.51 * col + .03) / (col * (2.43 * col + .59) + .14);
           col = mix(col, f, .5 * force);
           // halo lumineux
           col += texture2D(flou, uv).rgb * bloomF;
           // vignette et grain très fin
           float v = smoothstep(.85, .2, length(d * vec2(1., .9)));
-          col *= mix(1., mix(.66, 1., v), force);
-          col += (h1(uv * res + fract(t) * 91.) - .5) * .008 * force;
+          col *= mix(1., mix(.6, 1., v), force);
+          col += (h1(uv * res + fract(t) * 91.) - .5) * .016 * force;
           // l'interface, nette, par-dessus
           vec4 hud = texture2D(img, uv);
           col = mix(clamp(col, 0., 1.), hud.rgb, hud.a);

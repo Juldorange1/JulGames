@@ -69,7 +69,8 @@ dessinerHUD = function (c) {
 
 // ---------- attaque finale ----------
 function scriptFinale(b) {
-  const r = RNG(Math.floor(Math.random() * 2e9)), s = []; // tiré au sort à chaque fois, jamais deux fois pareil
+  const jour = typeof JourFixe !== 'undefined' && JourFixe.actif; // défi du jour : le même dernier souffle à chaque essai
+  const r = RNG(jour ? hashStr(JourFixe.base + ':finale') : Math.floor(Math.random() * 2e9)), s = []; // sinon tiré au sort, jamais deux fois pareil
   // plus dur selon la difficulté : plus de figures, des annonces plus courtes, plus de cercles
   const dk = { apprenti: 0, guerrier: 1, cauchemar: 2 }[Save.d.diff] ?? 1, wm = [1.15, .95, .8][dk], nPluie = 5 + 3 * dk;
   // anneaux qui partent du boss : rentre vers lui dès que l'anneau intérieur a frappé (0,7 s pour 160 px)
@@ -92,8 +93,8 @@ function scriptFinale(b) {
     for (let v = 0; v < 2; v++) s.push([t0 + v * 1.3, () => { for (let i = 0; i < 4; i++) rayon(b.x, b.y, dec + v * Math.PI / 4 + i * Math.PI / 2, 1500, 42, wm, .45, { dmg: DMG(1.1) }); }]);
     return t0 + 1.3 + 1.7;
   };
-  const blocs = r.shuffle([anneaux, ondes, etoile, pluie, croix]).slice(0, 2 + dk); // 2, 3 ou 4 des cinq figures selon la difficulté
-  let t = .9;
+  const blocs = r.shuffle([anneaux, ondes, etoile, pluie, croix]).slice(0, 1 + dk); // 1, 2 ou 3 des cinq figures selon la difficulté
+  let t = .6;
   for (const f of blocs) t = f(t);
   s.push([t + .2, 'fin']);
   return s.sort((a, b2) => a[0] - b2[0]);
@@ -101,8 +102,8 @@ function scriptFinale(b) {
 const _bossMortUniques = G.bossMort;
 G.bossMort = function () {
   const b = this.boss;
-  // plus rare : environ un boss sur deux (tiré une seule fois par combat)
-  if (b && !b.finaleFaite && b.finaleTiree === undefined) b.finaleTiree = Math.random() < ({ apprenti: .4, guerrier: .55, cauchemar: .75 }[Save.d.diff] || .5);
+  // rare : d'un boss sur six à un sur trois selon la difficulté (tiré une seule fois par combat)
+  if (b && !b.finaleFaite && b.finaleTiree === undefined) b.finaleTiree = (typeof JourFixe !== 'undefined' && JourFixe.actif ? RNG(hashStr(JourFixe.base + ':souffle'))() : Math.random()) < ({ apprenti: .16, guerrier: .25, cauchemar: .34 }[Save.d.diff] || .25);
   const peut = b && b.finaleTiree && !b.mort && !b.finaleFaite && this.etat === 'combat' && this.mode !== 'entrainement' && this.p && this.p.hp > 0 && !(this.def.invincible || this.def.indestructible);
   if (!peut) return _bossMortUniques.apply(this, arguments);
   b.finaleFaite = true; b.hp = 1; b.trans = 999; b.main = null; b.fond = null; b.wind = 0; b.alpha = 1; b.spectral = 0; b.air = false; b.haut = 0;
@@ -132,7 +133,7 @@ majCombat = function (dt) {
     const [, act] = F.script[F.i++];
     if (act === 'fin') { b.finale = null; b.trans = 0; b.hp = 0; G.bossMort(); return; }
     const avant = G.atkCourante; G.atkCourante = 'Dernier souffle';
-    try { act(); } catch (e) { console.warn('finale', e); }
+    try { if (typeof JourFixe !== 'undefined' && JourFixe.actif) jfDans('monde', act, null, []); else act(); } catch (e) { console.warn('finale', e); }
     G.atkCourante = avant;
   }
 };

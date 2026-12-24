@@ -1,5 +1,5 @@
 'use strict';
-/* Colosses — Affrontement en ligne, entre vrais joueurs uniquement (2 ou 3, au choix sur la tuile).
+/* Colosses — Affrontement en ligne, entre vrais joueurs uniquement (2 à 4).
    • Salle d'attente : le jeu cherche des joueurs dont le classement est proche du tien, ou tu invites tes amis.
      Le combat commence dès que la salle est pleine.
    • Un colosse géant, les mêmes armes pour tous : celui qui lui inflige le plus de dégâts gagne. Mourir fait perdre
@@ -31,8 +31,8 @@ const Affront = {
   survie() { return !!(G.defi && G.defi.affMode === 'survie'); },
   classement() {
     const l = [], P = profilAff(), h = Coop.hote || G.p;
-    if (h) l.push({ p: h, nom: nomJoueur(), col: '#8ad8ff', moi: true, idJ: Save.d.idJ, pts: P.pts });
-    for (const j of Coop.equipiers()) l.push({ p: j.p, nom: j.nomAff || ('J' + j.n), col: j.col, idJ: j.idJ, pts: j.pts });
+    if (h) l.push({ p: h, nom: nomJoueur(), col: COUL_J1, moi: true, idJ: Save.d.idJ, pts: P.pts });
+    for (const j of Coop.equipiers()) l.push({ p: j.p, nom: j.nomAff || (j.type === 'reseau' && j.nom) || ('J' + j.n), col: j.col, idJ: j.idJ, pts: j.pts });
     for (const x of l) x.score = this.score(x.p);
     return l.sort((a, b) => b.score - a.score);
   },
@@ -137,8 +137,8 @@ G.relancer = function () { if (Affront.actif()) { this.finDefi = null; return th
 // ---------- la salle d'attente ----------
 const Salon = {
   etat: null, prive: false, n: 2, b: 0, sonde: null, t0: 0, depart: 0, msg: '', partis: [], resultat: null, flux: null,
-  // toujours 3 joueurs ; deux modes qui ne se mélangent pas : dégâts ou survie
-  idSalle(n, b, k) { return PREF_AFF + 'n3-' + (this.mode || 'degats') + '-b' + b + '-' + k; },
+  // jusqu'à 4 joueurs ; deux modes qui ne se mélangent pas : dégâts ou survie
+  idSalle(n, b, k) { return PREF_AFF + 'n4-' + (this.mode || 'degats') + '-b' + b + '-' + k; },
   tranche() { return Math.floor(profilAff().pts / PAS_CLASSEMENT); },
   meta() { const P = profilAff(); return { nom: nomJoueur(), pts: P.pts, idJ: Save.d.idJ, aff: this.mode || 'degats' }; },
   async peer(id) {
@@ -194,7 +194,7 @@ const Salon = {
   },
   // recherche : d'abord des joueurs de ta tranche de classement, puis les tranches voisines
   async chercher() {
-    this.fermer(); this.n = 3; this.mode = profilAff().mode || 'degats'; this.prive = false; this.etat = 'recherche'; this.t0 = Date.now(); this.msg = ''; this.partis = [];
+    this.fermer(); this.n = MAX_JOUEURS; this.mode = profilAff().mode || 'degats'; this.prive = false; this.etat = 'recherche'; this.t0 = Date.now(); this.msg = ''; this.partis = [];
     const b0 = this.b = this.tranche(), jeton = this.jeton = {};
     if (!(await this.nouvelleSonde())) { this.msg = T2('Connexion impossible : vérifie Internet.'); this.etat = null; return; }
     for (let tour = 0; this.etat === 'recherche' && this.jeton === jeton && tour < 40; tour++) {
@@ -223,7 +223,7 @@ const Salon = {
   // salle privée : seuls tes amis invités entrent, et la partie ne compte pas pour le classement
   async creerPrivee() {
     if (this.etat === 'hote' && this.prive) return true;
-    this.fermer(); this.prive = true; this.n = 3; this.mode = profilAff().mode || 'degats'; this.etat = 'prive-cree'; this.t0 = Date.now(); this.partis = [];
+    this.fermer(); this.prive = true; this.n = MAX_JOUEURS; this.mode = profilAff().mode || 'degats'; this.etat = 'prive-cree'; this.t0 = Date.now(); this.partis = [];
     const ok = await this.heberger(PREF_PRIVE + Save.d.idJ);
     if (!ok) { this.etat = null; this.msg = T2('Impossible de créer la salle privée pour le moment.'); }
     return ok;
@@ -237,7 +237,7 @@ const Salon = {
   fermer() {
     this.jeton = null;
     if (Reseau.role === 'hote') Reseau.fermer();
-    this.etat = null; this.depart = 0;
+    this.etat = null; this.depart = 0; this.nVu = 0;
   },
   // ce que voient les invités pendant l'attente et après la partie
   pourInvite() {
@@ -249,8 +249,10 @@ const Salon = {
     if (this.etat !== 'hote') return;
     this.veille();
     if (G.etat === 'menu' && UI.salleOuverte) {
-      if (Coop.N() >= this.n) { if (!this.depart) this.depart = Date.now() + 3500; else if (Date.now() >= this.depart) { this.depart = 0; G.lancerAffront(); return; } }
-      else this.depart = 0;
+      // pleine : départ tout de suite ; à 2 ou 3 : on laisse 20 s aux autres pour arriver (entre amis, c'est l'hôte qui lance)
+      const N = Coop.N();
+      if (N !== this.nVu) { this.nVu = N; this.depart = N >= this.n ? Date.now() + 3500 : N >= 2 && !this.prive ? Date.now() + 20000 : 0; }
+      if (N >= 2 && this.depart && Date.now() >= this.depart) { this.depart = 0; this.nVu = 0; G.lancerAffront(); return; }
     }
     if (UI.salleOuverte) UI.majSalle();
   }
@@ -356,7 +358,7 @@ UI.salleAff = function (msg) {
     <div class="bloc"><h3>${T2('Tes amis')}</h3><div id="af-amis"></div>
       <div class="rang af-ajout"><input id="af-code" maxlength="12" autocomplete="off" placeholder="${T2('Code joueur d\'un ami')}"><button data-a="salleAjout">＋ ${T2('Ajouter')}</button></div>
       <p class="mini">${T2('Ton code joueur')} : <b class="af-moncode">${Save.d.idJ}</b> <button class="petit" data-a="salleCopier">${T2('Copier')}</button> · ${T2('Ton pseudo')} : <input id="af-pseudo" maxlength="16" value="${(Save.d.pseudo || '').replace(/"/g, '')}" placeholder="${T2('Pseudo')}"></p></div>
-    <div class="rang"><button data-a="salleChercher">🔎 ${T2('Chercher des adversaires')}</button><button data-a="salleQuitter">${T2('Annuler')}</button></div>
+    <div class="rang"><button data-a="salleGo" id="af-go" style="display:none">▶ ${T2('Commencer')}</button><button data-a="salleChercher">🔎 ${T2('Chercher des adversaires')}</button><button data-a="salleQuitter">${T2('Annuler')}</button></div>
     <p class="mini">${T2('Les adversaires ont un classement proche du tien. Gagner rapporte des points, perdre en fait perdre un peu. Les parties avec des amis invités ne comptent pas.')}</p></div>`);
   this.salleOuverte = true;
   const ps = this.el.querySelector('#af-pseudo'); if (ps) ps.addEventListener('change', () => { Save.d.pseudo = propre(ps.value); Save.write(); });
@@ -369,13 +371,14 @@ UI.majSalle = function () {
   const e = this.el.querySelector('#af-etat'), l = this.el.querySelector('#af-joueurs'), a = this.el.querySelector('#af-amis'); if (!e || !l) return;
   const s = Salon, t = Math.floor((Date.now() - s.t0) / 1000), P = profilAff();
   let txt = s.msg || '';
-  if (s.depart) txt = '⚔ ' + T2('Salle pleine ! La partie commence dans') + ' ' + Math.max(0, Math.ceil((s.depart - Date.now()) / 1000)) + ' s';
+  if (s.depart) txt = '⚔ ' + (Coop.N() >= s.n ? T2('Salle pleine ! La partie commence dans') : T2('La partie commence dans')) + ' ' + Math.max(0, Math.ceil((s.depart - Date.now()) / 1000)) + ' s';
   else if (s.etat === 'recherche' || (s.etat === 'hote' && !s.prive)) txt = '🔎 ' + T2('Recherche de joueurs proches de ton classement') + ` (${Math.max(0, s.b * PAS_CLASSEMENT)}–${(s.b + 1) * PAS_CLASSEMENT} pts) · ${fmtTemps(t)}` + (s.msg ? ' — ' + s.msg : '');
   else if (s.etat === 'hote' && s.prive) txt = '🔒 ' + T2('Salle privée : en attente de tes amis invités (la partie ne compte pas pour le classement)') + (s.msg ? ' — ' + s.msg : '');
   e.textContent = txt;
-  const J = [`<li><b>J1</b> <span>${propre(nomJoueur())}${s.prive ? '' : ' (' + P.pts + ')'}</span></li>`].concat(Coop.inscrits.map(j => `<li><b style="color:${j.col}">J${j.n}</b> <span>${j.type === 'manette' ? '🎮 ' + T2('Manette') : propre(j.nomAff || 'Ami') + (j.pts && !s.prive ? ' (' + j.pts + ')' : '')}</span>${j.idJ && !amisJ().some(x => x.idJ === j.idJ) ? `<button class="petit" data-a="salleAmi" data-id="${j.idJ}" data-nom="${propre(j.nomAff)}">＋ ${T2('Ami')}</button>` : ''}</li>`));
+  const J = [`<li><b style="color:${COUL_J1}">J1</b> <span>${propre(nomJoueur())}${s.prive ? '' : ' (' + P.pts + ')'}</span></li>`].concat(Coop.inscrits.map(j => `<li><b style="color:${j.col}">J${j.n}</b> <span>${j.type === 'manette' ? '🎮 ' + T2('Manette') : propre(j.nomAff || 'Ami') + (j.pts && !s.prive ? ' (' + j.pts + ')' : '')}</span>${j.idJ && !amisJ().some(x => x.idJ === j.idJ) ? `<button class="petit" data-a="salleAmi" data-id="${j.idJ}" data-nom="${propre(j.nomAff)}">＋ ${T2('Ami')}</button>` : ''}</li>`));
   while (J.length < s.n) J.push(`<li class="vide"><b>J${J.length + 1}</b> <span>${T2('En attente d\'un joueur…')}</span></li>`);
   l.innerHTML = J.join('');
+  { const go = this.el.querySelector('#af-go'); if (go) go.style.display = s.etat === 'hote' && Coop.N() >= 2 ? '' : 'none'; }
   if (a) a.innerHTML = amisJ().length ? amisJ().map(x => `<div class="af-ami"><span>${propre(x.nom)}</span><small class="${Boite.enLigne[x.idJ] ? 'en' : ''}">${Boite.enLigne[x.idJ] === undefined ? '…' : Boite.enLigne[x.idJ] ? T2('en ligne') : T2('hors ligne')}</small><button class="petit" data-a="salleInviter" data-id="${x.idJ}" ${Boite.enLigne[x.idJ] === false ? 'disabled' : ''}>${T2('Inviter')}</button></div>`).join('') : `<p class="mini">${T2('Pas encore d\'amis : ajoute les joueurs après une partie, ou avec leur code joueur.')}</p>`;
   const lier = r => r.querySelectorAll('[data-a]').forEach(b => { if (b._lie) return; b._lie = true; b.addEventListener('click', ev => { ev.stopPropagation(); Son.init(); Son.play('clic'); UI.action(b.dataset.a, b); }); });
   lier(l); if (a) lier(a);
@@ -383,7 +386,10 @@ UI.majSalle = function () {
 const _actSalle = UI.action;
 UI.action = function (a, btn) {
   switch (a) {
-    case 'affront': if (G.etat === 'menu' && selMenu() === 'affront') { this.salleAff(); return; } break;
+    case 'affront': if (G.etat === 'menu' && selMenu() === 'affront') {
+      if (Coop.N() >= 2 && !Salon.etat) { Salon.prive = true; Salon.mode = profilAff().mode || 'degats'; G.lancerAffront(); return; } // tes amis sont déjà là : on joue avec eux
+      this.salleAff(); return; } break;
+    case 'salleGo': if (Salon.etat === 'hote' && Coop.N() >= 2) { Salon.depart = 0; Salon.nVu = 0; G.lancerAffront(); } return;
     case 'salleQuitter': Salon.fermer(); this.salleOuverte = false; return this.menu();
     case 'salleN': { const P = profilAff(); P.mode = btn.dataset.m; Save.write(); Salon.mode = P.mode; if (!(Salon.prive && Salon.etat === 'hote')) { Salon.fermer(); Salon.msg = ''; } this.salleAff(); return; }
     case 'salleChercher': Salon.fermer(); Salon.msg = ''; this.salleAff(); return;
@@ -435,7 +441,7 @@ dessinerEcranDefi = function (c) {
   c.fillStyle = 'rgba(4,2,10,.84)'; c.fillRect(0, 0, W, H);
   c.textAlign = 'center'; c.textBaseline = 'middle';
   texteOmbre(c, T2('AFFRONTEMENT') + ' · ' + nomModeAff(df.affMode) + (f.classe ? '' : ' · ' + T2('entre amis')), W / 2, 92, '#b8b0cc', `800 18px ${POLICE}`, 4);
-  const titres = ['', T2('VICTOIRE !'), T2('2e place'), T2('3e place')];
+  const titres = ['', T2('VICTOIRE !'), T2('2e place'), T2('3e place'), T2('4e place')];
   texteOmbre(c, titres[f.place] || '', W / 2, 160, f.place === 1 ? '#ffe14d' : '#e8e2f5', `900 ${f.place === 1 ? 62 : 48}px ${POLICE}`, 8);
   const coupes = ['🥇', '🥈', '🥉'];
   f.classement.forEach((x, i) => {
@@ -481,7 +487,7 @@ UI.menu = function () {
     if (g && !g.querySelector('[data-a=affront]')) {
       const P = profilAff(), b = document.createElement('button');
       b.className = 'defi2 d-affront'; b.dataset.a = 'affront'; b.title = FORMATS.affront.obj;
-      b.innerHTML = `<span class="di">⚔</span><span class="dtx"><b>${T2('Affrontement')}</b><span class="dm">${T2('3 joueurs en ligne')}</span><span class="af-nb-t">${MODES_AFF.map(([m, nom]) => `<span class="af-n ${(P.mode || 'degats') === m ? 'actif' : ''}" data-m="${m}">${T2(nom)}</span>`).join('')}</span></span><span class="dr">${htmlRang(P.pts)}<small>${P.pts} pts</small></span>`;
+      b.innerHTML = `<span class="di">⚔</span><span class="dtx"><b>${T2('Affrontement')}</b><span class="dm">${T2('2 à 4 joueurs en ligne')}</span><span class="af-nb-t">${MODES_AFF.map(([m, nom]) => `<span class="af-n ${(P.mode || 'degats') === m ? 'actif' : ''}" data-m="${m}">${T2(nom)}</span>`).join('')}</span></span><span class="dr">${htmlRang(P.pts)}<small>${P.pts} pts</small></span>`;
       b.addEventListener('click', ev => {
         ev.stopPropagation(); Son.init(); Son.play('clic');
         const n = ev.target.closest && ev.target.closest('.af-n');

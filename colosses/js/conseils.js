@@ -56,7 +56,7 @@ function verifierConseils(dt) {
   const b = G.boss, p = G.p, C = Conseils;
   if (G.etat === 'combat' && b && !b.mort && b.intro <= 0) {
     C.combatT += dt;
-    C.dire('commandes', 'Commandes', `Déplace-toi avec ${T_('haut')} ${T_('gauche')} ${T_('bas')} ${T_('droite')} et vise à la souris. Maintiens ${T_('tir')} pour tirer : garder le bouton enfoncé donne toujours la meilleure cadence.`, 'ui:arme');
+    C.dire('commandes', 'Commandes', `Déplace-toi avec ${T_('haut')} ${T_('gauche')} ${T_('bas')} ${T_('droite')} et vise à la souris. Maintiens ${T_('tir')} pour tirer, ou vise et tire avec les flèches : garder le bouton enfoncé donne toujours la meilleure cadence.`, 'ui:arme');
     if (C.combatT > 7) C.dire('speciale', 'Spéciale et talent', `${T_('spec')} lance ton attaque spéciale, ${T_('tal')} ton talent. Ils ont seulement un temps de recharge, affiché en secondes sur leur case en bas.`, 'ui:special');
     for (const t of b.def.traits) if (TRAITS[t]) C.dire('trait:' + t, TRAITS[t].nom, TRAITS[t].desc, 'tr:' + t);
     if (G.mega) C.dire('mega', 'Méga boss', 'Toutes les 5 salles : un boss plus résistant, avec un halo. Il rapporte trois fois plus de cristaux et deux fragments rares.', 'ui:trophee');

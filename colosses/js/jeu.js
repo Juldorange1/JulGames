@@ -130,10 +130,10 @@ const G = {
   dirMouv(p) {
     let x = 0, y = 0;
     const K = TOUCHES();
-    if (Input.down(K.haut) || Input.down('ArrowUp')) y--;
-    if (Input.down(K.bas) || Input.down('ArrowDown')) y++;
-    if (Input.down(K.gauche) || Input.down('ArrowLeft')) x--;
-    if (Input.down(K.droite) || Input.down('ArrowRight')) x++;
+    if (Input.down(K.haut)) y--;
+    if (Input.down(K.bas)) y++;
+    if (Input.down(K.gauche)) x--;
+    if (Input.down(K.droite)) x++;
     const l = Math.hypot(x, y);
     if (!l) return { x: Math.cos(p.aim), y: Math.sin(p.aim) };
     return { x: x / l, y: y / l };
@@ -172,9 +172,9 @@ const G = {
     const b = this.boss;
     if (tg === b) {
       if (b.trans > 0 || b.air || b.mort || b.intro > 0) return;
-      if (b.def.invincible) { if (this.protegeT <= 0) { this.texte(b.x, b.y - b.r - 14, 'Invincible', '#888', 13); this.protegeT = .8; } return; }
-      if (bouclierBoss(b)) { if (this.protegeT <= 0) { this.texte(b.x, b.y - b.r - 14, 'Protégé', '#7fd8ff', 14); this.protegeT = .6; } return; }
-      if (b.miroir > 0 && o.prim) { if (this.protegeT <= 0) { this.texte(b.x, b.y - b.r - 14, 'Reflété !', '#fff', 15); this.protegeT = .5; } return; }
+      if (b.def.invincible) { if (this.protegeT <= 0) { this.texte(b.x, b.y - b.r - 14, 'Invincible', '#ccc', 17); this.protegeT = .8; } return; }
+      if (bouclierBoss(b)) { if (this.protegeT <= 0) { this.texte(b.x, b.y - b.r - 14, 'Protégé', '#7fd8ff', 16); this.protegeT = .6; } return; }
+      if (b.miroir > 0 && o.prim) { if (this.protegeT <= 0) { this.texte(b.x, b.y - b.r - 14, 'Invincible', '#fff', 17); this.protegeT = .5; } return; }
       const me = b.esp.mult ? b.esp.mult(b, o) : 1;
       if (me === 0) { if (this.protegeT <= 0) { this.texte(o.x, o.y - 10, 'Bloqué', '#bfe0ff', 13); this.protegeT = .35; } this.etincelle(o.x, o.y, '#bfe0ff', 3); return; }
       m *= me;
@@ -316,12 +316,14 @@ const G = {
   },
   // Chasse de la semaine : un combat contre le colosse de la semaine, le plus vite possible (paliers 3:00, 2:00, 1:30)
   lancerChasse() {
-    const c = chasseCourante(), pr = PR(), salle = clamp(pr.palier * 5 + 1, 8, 30);
+    const c = chasseCourante(), pr = PR(), salle = clamp(pr.palier * 4 + 1, 5, 22); // un peu moins dur qu'avant (salle 8 à 30)
     this.mode = 'chasse'; this.finDefi = null;
     if (!Save.d.defis.chasse || Save.d.defis.chasse.cle !== c.cle + '%2') { Save.d.defis.chasse = { cle: c.cle + '%2', best: null, essais: 0 }; if (Save.d.reprises) delete Save.d.reprises.chasse; }
     const rec = Save.d.defis.chasse, enCours = (Save.d.reprises || {}).chasse && rec.ars && ARMES_CHASSE.includes(rec.ars.p) && SPEC_CHASSE.includes(rec.ars.s); // combat quitté : mêmes armes pour le reprendre
+    if (!enCours && c.joue) chasseSuivante(c); // nouvel essai : un autre colosse
+    c.joue = true;
     const ars = enCours ? rec.ars : { p: armeChasse(), s: specChasse(), t: tirerArme('t') }; rec.ars = ars; // la Chasse ne donne que des armes techniques
-    this.defi = { type: 'chasse', format: 'chasse', cle: c.cle + '%2', mut: [], boss: [{ salle, seed: hashStr('chasse-boss-' + c.cle), mega: false, esp: c.esp, ars }], i: 0, temps: 0, tues: 0, degats: 0, coups: 0 };
+    this.defi = { type: 'chasse', format: 'chasse', cle: c.cle + '%2', mut: [], boss: [{ salle, seed: hashStr('chasse-boss-' + c.cle + c.esp), mega: false, esp: c.esp, ars }], i: 0, temps: 0, tues: 0, degats: 0, coups: 0 };
     rec.essais++; Save.write();
     calcStats(); this.p = creerJoueur(DF().pv); this.ars = null;
     this.entrerSalle();
@@ -397,12 +399,12 @@ const G = {
       const b = df.boss[df.i];
       this.salle = b.salle; this.mega = b.mega;
       ESP_FORCE = b.esp || null; try { def = genBoss(b.salle, b.seed, b.mega, []); } finally { ESP_FORCE = null; } ars = b.ars;
-      if (df.format === 'abysses') { const r = RNG(b.seed + 3); for (const t of r.shuffle(Object.keys(TRAITS).filter(t => !def.traits.includes(t))).slice(0, Math.min(4, Math.floor(df.i / 3)))) def.traits.push(t); }
+      if (df.format === 'abysses') { const r = RNG(b.seed + 3); for (const t of r.shuffle(Object.keys(TRAITS).filter(t => !def.traits.includes(t))).slice(0, Math.min(2, Math.floor(df.i / 4)))) def.traits.push(t); } // au plus 2 traits en plus (sinon trop long)
       // Abysses : chaque boss attaque plus vite, plus dense, avec moins de répit (les annonces restent au minimum garanti)
-      if (df.format === 'abysses') { const k = df.i; const f = (k / 10) * (k / 10); /* courbe : douce au début, très raide ensuite (1 à la profondeur 10) */ def.D.S *= 1 + .32 * f; def.D.C *= 1 + .4 * f; def.D.T = Math.max(.6, def.D.T * Math.max(.7, 1 - .2 * f)); def.idle *= Math.max(.4, 1 - .4 * f); def.hpMax = Math.round(def.hpMax * (1 + .3 * f)); }
+      if (df.format === 'abysses') { const k = df.i; const f = (k / 10) * (k / 10); /* courbe : douce au début, très raide ensuite (1 à la profondeur 10) */ def.D.S *= 1 + .32 * f; def.D.C *= 1 + .4 * f; def.D.T = Math.max(.6, def.D.T * Math.max(.7, 1 - .2 * f)); def.idle *= Math.max(.4, 1 - .4 * f); } // la vie ne monte plus avec la profondeur : les boss restent courts à tuer
       if (df.format === 'geant') { const last = def.phases[def.phases.length - 1]; while (def.phases.length < 4) def.phases.push(Object.assign({}, last, { nom: 'Dernier souffle', tempo: last.tempo * 1.08 })); def.hpMax = Math.round(def.hpMax * 1.25); }
       if (df.format === 'survie' || df.format === 'danse') def.invincible = true;
-      if (df.format === 'chasse') { def.traits = []; def.hpMax = Math.round(def.hpMax * VIE_CLASSIQUE * 1.3); df.parfait = tempsChasse(def, b.ars); } // pas de mutation : le temps parfait reste juste
+      if (df.format === 'chasse') { def.traits = []; def.hpMax = Math.round(def.hpMax * VIE_CLASSIQUE * 1.05); df.parfait = tempsChasse(def, b.ars); } // pas de mutation : le temps parfait reste juste
       // Survie : le boss est invincible, il n'a donc aucune défense (traits défensifs, invocations)
       if (df.format === 'survie' && df.ajust) { const k = df.ajust; def.D.S = Math.min(2.2, def.D.S * Math.pow(k, .3)); def.D.C *= Math.pow(k, .4); def.idle = Math.max(.12, def.idle / Math.pow(k, .5)); }
       if (df.format === 'survie' || df.format === 'danse') { def.traits = []; def.phases.forEach(ph => { if (ph.carte === 'etau') ph.carte = 'normale'; }); for (const ph of def.phases) { const cy = ph.cycle.filter(a => a.id !== 'invocation'); if (cy.length) ph.cycle = cy; } def.invoc = null; }
@@ -412,7 +414,8 @@ const G = {
       if (df.format === 'abysses') def.D.S = Math.min(1.9, def.D.S); // toujours esquivable (annonces garanties)
       if (this.mut('colosses')) def.hpMax = Math.round(def.hpMax * 1.4);
       if (this.mode === 'jour' && df.format !== 'abysses') def.hpMax = Math.round(def.hpMax * .6); // défi du jour : court
-      else if (this.mode === 'semaine' || df.format === 'abysses') def.hpMax = Math.round(def.hpMax * .75);
+      else if (df.format === 'abysses') def.hpMax = Math.round(def.hpMax * .65); // Abysses : un peu moins de vie que les parties classiques (.75), ni trop court ni trop long
+      else if (this.mode === 'semaine') def.hpMax = Math.round(def.hpMax * .75);
       if (this.mut('nuit')) def.phases.forEach(ph => ph.carte = 'tenebres');
       if (this.mut('patinoire')) def.phases.forEach(ph => ph.carte = 'glace');
       if (this.mut('chaos')) { const r = RNG(b.seed); for (const t of r.shuffle(Object.keys(TRAITS).filter(t => !def.traits.includes(t))).slice(0, 2)) def.traits.push(t); }
@@ -467,9 +470,9 @@ const G = {
     for (const e of this.eb) this.etincelle(e.x, e.y, b.col, 1);
     this.eb.length = 0; this.hz.length = 0; this.aspiration = null;
     for (const m of this.minions) { m.dead = true; this.explo(m.x, m.y, 30, b.col); }
-    for (let i = 0; i < 7; i++) setTimeout(() => { this.explo(b.x + R.range(-50, 50), b.y + R.range(-50, 50), 130, i % 2 ? '#fff' : b.col); this.secoue(10); }, i * 150);
-    this.ralentir(.25, 1.3); this.secoue(22); this.gel = .2; this.flash = .6; Son.play('mortBoss');
-    this.lumiere(b.x, b.y, 600, b.col, 1.2); this.marque(b.x, b.y, b.r * 2.2);
+    for (let i = 0; i < 7; i++) setTimeout(() => { this.explo(b.x + R.range(-50, 50), b.y + R.range(-50, 50), 110, b.col); this.secoue(10); }, i * 150);
+    this.ralentir(.25, 1.3); this.secoue(22); this.gel = .2; this.flash = .3; Son.play('mortBoss');
+    this.lumiere(b.x, b.y, 600, b.col, .75); this.marque(b.x, b.y, b.r * 2.2);
     this.etat = 'interlude'; this.interT = 0;
     Musique.baisser(.85);
     this.p.hp = this.p.hpMax; this.texte(this.p.x, this.p.y - 34, 'Vie restaurée', '#46e39b', 18);
@@ -764,10 +767,10 @@ function majJoueur(dt) {
     if (d.t >= d.dur) { if (d.grappin) { p.x = d.grappin.x; p.y = d.grappin.y; } p.dash = null; p.vx = d.vx * .15; p.vy = d.vy * .15; }
   } else {
     let mx = 0, my = 0;
-    if (Input.down(K.haut) || Input.down('ArrowUp')) my--;
-    if (Input.down(K.bas) || Input.down('ArrowDown')) my++;
-    if (Input.down(K.gauche) || Input.down('ArrowLeft')) mx--;
-    if (Input.down(K.droite) || Input.down('ArrowRight')) mx++;
+    if (Input.down(K.haut)) my--;
+    if (Input.down(K.bas)) my++;
+    if (Input.down(K.gauche)) mx--;
+    if (Input.down(K.droite)) mx++;
     const l = Math.hypot(mx, my) || 1;
     let glisse = Arene.glace;
     for (const h of G.hz) if (h.kind === 'givre' && HZ.givre.actif(h, p)) glisse = true;
@@ -836,7 +839,7 @@ function majTirsJoueur(dt) {
       const vrai = tg.proxy || tg;
       if (b.hits.has(vrai) || vrai.dead) continue;
       if (vrai === bo && !tg.proxy ? d2(b.x, b.y, tg.x, tg.y) < (b.r + tg.r * 2.3) ** 2 && toucheSilhouette(bo, b.x, b.y, b.r) : d2(b.x, b.y, tg.x, tg.y) < (b.r + tg.r) ** 2) {
-        if (vrai === bo && bouclierBoss(bo)) { b.hits.add(vrai); G.etincelle(b.x, b.y, '#7fd8ff', 2); if (G.protegeT <= 0) { G.texte(bo.x, bo.y - bo.r - 14, 'Protégé', '#7fd8ff', 14); G.protegeT = .6; } continue; }
+        if (vrai === bo && bouclierBoss(bo)) { b.hits.add(vrai); G.etincelle(b.x, b.y, '#7fd8ff', 2); if (G.protegeT <= 0) { G.texte(bo.x, bo.y - bo.r - 14, 'Protégé', '#7fd8ff', 16); G.protegeT = .6; } continue; }
         if (vrai === bo && bo.miroir > 0 && !b.spec) {
           b.dead = true;
           EB(b.x, b.y, ang(b.x, b.y, G.p.x, G.p.y), 380, { dmg: DMG(.6), r: 5, col: '#ffffff' });
@@ -1161,7 +1164,7 @@ function majCombat(dt) {
   G.fx = G.fx.filter(f => f.t < f.dur);
   G.lumieres = G.lumieres.filter(l => l.t < l.dur);
   G.parts = G.parts.filter(q => q.life > 0);
-  const maxP = { faible: 250, normale: 900, elevee: 1800 }[G.opts.particules] || 900;
+  const maxP = Fluide.mini() ? 80 : { faible: 160, normale: 600, elevee: 1500 }[G.opts.particules] || 600;
   if (G.parts.length > maxP) G.parts.splice(0, G.parts.length - maxP);
   if (G.arretHz > 0) G.arretHz -= dt;
   if (G.mut('energie')) p.energie = ST.eMax;
@@ -1186,6 +1189,8 @@ function majCombat(dt) {
 let dernier = performance.now();
 let erreursBoucle = 0;
 function boucle(now) {
+  if (Fluide.saute(now)) return void requestAnimationFrame(boucle);
+  Fluide.mesurer(now);
   // la boucle continue même si une image plante (sinon l'écran restait figé)
   try { pasBoucle(now); } catch (e) { if (erreursBoucle++ < 20) console.error(e); }
   if (typeof PostFX !== 'undefined') try { PostFX.rendre(); } catch (e) { PostFX.ok = false; }

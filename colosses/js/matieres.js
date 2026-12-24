@@ -122,9 +122,12 @@ void sol(vec2 p, out float h, out vec3 a, out vec3 e, out float sp){
     vec2 q = min(t.zw, 80. - t.zw); float riv = 1. - smoothstep(1.4, 3., length(q - 9.));
     float grille = step(fract(t.y * 17.3), .1);
     vec2 l = t.zw;
-    float fente = grille * step(.5, fract(l.y / 10.)) * step(12., l.x) * step(l.x, 68.) * step(12., l.y) * step(l.y, 68.);
-    a = mix(vec3(.02, .022, .026), base, bev) * (1. - fente * .85) + vec3(.05) * riv;
-    e = vec3(1., .42, .1) * .2 * fente;
+    // bouche d'évacuation ronde à rayons (plus de rayures orange en rectangle)
+    vec2 dc = l - 40.; float rd = length(dc), an = atan(dc.y, dc.x);
+    float fente = grille * (1. - smoothstep(19., 20.5, rd)) * step(5., rd) * step(.45, fract(an / 6.2832 * 8.));
+    float bord = grille * smoothstep(19.5, 20.5, rd) * (1. - smoothstep(22., 23.5, rd));
+    a = mix(vec3(.02, .022, .026), base, bev) * (1. - fente * .85) + vec3(.05) * riv + vec3(.035) * bord;
+    e = vec3(0.);
     // bandes de danger usées le long des bords haut et bas
     float bande = clamp(step(p.y, ar.y + 16.) + step(ar.y + ar.w - 16., p.y), 0., 1.);
     float raie = step(.5, fract((p.x + p.y) / 28.));

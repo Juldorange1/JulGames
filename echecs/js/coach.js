@@ -917,8 +917,10 @@
     box.querySelector('.coach-fermer').onclick = () => fermer();
     box.querySelector('.coach-prec').onclick = () => bouger(-1);
     box.querySelector('.coach-suiv').onclick = () => bouger(1);
-    etat = { ctx, el: box, id, pages: null, page: 0 };
+    etat = { ctx, el: box, id, pages: null, page: 0, surCoupAvant: ctx.plateau.opts.surCoup };
     ctx.plateau.bloquer();
+    // un coup joué sur l'échiquier pendant que le coach est ouvert : il l'analyse (il n'est pas joué dans la partie)
+    ctx.plateau.opts.surCoup = (uci) => coupSurPlateau(uci);
     attente('Le coach regarde la position…');
     preparer(ctx, id).then((pages) => {
       if (!etat || etat.id !== id) return;
@@ -945,6 +947,8 @@
     const ecr = e.ctx.conteneur.closest('.ecran');
     if (ecr) { ecr.classList.remove('coach-actif'); requestAnimationFrame(() => window.App.redimensionner()); }
     e.ctx.plateau.coachDessin(null);
+    e.ctx.plateau.opts.surCoup = e.surCoupAvant;
+    e.ctx.plateau.bloquer();
     if (!sansRestaurer) e.ctx.restaurer();
   }
   const ouvert = () => !!etat;
@@ -961,6 +965,16 @@
     const ctx = etat.ctx;
     ctx.plateau.afficher(window.Regles.lireFen(v.fen || etat.base), { variante: ctx.variante, dernier: v.dernier || null });
     ctx.plateau.coachDessin(v.dessin || []);
+    // sur la position de départ, on peut jouer son coup directement sur l'échiquier
+    if (etat.legaux && etat.pages.some((p) => p.tonCoup) && (!v.fen || v.fen === etat.base)) ctx.plateau.autoriser(etat.legaux, etat.S);
+    else ctx.plateau.bloquer();
+  }
+  function coupSurPlateau(uci) {
+    if (!etat || !etat.pages) return;
+    const i = etat.pages.findIndex((p) => p.tonCoup);
+    if (i < 0) return;
+    if (etat.page !== i) { etat.page = i; montrer(); }
+    if (etat.analyserCoup) etat.analyserCoup(uci);
   }
   function montrer() {
     const pg = etat.pages[etat.page];
@@ -1002,6 +1016,11 @@
     const opts = [...corps.querySelectorAll('.coach-opt')];
     opts.forEach((x) => x.classList.remove('coach-cache'));
     for (let i = opts.length - 1; i >= 0 && corps.scrollHeight > corps.clientHeight + 1; i--) if (opts[i].offsetParent) opts[i].classList.add('coach-cache');
+    // « Ton coup » : les raisons sont rangées de la plus à la moins importante ; les dernières s'effacent si ça déborde
+    const li = [...corps.querySelectorAll('.coach-pli2 li')];
+    li.forEach((x) => x.classList.remove('coach-cache'));
+    const vus = li.filter((x) => x.offsetParent);
+    for (let i = vus.length - 1; i >= 1 && corps.scrollHeight > corps.clientHeight + 1; i--) vus[i].classList.add('coach-cache');
   }
 
   // --------------------------------------------------------------------
@@ -1031,6 +1050,7 @@
     const legaux = partie.legaux();
     partie.detruire();
     if (!legaux.length) throw new Error('fin');
+    etat.legaux = legaux; etat.S = S;
     attente('Le coach cherche les meilleurs coups…');
     const lignes = (await ctx.lignes()).filter((l) => l && l.pv && l.pv.length);
     if (!etat || etat.id !== id) throw new Error('fermé');
@@ -1302,12 +1322,12 @@
         pages.push({ nom: '? Les autres coups', html: h3, vues });
       }
     }
-    // ---------- Page 4 : « Ton coup » — on tape un coup, le coach dit pourquoi il est bon ou mauvais ----------
+    // ---------- Page 4 : « Ton coup » — on joue un coup sur l'échiquier (ou on le tape), le coach dit pourquoi il est bon ou mauvais ----------
     if (cl) pages.push(pageTonCoup(ctx, D, { P0, S, O, best, suite, sanBest, fBest }));
     return pages;
   }
   // =====================================================================
-  //  « TON COUP » : le joueur tape un coup, le coach l'explique en détail
+  //  « TON COUP » : le joueur joue un coup sur l'échiquier (ou le tape), le coach l'explique en détail
   // =====================================================================
   const normCoup = (t) => t.replace(/[+#!?\s]/g, '').replace(/0/g, 'O').replace(/=/g, '').replace(/^o-o(-o)?$/i, (m) => m.toUpperCase());
   // les coups légaux avec leur notation (française), pour reconnaître ce que le joueur tape
@@ -1346,18 +1366,25 @@
   function pageTonCoup(ctx, D, o) {
     const { P0, S, O, best, sanBest, fBest } = o;
     const vues = [{ dessin: fBest ? [fBest] : [] }];
-    const html = '<div class="coach-ton-coup"><p>Tape un coup (<b>e4</b>, <b>Cf3</b>, <b>Fxc4</b>, <b>O-O</b>…) : le coach te dit surtout <b>pourquoi il est moins bon que le meilleur coup</b>, puis sa tactique et sa stratégie.</p>' +
-      '<div class="coach-saisie"><input type="text" class="coach-input" maxlength="10" placeholder="ton coup" autocomplete="off" spellcheck="false"><button class="bouton principal coach-analyser">Analyser</button></div>' +
+    const html = '<div class="coach-ton-coup"><p>♟ <b>Joue ton coup directement sur l’échiquier</b>, ou écris son nom (<b>e4</b>, <b>Cf3</b>, <b>O-O</b>…) : le coach te dit surtout <b>pourquoi il est moins bon que le meilleur coup</b>, puis sa tactique et sa stratégie.</p>' +
+      '<div class="coach-saisie"><input type="text" class="coach-input" maxlength="10" placeholder="ou écris-le" autocomplete="off" spellcheck="false"><button class="bouton principal coach-analyser">Analyser</button><button class="bouton coach-autre" title="Remet la position de départ : joue un autre coup sur l’échiquier">↺ Autre coup</button></div>' +
       '<div class="coach-resultat"></div></div>';
     let liste = null;
     const init = (corps, choisir) => {
       const inp = corps.querySelector('.coach-input'), res = corps.querySelector('.coach-resultat');
-      const lancer = async () => {
+      const intro = corps.querySelector('.coach-ton-coup > p'), btAutre = corps.querySelector('.coach-autre');
+      let essai = 0;
+      btAutre.style.display = 'none';
+      btAutre.onclick = () => { essai++; inp.value = ''; res.innerHTML = ''; vues.length = 1; intro.classList.remove('coach-masque'); btAutre.style.display = 'none'; choisir(0); ajuster(corps); };
+      const lancer = async (direct) => {
+        const moi = ++essai;
         if (!liste) liste = coupsNommes(ctx);
-        const c = trouverCoup(liste, inp.value);
+        const c = direct ? liste.find((x) => x.uci === direct) : trouverCoup(liste, inp.value);
         if (!c) { res.innerHTML = '<p class="coach-menace">Coup non reconnu ou impossible ici. Exemples de coups possibles : ' + liste.slice(0, 6).map((x) => '<b>' + x.san + '</b>').join(', ') + '.</p>'; ajuster(corps); return; }
         inp.value = c.san;
-        const intro = corps.querySelector('.coach-ton-coup > p'); if (intro) intro.classList.add('coach-masque');
+        intro.classList.add('coach-masque'); btAutre.style.display = '';
+        // le coup apparaît tout de suite sur l'échiquier, pendant le calcul
+        try { const p = new window.Regles.Partie(ctx.variante, ctx.fen0, ctx.coups.concat(c.uci)); vue({ fen: p.fen, dernier: window.App.dernierCoupCases(c.uci) }); p.detruire(); } catch (e) { /* rien */ }
         res.innerHTML = '<p class="coach-attente">Le coach calcule ' + c.san + '…</p>';
         const id = etat && etat.id;
         let ligne = D.lignes.find((l) => l.pv[0] === c.uci);
@@ -1366,7 +1393,7 @@
           // ce coup est chiffré au MÊME réglage que les meilleurs coups, et gardé : le même chiffre partout
           try { ligne = await window.App.evalCoup(ctx.variante, ctx.fen0, ctx.coups, c.uci, { role: 'coach' }); } catch (e) { ligne = null; }
         }
-        if (!etat || etat.id !== id) return;
+        if (!etat || etat.id !== id || moi !== essai || !corps.contains(res)) return;
         if (!ligne) { res.innerHTML = '<p class="coach-menace">Le moteur n’a pas pu calculer ce coup.</p>'; return; }
         vues.length = 1;
         const secs = expliquerCoup(ctx, D, { P0, S, O, best: bestL, sanBest, fBest }, c, { score: ligne.score, pv: ligne.pv.slice(0, 8) }, vues);
@@ -1385,11 +1412,11 @@
         choisir(secs[0].vue);
         ajuster(corps);
       };
-      corps.querySelector('.coach-analyser').onclick = lancer;
+      corps.querySelector('.coach-analyser').onclick = () => lancer();
+      etat.analyserCoup = lancer;
       inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); lancer(); } e.stopPropagation(); };
-      setTimeout(() => inp.focus(), 50);
     };
-    return { nom: '✍ Ton coup', html, vues, init };
+    return { nom: '♟ Ton coup', html, vues, init, tonCoup: true };
   }
   // l'explication détaillée d'un coup, en 4 parties : verdict, tactique, stratégie, comparaison
   function expliquerCoup(ctx, D, o, c, l, vues) {

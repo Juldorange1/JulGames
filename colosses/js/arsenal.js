@@ -547,7 +547,7 @@ TAL.push(
   {
     id: 'echange', nom: 'Permutation', ico: '⇄', rech: 6, desc: 'Tu échanges ta place avec celle du boss.',
     use(p) {
-      const b = G.boss;
+      const b = G.boss || plusProche(G.mx, G.my); // en Survie : l'ennemi le plus près du viseur
       if (!b || b.mort || b.air || b.intro > 0) { Son.play('vide'); return 'gratuit'; }
       const x = p.x, y = p.y;
       G.fx.push({ kind: 'fantome', x, y, t: 0, dur: .3 });
@@ -783,6 +783,7 @@ SPEC.push(
       for (const e of G.eb) e.gel = t;
       G.gelT = t; G.arretHz = t;
       if (G.boss && !G.boss.mort) G.etourdir(G.boss, t, 'Figé !');
+      for (const m of G.minions) if (m.horde && !m.dead) m.fige = t;
       G.flash = .3; Son.play('gong');
     }
   }

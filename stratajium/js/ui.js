@@ -756,12 +756,15 @@ const isSh = id => !!T[E.TI[id]].fac;
   // sans aucun avantage. Les prochains jours sont calculés à l'avance avec de gros réglages (js/robots.js, outils/robot.js) ;
   // sinon le jeu cherche lui-même en fond, avec de plus petits réglages.
   let robotW = null;
+  // défi du jour (c.date) ou de la semaine (c.wk) : le résultat du robot, calculé à l'avance (js/robots.js) ou dans le jeu
+  const robotKey = c => c.wk !== undefined ? 'S' + c.wk : c.date;
+  const robotLs = c => c.wk !== undefined ? 'robotSemaine' : 'robotJour';
   const robotKnown = c => {
     if (c.goal === 'defi') return null;
-    const t = window.PANTHEA_ROBOTS && window.PANTHEA_ROBOTS[c.date];
+    const t = window.PANTHEA_ROBOTS && window.PANTHEA_ROBOTS[robotKey(c)];
     if (t && t.goal === c.goal && t.d) return t;
-    const r = lsGet('robotJour', null);
-    return r && r.date === c.date && r.v === 5 ? r : null;
+    const r = lsGet(robotLs(c), null);
+    return r && r.date === robotKey(c) && r.goal === c.goal && r.v === 5 ? r : null;
   };
   function robotDay(c) {
     const k = robotKnown(c);
@@ -771,12 +774,14 @@ const isSh = id => !!T[E.TI[id]].fac;
       robotW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       robotW.onmessage = e => {
         const x = e.data; robotW.terminate(); robotW = null;
-        lsSet('robotJour', x ? { date: c.date, v: 5, sc: x.sc, win: x.d.won, d: x.d } : { date: c.date, v: 5, none: true });
+        const w = x && (c.goal === 'carnage' || c.goal === 'survie' ? x.d.won : x.d.win);
+        lsSet(robotLs(c), x ? { date: robotKey(c), goal: c.goal, v: 5, sc: x.sc, win: w, d: x.d } : { date: robotKey(c), goal: c.goal, v: 5, none: true });
         if ($('menu').classList.contains('on')) renderDaily();
-        if (G && G.mode === 'daily' && !G.over) render();
+        if ($('season').classList.contains('on')) renderSeason();
+        if (G && (G.mode === 'daily' || G.mode === 'season') && !G.over) render();
       };
       robotW.onerror = () => { robotW = null; };
-      robotW.postMessage({ s: dailyState(c), c: { seed: c.seed, goal: c.goal, level: c.level, perso: c.perso } });
+      robotW.postMessage(c.wk !== undefined ? { s: seasonState(c), c: { fix: hashStr('fixe-semaine-' + c.wk), goal: c.goal, level: seasonLevel(c), perso: c.perso } } : { s: dailyState(c), c: { seed: c.seed, goal: c.goal, level: c.level, perso: c.perso } });
     } catch (e) { robotW = null; }
     return null;
   }
@@ -850,7 +855,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     if (pre.mode === 'season') h += `<h2 class="title">🗓️ ${L('Défi de la semaine')}</h2><div class="evcard"><b>${seasonName(pre.season.rule)}</b>${seasonDesc(pre.season.rule)}</div>`;
     if (daily) { const c = pre.daily; h += `<h2 class="title">📅 ${L('Défi du jour')}</h2><p class="center">${LEVELIC[c.level]} ${levelName(c.level)} · ${I18N.persoName(c.perso)} · ${I18N.mapName(pre.map)}</p>`; }
     if (pre.chal) {
-      h += `<div class="evcard"><b>🏆 ${L('Record')} : ${dailyName(pre.chal)}</b>${dailyDesc(pre.chal)}<br><small>${scoreHelp()}</small>${daily ? `<br><small class="gold">${robotTxt(pre.daily)}</small>` : ''}</div>`;
+      h += `<div class="evcard"><b>🏆 ${L('Record')} : ${dailyName(pre.chal)}</b>${dailyDesc(pre.chal)}<br><small>${scoreHelp()}</small>${daily || pre.mode === 'season' ? `<br><small class="gold">${robotTxt(daily ? pre.daily : pre.season)}</small>` : ''}</div>`;
       if (pre.fac) h += `<p class="center">${facTag(pre.fac)}</p>`;
       h += armyChips(pre);
       if (pre.chal === 'defi') {
@@ -1429,10 +1434,10 @@ const isSh = id => !!T[E.TI[id]].fac;
     // d'abord les récompenses (le résultat est enregistré tout de suite), puis le bilan
     bilanGains(); // ce que tu gagnes, gardé pour le bilan
     if (!G.practice) commit();
-    renderBilan();
+    if (G.mode !== 'puzzle') renderBilan();
     setTimeout(() => {
       if (!G || !G.over || !$('game').classList.contains('on')) return;
-      const showB = () => { if (G && G.over) $('endModal').hidden = false; };
+      const showB = () => { if (G && G.over && G.mode !== 'puzzle') $('endModal').hidden = false; }; // pas de bilan pour une énigme
       const r = cur >= 0 && !G.practice ? run() : null;
       if (r && (r.pending.length || r.news.length)) { afterRewards = showB; nextReward(); } else showB();
     }, 700);
@@ -1621,14 +1626,14 @@ const isSh = id => !!T[E.TI[id]].fac;
     G.kmErr = errKm; G.kmAll = allKm;
     const big = []; mv.forEach((m, i) => { if (m.p === me && ['gaffe', 'erreur', 'rate'].includes(m.cls)) big.push(i); });
     const nUnique = mv.filter(m => m.p === me && m.cls === 'unique').length;
-    const kl = big.slice(0, 7).map(i => {
+    const kl = big.map(i => { // toutes tes erreurs (la liste défile à la molette si elle est longue)
       const m = mv[i], see = G.km.includes(i);
       const [, ic, lbl, col] = CLS().find(c => c[0] === m.cls);
       const ms = m.cls === 'rate' ? (G.st.missed || []).find(x => x.h === m.h && x.p === me) : null;
       const what = (m.txt || '?') + (ms ? `<br>⚔️ ${L('{a} pouvait prendre {v}', { a: pieceLabel(me, ms.ai), v: pieceLabel(op, ms.vi) })}` : '');
       return `<li class="km2${see ? ' km' : ''}"${see ? ` data-km="${i}"` : ''} style="--c:${col}"><span class="kic">${ic}</span><span class="ktx"><b style="color:${col}">${lbl}</b> · ${L('Tour {n}', { n: m.turn })}<br>${L('Ton coup')} : ${what}${m.better ? `<br><span class="kbest">✔ ${L('Il fallait')} : ${m.better}</span>` : ''}</span>${see ? `<span class="kgo">👁 ${L('Voir')}</span>` : ''}</li>`;
     });
-    const keys = (kl.length ? `<ul class="errs2">${kl.join('')}</ul>${big.length > 7 ? `<p class="muted small">${L('… et {n} autre(s) : utilise ◀ ▶ sur la carte.', { n: big.length - 7 })}</p>` : ''}`
+    const keys = (kl.length ? `<ul class="errs2">${kl.join('')}</ul>`
       : `<p class="okmsg">${L('Aucune grosse erreur : bien joué !')}</p>`)
       + (nUnique ? `<p class="small">✨ ${L('{n} coup(s) unique(s) : le seul bon coup, et tu l’as trouvé !', { n: nUnique })}</p>` : '');
     const seeAll = (allKm.length ? `<button class="big seeall" data-kall="1">🎬 ${L('Revoir toute la partie coup par coup')}</button>` : '')
@@ -2022,7 +2027,7 @@ const isSh = id => !!T[E.TI[id]].fac;
       else if (s.goal === 'endurance') t += `<span class="scline" id="scLine">💀 ${L('Pertes : {n}', { n: tot(me) })} · <span class="p${op}">${tot(op)}</span></span>`;
       else if (s.goal === 'chasse') t += `<span class="scline" id="scLine">🎯 ${I18N.goalName(s.goal)}</span>`;
       else if (s.goal === 'percee') t += `<span class="scline" id="scLine">🎯 ${I18N.goalName(s.goal)}</span>`;
-      if (G.chal) { const rb = G.mode === 'daily' && G.daily ? robotKnown(G.daily) : null; t += `<span class="scline" id="scLine">🏆 ${recInfo(G, G.chal, true).txt}${rb && rb.d ? `<br>🤖 ${goalTxt(G.chal, rb.d)}` : ''}</span>`; }
+      if (G.chal) { const rb = G.mode === 'daily' && G.daily ? robotKnown(G.daily) : G.mode === 'season' && pre && pre.season ? robotKnown(pre.season) : null; t += `<span class="scline" id="scLine">🏆 ${recInfo(G, G.chal, true).txt}${rb && rb.d ? `<br>🤖 ${goalTxt(G.chal, rb.d)}` : ''}</span>`; }
     return t;
   }
   // ---------- colonnes sans défilement ----------
@@ -2207,11 +2212,16 @@ const isSh = id => !!T[E.TI[id]].fac;
   function renderHint0(v) {
     const s = G.s, hint = $('hint'), opts = $('opts');
     let h = '', o = [];
-    if (G.over) { h = I18N.why(s.why); o.push(`<button class="main" data-o="bilan">📊 ${L('Bilan')}</button>`, `<button data-o="next">${L('Continuer')}</button>`); if (G.history.length && canBack()) o.push(`<button data-o="undo">↶ ${L('Annuler le dernier coup')}</button>`); }
+    if (G.over && G.mode === 'puzzle') { // énigme : pas de bilan, on recommence ou on quitte (et la suivante si c'est gagné)
+      h = s.winner === G.me ? '🧩 ' + L('Énigme résolue !') : I18N.why(s.why);
+      if (s.winner === G.me && G.pz.i + 1 < pzList().length) o.push(`<button class="main" data-o="pznext">➡️ ${L('Énigme suivante')}</button>`);
+      o.push(`<button${s.winner === G.me ? '' : ' class="main"'} data-o="pzre">↺ ${L('Recommencer')}</button>`, `<button data-o="pzq">${L('Quitter')}</button>`);
+    }
+    else if (G.over) { h = I18N.why(s.why); o.push(`<button class="main" data-o="bilan">📊 ${L('Bilan')}</button>`, `<button data-o="next">${L('Continuer')}</button>`); if (G.history.length && canBack()) o.push(`<button data-o="undo">↶ ${L('Annuler le dernier coup')}</button>`); }
     else if (!humanTurn()) h = '';
     else if (s.phase === 'draft') {
       h = s.ev === 'inverse' ? L('Draft inversé : choisis dans la réserve commune un perso… qui ira à ton adversaire !') : L('Draft caché : pioche une pièce face cachée.');
-      if (s.ev === 'cache') o.push(`<button class="main" data-o="draw">${L('Piocher')}</button>`); else o.push(`<button class="main" data-o="pool">${L('Ouvrir la réserve')}</button>`);
+      if (s.ev === 'cache') o.push(`<button class="main" data-o="draw">${L('Piocher')}</button>`);;
     } else if (s.phase === 'decl') {
       h = L('Annonce ta prochaine action : recruter, placer, ou touche un de tes persos pour annoncer que tu l’activeras.');
       o.push(`<button data-o="decl:rec">${L('Annoncer : recruter')}</button>`, `<button data-o="decl:pla">${L('Annoncer : placer')}</button>`);
@@ -2239,6 +2249,7 @@ const isSh = id => !!T[E.TI[id]].fac;
         setTimeout(() => { if (G && G.id === id && G.s.ply === ply && humanTurn() && legal().length === 1) doAction({ k: 'pass' }); }, 1200);
       }
     }
+    if (G.mode === 'puzzle' && !G.over && humanTurn() && !G.sel) o.push(`<button data-o="pzre">↺ ${L('Recommencer')}</button>`, `<button data-o="pzq">${L('Quitter')}</button>`);
     if (!G.over && humanTurn() && G.botTurn && G.botTurn.done && G.botTurn.lines.length) h = `<div class="botlast">🤖 ${G.botTurn.lines.join(' · ')} <button class="ghost sm" id="btnPeek">↺ ${L('Revoir son coup')}</button></div>` + h;
     hint.innerHTML = h;
     if ($('btnPeek')) $('btnPeek').onclick = peekBot;
@@ -2247,9 +2258,11 @@ const isSh = id => !!T[E.TI[id]].fac;
       const k = b.dataset.o;
       b.onclick = () => {
         if (k === 'next') return endNext();
+        if (k === 'pzre') { sfx('page'); return startPuzzle(G.pz.i); }
+        if (k === 'pznext') { sfx('page'); return startPuzzle(G.pz.i + 1); }
+        if (k === 'pzq') { $('endModal').hidden = true; return leaveGame(); }
         if (k === 'bilan') { renderBilan('err'); $('endModal').hidden = false; sfx('page'); return; }
         if (k === 'undo') return undo();
-        if (k === 'pool') return openSheet('pool');
         if (k === 'cancel') { G.sel = null; sfx('annule'); return render(); }
         if (k === 'pass') return doAction({ k: 'pass' });
         if (k === 'draw') return doAction({ k: 'pioche' });
@@ -2270,7 +2283,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     const t = T[i];
     const who = o === 0 || o === 1 ? ' · ' + esc(PN[o]) : ' · ' + L('réserve commune');
     $('infoCard').innerHTML = `<div class="ihead">${token(i, o)}<div><div class="iname">${tn(i)}</div><div class="icat">${catName(t.cat)}${who}${t.cost ? ` · <span class="icost">💎 ${t.cost}</span>` : ''}</div></div></div>
-      <div class="ibody"><div class="idesc">${td(i)}${G && G.s.mast && (o === 0 || o === 1) && G.s.mast[o].includes(i) ? `<p class="imast">🎖️ ${mastText(t.id)}</p>` : ''}</div>${SCENES[t.id] ? `<div class="idiag">${sceneDiagram(t.id)}</div>` : (t.cat === 'G' || t.cat === 'S') && !(G && (G.s.g.hex || G.s.g.tri)) ? (NODIAG[t.id] ? '' : `<div class="idiag">${moveDiagram(t.id)}<small>${L('vert : où il peut aller · rouge : qui il peut tuer')}</small></div>`) : ''}</div>${q !== undefined ? specLine(q) : ''}`;
+      <div class="ibody"><div class="idesc">${td(i)}${G && G.s.mast && (o === 0 || o === 1) && G.s.mast[o].includes(i) ? `<p class="imast">🎖️ ${mastText(t.id)}</p>` : ''}</div>${SCENES[t.id] ? `<div class="idiag">${sceneDiagram(t.id)}</div>` : (t.cat === 'G' || t.cat === 'S') ? (NODIAG[t.id] ? '' : `<div class="idiag">${moveDiagram(t.id)}<small>${L('vert : où il peut aller · rouge : qui il peut tuer')}</small></div>`) : ''}</div>${q !== undefined ? specLine(q) : ''}`;
     fitSide();
   }
   function specLine(q) { const k = G && G.s.g.spec[q]; return k ? `<div class="specline">${specSvg(G.s.g, q)}<span><b>${I18N.specName(k)}</b> : ${I18N.specDesc(k)}</span></div>` : ''; }
@@ -2413,6 +2426,30 @@ const isSh = id => !!T[E.TI[id]].fac;
     ni: { p: { 45: ['ni', 0], 31: ['c3', 0], 24: ['s', 1], 30: ['s', 1], 10: ['s', 1] }, steps: [[{ glow: [24, 30] }], [{ kill: [24, 30] }]] },
     nj: { p: { 45: ['nj', 0], 30: ['os', 0], 31: ['c3', 0], 32: ['os', 0], 17: ['g4', 1] }, steps: [[{ glow: [30, 31, 32] }], [{ ic: [30, '🛡️'] }, { ic: [31, '🛡️'] }, { ic: [32, '🛡️'] }]] },
     nk: { p: { 45: ['nk', 0], 36: ['os', 0], 38: ['os', 0], 40: ['os', 0], 10: ['s', 1] }, steps: [[{ glow: [36, 38, 40] }], [{ mv: [36, 29] }, { mv: [38, 31] }, { mv: [40, 33] }]] },
+    c6: { p: { 38: ['c6', 0], 37: ['s', 0], 24: ['g2', 1] }, steps: [[{ glow: [24] }], [{ kill: [24] }, { mv: [38, 24] }], [{ glow: [37] }], [{ kill: [37] }, { txt: '+70 💎' }]] },
+    ob: { p: { 38: ['ob', 0], 10: ['g2', 1] }, steps: [[{ glow: [17] }], [{ mv: [38, 17] }], [{ glow: [10] }], [{ kill: [10] }]] },
+    bt: { p: { 10: ['bt', 1], 38: ['g2', 0], 36: ['s', 0] }, steps: [[{ txt: '❤️×5' }], [{ mv: [10, 17] }], [{ mv: [17, 24] }], [{ mv: [24, 31] }], [{ glow: [38] }], [{ kill: [38] }, { ic: [38, '💥'] }]] },
+    bn: { p: { 10: ['bn', 1], 38: ['g2', 0] }, steps: [[{ txt: '❤️×3' }], [{ add: [9, 'mi', 1] }], [{ add: [11, 'mi', 1] }, { txt: '−15 💎' }]] },
+    bd: { p: { 3: ['bd', 1], 17: ['s', 0], 24: ['g2', 0], 31: ['g4', 0] }, steps: [[{ glow: [10, 17, 24, 31] }], [{ kill: [17, 24] }, { ic: [17, '🔥'] }, { ic: [24, '🔥'] }]] },
+    bh: { p: { 10: ['bh', 1], 17: ['g4', 0], 38: ['c4', 0] }, steps: [[{ glow: [10] }, { txt: '❤️ −1' }], [{ add: [9, 'mi', 1] }], [{ glow: [17] }], [{ kill: [17] }]] },
+    bq: { p: { 10: ['bq', 1], 38: ['s', 0] }, steps: [[{ add: [9, 'ab', 1] }], [{ mv: [9, 23] }], [{ add: [11, 'ab', 1] }]] },
+    bk: { p: { 3: ['bk', 1], 31: ['c4', 0], 36: ['s', 0] }, steps: [[{ glow: [10, 17, 24, 31] }], [{ mv: [31, 10] }], [{ kill: [10] }]] },
+    bg: { p: { 10: ['bg', 1], 38: ['c4', 0], 36: ['s', 0] }, steps: [[{ glow: [38] }], [{ ic: [38, '❄️'] }]] },
+    bv: { p: { 10: ['bv', 1], 31: ['g4', 0] }, steps: [[{ ic: [31, '🔴'] }], [{ glow: [31] }], [{ kill: [31] }, { ic: [31, '🌋'] }]] },
+    bw: { p: { 10: ['bw', 1], 38: ['g2', 0] }, steps: [[{ glow: [31] }], [{ wall: [31] }], [{ glow: [37] }], [{ wall: [37] }]] },
+    bs: { p: { 3: ['bs', 1], 38: ['c4', 0], 36: ['s', 0] }, steps: [[{ mv: [3, 31] }], [{ ic: [31, '👻'] }], [{ glow: [38] }], [{ kill: [38] }]] },
+    bp: { p: { 17: ['bp', 1], 31: ['s', 0], 33: ['g2', 0], 45: ['g4', 0] }, steps: [[{ glow: [31, 33] }], [{ kill: [31, 33] }, { ic: [31, '🔥'] }, { ic: [33, '🔥'] }], [{ txt: '🔥 ❤️×2' }]] },
+    bb: { p: { 3: ['bb', 1], 24: ['g2', 0], 38: ['s', 0] }, steps: [[{ glow: [10, 17, 24, 31, 38, 45] }], [{ kill: [24] }, { wall: [24] }]] },
+    bc: { p: { 3: ['bc', 1], 2: ['mi', 1], 4: ['mi', 1], 9: ['mi', 1], 11: ['mi', 1], 32: ['s', 0] }, steps: [[{ mv: [11, 18] }], [{ mv: [18, 25] }], [{ kill: [32] }, { mv: [25, 32] }]] },
+    bl: { p: { 10: ['bl', 1], 31: ['g4', 0] }, steps: [[{ ic: [10, '🌊'] }, { ic: [31, '🔴'] }], [{ kill: [31] }, { mv: [10, 31] }]] },
+    bm: { p: { 3: ['bm', 1], 23: ['s', 0], 24: ['g2', 0], 25: ['g4', 0] }, steps: [[{ glow: ROW(3) }], [{ mv: [23, 30] }, { mv: [24, 31] }, { mv: [25, 32] }]] },
+    bo: { p: { 10: ['bo', 1], 38: ['g2', 0] }, steps: [[{ wall: [17] }], [{ wall: [24] }], [{ txt: '❤️ +1' }]] },
+    bj: { p: { 10: ['bj', 1], 24: ['s', 0], 25: ['g2', 0], 38: ['g4', 0] }, steps: [[{ glow: [24] }], [{ kill: [24] }, { ic: [24, '⚡'] }], [{ glow: [25] }], [{ kill: [25] }, { ic: [25, '⚡'] }]] },
+    bx: { p: { 10: ['bx', 1], 17: ['s', 0], 38: ['g2', 0] }, steps: [[{ add: [9, 'mi', 1] }], [{ kill: [17] }], [{ txt: '❤️×4' }], [{ mv: [10, 17] }], [{ glow: [24, 31, 38] }], [{ kill: [38] }, { ic: [38, '🔥'] }]] },
+    sa: { p: { 10: ['sa', 1], 38: ['g2', 0], 8: ['s', 0], 36: ['g4', 0] }, steps: [[{ glow: ROW(1).concat([3, 17, 24, 31, 38, 45]) }], [{ ic: [38, '😵'] }, { ic: [8, '😵'] }]] },
+    sp: { p: { 10: ['sp', 1], 9: ['mi', 1], 11: ['mi', 1], 38: ['c4', 0] }, steps: [[{ ic: [10, '🛡️'] }], [{ kill: [9] }], [{ ic: [10, ''] }, { glow: [10] }]] },
+    sl: { p: { 10: ['sl', 1], 24: ['g2', 0], 38: ['s', 0] }, steps: [[{ glow: [1, 2, 3, 4, 5, 8, 9, 11, 12, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26] }], [{ ic: [24, '🔒'] }]] },
+    sg: { p: { 10: ['sg', 1], 38: ['c4', 0], 17: ['g4', 0] }, steps: [[{ glow: [10] }, { txt: '🏹 ↩️' }], [{ glow: [17] }], [{ txt: '⚔️ ❤️ −1' }]] },
   };
   const sceneActors = sc => {
     if (sc.actors) return sc.actors;
@@ -2880,7 +2917,7 @@ const isSh = id => !!T[E.TI[id]].fac;
     const past = Object.keys(d).map(Number).filter(k => k !== c.wk).sort((a, b) => b - a).slice(0, 5);
     $('seasonBox').innerHTML = `<h2 class="title">🗓️ ${L('Défi de la semaine')}</h2>
       <div class="evcard"><b>${seasonName(c.rule)}</b>${seasonDesc(c.rule)}<br><small class="muted">${L('Encore {n} jour(s) avant la règle suivante.', { n: left })}</small></div>
-      <div class="evcard"><b>🏆 ${L('Record')} : ${dailyName(c.goal)}</b>${dailyDesc(c.goal)}</div>
+      <div class="evcard"><b>🏆 ${L('Record')} : ${dailyName(c.goal)}</b>${dailyDesc(c.goal)}${robotTxt(c) ? `<br><small class="gold">${robotTxt(c)}</small>` : ''}</div>
       <div class="menu-actions"><button class="big" id="btnSeasonGo">${L('Jouer le défi')}</button></div>
       <div class="seasoncols"><div><h3>${L('Ton classement de la semaine')}</h3>${board.length ? `<ol class="board">${board.map((x, k) => `<li class="${k === 0 ? 'gold' : ''}"><b>${x.p}</b> ${L('pts')}${x.m ? ` · ${x.m}` : ''} <small>${new Date(x.d).toLocaleDateString()}</small></li>`).join('')}</ol>` : `<p class="muted">${L('Pas encore de score cette semaine.')}</p>`}</div>
         <div><h3>${L('Tes meilleures semaines')}</h3>${past.length ? `<ul class="board">${past.map(k => `<li><b>${Math.max(...d[k].map(x => x.p))}</b> ${L('pts')}</li>`).join('')}</ul>` : `<p class="muted">${L('Rien pour l’instant.')}</p>`}</div></div>
@@ -2891,8 +2928,9 @@ const isSh = id => !!T[E.TI[id]].fac;
   }
   let seasonFrom = 'ext';
   function openSeason(from) { seasonFrom = from === 'menu' ? 'menu' : 'ext'; cur = -1; myCercle = 0; renderSeason(); show('season'); }
-  function startSeason() {
-    const c = seasonCfg(), R = c.rule;
+  // le défi de la semaine : tout ce qu'il faut pour la partie (le même pour tout le monde)
+  function seasonPre(c) {
+    const R = c.rule;
     const map = E.withSeed(c.mapSeed, () => { const m = R === 'ruche' ? E.hexMap() : E.makeMap('aleatoire', R === 'brulee' ? 4 : 3, R === 'maree'); if (R === 'ombres' || R === 'lumiere' || R === 'guerre') E.addShadowSpecs(m); if (R === 'portails') E.addShadowSpecs(m, [6, 6, 6]); return m; });
     // persos : au hasard pour les règles qui n'imposent pas d'armée ; « Tout ou rien » : tous, Lumière et Ombres mélangées
     if (!c.sh10) { c.sh10 = pick10(E.SH_M, E.SH_G); c.li10 = pick10(E.ALL_M, E.ALL_G); }
@@ -2901,12 +2939,23 @@ const isSh = id => !!T[E.TI[id]].fac;
       : R === 'guerre' ? { gods: [], gards: [], shM: c.sh10[0], shG: c.sh10[1], fac: [1, 1] }
       : R === 'ombres' || R === 'lumiere' ? { gods: c.li10[0], gards: c.li10[1], shM: c.sh10[0], shG: c.sh10[1], fac: [1, 0] } : A;
     if (!fixed && army.fac) E.addShadowSpecs(map);
-    pre = { mode: 'season', season: c, chal: c.goal, hard: [], level: R === 'toutourien' || c.goal === 'survie' ? 'impossible' : 'normal', perso: c.perso, first: hashStr('premier-' + c.wk) % 2, bet: [null, null], map,
+    return { mode: 'season', season: c, chal: c.goal, hard: [], level: seasonLevel(c), perso: c.perso, first: hashStr('premier-' + c.wk) % 2, bet: [null, null], map,
       ev: R === 'brulee' ? 'fragile' : R === 'maree' ? 'maree' : R === 'cimetiere' ? 'murs' : null,
       gods: army.gods, gards: army.gards, shM: army.fac ? army.shM : null, shG: army.fac ? army.shG : null, fac: army.fac,
       boss: R === 'invasion' ? c.boss : R === 'lumiere' ? c.light : null, mana: R === 'tempete' ? 250 : null, myMana: R === 'invasion' ? 150 : null,
       theme: R === 'maree' ? 'abysses' : army.fac && army.fac[0] === 1 ? 'nuit' : null };
-    showPre(false);
+  }
+  const seasonLevel = c => c.rule === 'toutourien' || c.goal === 'survie' ? 'impossible' : 'normal';
+  function startSeason() { pre = seasonPre(seasonCfg()); showPre(false); }
+  // la position de départ du défi de la semaine, exactement celle de la partie (pour le robot)
+  function seasonState(c) {
+    const p = seasonPre(c);
+    return E.withSeed(hashStr('fixe-semaine-' + c.wk), () => {
+      const s = E.newGame({ event: p.ev, first: p.first, map: p.map, gods: p.gods, gards: p.gards, goal: undefined, boss: p.boss, fac: p.fac, shM: p.shM, shG: p.shG, tieTo: 0, squad: null, mast: null });
+      if (p.myMana) s.mana[0] = p.myMana;
+      if (p.mana) s.mana = [p.mana, p.mana];
+      return s;
+    });
   }
 
   // =====================================================================
@@ -3364,5 +3413,5 @@ const isSh = id => !!T[E.TI[id]].fac;
   checkAch(null, true); // succès déjà mérités (anciennes parties) : sans annonce
 
   window.STRAT_TOKEN = token;
-  window.STRAT = { get G() { return G; }, E, render: () => render(), doAction: a => doAction(a), endGame: () => endGame(), undo: () => undo(), get RUNS() { return RUNS; }, openRun: i => openRun(i), startMatch: m => startMatch(m), startDaily: () => startDaily(), get cur() { return cur; }, L, endNext: () => endNext(), dailyCfg: () => dailyCfg(), dailyState: () => dailyState(dailyCfg()), renderMenu: () => renderMenu(), newRun: (c, f) => newRun(c, f) };
+  window.STRAT = { get G() { return G; }, E, render: () => render(), doAction: a => doAction(a), endGame: () => endGame(), undo: () => undo(), get RUNS() { return RUNS; }, openRun: i => openRun(i), startMatch: m => startMatch(m), startDaily: () => startDaily(), seasonCfg: () => seasonCfg(), seasonState: c => seasonState(c), startSeason: () => startSeason(), get cur() { return cur; }, L, endNext: () => endNext(), dailyCfg: () => dailyCfg(), dailyState: () => dailyState(dailyCfg()), renderMenu: () => renderMenu(), newRun: (c, f) => newRun(c, f) };
 })();

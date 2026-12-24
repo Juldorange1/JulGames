@@ -418,3 +418,10 @@ h1, h2, .logo, .t-txt b, .ci-nom, .fin-score b, .hud-bloc b { font-family: 'Sego
 .sons-direct { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .sons-direct .btn { min-height: 38px; padding: 6px 4px; font-size: 16px; }
 .note-val { min-width: 92px; }
+
+/* v7 : entraînement (vitesse du jeu, badge), grandes valeurs de vies */
+.hud-vitesse { display: flex; align-items: center; gap: 8px; }
+.hud-vitesse[hidden] { display: none; }
+.hud-vitesse .hud-bloc { min-width: 96px; padding: 6px 12px; }
+.badge-entr { display: inline-block; margin-left: 10px; padding: 2px 10px; border-radius: 999px; font-size: 16px; color: #1b1405; background: #ffd36b; font-weight: 650; vertical-align: middle; }
+.coeurs b { font-size: 22px; margin-left: 6px; }

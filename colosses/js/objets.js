@@ -37,6 +37,7 @@ Arene.maj = function (dt) {
     if (o.vie) { o.t += dt; if (o.t > o.vie) o.dead = true; }
     // l'arène qui rétrécit (étau) avale les objets restés dehors
     if (!this.dedans(o.x, o.y, o.r * .5)) { o.dead = true; if (o.lien) o.lien.dead = true; }
+    pourTous(p => {
     const dedans = d2(o.x, o.y, p.x, p.y) < (o.r + p.hr) ** 2;
     if (o.kind === 'tremplin' && dedans && o.cd <= 0 && !(p.saut > 0) && !p.dash) {
       // saut : on passe au-dessus de la lave, des fissures et des pics (pas des balles)
@@ -50,8 +51,9 @@ Arene.maj = function (dt) {
       const l = o.lien; p.x = l.x; p.y = l.y; o.cd = l.cd = 1.4; p.iframe = Math.max(p.iframe, .25);
       Son.play('tele'); for (const q of [o, l]) G.fx.push({ kind: 'anneau', x: q.x, y: q.y, r0: 8, r1: 70, t: 0, dur: .35, col: hsl(q.teinte, 100, 70) });
     }
+    if (o.kind === 'piege' && etatPiege(o) === 2 && dedans && !(p.saut > 0)) G.blesser(DMG(.9), 'pieges');
+    });
     if (o.kind === 'piege' && etatPiege(o) === 2) {
-      if (dedans && !(p.saut > 0)) G.blesser(DMG(.9), 'pieges');
       if (b && !b.mort && !b.air && d2(o.x, o.y, b.x, b.y) < (o.r + b.r * .5) ** 2 && !o.boss) { o.boss = true; G.frappe(b, 90, { x: b.x, y: b.y }); }
     } else if (o.kind === 'piege') o.boss = false;
   }

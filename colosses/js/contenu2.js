@@ -2,18 +2,33 @@
 /* Colosses — contenu de plus : 6 attaques annoncées, 2 espèces (la Mante, le Titan) avec leur silhouette,
    4 armes principales, 3 attaques spéciales, 2 talents. Tout reste esquivable et rien ne contre un boss précis. */
 
+// cône qui te suit pendant 60 % de l'annonce puis se fige (on le voit se figer), suivi d'une ruée en avant qui frappe aussi
+function* coneRuee(b, demi, R, w0, dmg, ruee) {
+  let a = vise(b); b.facing = a;
+  const h = secteur(b.x, b.y, a - demi, a + demi, R, w0, { dmg }); b.wind = w0; b.windMax = w0;
+  let tt = 0;
+  while (tt < w0 + .08) {
+    tt += G.dtE;
+    if (tt < w0 * .6) { a += clamp(angDiff(a, vise(b)), -3.2 * G.dtE, 3.2 * G.dtE); h.a0 = a - demi; h.a1 = a + demi; b.facing = a; }
+    yield 0;
+  }
+  Son.play('epee'); G.secoue(4);
+  // ruée : le boss avance vite dans la direction du coup ; une bande annoncée par le cône (même direction) frappe au passage
+  const L = ruee, x0 = b.x, y0 = b.y; let u = 0;
+  while (u < .16) {
+    u += G.dtE; const k = Math.min(1, u / .16); b.x = x0 + Math.cos(a) * L * k; b.y = y0 + Math.sin(a) * L * k; G.arene.contenir(b, b.r);
+    const vus = h.ruee = h.ruee || new Set(); pourTous(p => { if (p.hp > 0 && p.saut <= 0 && !vus.has(p) && d2(b.x, b.y, p.x, p.y) < (b.r + p.hr) ** 2) { vus.add(p); G.blesser(dmg * .8, 'boss'); } });
+    yield 0;
+  }
+  return a;
+}
 // ---------- Attaques communes (n'importe quel boss peut les avoir) ----------
-nouvelleAttaque('serres', { nom: 'Serres', cat: 'corps', conseil: 'Trois coups en éventail devant le boss, à gauche, à droite puis au centre : recule hors de sa portée ou passe derrière lui.',
+nouvelleAttaque('serres', { nom: 'Serres', cat: 'corps', conseil: 'Trois coups en cône : le cône te suit puis se fige juste avant le coup, et le boss se rue en avant. Esquive de côté au moment où il se fige, jamais en reculant tout droit.',
   params: (r, D) => ({ R: r.range(240, 290) }),
   *gen(b, p) {
     b.ctl = true;
     const w0 = Math.max(.7, .8 * b.D.T);
-    for (const dec of [-.55, .55, 0]) {
-      const a = vise(b) + dec; b.facing = a;
-      secteur(b.x, b.y, a - .5, a + .5, p.R, w0, { dmg: DMG(1.3) }); b.wind = w0; b.windMax = w0;
-      yield* attendre(w0 + .1);
-      b.x += Math.cos(a) * 30; b.y += Math.sin(a) * 30; G.arene.contenir(b, b.r); Son.play('epee');
-    }
+    for (let i = 0; i < 3; i++) yield* coneRuee(b, .55, p.R, i ? Math.max(ANNONCE_MIN, w0 * .85) : w0, DMG(1.3), 95); // trois coups qui te visent vraiment
     b.ctl = false; yield .5;
   }
 });
@@ -109,10 +124,7 @@ defEsp('ma_fauchage', { nom: 'Fauchage', cat: 'corps', conseil: 'Trois coups de 
     b.ctl = true;
     const c0 = G.coupsPris, w0 = Math.max(.6, .7 * b.D.T);
     for (let i = 0; i < 3; i++) {
-      const a = vise(b); b.facing = a;
-      secteur(b.x, b.y, a - .7, a + .7, 270, w0, { dmg: DMG(1.3) }); b.wind = w0; b.windMax = w0;
-      yield* attendre(w0 + .12);
-      b.x += Math.cos(a) * 45; b.y += Math.sin(a) * 45; G.arene.contenir(b, b.r); Son.play('epee'); G.secoue(4);
+      yield* coneRuee(b, .7, 280, i ? Math.max(ANNONCE_MIN, w0 * .85) : w0, DMG(1.3), 110);
     }
     b.ctl = false;
     if (G.coupsPris === c0) { ouvrir(b, 2.5, 2.5, 'GARDE OUVERTE !'); G.etourdir(b, 2.5, ''); }

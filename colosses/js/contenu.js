@@ -178,7 +178,7 @@ SPEC.push(
   { id: 'tempeteElec', nom: 'Tempête électrique', ico: '🌩', cout: 50, rech: 10, desc: 'Sept éclairs s\'abattent sur la cible la plus proche du viseur.',
     use(p) { for (let i = 0; i < 7; i++) G.allies.push({ kind: 'retarde', t: -i * .2, dur: .01, f: () => { const tg = plusProche(G.mx, G.my); if (!tg) return; G.fx.push({ kind: 'eclair', pts: [[tg.x + R.range(-40, 40), AR.y], [tg.x, tg.y]], t: 0, dur: .15 }); G.frappe(tg, 86 * ST.sDmg, { spec: true, x: tg.x, y: tg.y }); Son.play('tirLourd'); } }); } },
   { id: 'racines', nom: 'Racines', ico: '🌳', cout: 40, rech: 10, desc: 'Des racines immobilisent le boss 3 s (il attaque toujours) et l\'écrasent.',
-    use(p) { const b = G.boss; if (!b || b.mort) return; b.racine = 3 * ST.sAmp; G.frappe(b, 200 * ST.sDmg, { spec: true, x: b.x, y: b.y }); G.fx.push({ kind: 'anneau', x: b.x, y: b.y, r0: b.r * 2, r1: b.r, t: 0, dur: .4, col: '#6ee07a' }); } },
+    use(p) { const b = G.boss || plusProche(G.mx, G.my); if (!b || b.mort) return; if (b.horde) for (const m of G.minions) if (m.horde && !m.dead && d2(m.x, m.y, b.x, b.y) < 130 * 130) m.fige = 3 * ST.sAmp; b.racine = 3 * ST.sAmp; G.frappe(b, 200 * ST.sDmg, { spec: true, x: b.x, y: b.y }); G.fx.push({ kind: 'anneau', x: b.x, y: b.y, r0: b.r * 2, r1: b.r, t: 0, dur: .4, col: '#6ee07a' }); } },
   { id: 'faille', nom: 'Faille', ico: '🌀', cout: 40, rech: 8, desc: 'Tu te téléportes au viseur ; l\'endroit que tu quittes explose.',
     use(p) {
       const ox = p.x, oy = p.y, a = ang(p.x, p.y, G.mx, G.my), dd = Math.min(400, Math.hypot(G.mx - p.x, G.my - p.y)), pt = G.arene.clampPt(p.x + Math.cos(a) * dd, p.y + Math.sin(a) * dd, p.r);

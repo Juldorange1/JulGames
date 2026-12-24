@@ -1263,4 +1263,7 @@ I18N.KEYS = [
   "Robot : calcul en cours…",
   "Revoir toute la partie coup par coup",
   "Analyse…",
+  // bonus faciles simples (2026-12-07)
+  "Énigme suivante",
+  "Recommencer",
 ];

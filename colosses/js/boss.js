@@ -23,9 +23,9 @@ const TRAITS = {
   spectral: { nom: 'Spectral', ico: '👻', desc: 'De temps en temps il devient transparent : tes tirs le traversent. Profites-en pour te replacer.' }
 };
 const INVOC = {
-  larve: { nom: 'Larves', desc: 'Petites créatures qui te foncent dessus.', hp: 110, r: 12, vit: 120 },
-  tireur: { nom: 'Tireurs', desc: 'Restent à distance et tirent des rafales.', hp: 160, r: 14, vit: 85 },
-  kamikaze: { nom: 'Kamikazes', desc: 'Foncent sur toi et explosent après un court signal.', hp: 80, r: 11, vit: 215 },
+  larve: { nom: 'Larves', desc: 'Petites créatures qui te foncent dessus.', hp: 110, r: 12, vit: 95 },
+  tireur: { nom: 'Tireurs', desc: 'Restent à distance et tirent des rafales.', hp: 160, r: 14, vit: 70 },
+  kamikaze: { nom: 'Kamikazes', desc: 'Foncent sur toi et explosent après un court signal.', hp: 80, r: 11, vit: 170 },
   tourelle: { nom: 'Tourelles', desc: 'Immobiles, elles crachent des balles en tournant.', hp: 230, r: 16, vit: 0 },
   cristal: { nom: 'Cristaux', desc: 'Protègent leur maître.', hp: 260, r: 18, vit: 0 },
   tete: { nom: 'Têtes d\'hydre', desc: 'Protègent le corps de l\'Hydre et crachent à tour de rôle.', hp: 300, r: 17, vit: 0 },
@@ -246,7 +246,7 @@ function majBoss(b, dt) {
   const ph = phaseCourante(b), tr = b.def.traits;
   if (tr.includes('miroir')) {
     if (b.miroir > 0) { b.miroir -= dtE; if (b.miroir <= 0) b.miroirT = 6 + R() * 4; }
-    else { b.miroirT -= dtE; if (b.miroirT <= 0) { b.miroir = 2.4; G.annonce('Reflets ! Ne tire plus', '#fff', 1.2); } }
+    else { b.miroirT -= dtE; if (b.miroirT <= 0) { b.miroir = 2.4; G.annonce('Boss invincible : inutile d’attaquer, tes tirs reviennent sur toi', '#fff', 1.6); } }
   }
   if (tr.includes('spectral') && b.esp.id !== 'spectre') {
     if (b.spectral > 0) b.spectral -= dtE;
@@ -354,7 +354,7 @@ function majMinion(m, dt) {
     }
     case 'kamikaze':
       if (m.boom === undefined) { m.x += Math.cos(a) * m.vit * S * dt; m.y += Math.sin(a) * m.vit * S * dt; if (dd < 75) { m.boom = 0; Son.play('tele'); } }
-      else { m.boom += dt; if (m.boom >= .7) { m.dead = true; G.explo(m.x, m.y, 85, ROUGE); Son.play('explo'); if (d2(m.x, m.y, G.p.x, G.p.y) < (85 + G.p.hr) ** 2) G.blesser(DMG(1.2), 'invocation'); } }
+      else { m.boom += dt; if (m.boom >= .7) { m.dead = true; G.explo(m.x, m.y, 85, ROUGE); Son.play('explo'); pourTous(p => { if (d2(m.x, m.y, p.x, p.y) < (85 + p.hr) ** 2) G.blesser(DMG(1.2), 'invocation'); }); } }
       break;
     case 'tourelle':
       m.a += 1.6 * dt; m.cd -= dt;
@@ -407,6 +407,7 @@ function cheminCorps(c, L, r, t) {
 // la silhouette du boss (corps + armes) est dessinée sur un calque à part, puis posée avec un contour sombre net :
 // on lit tout de suite sa forme, sans halo autour
 let calqueCorps = null, calqueSil = null, calqueMasque = null, corpsInfo = null;
+let dernierCorps = null; // dernière image du corps du boss principal (sert à le briser en éclats à sa mort)
 function corpsDebut(cm, r) {
   if (typeof document === 'undefined' || !cm.getTransform) return cm;
   const T = cm.getTransform(), k = Math.max(Math.abs(T.a), Math.abs(T.d)), S = Math.ceil(2 * 2.4 * r * k) + 16;
@@ -428,7 +429,11 @@ function corpsFin(cm, b, h) {
   cm.save(); cm.setTransform(1, 0, 0, 1, 0, 0); cm.globalAlpha = al;
   const x0 = T.e - S / 2, y0 = T.f - S / 2;
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; cm.drawImage(calqueSil, 0, 0, S, S, x0 + Math.cos(a) * ep, y0 + Math.sin(a) * ep, S, S); }
+  let vol = null;
+  try { if (typeof splendeurVolume === 'function') vol = splendeurVolume(calqueCorps, calqueSil, S, k, r, T); } catch (e) { vol = null; }
   cm.drawImage(calqueCorps, 0, 0, S, S, x0, y0, S, S);
+  if (b && b === G.boss && cm === ctx) dernierCorps = { cv: calqueCorps, S, cx: T.e, cy: T.f, k, r, t: G.t };
+  if (vol) { cm.globalCompositeOperation = 'lighter'; cm.drawImage(calqueSil, 0, 0, S, S, x0, y0, S, S); }
   cm.restore();
   // la silhouette dessinée sert aussi de zone touchable : un tir ne touche que là où le boss est vraiment
   if (b && b.def && (G.etat === 'combat' || G.etat === 'interlude')) {

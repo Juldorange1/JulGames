@@ -1,4 +1,4 @@
-// Custom Chess — version programme (Electron) : le jeu dans sa propre fenêtre, sans navigateur.
+// Perfect Chess — version programme (Electron) : le jeu dans sa propre fenêtre, sans navigateur.
 // Le jeu et le vrai Stockfish sont fournis par MoteurCustomChess.exe (http://localhost:57613/), lancé ici s'il ne tourne pas.
 // F11 ou Alt+Entrée : plein écran. Les sauvegardes sont gardées par le programme (%APPDATA%\Custom Chess).
 // « Custom Chess.exe --muet » : sans aucun son (tests).
@@ -8,7 +8,9 @@ const fs = require('fs');
 const net = require('net');
 const { spawn } = require('child_process');
 
-app.setName('Custom Chess');
+app.setName('Perfect Chess');
+// l'ancien dossier de sauvegardes est gardé : rien n'est perdu avec le nouveau nom
+app.setPath('userData', path.join(app.getPath('appData'), 'Custom Chess'));
 app.setAppUserModelId('com.juldorange.customchess');
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -94,12 +96,12 @@ let win = null;
 async function creer() {
   win = new BrowserWindow({
     width: affichage.l, height: affichage.h, minWidth: 900, minHeight: 600, fullscreen: affichage.plein,
-    backgroundColor: '#14161a', title: 'Custom Chess', icon: ICONE, autoHideMenuBar: true, show: false,
+    backgroundColor: '#14161a', title: 'Perfect Chess', icon: ICONE, autoHideMenuBar: true, show: false,
     webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   });
   Menu.setApplicationMenu(null);
   win.once('ready-to-show', () => { if (affichage.max && !affichage.plein) win.maximize(); win.show(); });
-  win.on('page-title-updated', (e) => { e.preventDefault(); win.setTitle('Custom Chess'); });
+  win.on('page-title-updated', (e) => { e.preventDefault(); win.setTitle('Perfect Chess'); });
   win.webContents.on('before-input-event', (e, i) => {
     if (i.type !== 'keyDown') return;
     if (i.key === 'F11' || (i.key === 'Enter' && i.alt)) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
@@ -116,7 +118,7 @@ async function creer() {
   win.on('closed', () => { win = null; });
   win.on('focus', () => surveiller());
   // écran d'attente pendant que le moteur démarre
-  win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="margin:0;background:#14161a;color:#cfd6e4;font:22px Segoe UI,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;user-select:none">♞&nbsp; Custom Chess se prépare…</body>'));
+  win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="margin:0;background:#14161a;color:#cfd6e4;font:22px Segoe UI,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;user-select:none">♞&nbsp; Perfect Chess se prépare…</body>'));
   const ok = await moteurPret();
   if (!win) return;
   await win.loadURL((ok ? URL_JEU : URL_SECOURS) + (MUET ? '?muet' : ''));

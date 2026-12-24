@@ -38,11 +38,18 @@ dessinerTirsEnnemis = function (c) {
     c.globalAlpha = al;
     if (e.r >= 10) { // grosses balles : une étoile à pointes qui tourne
       c.save(); c.translate(e.x, e.y); c.rotate(G.t * 4 + e.x * .01);
-      c.fillStyle = 'rgba(8,4,6,.85)'; c.beginPath(); for (let i = 0; i < 12; i++) { const rr = i % 2 ? e.r * .7 : e.r * 1.3; c.lineTo(Math.cos(i * TAU / 12) * rr, Math.sin(i * TAU / 12) * rr); } c.closePath(); c.fill();
-      c.fillStyle = col; c.beginPath(); for (let i = 0; i < 12; i++) { const rr = i % 2 ? e.r * .58 : e.r * 1.15; c.lineTo(Math.cos(i * TAU / 12) * rr, Math.sin(i * TAU / 12) * rr); } c.closePath(); c.fill();
+      c.fillStyle = 'rgba(8,4,6,.85)'; c.beginPath(); for (let i = 0; i < 12; i++) { const rr = i % 2 ? e.r * .72 : e.r; c.lineTo(Math.cos(i * TAU / 12) * rr, Math.sin(i * TAU / 12) * rr); } c.closePath(); c.fill();
+      c.fillStyle = col; c.beginPath(); for (let i = 0; i < 12; i++) { const rr = i % 2 ? e.r * .6 : e.r * .9; c.lineTo(Math.cos(i * TAU / 12) * rr, Math.sin(i * TAU / 12) * rr); } c.closePath(); c.fill();
       c.restore();
     }
     const sp = spriteBalle(col, e.r); c.drawImage(sp, e.x - sp.width / 2, e.y - sp.height / 2);
+    if (e.r >= 5 && !G.opts.effetsReduits) { // énergie qui tourne dans la balle et cœur qui palpite (dans le rayon de collision)
+      const a0 = G.t * 7 + e.x * .03 + e.y * .02, pu = .5 + .5 * Math.sin(G.t * 12 + e.x * .1);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = al * .8; c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, e.r * .14); c.lineCap = 'round';
+      c.beginPath(); c.arc(e.x, e.y, e.r * .62, a0, a0 + 1.6); c.stroke(); c.beginPath(); c.arc(e.x, e.y, e.r * .62, a0 + Math.PI, a0 + Math.PI + 1.6); c.stroke();
+      c.globalAlpha = al * (.55 + .45 * pu); c.fillStyle = '#fff'; c.beginPath(); c.arc(e.x, e.y, e.r * (.2 + .1 * pu), 0, TAU); c.fill();
+      c.globalCompositeOperation = 'source-over'; c.lineCap = 'butt'; c.globalAlpha = al;
+    }
     if (e.hp > 0) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.arc(e.x, e.y, e.r + 5, G.t * 3, G.t * 3 + TAU); c.stroke(); c.setLineDash([]); }
   }
   c.globalAlpha = 1;
@@ -76,10 +83,7 @@ HZ.cercle.draw = function (h, c) {
     c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.stroke(); c.restore();
     if (h.num) texteOmbre(c, String(h.num), h.x, h.y + 10, '#fff', `900 ${Math.min(34, 14 + h.r * .12)}px ${POLICE}`, 4);
   } else {
-    const q = 1 - h.at / h.act;
-    c.save(); c.globalCompositeOperation = 'lighter';
-    const g = c.createRadialGradient(h.x, h.y, 0, h.x, h.y, h.r); g.addColorStop(0, `rgba(255,250,235,${.9 * q})`); g.addColorStop(.6, `rgba(255,170,120,${.6 * q})`); g.addColorStop(1, `rgba(${AL},${.4 * q})`);
-    c.fillStyle = g; c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.fill(); c.restore();
+    c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); impactZone(c, h.at / h.act, h.x, h.y, h.r);
   }
 };
 
@@ -89,16 +93,21 @@ HZ.rect.up = function (h, dt) { const avant = h.boom; _fxRectUp.call(this, h, dt
 HZ.rect.draw = function (h, c) {
   if (!h.boom) {
     const k = clamp(h.t / h.warn, 0, 1), urg = k > .8;
-    c.fillStyle = `rgba(${AL},${.1 + .18 * k})`; c.fillRect(h.x, h.y, h.w, h.h);
-    c.save(); c.beginPath(); c.rect(h.x, h.y, h.w, h.h); c.clip();
-    c.strokeStyle = `rgba(${AL},${.18 + .2 * k})`; c.lineWidth = 8; const dec = (G.t * 40) % 28;
-    for (let s = -h.h; s < h.w + h.h; s += 28) { c.beginPath(); c.moveTo(h.x + s + dec, h.y); c.lineTo(h.x + s + dec - h.h, h.y + h.h); c.stroke(); }
-    c.restore();
+    // sol assombri, plus rouge vers les bords ; le cœur se remplit depuis le centre (plus de rayures diagonales)
+    c.fillStyle = `rgba(${AL},${.07 + .1 * k})`; c.fillRect(h.x, h.y, h.w, h.h);
+    const e = Math.min(22, h.w * .25, h.h * .25);
+    if (e > 2) {
+      c.save(); c.globalAlpha = .45 + .4 * k;
+      for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[h.x, 0, h.x + e, 0, h.x, h.y, e, h.h], [h.x + h.w, 0, h.x + h.w - e, 0, h.x + h.w - e, h.y, e, h.h], [0, h.y, 0, h.y + e, h.x, h.y, h.w, e], [0, h.y + h.h, 0, h.y + h.h - e, h.x, h.y + h.h - e, h.w, e]]) {
+        const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(${AL},.35)`); g.addColorStop(1, `rgba(${AL},0)`); c.fillStyle = g; c.fillRect(rx, ry, rw, rh);
+      }
+      c.restore();
+    }
+    const cw = h.w * k, ch = h.h * k; c.fillStyle = `rgba(${AL},${.1 + .1 * k})`; c.fillRect(h.x + (h.w - cw) / 2, h.y + (h.h - ch) / 2, cw, ch);
     c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = urg && (G.t * 20 | 0) % 2 ? '#fff' : ROUGE; c.lineWidth = 3; c.shadowColor = ROUGE; c.shadowBlur = 8;
     c.strokeRect(h.x + 1.5, h.y + 1.5, h.w - 3, h.h - 3); c.restore();
   } else {
-    const q = 1 - h.at / h.act;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,236,210,${.85 * q})`; c.fillRect(h.x, h.y, h.w, h.h); c.restore();
+    c.beginPath(); c.rect(h.x, h.y, h.w, h.h); impactZone(c, h.at / h.act, h.x + h.w / 2, h.y + h.h / 2, Math.hypot(h.w, h.h) / 2);
   }
 };
 
