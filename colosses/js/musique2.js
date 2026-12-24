@@ -9,8 +9,9 @@ function brancherPiste(p) {
   try {
     const src = Son.c.createMediaElementSource(p.el), f = Son.c.createBiquadFilter(), g = Son.c.createGain();
     f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = .7; g.gain.value = p.el.volume;
-    src.connect(f); f.connect(g); g.connect(Son.c.destination); if (Son.fluxSortie) g.connect(Son.fluxSortie);
-    p.chaine = { f, g };
+    src.connect(f); f.connect(g); g.connect(Son.c.destination);
+    const gs = Son.c.createGain(); gs.gain.value = 0; f.connect(gs); if (Son.fluxSortie) gs.connect(Son.fluxSortie); // la musique envoyée aux amis en ligne, à son propre volume
+    p.chaine = { f, g, gs };
   } catch (e) { p.chaine = { erreur: true }; }
 }
 const _jouerVive = Musique.jouer.bind(Musique);
@@ -34,7 +35,7 @@ Musique.maj = function (dt) {
     const freq = 1100 * Math.pow(2, M.I * 4.2), gain = .82 + .18 * M.I;
     for (const p of this.pistes) {
       if (!p.chaine && Son.c) brancherPiste(p);
-      if (p.chaine && p.chaine.f) { p.chaine.f.frequency.setTargetAtTime(Math.min(20000, freq), Son.c.currentTime, .15); p.chaine.g.gain.setTargetAtTime(gain * p.el.volume, Son.c.currentTime, .05); } // le volume du lecteur ne compte plus une fois branché : on l'applique ici
+      if (p.chaine && p.chaine.f) { p.chaine.f.frequency.setTargetAtTime(Math.min(20000, freq), Son.c.currentTime, .15); p.chaine.g.gain.setTargetAtTime(gain * p.el.volume, Son.c.currentTime, .05); if (Son.fluxSortie) p.chaine.gs.gain.setTargetAtTime(gain * clamp(p.vol * this.duck, 0, 1) * (G.etat === 'combat' || G.etat === 'interlude' || G.etat === 'passage' ? .44 : .6), Son.c.currentTime, .05); } // le volume du lecteur ne compte plus une fois branché : on l'applique ici
     }
   } catch (e) { }
 };

@@ -118,14 +118,15 @@ const Son = {
     try {
       this.c = new A();
       this.master = this.c.createGain();
-      this.master.gain.value = Save.d.opts.vol * Save.d.opts.master * GAIN_BRUITAGES;
+      this.master.gain.value = GAIN_BRUITAGES;
+      this.volume = this.c.createGain(); this.volume.gain.value = Save.d.opts.vol * Save.d.opts.master; // ton réglage à toi : il ne change pas ce qu'entendent tes amis en ligne
       // compresseur doux + gain de compensation + limiteur : les bruitages passent au-dessus de la musique sans saturer
       const comp = this.c.createDynamicsCompressor();
       comp.threshold.value = -12; comp.ratio.value = 4; comp.knee.value = 10;
       const gainC = this.c.createGain(); gainC.gain.value = 1.6;
       const lim = this.c.createDynamicsCompressor(); lim.threshold.value = -1.5; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .12;
       const doux = this.c.createBiquadFilter(); doux.type = 'lowpass'; doux.frequency.value = 9500; doux.Q.value = .5; // adoucit les aigus
-      this.master.connect(doux); doux.connect(comp); comp.connect(gainC); gainC.connect(lim); lim.connect(this.c.destination);
+      this.master.connect(this.volume); this.volume.connect(doux); doux.connect(comp); comp.connect(gainC); gainC.connect(lim); lim.connect(this.c.destination);
       this.sfx = this.master;
       const n = this.c.sampleRate;
       this.noiseBuf = this.c.createBuffer(1, n, n);
@@ -145,7 +146,7 @@ const Son = {
       fetch('sfx/' + SFX[k]).then(r => r.arrayBuffer()).then(a => this.c.decodeAudioData(a)).then(b => { this.buf[k] = b; }).catch(() => { });
     }
   },
-  setVol() { if (this.master) this.master.gain.value = Save.d.opts.vol * Save.d.opts.master * GAIN_BRUITAGES; },
+  setVol() { if (this.volume) this.volume.gain.value = Save.d.opts.vol * Save.d.opts.master; },
   ech(nom, v, rate, rev) {
     const b = this.buf[nom];
     if (!b || !this.c) return false;

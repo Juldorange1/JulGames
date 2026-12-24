@@ -7,6 +7,7 @@
 const URL_PEERJS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIXE_SALLE = 'colosses-julgame-';
 const LIEN_JEU = 'https://juldorange1.github.io/JulGames/colosses/';
+const SANS_SON = /[?&]muet\b/.test(location.search); // tests automatiques
 const Reseau = {
   role: null, peer: null, code: null, msg: '', flux: null, infoT: null, conn: null, info: null, video: null, ang: null,
   charger() {
@@ -38,19 +39,23 @@ const Reseau = {
   },
   // l'image du jeu (et son son) à envoyer
   fluxJeu() {
-    if (this.flux) return this.flux;
+    if (this.flux) { this.ajouterSon(this.flux); return this.flux; }
     const st = (typeof PostFX !== 'undefined' && PostFX.ok && PostFX.cv && G.opts.postfx !== false ? PostFX.cv : cv).captureStream(30); // l'image finale (monde éclairé + interface)
     try { const v = st.getVideoTracks()[0]; if (v && 'contentHint' in v) v.contentHint = 'motion'; } catch (e) { }
-    try {
-      Son.init();
-      if (Son.c && Son.master && Son.c.createMediaStreamDestination) {
-        const d = Son.fluxSortie = Son.c.createMediaStreamDestination();
-        Son.master.connect(d);
-        for (const p of Musique.pistes) if (p.chaine && p.chaine.g) p.chaine.g.connect(d);
-        const a = d.stream.getAudioTracks()[0]; if (a) st.addTrack(a);
-      }
-    } catch (e) { }
+    this.ajouterSon(st);
     return (this.flux = st);
+  },
+  // le son envoyé aux amis : bruitages et musique, à un volume normal même si l'hôte a baissé ou coupé le sien
+  ajouterSon(st) {
+    if (st.getAudioTracks().some(t => t.readyState === 'live')) return;
+    try {
+      Son.init(); const C = Son.c; if (!C || !Son.master || !C.createMediaStreamDestination) return;
+      const d = Son.fluxSortie = C.createMediaStreamDestination(), g = C.createGain(), lim = C.createDynamicsCompressor();
+      g.gain.value = .6; lim.threshold.value = -6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .15;
+      Son.master.connect(g); g.connect(lim); lim.connect(d);
+      for (const p of Musique.pistes) if (p.chaine && p.chaine.gs) p.chaine.gs.connect(d);
+      const a = d.stream.getAudioTracks()[0]; if (a) st.addTrack(a);
+    } catch (e) { }
   },
   arrivee(conn) {
     let j = null;
@@ -82,7 +87,7 @@ const Reseau = {
     } catch (e) { }
   },
   // invité : afficher l'image dès qu'elle arrive, sans réserve d'avance
-  sansAttente(call) { try { for (const r of call.peerConnection.getReceivers()) { if ('jitterBufferTarget' in r) r.jitterBufferTarget = 0; if ('playoutDelayHint' in r) r.playoutDelayHint = 0; } } catch (e) { } },
+  sansAttente(call) { try { for (const r of call.peerConnection.getReceivers()) { if (!r.track || r.track.kind !== 'video') continue; if ('jitterBufferTarget' in r) r.jitterBufferTarget = 0; if ('playoutDelayHint' in r) r.playoutDelayHint = 0; } } catch (e) { } },
   // les commandes partent dès qu'une touche change ; la visée seule 30 fois par seconde ; sinon un simple rappel
   envoyerCommandes(conn) {
     if (!conn.open) return;
@@ -97,6 +102,7 @@ const Reseau = {
   // ce que les invités ont besoin de savoir (position de l'image, leur vie, l'état de la partie)
   annoncer() {
     if (this.role !== 'hote') return;
+    if (Son.c && Son.c.state !== 'running' && Coop.inscrits.length) { try { const r = Son.c.resume(); if (r && r.catch) r.catch(() => { }); } catch (e) { } } // le son de l'hôte s'était mis en veille : ses amis n'entendaient plus rien
     const prim = G.ars ? trouveArme('p', G.ars.p) : null;
     for (const j of Coop.inscrits) {
       if (j.type !== 'reseau' || !j.conn || !j.conn.open) continue;
@@ -122,17 +128,42 @@ const Reseau = {
       conn.on('close', () => this.echec('La partie est terminée : ton ami a fermé la salle.'));
       setInterval(() => this.envoyerCommandes(conn), 16);
     });
-    peer.on('call', call => { call.answer(); call.on('stream', st => { this.sansAttente(call); const v = this.video; v.srcObject = st; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play(); }); }); });
+    peer.on('call', call => { call.answer(); call.on('stream', st => { this.sansAttente(call); this.recevoir(st); }); });
     peer.on('error', e => { if (e.type === 'peer-unavailable') this.echec('Salle introuvable : vérifie le code, et que ton ami a bien sa salle ouverte.'); });
+  },
+  // l'image et le son arrivent l'un après l'autre : on lance la lecture sans jamais couper le son pour un simple contretemps
+  sonBloque: false, essaisSon: 0,
+  recevoir(st) { const v = this.video; if (!v) return; if (v.srcObject !== st) v.srcObject = st; this.lire(); },
+  lire() {
+    const v = this.video; if (!v || !v.srcObject) return;
+    v.volume = clamp(Number.isFinite(Save.d.opts.master) ? Save.d.opts.master : 1, 0, 1);
+    v.muted = SANS_SON;
+    const p = v.play();
+    if (p && p.then) p.then(() => this.bloquer(false), e => {
+      if (e && e.name === 'NotAllowedError') { this.bloquer(true); v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => { }); } // le navigateur exige un geste : image tout de suite, son au premier appui
+      else { clearTimeout(this.relire); this.relire = setTimeout(() => this.lire(), 250); }
+    });
+  },
+  bloquer(oui) { this.sonBloque = oui; const b = document.querySelector('#invite .inv-son'); if (b) b.style.display = oui ? 'block' : 'none'; },
+  // le moindre appui rend le son ; et si la lecture s'est arrêtée (téléphone verrouillé, autre onglet), elle repart
+  surveillerSon() {
+    if (this.veilleSon) return;
+    const geste = () => { const v = this.video; if (v && v.srcObject && (this.sonBloque || v.paused)) this.lire(); };
+    for (const t of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, geste, true);
+    this.veilleSon = setInterval(() => {
+      const v = this.video; if (!v || !v.srcObject || document.hidden) return;
+      const permis = navigator.userActivation && navigator.userActivation.hasBeenActive;
+      if (v.paused || (this.sonBloque && permis && this.essaisSon++ < 5)) this.lire();
+    }, 1000);
   },
   ecranInvite(txt) {
     G.etat = 'invite'; UI.cacher(); Musique.stop();
     let d = document.getElementById('invite');
     if (!d) {
       d = document.createElement('div'); d.id = 'invite';
-      d.innerHTML = '<video playsinline autoplay></video><div class="inv-msg"></div><div class="inv-pv"></div><button class="inv-quit">✕</button>';
+      d.innerHTML = '<video playsinline autoplay></video><div class="inv-msg"></div><div class="inv-pv"></div><button class="inv-son">🔊 Active le son</button><button class="inv-quit">✕</button>';
       document.body.appendChild(d);
-      this.video = d.querySelector('video');
+      this.video = d.querySelector('video'); this.surveillerSon();
       d.querySelector('.inv-quit').addEventListener('click', () => { location.href = location.pathname; });
     }
     d.querySelector('.inv-msg').textContent = txt; if (typeof Langue !== 'undefined' && Langue.en) Langue.dom(d);

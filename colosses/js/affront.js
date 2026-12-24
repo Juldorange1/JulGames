@@ -173,14 +173,14 @@ const Salon = {
     if (this.flux) this.brancherFlux(this.flux);
     conn.on('data', x => { if (x.t === 'info') { Reseau.info = x; Reseau.majInvite(); } });
     conn.on('close', () => Reseau.echec(T2('La partie est terminée : la salle a été fermée.')));
-    setInterval(() => { if (conn.open) { try { conn.send(Reseau.entreeInvite()); } catch (e) { } } }, 33);
+    setInterval(() => Reseau.envoyerCommandes(conn), 16);
     Reseau.majInvite();
   },
-  brancherFlux(st) { const v = Reseau.video; if (!v) { this.flux = st; return; } v.srcObject = st; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play(); }); },
+  brancherFlux(st) { if (!Reseau.video) { this.flux = st; return; } Reseau.recevoir(st); },
   async nouvelleSonde() {
     if (this.sonde && !this.sonde.destroyed) return this.sonde;
     const p = this.sonde = await this.peer(null);
-    if (p) p.on('call', call => { call.answer(); call.on('stream', st => this.brancherFlux(st)); });
+    if (p) p.on('call', call => { call.answer(); call.on('stream', st => { Reseau.sansAttente(call); this.brancherFlux(st); }); });
     return p;
   },
   async heberger(id, k) {
