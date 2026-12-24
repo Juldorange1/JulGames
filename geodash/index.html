@@ -6402,9 +6402,10 @@ function buildBaseLevel(idx){
     if(!isGroundedCheck() || lc<sec.start+5 && !(sec===sections[0] && lc>=5 && lc<sec.start-2) || V.n<V.t && !(g<0 && reste<5) || g>0 && reste<=8) return false;
     const ici = g>0 ? Math.round((player.y+player.h)/CELL) : Math.round(player.y/CELL)-1;
     if(V.sol!==undefined) sol(rc+2,V.sol,g);   // on peut partir un peu tard sans tomber dans le vide
-    const L = g>0 ? ri(0,Math.max(0,Math.min(3,ici-5))) : ri(Math.min(GROUND_ROW,Math.max(6,ici+5)),GROUND_ROW);
+    let L = g>0 ? ri(0,Math.max(0,Math.min(3,ici-5))) : ri(Math.min(GROUND_ROW,Math.max(6,ici+5)),GROUND_ROW);
+    if(cfg.v2){ const q = V.quitte || (V.quitte = {}), o = q[-g]; q[g] = {L:ici, c:rc+2}; if(o && lc-2<=o.c+1) L = o.L; }   // il vient à peine de quitter ce côté : même hauteur, sinon une marche se dresserait juste devant lui
     V.sol = L; V.to = lc-2; while(V.to<rc+1) sol(++V.to,L,-g);
-    V.n = 0; V.t = ri(24,44); return true;
+    V.n = 0; V.t = cfg.rude ? ri(14,28) : ri(24,44); return true;
   };
   while(guard++ < 600000){
     const cx = player.x+player.w/2, cy = player.y+player.h/2;
@@ -6481,7 +6482,7 @@ function buildBaseLevel(idx){
           while(flTo < Math.min(cl-(cfg.niv && nl>fl ? 2 : 1), rightC+3)) setFloor(++flTo, fl);   // place pour la pique qui borne le saut
           while(flTo < cl-1) setFloor(++flTo, Math.max(fl, nl));
           fl = nl; while(flTo < cl+1) setFloor(++flTo, fl);
-          runLeft = cfg.esp==='enfer' ? ri(7,15) : ri(13,28);   // sauts espacés (0,2 à 0,5 s) : garder appuyé fait retomber sur les piques
+          runLeft = cfg.esp==='enfer' ? ri(7,15) : cfg.rude ? ri(8,19) : ri(13,28);   // sauts espacés (0,2 à 0,5 s) : garder appuyé fait retomber sur les piques
         }
       }
     }
@@ -6497,7 +6498,7 @@ function buildBaseLevel(idx){
       else if(sv.mode==='swing'){   // il oscille autour de la hauteur visée ; il finit toujours la tête en haut
         if(V.n>=12 && (reste<7 ? player.gravDir<0 : isGroundedCheck() || (cy-V.y)*player.gravDir>0 && player.vy*player.gravDir>1.2)){ genPe = true; V.n = 0; } }
       else if(sv.mode==='spider') genPe = araigneePas(sv, reste);
-      else if(isGroundedCheck() && (V.n>=V.t || player.gravDir<0 && reste<(cfg.libre ? 6 : 9)) && (player.gravDir<0 || reste>(cfg.libre ? 9 : 15))){ genPe = true; V.n = 0; V.t = cfg.libre ? ri(34,54) : ri(42,66); }
+      else if(isGroundedCheck() && (V.n>=V.t || player.gravDir<0 && reste<(cfg.libre ? 6 : 9)) && (player.gravDir<0 || reste>(cfg.libre ? 9 : 15))){ genPe = true; V.n = 0; V.t = cfg.rude ? ri(24,40) : cfg.libre ? ri(34,54) : ri(42,66); }
     }
     if((player.mode==='cube' || player.mode==='robot') && cfg.modes){ cubeRing.push(cloneSimPlayer(player)); if(cubeRing.length>60) cubeRing.shift(); }
     const held = player.mode==='wave' ? cx > 6*CELL && ((dir==='up') === (player.gravDir>0)) : player.mode==='ship' && !!V && V.h || appuiR>0 && player.mode==='robot' && appuiR-->0;
@@ -6553,7 +6554,9 @@ function buildBaseLevel(idx){
   const isBlock = (c,r)=> r<=0 || r>=GROUND_ROW || !!lvl.objects.get(c+','+r)?.some(o=>o.type==='block');
   const hautAt = c=>{ const a = byCol.get(c); if(!a) return 200; let t = 0; for(const b of a) t += (b.y0+b.y1)/2; return t/a.length; };
   const aCote = (s,q)=>s.cote===0 || s.cote===q;
+  const tirage = (s,k)=>{ if(cfg.v2) seed = Math.imul(cfg.seed^(sections.indexOf(s)*131+k), 16777619)|0; return cfg.rapide && (cfg.rapide.has(sections.indexOf(s))); };   // (rapide : les épreuves déjà réglées, sautées pendant le réglage des autres)
   for(const s of sections){
+    if(tirage(s,1)) continue;
     // marges (px) entre le trajet et un bloc / une pique ; les couloirs et les champs de piques
     // (bien plus mortels à marge égale, d'après les morts notées en jouant) ont plus de place
     if(s.gu || s.style==='nuee') continue;   // dans la gueule : ce sont les dents qui font le passage
@@ -6658,7 +6661,7 @@ function buildBaseLevel(idx){
   }
   // îlots : une forme symétrique tirée au hasard (des milliers possibles), collée au plus près du trajet, au-dessus et au-dessous
   for(const s of sections){
-    if(s.style!=='motifs') continue;
+    if(s.style!=='motifs') continue; tirage(s,2);
     for(let c=s.start+5;c<s.end-5;c+=ri(1,3)) for(const cote of rnd()<0.5 ? [1,-1] : [-1,1]){
       const M = (s.f||[])[Math.floor(rnd()*(s.f||[]).length)]; if(!M) continue;
       const w = M[0].length, h = M.length, libre = r0=>M.every((l,j)=>l.every((v,i)=>!v || r0+j>=1 && r0+j<=8 && !has(c+i,r0+j) && !portalCols.has(c+i) && !portalCols.has(c+i-1) && c+i<s.end-2 && cellClear(c+i,r0+j)>=s.mb+2));
@@ -6691,7 +6694,7 @@ function buildBaseLevel(idx){
           }
           return false;
         };
-        const tight = cfg.hard || s.style==='cube' || s.style==='orbes';   // cube : piques au plus près
+        const tight = cfg.hard || cfg.rude && s.style==='vol' || s.style==='cube' || s.style==='orbes';   // cube : piques au plus près
         if(tight && below && hardSpike(0,-1)){}
         else if(tight && above && hardSpike(2,1)){}
         else if(below && spikeOK(c,r,0,secMS(s,c))) add(c,r,{type:'spike',rot:0});
@@ -6710,7 +6713,7 @@ function buildBaseLevel(idx){
       }
     }
   };
-  for(const s of sections) if(!s.gu) herisse(s, s.start, s.end);
+  for(const s of sections) if(!s.gu && !tirage(s,3)) herisse(s, s.start, s.end);
   // le serpent sort d'un vrai trou : la roche est creusée tout le long de son corps, puis les bords sont hérissés
   const coupe = g=>g.pts.some(p=>{ const M = g.R+6; for(let k=Math.floor((p[0]-M)/CELL);k<=Math.floor((p[0]+M)/CELL);k++) for(let r=Math.max(1,Math.floor((p[1]-M)/CELL));r<=Math.min(8,Math.floor((p[1]+M)/CELL));r++) if((lvl.objects.get(k+','+r)||[]).some(q=>q.floor)) return true; return false; });   // une plateforme du trajet est sur son passage
   const creuse = (s,o,c,geo)=>{
@@ -6744,7 +6747,7 @@ function buildBaseLevel(idx){
   };
   for(const s of sections){
     const cube = s.style==='cube';
-    if(!cube && s.style!=='mobile' || cube && s.g) continue;
+    if(!cube && s.style!=='mobile' || cube && s.g || tirage(s,4)) continue;
     const m = cube ? (dur ? 11 : 13) : s.ms+3;
     let next = s.start+(cube?9:6);
     for(let c=next; c<s.end-3; c++){
@@ -6816,7 +6819,7 @@ function buildBaseLevel(idx){
     return [o,y];
   };
   for(const s of sections){
-    if(s.gu || s.style!=='pieges' && s.style!=='serpent' && !(s.style==='orbes' ? s.m : s.g) && !(s.style==='anneaux' && s.cote!==0)) continue;
+    if(s.gu || s.style!=='pieges' && s.style!=='serpent' && !(s.style==='orbes' ? s.m : s.g) && !(s.style==='anneaux' && s.cote!==0) || tirage(s,5)) continue;
     const sn = s.style==='serpent', an = s.style==='anneaux', rot2 = ()=>rnd()<0.5 ? 0 : 2; let tour = 0, next = s.start+(sn?10:6), dernier = -99;
     const genre = s.m || s.style!=='orbes' && s.g || (an ? ['scie','orbite'] : sn ? ['arche','orbite','frappe','scie','arche','anneau','frappe','orbite'] : ['pendule','croix','scie','etau','orbite','pieu']);
     const mid = s.start+Math.floor((s.end-s.start)/2);
@@ -6917,7 +6920,7 @@ function buildBaseLevel(idx){
   // sauts du cube : deux piques au sol bornent chaque saut — une juste après l'appel (trop tard) et
   // une juste avant l'atterrissage (trop tôt) — réglées au pixel avec la vraie physique pour que la
   // fenêtre de clic mesurée par l'analyseur tombe entre 64 et 80 ms
-  if(jumps.length){
+  if(jumps.length && !cfg.rapide){
     const saveL = level, saveP = player;
     level = lvl; buildCellCache();
     // change une case en gardant le cache à jour (le reconstruire à chaque essai serait trop lent)
@@ -6944,7 +6947,7 @@ function buildBaseLevel(idx){
     };
     for(const j of jumps){
       const e0 = reach(j,-1), l0 = reach(j,1);
-      const F = cfg.esp ? 25 : JUMP_WINDOW; let e = Math.min(e0, F>>1), l = Math.min(l0, F-e); e = Math.min(e0, F-l);
+      const F = cfg.esp ? 25 : cfg.rude ? 13 : JUMP_WINDOW; let e = Math.min(e0, F>>1), l = Math.min(l0, F-e); e = Math.min(e0, F-l);
       // trop tard : la pique avance vers le joueur tant que le saut le plus tardif passe encore
       const squeeze = (from, to, r, d)=>{
         const dir = Math.sign(to-from); let best = null;
@@ -7020,9 +7023,9 @@ function buildBaseLevel(idx){
 // Un niveau créé est entièrement décrit par son code « nNuméro-difficulté-secondes-graine » (une ancienne date de défi marche encore, pour les vidéos partagées)
 const CREE_KEY = 'geodash_crees', CREE_NIV = 'geodash_cree_niveau', MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 let defiEntier = true;   // partie commencée au début du niveau et à vitesse normale : seule celle-là compte
-// (à la fin du code, depuis le 24 décembre 2026 : les modes choisis, une lettre chacun, puis spectacle 1/0 et objets en mouvement 1/0)
+// (à la fin du code, depuis le 24 décembre 2026 : les modes choisis, une lettre chacun, puis spectacle 1/0 et objets en mouvement 1/0 ; un 2 final = difficulté égalisée passage par passage)
 const CREE_MODES = {c:'cube', w:'wave', s:'ship', u:'ufo', b:'ball', r:'robot', a:'spider', g:'swing'};
-const creeLire = code=>{ const m = /^n(\d+)-([123])-(30|60|120)-(\w+?)(?:-([cwsubrag]+)([01])([01]))?$/.exec(code||''); return m ? Object.assign({n:+m[1], diff:+m[2], dur:+m[3]}, m[5] ? {modes:[...m[5]].map(l=>CREE_MODES[l]), show:m[6]==='1', mob:m[7]==='1'} : {show:true, mob:true}) : null; };
+const creeLire = code=>{ const m = /^n(\d+)-([123])-(30|60|120)-(\w+?)(?:-([cwsubrag]+)([01])([01])(2?))?$/.exec(code||''); return m ? Object.assign({n:+m[1], diff:+m[2], dur:+m[3]}, m[5] ? {modes:[...m[5]].map(l=>CREE_MODES[l]), show:m[6]==='1', mob:m[7]==='1', v2:!!m[8]} : {show:true, mob:true}) : null; };
 const defiNom = j=>{ const q = creeLire(j); if(q) return 'Niveau créé n° '+q.n; const [,m,d] = j.split('-').map(Number); return 'Défi du '+(d===1 ? '1er' : d)+' '+MOIS[m-1]; };
 let crees = {diff:2, dur:60, modes:'cw', show:1, mob:1, n:0, code:null, best:0, fini:false, essaye:false, reussis:0};
 try{ Object.assign(crees, JSON.parse(localStorage.getItem(CREE_KEY)||'{}')); }catch(e){}
@@ -7088,6 +7091,9 @@ function defiRecette(jour, essai){
       if(!mob && o.style==='cube') o.g = [];   // [] : aucune scie ni aucun pieu
       trials.push(o);
     }
+    if(cree.v2) for(const t of trials){ const vague = !t.mode && t.style!=='orbes' && t.style!=='cube';
+      if(vague){ if(cree.diff===3) t.speed = Math.round(t.speed*94)/100; }   // la vague est réglée à part, passage par passage (vagueRegler)
+      else if(cree.diff===3){ if(t.style==='vol') t.speed = Math.round(t.speed*108)/100; t.e = (t.e||0)+({ball:-6, spider:-7, ufo:-3, ship:-7, swing:0}[t.mode] || (t.style==='orbes' ? -5 : 0)); } }
     const k = cree.dur*0.98/trials.reduce((t,q)=>t+q.n*CELL/(q.speed*BASE_SPEED*60),0); for(const t of trials) t.n = Math.round(t.n*k);
   }
   if(ED) for(const t of trials) t.e = (t.e||0)+ED;   // difficulté 1 : plus de place partout ; 3 : un peu moins
@@ -7095,7 +7101,7 @@ function defiRecette(jour, essai){
   for(const fam of [t=>!t.mode && t.style!=='orbes' && t.style!=='cube', t=>t.style==='orbes', t=>t.style==='cube' && !t.mode, t=>!!t.mode]){ const T = trials.filter(fam), v = T.map(t=>t.speed).sort((a,b)=>a-b); T.forEach((t,i)=>{ t.n = Math.round(t.n*v[i]/t.speed); t.speed = v[i]; }); }
   const DEC = ['couronne','tempete','nebuleuse','astrolabe','trounoir','tunnel','fracture','singularite','prisme','abysse','volcan','aurore','givre'], TH = {prisme:'prisme',abysse:'abysse',volcan:'braise',aurore:'aurore',givre:'givre'};
   const dec = mele(DEC).slice(0,3), th = h()*360, n = trials.length;
-  return { name:defiNom(jour), defi:1, libre:!!cree.modes, cube:!!cree.modes && !trials[0].mode && (trials[0].style==='cube' || trials[0].style==='orbes'), debut:cree.modes && trials[0].mode, seed:g>>>0, td:0.6, tdM:0.8, mk:7, dur:true, niv:0.5, modes:true, deadlyP:0.6, startSize:'normal', fx:cree.show===false ? '' : TH[dec[0]]||'eclipse',
+  return { name:defiNom(jour), defi:1, libre:!!cree.modes, v2:!!cree.v2, rude:!!cree.v2 && cree.diff===3, cube:!!cree.modes && !trials[0].mode && (trials[0].style==='cube' || trials[0].style==='orbes'), debut:cree.modes && trials[0].mode, seed:g>>>0, td:0.6, tdM:0.8, mk:7, dur:true, niv:0.5, modes:true, deadlyP:0.6, startSize:'normal', fx:cree.show===false ? '' : TH[dec[0]]||'eclipse',
     actes:cree.show===false ? null : [[0,dec[0],{t:defiNom(jour)}],[Math.round(n*0.36),dec[1]],[Math.round(n*0.7),dec[2]]], bgTop:hslHex(th,45,24), bgBottom:hslHex(th+20,50,7),
     palette:i=>{ const a = (th+i*14)%360; return { block:[hslHex(a,32,12),hslHex(a+10,36,24)], slope:[hslHex(a,34,16),hslHex(a+10,42,28)], spike:[hslHex(a+170,90,62),hslHex(a+190,85,44)], mover:[hslHex(a+150,90,60),hslHex(a+165,75,28)] }; },
     trials };
@@ -7143,9 +7149,50 @@ function defiComble(lvl){
   }
   level = L; player = P; simNoDeath = S; cellCacheMap = null; lvl._poses = poses; return bon;
 }
+// Vague et vaisseau : de combien de temps peut-on réagir en retard et passer quand même une fois sur deux ? (en sous-pas de 4 ms, entre a et b)
+function vagueTolerance(lvl, s, X, Y, V, S, a, b, min, max){
+  const E = lvl._entrees, N = 12, passe = L=>{ let g = 7, ok = 0; const u = ()=>{ g = (g*1103515245+12345)&0x7fffffff; return g/0x7fffffff; };
+    for(let t=0;t<N && ok+N-t>=N/2 && ok<N/2;t++){ player = cloneSimPlayer(S[a/60]); let h = !!(E[a]&1), att = 0, vit = true;
+      for(let j=a;j<b;j++){ if(att>0 && --att===0) h = !h;
+        if(att===0){ const e = player.y-Y[j]+(s.mode==='ship' ? (player.vy-V[j])*11 : 0), w = e>4 ? true : e<-4 ? false : !!(E[Math.min(E.length-1,j+L)]&1); if(w!==h) att = Math.max(1,Math.round(L*(0.5+u()))); }
+        if(physicsStep(h,false,SUB_DT).dead){ vit = false; break; } }
+      if(vit) ok++; }
+    return ok>=N/2; };
+  let L = min-3; while(L<max+3 && passe(L+1)) L++; return L;
+}
+// Autres modes : place pour se tromper de chaque clic (avant + après, en sous-pas) → [le plus serré, celui du milieu]
+function clicsTolerance(lvl, S, a, b){
+  const E = lvl._entrees, W = [], passe = (i,d,suite)=>{ const q = Math.max(0,Math.floor((i-60)/60)*60); player = cloneSimPlayer(S[q/60]);
+    for(let j=q;j<Math.min(E.length,i+170,suite);j++){ const r = physicsStep(!!(E[j]&1), j===i+d || j!==i && !!(E[j]&2), SUB_DT); if(r.dead) return false; if(r.won) break; } return true; };
+  for(let i=a;i<b;i++) if(E[i]&2){ let n = 0, suite = i+1; while(suite<i+170 && !(E[suite]&2)) suite++;   // jusqu'au clic suivant : celui-là, le joueur l'adapte
+    for(const c of [-4,4]) for(let d=c;Math.abs(d)<=20 && passe(i,d,suite);d+=c) n += 4; W.push(n); }
+  W.sort((x,y)=>x-y); return W.length ? [W[0],W[W.length>>1]] : [12,16];
+}
+// Règle la place laissée dans chaque passage de vague (et, en difficulté 3, de vol, d'araignée, d'orbes…) pour qu'ils soient tous aussi durs les uns que les autres ; false : l'un d'eux reste trop dur
+const VAGUE_CIBLE = [0,[8,13],[6,10],[5,7]];
+function vagueRegler(cfg, diff){
+  const VC = VAGUE_CIBLE[diff], T = cfg.trials, vag = T.map(t=>t.mode==='ship' && diff===3 || !t.mode && t.style!=='orbes' && t.style!=='cube'), est = T.map((t,i)=>vag[i] || diff===3 && t.style!=='cube'); if(!est.some(v=>v)) return true;
+  const L = level, P = player, D = simNoDeath, fini = est.map(v=>!v); let bon = true, X, Y, V, S, essais = T.map(()=>[]);
+  for(let tour=0;tour<5 && fini.some(v=>!v);tour++){
+    cfg.rapide = new Set(fini.map((v,i)=>v ? i : -1)); const lvl = buildBaseLevel(cfg); delete cfg.rapide; if(!lvl._gen.end.won){ bon = false; break; }
+    level = lvl; simNoDeath = false; cellCacheMap = null; buildCellCache(); const E = lvl._entrees;
+    if(!X){ X = []; Y = []; V = []; S = []; resetPlayer(); simNoDeath = true; for(let i=0;i<E.length;i++){ X.push(player.x); Y.push(player.y); V.push(player.vy); if(i%60===0) S.push(cloneSimPlayer(player)); physicsStep(!!(E[i]&1),!!(E[i]&2),SUB_DT); } simNoDeath = false; }
+    lvl._gen.sections.forEach((s,i)=>{ if(fini[i]) return; const a = Math.floor(X.findIndex(x=>x>=(s.start-1)*CELL)/60)*60; let b = X.findIndex(x=>x>=s.end*CELL); if(b<0) b = E.length-1;
+      if(!vag[i]){ const [w,m] = clicsTolerance(lvl,S,a,b); essais[i].push([T[i].e||0,w,m]);   // au moins 33 ms partout, environ 80 ms d'habitude
+        if(w>=8 && m<=20){ fini[i] = true; return; } T[i].e = (T[i].e||0)+(w<8 ? 4 : m>28 ? -5 : -3); return; }
+      const [min,max] = T[i].mode ? [6,9] : VC;
+      const v = vagueTolerance(lvl,s,X,Y,V,S,a,b,min,max); essais[i].push([T[i].e||0,v]);
+      if(v>=min && v<=max){ fini[i] = true; return; }
+      const pas = v<min ? Math.max(2,(min-v)*2.5) : -Math.max(1.5,(v-max)*1.5); const e0 = T[i].e||0; T[i].e = Math.max(T[i].mode ? -20 : -6,Math.min(26,Math.round(e0+pas))); if(T[i].e===e0) fini[i] = true; });
+    level = L; player = P; simNoDeath = D; cellCacheMap = null;
+  }
+  // pas pile dans la cible : on garde l'essai le plus proche, mais jamais plus dur que prévu
+  cfg._essais = essais; fini.forEach((v,i)=>{ if(v) return; const l = essais[i].filter(q=>q[1]>=(!vag[i] ? 8 : T[i].mode ? 6 : VC[0])).sort((a,b)=>vag[i] ? a[1]-b[1] : a[2]-b[2]); if(l.length) T[i].e = l[0][0]; else bon = false; });
+  level = L; player = P; simNoDeath = D; cellCacheMap = null; return bon;
+}
 function defiEssai(jour, k){
-  const q = creeLire(jour)||{dur:60}, D = q.dur, lvl = buildBaseLevel(defiRecette(jour,k)), s = lvl._entrees.length/240; lvl._essai = k;
-  lvl._bon = lvl._gen.end.won && lvl._gen.movers>=(q.modes ? q.mob ? 8 : 0 : 18)*D/60 && s>D*0.9 && s<D*1.17 && defiTenable(lvl) && (creeLire(jour) ? defiComble(lvl) && defiTenable(lvl) : !defiInactif(lvl)); return lvl;
+  const q = creeLire(jour)||{dur:60}, D = q.dur, cfg = defiRecette(jour,k), regle = !q.v2 || vagueRegler(cfg,q.diff), lvl = buildBaseLevel(cfg), s = lvl._entrees.length/240; lvl._essai = k;
+  lvl._regle = regle; lvl._bon = regle && lvl._gen.end.won && lvl._gen.movers>=(q.modes ? q.mob ? 8 : 0 : 18)*D/60 && s>D*0.9 && s<D*1.17 && defiTenable(lvl) && (creeLire(jour) ? defiComble(lvl) && defiTenable(lvl) : !defiInactif(lvl)); return lvl;
 }
 function defiNiveau(jour){ let lvl = null; for(let k=0;k<40;k++){ lvl = defiEssai(jour,k); if(lvl._bon) return lvl; } return lvl; }
 // même chose sans bloquer la page : un essai à la fois
@@ -7174,7 +7221,7 @@ async function creerSuivant(jouer){
   if(creeOccupe) return; creeOccupe = true; msg.style.display = 'none'; document.getElementById('levelsModal').style.display = 'none'; creePlein = !!jouer; backToEdit(creePlein); if(jouer && !isFs()) enterFullscreen(); let ok = false;
   try{
     const n = crees.n+1;
-    for(let t=0;t<3 && !ok;t++){ const code = 'n'+n+'-'+crees.diff+'-'+crees.dur+'-'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'').padEnd(4,'0')+'-'+crees.modes+(crees.show ? 1 : 0)+(crees.mob ? 1 : 0);
+    for(let t=0;t<3 && !ok;t++){ const code = 'n'+n+'-'+crees.diff+'-'+crees.dur+'-'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'').padEnd(4,'0')+'-'+crees.modes+(crees.show ? 1 : 0)+(crees.mob ? 1 : 0)+'2';
       if(!await defiCharger(code)) continue; ok = true;
       Object.assign(crees, {n, code, best:0, fini:false, essaye:false}); creeGarder();
       try{ localStorage.setItem(CREE_NIV, JSON.stringify({code, data:serializeLevel(), subs:level._subs})); }catch(e){}
