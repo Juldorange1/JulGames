@@ -373,8 +373,8 @@ function dessinerVaisseau(c, x, y, a, r, col, al, p) {
   gh.addColorStop(0, AC[0]); gh.addColorStop(.5, AC[1]); gh.addColorStop(1, AC[2]);
   // plumet qui flotte derrière le casque
   const pl = Math.sin(G.t * 7 + x * .02) * 1.6 * k;
-  c.strokeStyle = '#2a0508'; c.lineWidth = 3.6 * k; c.lineCap = 'round'; c.beginPath(); c.moveTo(-3 * k, 0); c.quadraticCurveTo(-9 * k, pl, -14 * k, pl * 2); c.stroke();
-  c.strokeStyle = '#c0283a'; c.lineWidth = 2.2 * k; c.beginPath(); c.moveTo(-3 * k, 0); c.quadraticCurveTo(-9 * k, pl, -14 * k, pl * 2); c.stroke(); c.lineCap = 'butt';
+  c.strokeStyle = SK && SK.c.plume ? '#0a0810' : '#2a0508'; c.lineWidth = 3.6 * k; c.lineCap = 'round'; c.beginPath(); c.moveTo(-3 * k, 0); c.quadraticCurveTo(-9 * k, pl, -14 * k, pl * 2); c.stroke();
+  c.strokeStyle = (SK && SK.c.plume) || '#c0283a'; c.lineWidth = 2.2 * k; c.beginPath(); c.moveTo(-3 * k, 0); c.quadraticCurveTo(-9 * k, pl, -14 * k, pl * 2); c.stroke(); c.lineCap = 'butt';
   c.fillStyle = gh; c.beginPath(); c.arc(1 * k, 0, 6.2 * k, 0, TAU); c.fill();
   c.strokeStyle = 'rgba(0,0,0,.65)'; c.lineWidth = 1; c.stroke();
   // crête du casque
@@ -940,7 +940,7 @@ function dessinerHUD(c) {
     else barreVie(c, 22, y0 - 6, 340, 26, p);
     const spec = trouveArme('s', G.ars.s), tal = trouveArme('t', G.ars.t);
     const slots = [
-      { a: trouveArme('p', G.ars.p), k: nomToucheCourt(TOUCHES().tir), col: '#ff8a5c' },
+      { a: trouveArme('p', G.ars.p), k: nomToucheCourt(TOUCHES().tir) + (Fleches.libres() ? ' / ↑↓←→' : ''), col: '#ff8a5c' },
       { a: spec, k: nomToucheCourt(TOUCHES().spec) + ' / ' + nomToucheCourt(TOUCHES().spec2), col: '#5aa8ff', cd: p.spec.cd / (spec.rech * ST.sRech) },
       { a: tal, k: nomToucheCourt(TOUCHES().tal) + ' / ' + nomToucheCourt(TOUCHES().tal2), col: '#46e39b', cd: p.tal.charges > 0 ? 0 : p.tal.cd / (tal.rech * ST.tRech), ch: p.tal.charges }
     ];

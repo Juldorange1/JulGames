@@ -211,7 +211,7 @@ const Avant = {
   cartes: [], raf: 0,
   calculer(av) {
     const d = Save.d, cx = d.codex, V = vusAvant(), out = [], def = G.def, b = G.boss;
-    if (!V.base) out.push({ cle: 'base', demo: 'base', titre: 'Comment survivre', ico: 'ui:arme', texte: `Déplace-toi avec ${T_('haut')} ${T_('gauche')} ${T_('bas')} ${T_('droite')}, vise à la souris, maintiens ${T_('tir')} pour tirer (garder le bouton donne toujours la meilleure cadence). ${T_('spec')} : attaque spéciale, ${T_('tal')} : talent. Tout ce qui frappe est annoncé : une zone qui se remplit, une ligne fine, une onde avec un trou de ton côté.` });
+    if (!V.base) out.push({ cle: 'base', demo: 'base', titre: 'Comment survivre', ico: 'ui:arme', texte: `Déplace-toi avec ${T_('haut')} ${T_('gauche')} ${T_('bas')} ${T_('droite')}, vise à la souris, maintiens ${T_('tir')} pour tirer, ou vise et tire avec les flèches (garder le bouton donne toujours la meilleure cadence). ${T_('spec')} : attaque spéciale, ${T_('tal')} : talent. Tout ce qui frappe est annoncé : une zone qui se remplit, une ligne fine, une onde avec un trou de ton côté.` });
     if (!av.esp) {
       const E = ESPECES[def.esp] || {};
       const sig = E.phases ? [...new Set(E.phases.flatMap(ph => ph.cycle || []).filter(id => ATK[id] && ATK[id].esp))].map(id => ATK[id].nom) : [];

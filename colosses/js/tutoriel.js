@@ -11,7 +11,7 @@ const Tuto = {
     const K = TOUCHES(), nt = c => typeof nomTouche === 'function' ? nomTouche(c) : c, a = this.appareil();
     if (a === 'manette') return { bouger: T2('le stick gauche'), viser: T2('le stick droit'), tirer: T2('la gâchette droite (RT / R2)'), spec: T2('RB / R1'), tal: T2('A / Croix') };
     if (a === 'tactile') return { bouger: T2('le joystick à gauche de l\'écran'), viser: T2('ton doigt à droite de l\'écran'), tirer: T2('ton doigt posé à droite (il vise et tire)'), spec: T2('le bouton ✦'), tal: T2('le bouton ➜') };
-    return { bouger: [K.haut, K.gauche, K.bas, K.droite].map(nt).join(' ') + ' ' + T2('ou les flèches'), viser: T2('la souris'), tirer: nt(K.tir), spec: nt(K.spec), tal: nt(K.tal) };
+    return { bouger: [K.haut, K.gauche, K.bas, K.droite].map(nt).join(' '), viser: T2('la souris') + ' ' + T2('ou les flèches'), tirer: nt(K.tir), spec: nt(K.spec), tal: nt(K.tal) };
   },
   ETAPES: [
     { titre: 'Bienvenue, chasseur de colosses', txt: k => T2('Déplace-toi avec') + ' ' + k.bouger + '.' },

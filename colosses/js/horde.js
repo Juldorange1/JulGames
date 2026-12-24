@@ -83,8 +83,11 @@ FORMATS.horde = {
 const Horde = {
   actif() { return G.mode === 'survie' && G.defi && G.defi.format === 'horde' && G.defi.h; },
   temps() { const df = G.defi; return G.finDefi ? (df.temps || 0) : (df.temps || 0) + (G.chrono || 0); },
-  cap(T) { return Math.min(11, 3 + Math.floor(T / 20)); },
-  cadence(T) { return .7 * (.4 + .011 * T); }, // 30 % d'arrivées en moins…          // ennemis par seconde (tant qu'il y a de la place)
+  joueurs() { return Coop.actif() ? Coop.N() : 1; },
+  cap(T) { return Math.round(Math.min(11, 3 + Math.floor(T / 20)) * (1 + .45 * (this.joueurs() - 1))); }, // plus de joueurs : plus d'ennemis à la fois
+  cadence(T) { return .7 * (.4 + .011 * T) * (1 + .6 * (this.joueurs() - 1)); },
+  // à plusieurs, chaque ennemi s'en prend au joueur debout le plus proche de lui
+  viser(m) { if (!Coop.actif() || !Coop.equipiers().length) return G.p; let q = null, k = Infinity; for (const p of Coop.vivants()) { const e = d2(m.x, m.y, p.x, p.y) * (m.proie === p ? .7 : 1); if (e < k) { k = e; q = p; } } return (m.proie = q || G.p); }, // 30 % d'arrivées en moins…          // ennemis par seconde (tant qu'il y a de la place)
   niveau(T) { return 1 + Math.floor(T / 30); },
   demarrer(rep) {
     const df = G.defi;
@@ -114,6 +117,11 @@ const Horde = {
     const m = 40, s = r.int(0, 3), u = r();
     let x = s === 0 ? AR.x + m + u * (AR.w - 2 * m) : s === 1 ? AR.x + AR.w - m : s === 2 ? AR.x + m + u * (AR.w - 2 * m) : AR.x + m;
     let y = s === 0 ? AR.y + m : s === 1 ? AR.y + m + u * (AR.h - 2 * m) : s === 2 ? AR.y + AR.h - m : AR.y + m + u * (AR.h - 2 * m);
+    if (Coop.actif() && Coop.equipiers().length) { // jamais sur un joueur : le coin symétrique le plus loin de tous
+      const loin = q => Math.min(...Coop.vivants().map(p => d2(q.x, q.y, p.x, p.y)));
+      if (loin({ x, y }) < 300 * 300) return [{ x, y }, { x: 2 * CX - x, y: 2 * CY - y }, { x: 2 * CX - x, y }, { x, y: 2 * CY - y }].sort((a, b) => loin(b) - loin(a))[0];
+      return { x, y };
+    }
     if (G.p && d2(x, y, G.p.x, G.p.y) < 300 * 300) { x = 2 * CX - x; y = 2 * CY - y; }
     return { x, y };
   },
@@ -144,7 +152,7 @@ const Horde = {
   },
   maj(m, dt) {
     if (m.spawn > 0) { m.spawn -= dt; return; }
-    const D = HORDE[m.type], p = cible(), a = ang(m.x, m.y, p.x, p.y), dd = Math.sqrt(d2(m.x, m.y, p.x, p.y)), h = G.defi.h;
+    const D = HORDE[m.type], p = G.leurre || this.viser(m), a = ang(m.x, m.y, p.x, p.y), dd = Math.sqrt(d2(m.x, m.y, p.x, p.y)), h = G.defi.h;
     m.t += dt; m.flash = Math.max(0, m.flash - dt * 6); if (m.frappe > 0) m.frappe -= dt; if (m.bash > 0) m.bash -= dt;
     const tourne = (ca, v) => { m.face += clamp(angDiff(m.face, ca), -v * dt, v * dt); }; // angDiff(a, b) = b − a
     const aller = (a0, v) => { m.x += Math.cos(a0) * v * dt; m.y += Math.sin(a0) * v * dt; };
@@ -171,13 +179,13 @@ const Horde = {
         break;
       case 'kamikaze':
         if (m.boom === undefined) { tourne(a, 6); aller(m.face, m.vit); if (dd < 78) { m.boom = 0; Son.play('tele'); } }
-        else { m.boom += dt; if (m.boom >= .75) { G.explo(m.x, m.y, 80, ROUGE); Son.play('explo'); if (G.p && d2(m.x, m.y, G.p.x, G.p.y) < (80 + G.p.hr) ** 2) G.blesser(DMG(1.1), 'invocation'); this.tuer(m, false); return; } }
+        else { m.boom += dt; if (m.boom >= .75) { G.explo(m.x, m.y, 80, ROUGE); Son.play('explo'); pourTous(p => { if (d2(m.x, m.y, p.x, p.y) < (80 + p.hr) ** 2) G.blesser(DMG(1.1), 'invocation'); }); this.tuer(m, false); return; } }
         break;
       case 'sauteur':
         if (m.bond) {
           const b = m.bond; b.t += dt; const k = Math.min(1, b.t / b.dur);
           m.x = lerp(b.x0, b.x1, k); m.y = lerp(b.y0, b.y1, k); m.haut = Math.sin(k * Math.PI) * 70; m.cache = true;
-          if (k >= 1) { m.bond = null; m.cache = false; m.haut = 0; m.cd = 3.2; m.repos = .9; G.explo(m.x, m.y, 68, hsl(D.hue, 90, 62)); G.secoue(4); if (G.p && G.p.saut <= 0 && d2(m.x, m.y, G.p.x, G.p.y) < (68 + G.p.hr) ** 2) G.blesser(DMG(1), 'invocation'); }
+          if (k >= 1) { m.bond = null; m.cache = false; m.haut = 0; m.cd = 3.2; m.repos = .9; G.explo(m.x, m.y, 68, hsl(D.hue, 90, 62)); G.secoue(4); pourTous(p => { if (p.saut <= 0 && d2(m.x, m.y, p.x, p.y) < (68 + p.hr) ** 2) G.blesser(DMG(1), 'invocation'); }); }
         } else if (m.repos > 0) m.repos -= dt;
         else { tourne(a, 4); aller(m.face, m.vit); m.cd -= dt; if (m.cd <= 0 && dd < 420) prep(.3, 'bond'); }
         break;
@@ -194,7 +202,7 @@ const Horde = {
         if (m.tir) {
           const T2 = m.tir; T2.t += dt;
           if (T2.t < .8) T2.a += clamp(angDiff(T2.a, a), -1.4 * dt, 1.4 * dt);
-          if (T2.t >= 1.1 && T2.t < 1.55 && !T2.fait && G.p && G.p.saut <= 0 && segD2(G.p.x, G.p.y, m.x, m.y, m.x + Math.cos(T2.a) * 900, m.y + Math.sin(T2.a) * 900) < (14 + G.p.hr) ** 2) { if (G.blesser(DMG(1.1), 'invocation')) T2.fait = true; }
+          if (T2.t >= 1.1 && T2.t < 1.55) pourTous(p => { if (!(T2.fait || []).includes(p) && p.saut <= 0 && segD2(p.x, p.y, m.x, m.y, m.x + Math.cos(T2.a) * 900, m.y + Math.sin(T2.a) * 900) < (14 + p.hr) ** 2 && G.blesser(DMG(1.1), 'invocation')) (T2.fait = T2.fait || []).push(p); });
           if (T2.t >= 1.55) { m.tir = null; m.cd = 3.6; }
           m.face = T2.a;
         } else { tourne(a, 4); portee(330, m.vit); m.cd -= dt; if (m.cd <= 0 && dd < 600) { m.tir = { a, t: 0 }; Son.play('tele'); } }
@@ -211,7 +219,7 @@ const Horde = {
       case 'foreur':
         m.et += dt;
         if (m.etat === 'sous') { aller(a, m.vit); m.face = a; m.sous = true; if (dd < 40 || m.et > 3.5) { m.etat = 'sort'; m.et = 0; Son.play('tele'); } }
-        else if (m.etat === 'sort') { m.sous = true; if (m.et >= .75) { m.etat = 'dehors'; m.et = 0; m.sous = false; G.explo(m.x, m.y, 72, '#c9a06a'); G.secoue(5); if (G.p && G.p.saut <= 0 && d2(m.x, m.y, G.p.x, G.p.y) < (72 + G.p.hr) ** 2) G.blesser(DMG(1), 'invocation'); } }
+        else if (m.etat === 'sort') { m.sous = true; if (m.et >= .75) { m.etat = 'dehors'; m.et = 0; m.sous = false; G.explo(m.x, m.y, 72, '#c9a06a'); G.secoue(5); pourTous(p => { if (p.saut <= 0 && d2(m.x, m.y, p.x, p.y) < (72 + p.hr) ** 2) G.blesser(DMG(1), 'invocation'); }); } }
         else { tourne(a, 2); aller(m.face, 35); m.sous = false; if (m.et > 2.6) { m.etat = 'sous'; m.et = 0; } }
         break;
       case 'chaman': tourne(a, 3); portee(300, m.vit); m.cd -= dt; if (m.cd <= 0) { m.cd = 3; prep(.5, 'sort'); } break;
@@ -271,8 +279,13 @@ const Horde = {
         m.rot = (m.rot || 0) + (m.aspire > 0 ? 5 : 1) * dt;
         if (m.aspire > 0) {
           m.aspire -= dt;
-          if (G.p && G.p.saut <= 0 && dd < 280) { const k = ang(G.p.x, G.p.y, m.x, m.y), f = 125 * (1 - dd / 380); G.p.x += Math.cos(k) * f * dt; G.p.y += Math.sin(k) * f * dt; }
-          if (G.p && G.p.saut <= 0 && dd < m.r + 45) { m.coeurT = (m.coeurT || 0) - dt; if (m.coeurT <= 0) { m.coeurT = .5; G.blesser(DMG(.6), 'invocation'); } }
+          m.coeurT = (m.coeurT || 0) - dt; let pris = false;
+          pourTous(p => {
+            const dd = Math.sqrt(d2(m.x, m.y, p.x, p.y)); if (p.saut > 0) return;
+            if (dd < 280) { const k = ang(p.x, p.y, m.x, m.y), f = 125 * (1 - dd / 380); p.x += Math.cos(k) * f * dt; p.y += Math.sin(k) * f * dt; }
+            if (dd < m.r + 45 && m.coeurT <= 0) { pris = true; G.blesser(DMG(.6), 'invocation'); }
+          });
+          if (pris) m.coeurT = .5;
         } else { m.cd -= dt; if (m.cd <= 0 && dd < 480) { m.cd = 5.5; prep(.9, 'aspire'); } }
         break;
       case 'permuteur':
@@ -288,22 +301,25 @@ const Horde = {
         break;
     }
     // la frappe au contact ne compte que pendant une attaque (élan, charge) : jamais en marchant
-    if (D.contact && m.frappe > 0 && !m.sous && G.p && G.p.hp > 0 && G.p.saut <= 0 && d2(m.x, m.y, G.p.x, G.p.y) < (m.r + G.p.hr) ** 2) {
-      if (G.blesser(DMG(D.contact * (m.elite ? 1.3 : 1) * (m.charge ? 1.4 : 1)), 'invocation')) { const k = ang(m.x, m.y, G.p.x, G.p.y); G.p.vx += Math.cos(k) * (m.type === 'bouclier' ? 650 : 420); G.p.vy += Math.sin(k) * (m.type === 'bouclier' ? 650 : 420); m.mord = .2; }
-      m.frappe = 0; m.elan = null;
+    if (D.contact && m.frappe > 0 && !m.sous) { let mordu = false; pourTous(p => {
+      if (!(p.hp > 0 && p.saut <= 0 && d2(m.x, m.y, p.x, p.y) < (m.r + p.hr) ** 2)) return;
+      mordu = true;
+      if (G.blesser(DMG(D.contact * (m.elite ? 1.3 : 1) * (m.charge ? 1.4 : 1)), 'invocation')) { const k = ang(m.x, m.y, p.x, p.y); p.vx += Math.cos(k) * (m.type === 'bouclier' ? 650 : 420); p.vy += Math.sin(k) * (m.type === 'bouclier' ? 650 : 420); m.mord = .2; }
+      });
+      if (mordu) { m.frappe = 0; m.elan = null; }
     }
     if (m.mord > 0) m.mord -= dt;
     G.arene.contenir(m, m.r);
   },
   // l'attaque préparée part
   agir(m, P, a) {
-    const D = HORDE[m.type], h = G.defi.h, p = G.p;
+    const D = HORDE[m.type], h = G.defi.h, p = this.viser(m);
     switch (P.action) {
       case 'morsure': m.elan = { a: P.a, t: 0, dur: .22, v: m.vit * 3.4 }; m.frappe = .26; break;
       case 'taille': m.elan = { a: P.a, t: 0, dur: .24, v: m.vit * 2.4 }; m.frappe = .28; break;
       case 'bash': m.elan = { a: P.a, t: 0, dur: .2, v: 480 }; m.frappe = .24; m.bash = .25; break;
       case 'plonge': m.elan = { a: P.a, t: 0, dur: .5, v: m.vit * 2.3 }; m.frappe = .52; m.cd = 2.2 + (m.idx % 4) * .35; break;
-      case 'poing': { const x = m.x + Math.cos(P.a) * m.r * 1.2, y = m.y + Math.sin(P.a) * m.r * 1.2; G.explo(x, y, 70, hsl(D.hue, 80, 60)); G.secoue(5); if (p && p.saut <= 0 && d2(x, y, p.x, p.y) < (70 + p.hr) ** 2 && G.blesser(DMG(1.1), 'invocation')) { p.vx += Math.cos(P.a) * 600; p.vy += Math.sin(P.a) * 600; } break; }
+      case 'poing': { const x = m.x + Math.cos(P.a) * m.r * 1.2, y = m.y + Math.sin(P.a) * m.r * 1.2; G.explo(x, y, 70, hsl(D.hue, 80, 60)); G.secoue(5); pourTous(p => { if (p.saut <= 0 && d2(x, y, p.x, p.y) < (70 + p.hr) ** 2 && G.blesser(DMG(1.1), 'invocation')) { p.vx += Math.cos(P.a) * 600; p.vy += Math.sin(P.a) * 600; } }); break; }
       case 'bond': if (p) m.bond = { x0: m.x, y0: m.y, x1: clamp(p.x, AR.x + 20, AR.x + AR.w - 20), y1: clamp(p.y, AR.y + 20, AR.y + AR.h - 20), t: 0, dur: .95 }; break;
       case 'obus': if (p) h.obus.push({ x: p.x, y: p.y, r: 62, t: 0, dur: 1.1, ox: m.x, oy: m.y }); break;
       case 'fiole': if (p) h.obus.push({ x: p.x, y: p.y, r: 70, t: 0, dur: .9, ox: m.x, oy: m.y, poison: true }); break;
@@ -314,11 +330,11 @@ const Horde = {
         break;
       }
       case 'trait': EB(m.x, m.y, a, 200, { r: 8, src: 'invocation', col: hsl(D.hue, 95, 70), dmg: DMG(.6) }); break;
-      case 'givre': G.explo(m.x, m.y, 118, '#cfefff'); if (p && p.saut <= 0 && d2(m.x, m.y, p.x, p.y) < (118 + p.hr) ** 2) G.blesser(DMG(.8), 'invocation'); break;
+      case 'givre': G.explo(m.x, m.y, 118, '#cfefff'); pourTous(p => { if (p.saut <= 0 && d2(m.x, m.y, p.x, p.y) < (118 + p.hr) ** 2) G.blesser(DMG(.8), 'invocation'); }); break;
       case 'eventail': for (const s2 of [-.3, 0, .3]) EB(m.x, m.y, a + s2, 220, { r: 8, src: 'invocation', col: hsl(D.hue, 95, 72), dmg: DMG(.7) }); break;
       case 'salve': m.salve = 1.6; m.st = 0; break;
       case 'tir': EB(m.x, m.y, P.a, 760, { r: 8, src: 'invocation', col: '#ff6a5a', dmg: DMG(1.3) }); G.secoue(3); break;
-      case 'anneau': G.fx.push({ kind: 'anneau', x: m.x, y: m.y, r0: m.r, r1: 175, t: 0, dur: .35, col: '#ffe14d' }); G.lumiere(m.x, m.y, 260, 'rgba(255,230,90,.8)', .3); if (p && p.saut <= 0 && d2(m.x, m.y, p.x, p.y) < (175 + p.hr) ** 2) G.blesser(DMG(1), 'invocation'); break;
+      case 'anneau': G.fx.push({ kind: 'anneau', x: m.x, y: m.y, r0: m.r, r1: 175, t: 0, dur: .35, col: '#ffe14d' }); G.lumiere(m.x, m.y, 260, 'rgba(255,230,90,.8)', .3); pourTous(p => { if (p.saut <= 0 && d2(m.x, m.y, p.x, p.y) < (175 + p.hr) ** 2) G.blesser(DMG(1), 'invocation'); }); break;
       case 'anneau8': for (let i = 0; i < 8; i++) EB(m.x, m.y, a + i * TAU / 8, 190, { r: 8, src: 'invocation', col: hsl(D.hue, 95, 72), dmg: DMG(.6) }); break;
       case 'rebond': for (const s2 of [-.16, .16]) EB(m.x, m.y, a + s2, 280, { r: 8, src: 'invocation', col: hsl(D.hue, 95, 66), dmg: DMG(.7), bounce: 2, life: 7 }); break;
       case 'toile': if (p) h.obus.push({ x: p.x, y: p.y, r: 80, t: 0, dur: .8, ox: m.x, oy: m.y, toile: true }); break;
@@ -336,8 +352,8 @@ const Horde = {
   },
   // ----- l'arrivée des ennemis : une menace qui monte avec le temps -----
   majFlux(dt) {
-    const h = G.defi.h, p = G.p;
-    if (!p || p.hp <= 0) return;
+    const h = G.defi.h;
+    if (!G.p || (Coop.actif() ? !Coop.vivants().length : G.p.hp <= 0)) return;
     const T = this.temps();
     this.regler();
     const vivants = G.minions.filter(m => m.horde && !m.dead);
@@ -348,48 +364,46 @@ const Horde = {
       if (q < mn * mn && q > .01 && !(A.pose && B.pose)) { const d = Math.sqrt(q), push = (mn - d) * .5, ux = (B.x - A.x) / d, uy = (B.y - A.y) / d, ka = A.pose ? 0 : B.pose ? 2 : 1, kb = 2 - ka; A.x -= ux * push * ka; A.y -= uy * push * ka; B.x += ux * push * kb; B.y += uy * push * kb; } // un gardien posé ne se fait pas pousser
     }
     // obus et mines
-    for (const o of h.obus) { o.t += dt; if (o.t >= o.dur && !o.fait && o.toile) { o.fait = true; h.toiles.push({ x: o.x, y: o.y, r: o.r, vie: 7, t: 0 }); continue; } if (o.t >= o.dur && !o.fait && o.poison) { o.fait = true; h.flaques.push({ x: o.x, y: o.y, r: o.r, vie: 6, t: 0, tick: 0 }); G.explo(o.x, o.y, 30, '#9cff5a'); continue; } if (o.t >= o.dur && !o.fait) { o.fait = true; G.explo(o.x, o.y, o.r, o.sceau ? '#ff78be' : '#d6ff6a'); if (d2(o.x, o.y, p.x, p.y) < (o.r + p.hr) ** 2 && p.saut <= 0) G.blesser(DMG(.9), 'invocation'); } }
+    for (const o of h.obus) { o.t += dt; if (o.t >= o.dur && !o.fait && o.toile) { o.fait = true; h.toiles.push({ x: o.x, y: o.y, r: o.r, vie: 7, t: 0 }); continue; } if (o.t >= o.dur && !o.fait && o.poison) { o.fait = true; h.flaques.push({ x: o.x, y: o.y, r: o.r, vie: 6, t: 0, tick: 0 }); G.explo(o.x, o.y, 30, '#9cff5a'); continue; } if (o.t >= o.dur && !o.fait) { o.fait = true; G.explo(o.x, o.y, o.r, o.sceau ? '#ff78be' : '#d6ff6a'); pourTous(p => { if (d2(o.x, o.y, p.x, p.y) < (o.r + p.hr) ** 2 && p.saut <= 0) G.blesser(DMG(.9), 'invocation'); }); } }
     h.obus = h.obus.filter(o => !o.fait);
     for (const mi of h.mines) {
       mi.t += dt; mi.vie -= dt;
-      if (mi.boom < 0 && mi.t > mi.arme && d2(mi.x, mi.y, p.x, p.y) < 36 * 36) { mi.boom = 0; Son.play('tele'); }
-      if (mi.boom >= 0) { mi.boom += dt; if (mi.boom >= .35) { mi.fini = true; G.explo(mi.x, mi.y, 58, '#ffe25a'); if (d2(mi.x, mi.y, p.x, p.y) < (58 + p.hr) ** 2 && p.saut <= 0) G.blesser(DMG(.8), 'invocation'); } }
+      if (mi.boom < 0 && mi.t > mi.arme) pourTous(p => { if (mi.boom < 0 && d2(mi.x, mi.y, p.x, p.y) < 36 * 36) { mi.boom = 0; Son.play('tele'); } });
+      if (mi.boom >= 0) { mi.boom += dt; if (mi.boom >= .35) { mi.fini = true; G.explo(mi.x, mi.y, 58, '#ffe25a'); pourTous(p => { if (d2(mi.x, mi.y, p.x, p.y) < (58 + p.hr) ** 2 && p.saut <= 0) G.blesser(DMG(.8), 'invocation'); }); } }
       if (mi.vie <= 0) mi.fini = true;
     }
     h.mines = h.mines.filter(mi => !mi.fini);
     // zone de feu du gardien du brasier (une fois allumée)
-    for (const m of vivants) if (m.type === 'brasier' && m.pose && m.feu >= 1 && p.saut <= 0 && d2(m.x, m.y, p.x, p.y) < (115 + p.hr) ** 2) { m.feuT = (m.feuT || 0) - dt; if (m.feuT <= 0) { m.feuT = .6; G.blesser(DMG(.35), 'invocation'); } }
+    for (const m of vivants) if (m.type === 'brasier' && m.pose && m.feu >= 1) { let brule = false; const pret = (m.feuT || 0) - dt <= 0; pourTous(p => { if (p.saut <= 0 && d2(m.x, m.y, p.x, p.y) < (115 + p.hr) ** 2) { brule = true; if (pret) G.blesser(DMG(.35), 'invocation'); } }); if (brule) m.feuT = pret ? .6 : m.feuT - dt; }
     // toiles (ralentissent) et murs électriques (blessent quand on les touche)
     h.toiles = (h.toiles || []).filter(w => (w.t += dt, (w.vie -= dt) > 0));
-    h.murs = (h.murs || []).filter(w => { w.t += dt; w.vie -= dt; w.tick -= dt; if (w.m && w.m.dead) return false; if (w.tick <= 0 && p.saut <= 0 && segD2(p.x, p.y, w.x1, w.y1, w.x2, w.y2) < (8 + p.hr) ** 2) { w.tick = .5; G.blesser(DMG(.6), 'invocation'); } return w.vie > 0; });
+    h.murs = (h.murs || []).filter(w => { w.t += dt; w.vie -= dt; w.tick -= dt; if (w.m && w.m.dead) return false; if (w.tick <= 0) pourTous(p => { if (p.saut <= 0 && segD2(p.x, p.y, w.x1, w.y1, w.x2, w.y2) < (8 + p.hr) ** 2) { w.tick = .5; G.blesser(DMG(.6), 'invocation'); } }); return w.vie > 0; });
     // quart de l'arène marqué puis en feu
     h.quarts = (h.quarts || []).filter(q => {
       q.t += dt; if (q.m && q.m.dead && q.t < q.dur) return false;
-      const dedans = p.saut <= 0 && p.x > q.x - p.hr && p.x < q.x + q.w + p.hr && p.y > q.y - p.hr && p.y < q.y + q.h + p.hr;
-      if (q.t >= q.dur) { q.tick -= dt; if (q.tick <= 0 && dedans) { q.tick = .45; G.blesser(DMG(.55), 'invocation'); } }
+      if (q.t >= q.dur) { q.tick -= dt; if (q.tick <= 0) pourTous(p => { if (p.saut <= 0 && p.x > q.x - p.hr && p.x < q.x + q.w + p.hr && p.y > q.y - p.hr && p.y < q.y + q.h + p.hr) { q.tick = .45; G.blesser(DMG(.55), 'invocation'); } }); }
       return q.t < q.dur + q.feu;
     });
     // cage : l'intérieur explose quand elle se ferme, puis la grille reste électrique
     h.cages = (h.cages || []).filter(q => {
       q.t += dt; if (q.m && q.m.dead && q.t < q.dur) return false;
-      const dc = Math.sqrt(d2(q.x, q.y, p.x, p.y));
-      if (q.t >= q.dur && !q.fait) { q.fait = true; G.explo(q.x, q.y, q.r, '#ffd36a'); G.secoue(4); if (p.saut <= 0 && dc < q.r - p.hr) G.blesser(DMG(1.2), 'invocation'); }
-      if (q.fait) { q.tick -= dt; if (q.tick <= 0 && p.saut <= 0 && Math.abs(dc - q.r) < 7 + p.hr) { q.tick = .5; G.blesser(DMG(.6), 'invocation'); } }
+      if (q.t >= q.dur && !q.fait) { q.fait = true; G.explo(q.x, q.y, q.r, '#ffd36a'); G.secoue(4); pourTous(p => { if (p.saut <= 0 && Math.sqrt(d2(q.x, q.y, p.x, p.y)) < q.r - p.hr) G.blesser(DMG(1.2), 'invocation'); }); }
+      if (q.fait) { q.tick -= dt; if (q.tick <= 0) pourTous(p => { if (p.saut <= 0 && Math.abs(Math.sqrt(d2(q.x, q.y, p.x, p.y)) - q.r) < 7 + p.hr) { q.tick = .5; G.blesser(DMG(.6), 'invocation'); } }); }
       return q.t < q.dur + q.vie;
     });
     // flaques de poison
-    for (const f of h.flaques) { f.t += dt; f.vie -= dt; f.tick -= dt; if (f.tick <= 0 && p.saut <= 0 && d2(f.x, f.y, p.x, p.y) < (f.r * .85 + p.hr) ** 2) { f.tick = .6; G.blesser(DMG(.3), 'invocation'); } }
+    for (const f of h.flaques) { f.t += dt; f.vie -= dt; f.tick -= dt; if (f.tick <= 0) pourTous(p => { if (p.saut <= 0 && d2(f.x, f.y, p.x, p.y) < (f.r * .85 + p.hr) ** 2) { f.tick = .6; G.blesser(DMG(.3), 'invocation'); } }); }
     h.flaques = h.flaques.filter(f => f.vie > 0);
     // harpons : s'ils te touchent, ils te tirent vers le harponneur
     for (const c of h.crochets) {
       c.d += 560 * dt; const x = c.x + Math.cos(c.a) * c.d, y = c.y + Math.sin(c.a) * c.d;
-      if (p.saut <= 0 && d2(x, y, p.x, p.y) < (p.hr + 10) ** 2) { c.fini = true; if (G.blesser(DMG(.5), 'invocation') && c.m && !c.m.dead) { const k = ang(p.x, p.y, c.m.x, c.m.y); p.vx += Math.cos(k) * 950; p.vy += Math.sin(k) * 950; } }
+      pourTous(p => { if (!c.fini && p.saut <= 0 && d2(x, y, p.x, p.y) < (p.hr + 10) ** 2) { c.fini = true; if (G.blesser(DMG(.5), 'invocation') && c.m && !c.m.dead) { const k = ang(p.x, p.y, c.m.x, c.m.y); p.vx += Math.cos(k) * 950; p.vy += Math.sin(k) * 950; } } });
       if (c.d > 560 || !c.m || c.m.dead) c.fini = true;
     }
     h.crochets = h.crochets.filter(c => !c.fini);
     for (const r of h.rayons) r.t += dt; h.rayons = h.rayons.filter(r => r.t < .5);
     // un peu de vie toutes les minutes (la même pour tout le monde)
-    h.soinT += dt; if (h.soinT >= 60) { h.soinT -= 60; const s = Math.min(12, p.hpMax - p.hp); if (s > 0) { p.hp += s; G.texte(p.x, p.y - 34, '+' + Math.round(s) + ' PV', '#46e39b', 17); } }
+    h.soinT += dt; if (h.soinT >= 60) { h.soinT -= 60; pourTous(p => { const s = Math.min(12, p.hpMax - p.hp); if (s > 0) { p.hp += s; G.texte(p.x, p.y - 34, '+' + Math.round(s) + ' PV', '#46e39b', 17); } }); }
     // la menace monte : un nouveau niveau toutes les 30 s
     const niv = this.niveau(T); if (niv > h.niv) { if (h.niv) { G.annonce('Menace ' + niv, '#ff9a5a', 1.6); Son.play('gong'); } h.niv = niv; }
     // arrivée des ennemis
@@ -407,13 +421,13 @@ const Horde = {
 
 // ---------- lancement : armes tirées au sort ; reprise possible à l'endroit exact ----------
 G.lancerSurvie = function () {
-  const r0 = Save.d.survieRun, rep = r0 && r0.horde2 ? r0 : null;
-  if (r0 && !rep) delete Save.d.survieRun; // anciennes parties (boss, vagues) : oubliées
+  const multi = Coop.inscrits.length > 0, r0 = Save.d.survieRun, rep = !multi && r0 && r0.horde2 ? r0 : null; // à plusieurs : une partie à part, la tienne reste gardée
+  if (r0 && !r0.horde2) delete Save.d.survieRun; // anciennes parties (boss, vagues) : oubliées
   delete Save.d.survieProchain;
   this.mode = 'survie'; this.finDefi = null;
   const ars = rep && rep.ars ? Object.assign({}, rep.ars) : { p: tirerArme('p'), s: tirerArme('s'), t: tirerArme('t') };
   if (!Save.d.defis.horde || Save.d.defis.horde.cle !== 'horde2') Save.d.defis.horde = { cle: 'horde2', best: null, essais: 0 };
-  const record = (Save.d.defis.horde.best || {}).score || 0, depart = Math.max(0, Math.floor(record - 120)); // on commence à son record moins 2 minutes
+  const record = multi ? recordMulti('horde') : (Save.d.defis.horde.best || {}).score || 0, depart = Math.max(0, Math.floor(record - 120)); // on commence à son record moins 2 minutes
   this.defi = { type: 'horde', format: 'horde', cle: 'horde2', mut: [], boss: [{ salle: 10, seed: 777, mega: false, esp: 'sentinelle', ars }], i: 0, depart, record, temps: rep ? rep.temps || 0 : depart, tues: rep ? rep.tues || 0 : 0, degats: 0, coups: 0, h: null };
   if (!Save.d.defis.horde || Save.d.defis.horde.cle !== 'horde2') Save.d.defis.horde = { cle: 'horde2', best: null, essais: 0 };
   if (!rep) Save.d.defis.horde.essais++;
@@ -843,7 +857,7 @@ function dessinerEnnemi(c, m, menu) {
     if (P.action === 'salve') { c.globalCompositeOperation = 'lighter'; c.drawImage(glow(hsl(h, 100, 65, .6 * k), r * 2.4), m.x - r * 2.4, m.y - r * 2.4); for (const s2 of [0, Math.PI]) { c.strokeStyle = col + (.3 + .4 * k) + ')'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + Math.cos(P.a + s2) * 300, m.y + Math.sin(P.a + s2) * 300); c.stroke(); c.setLineDash([]); } }
     if (P.action === 'mur') { c.strokeStyle = col + (.4 + .5 * k) + ')'; c.lineWidth = 2 + 3 * k; c.setLineDash([12, 9]); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + Math.cos(P.a) * 1400, m.y + Math.sin(P.a) * 1400); c.stroke(); c.setLineDash([]); }
     if (P.action === 'aspire') { c.strokeStyle = 'rgba(170,140,255,' + (.35 + .5 * k) + ')'; c.lineWidth = 2; c.setLineDash([10, 8]); c.lineDashOffset = t * 30; c.beginPath(); c.arc(m.x, m.y, 280, 0, TAU); c.stroke(); c.setLineDash([]); c.beginPath(); c.arc(m.x, m.y, 280 * (1 - k) + m.r, 0, TAU); c.stroke(); }
-    if (P.action === 'echange' && G.p) { const q = G.p; c.strokeStyle = 'rgba(255,120,200,' + (.4 + .5 * k) + ')'; c.lineWidth = 2; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(q.x, q.y); c.stroke(); c.setLineDash([]); for (const [x, y] of [[m.x, m.y], [q.x, q.y]]) { c.beginPath(); c.arc(x, y, 40 * (1.4 - .4 * k), 0, TAU); c.stroke(); } }
+    if (P.action === 'echange' && G.p) { const q = (Coop.actif() && m.proie) || G.p; c.strokeStyle = 'rgba(255,120,200,' + (.4 + .5 * k) + ')'; c.lineWidth = 2; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(q.x, q.y); c.stroke(); c.setLineDash([]); for (const [x, y] of [[m.x, m.y], [q.x, q.y]]) { c.beginPath(); c.arc(x, y, 40 * (1.4 - .4 * k), 0, TAU); c.stroke(); } }
     if (P.action === 'anneau8') { c.strokeStyle = col + (.4 + .5 * k) + ')'; c.lineWidth = 1.5; for (let i = 0; i < 8; i++) { const a2 = a0Anneau(m) + i * TAU / 8; c.beginPath(); c.moveTo(m.x + Math.cos(a2) * r * 1.5, m.y + Math.sin(a2) * r * 1.5); c.lineTo(m.x + Math.cos(a2) * r * (1.5 + 2 * k), m.y + Math.sin(a2) * r * (1.5 + 2 * k)); c.stroke(); } }
     if (P.action === 'obus' || P.action === 'fiole' || P.action === 'rebond' || P.action === 'toile' || P.action === 'barrage' || P.action === 'boule' || P.action === 'trait' || P.action === 'sort' || P.action === 'eventail' || P.action === 'bond' || P.action === 'cage' || P.action === 'sceaux') { c.globalCompositeOperation = 'lighter'; c.drawImage(glow((rouge ? 'rgba(255,90,90,' : 'rgba(255,210,120,') + (.5 + .4 * k) + ')', r * 1.1), m.x + Math.cos(P.a) * r - r * 1.1, m.y + Math.sin(P.a) * r - r * 1.1); }
     c.restore();

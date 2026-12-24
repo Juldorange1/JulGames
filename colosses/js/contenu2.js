@@ -17,7 +17,7 @@ function* coneRuee(b, demi, R, w0, dmg, ruee) {
   const L = ruee, x0 = b.x, y0 = b.y; let u = 0;
   while (u < .16) {
     u += G.dtE; const k = Math.min(1, u / .16); b.x = x0 + Math.cos(a) * L * k; b.y = y0 + Math.sin(a) * L * k; G.arene.contenir(b, b.r);
-    const p = G.p; if (p && p.hp > 0 && p.saut <= 0 && !h.ruee && d2(b.x, b.y, p.x, p.y) < (b.r + p.hr) ** 2) { h.ruee = true; G.blesser(dmg * .8, 'boss'); }
+    const vus = h.ruee = h.ruee || new Set(); pourTous(p => { if (p.hp > 0 && p.saut <= 0 && !vus.has(p) && d2(b.x, b.y, p.x, p.y) < (b.r + p.hr) ** 2) { vus.add(p); G.blesser(dmg * .8, 'boss'); } });
     yield 0;
   }
   return a;

@@ -61,7 +61,7 @@ const Reseau = {
       // image nette dès le départ : débit de départ élevé (sinon le navigateur commence en toute petite image)
       const debit = sdp => { const m = /a=rtpmap:(\d+) VP8\/90000/.exec(sdp); return m ? sdp.replace(m[0], m[0] + '\r\na=fmtp:' + m[1] + ' x-google-start-bitrate=2500;x-google-min-bitrate=1000;x-google-max-bitrate=6000') : sdp; };
       j.appel = this.peer.call(conn.peer, this.fluxJeu(), { sdpTransform: debit });
-      setTimeout(() => { try { for (const s of j.appel.peerConnection.getSenders()) { if (!s.track || s.track.kind !== 'video') continue; const pr = s.getParameters(); pr.degradationPreference = 'balanced'; (pr.encodings = pr.encodings && pr.encodings.length ? pr.encodings : [{}])[0].maxBitrate = 6000000; s.setParameters(pr); } } catch (e) { } }, 1500);
+      setTimeout(() => { try { for (const s of j.appel.peerConnection.getSenders()) { if (!s.track || s.track.kind !== 'video') continue; const pr = s.getParameters(); pr.degradationPreference = 'balanced'; (pr.encodings = pr.encodings && pr.encodings.length ? pr.encodings : [{}])[0].maxBitrate = 6000000 / Math.max(1, Coop.inscrits.filter(x => x.type === 'reseau').length * .7); s.setParameters(pr); } } catch (e) { } }, 1500);
       this.annoncer();
     });
     conn.on('data', d => { if (j && d && d.cmd) j.entree = d; });
@@ -75,7 +75,7 @@ const Reseau = {
     for (const j of Coop.inscrits) {
       if (j.type !== 'reseau' || !j.conn || !j.conn.open) continue;
       const pj = j.ars ? trouveArme('p', j.ars.p) : prim;
-      try { j.conn.send({ t: 'info', aff: typeof Salon !== 'undefined' && (Salon.etat === 'hote' || G.mode === 'affront') ? Salon.pourInvite() : null, n: j.n, N: Coop.N(), etat: G.etat, cw: cv.width, ch: cv.height, sc: scale * dpr, ox: offX * dpr, oy: offY * dpr, pv: j.p ? Math.ceil(j.p.hp) : 0, pvMax: j.p ? j.p.hpMax : 0, ko: !!(j.p && (j.p.ko || j.p.hp <= 0)), manuel: !!(pj && pj.manuel), armes: j.ars ? [pj && pj.nom, (trouveArme('s', j.ars.s) || {}).nom, (trouveArme('t', j.ars.t) || {}).nom] : null }); } catch (e) { }
+      try { j.conn.send({ t: 'info', aff: typeof Salon !== 'undefined' && (Salon.etat === 'hote' || G.mode === 'affront') ? Salon.pourInvite() : null, n: j.n, col: j.col, N: Coop.N(), etat: G.etat, cw: cv.width, ch: cv.height, sc: scale * dpr, ox: offX * dpr, oy: offY * dpr, pv: j.p ? Math.ceil(j.p.hp) : 0, pvMax: j.p ? j.p.hpMax : 0, ko: !!(j.p && (j.p.ko || j.p.hp <= 0)), manuel: !!(pj && pj.manuel), armes: j.ars ? [pj && pj.nom, (trouveArme('s', j.ars.s) || {}).nom, (trouveArme('t', j.ars.t) || {}).nom] : null }); } catch (e) { }
     }
   },
   // ---------- invité ----------
@@ -90,7 +90,7 @@ const Reseau = {
     peer.on('open', () => {
       const conn = this.conn = peer.connect(PREFIXE_SALLE + code.toLowerCase(), { metadata: { nom: Save.d.pseudo || 'Ami' } });
       conn.on('data', d => {
-        if (d.t === 'plein') return this.echec('La salle est pleine (3 joueurs).');
+        if (d.t === 'plein') return this.echec('La salle est pleine (4 joueurs).');
         if (d.t === 'info') { if (!this.info) clearTimeout(delai); this.info = d; this.majInvite(); }
       });
       conn.on('close', () => this.echec('La partie est terminée : ton ami a fermé la salle.'));
@@ -122,12 +122,13 @@ const Reseau = {
     const tr = t => (typeof Langue !== 'undefined' && Langue.en ? Langue.t(t) : t);
     const m = d.querySelector('.inv-msg');
     if (i.etat === 'menu') { m.style.display = 'block'; m.textContent = tr('Tu es le joueur ') + i.n + tr(' : ton ami va lancer la partie…'); } else if (i.etat === 'pause') { m.style.display = 'block'; m.textContent = tr('Pause'); } else m.style.display = 'none';
-    d.querySelector('.inv-pv').textContent = (i.pvMax ? 'J' + i.n + ' · ' + (i.ko ? tr('à terre') : i.pv + ' / ' + i.pvMax) : 'J' + i.n) + (i.armes ? ' · ' + i.armes.join(' · ') : '');
+    const pv = d.querySelector('.inv-pv'); if (/^#[0-9a-f]{6}$/i.test(i.col || '')) { pv.style.color = i.col; if (i.etat === 'menu') m.style.color = i.col; else m.style.color = ''; } // ta couleur = celle de ton personnage
+    pv.textContent = '● ' + (i.pvMax ? 'J' + i.n + ' · ' + (i.ko ? tr('à terre') : i.pv + ' / ' + i.pvMax) : 'J' + i.n) + (i.armes ? ' · ' + i.armes.join(' · ') : '');
   },
   // les commandes de l'invité : clavier et souris, manette, ou écran tactile
   entreeInvite() {
     const K = TOUCHES(), e = { cmd: 1 }, I = c => Input.down(c);
-    e.h = I(K.haut) || I('ArrowUp'); e.b = I(K.bas) || I('ArrowDown'); e.g = I(K.gauche) || I('ArrowLeft'); e.d = I(K.droite) || I('ArrowRight');
+    e.h = I(K.haut); e.b = I(K.bas); e.g = I(K.gauche); e.d = I(K.droite);
     e.f = I(K.tir); e.s = I(K.spec) || I(K.spec2); e.t = I(K.tal) || I(K.tal2);
     const g = Manette.liste()[0], info = this.info;
     if (g) {
@@ -153,7 +154,7 @@ rendu = function () { if (Reseau.role === 'invite' || G.etat === 'invite') retur
 
 // ---------- écran Multijoueur ----------
 UI.multi = function () {
-  const J = [`<li><b>J1</b> <span>${Save.d.pseudo || 'Toi'}</span></li>`].concat(Coop.inscrits.map((j, i) => `<li><b style="color:${j.col}">J${j.n}</b> <span>${j.type === 'manette' ? '🎮 Manette' : '🌐 ' + j.nom}</span> <button class="petit" data-a="multiRetirer" data-i="${i}">✕</button></li>`));
+  const J = [`<li><b style="color:${COUL_J1}">J1</b> <span>${Save.d.pseudo || 'Toi'}</span></li>`].concat(Coop.inscrits.map((j, i) => `<li><b style="color:${j.col}">J${j.n}</b> <span>${j.type === 'manette' ? '🎮 Manette' : '🌐 ' + j.nom}</span> <button class="petit" data-a="multiRetirer" data-i="${i}">✕</button></li>`));
   while (J.length < MAX_JOUEURS) J.push(`<li class="vide"><b>J${J.length + 1}</b> <span>Place libre</span></li>`);
   const salle = Reseau.role === 'hote' && Reseau.code
     ? `<p class="mini">Envoie ce lien à tes amis : ils l'ouvrent et ils sont dans la partie, sur n'importe quel appareil, sans rien installer.</p>
@@ -161,11 +162,12 @@ UI.multi = function () {
        <div class="rang"><button data-a="multiCopier">🔗 Copier le lien</button><button data-a="multiFermer">Fermer la salle</button></div>`
     : `<p class="mini">Tes amis jouent depuis chez eux. Ton appareil fait tourner la partie et leur envoie l'image en direct.</p><div class="rang"><button data-a="multiCreer">🌐 Créer une salle</button></div>`;
   this.ecran('👥 Multijoueur', `
-    <ul class="joueurs">${J.join('')}</ul>
+    <ul class="joueurs j-multi">${J.join('')}</ul>
     ${Reseau.msg ? `<p class="mini amis-msg">${Reseau.msg}</p>` : ''}
     <div class="bloc"><h3>Jouer en ligne</h3>${salle}</div>
-    <div class="bloc"><h3>Rejoindre un ami</h3><div class="rang"><input id="salle-code" maxlength="4" autocomplete="off" placeholder="CODE"><button data-a="multiRejoindre">▶ Rejoindre</button></div></div>
-    <div class="bloc"><h3>Sur cet appareil</h3><p class="mini">Branche une manette et appuie sur Start : le joueur rejoint la partie. Appuie encore pour quitter.</p></div>
+    <div class="multi-2"><div class="bloc"><h3>Rejoindre un ami</h3><div class="rang"><input id="salle-code" maxlength="4" autocomplete="off" placeholder="CODE"><button data-a="multiRejoindre">▶ Rejoindre</button></div></div>
+    <div class="bloc"><h3>Sur cet appareil</h3><p class="mini">Branche une manette et appuie sur Start : le joueur rejoint la partie. Appuie encore pour quitter.</p></div></div>
+    <p class="mini"><b>Tous les modes sont ouverts à plusieurs, même ceux que tu n'as pas débloqués</b> : reviens au menu et choisis-en un.</p>
     <p class="mini">Le boss s'adapte au nombre de joueurs : plus de vie, plus d'attaques, et il frappe aussi ceux qu'il ne vise pas. Un joueur à terre se relève si un coéquipier reste à côté de lui.</p>`);
   this.multiOuvert = true;
   const i = this.el.querySelector('#salle-code');

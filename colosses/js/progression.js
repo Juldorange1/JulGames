@@ -375,7 +375,7 @@ function multAff(cat, a) { const k = affCle(cat, a); return affProbas(cat)[k] / 
 
 // ---------- Modes à débloquer avec des cristaux ----------
 const PRIX_MODE = { chasse: 10, abysses: 25 };
-function modeOuvert(m) { return !!(Save.d.debloques || {})[m]; }
+function modeOuvert(m) { return !!(Save.d.debloques || {})[m] || (typeof Coop !== 'undefined' && Coop.inscrits.length > 0); } // à plusieurs, tous les modes sont ouverts
 function debloquerMode(m) {
   const F = forgeSave();
   if (modeOuvert(m) || F.eclats < PRIX_MODE[m]) return false;

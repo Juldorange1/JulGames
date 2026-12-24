@@ -130,10 +130,10 @@ const G = {
   dirMouv(p) {
     let x = 0, y = 0;
     const K = TOUCHES();
-    if (Input.down(K.haut) || Input.down('ArrowUp')) y--;
-    if (Input.down(K.bas) || Input.down('ArrowDown')) y++;
-    if (Input.down(K.gauche) || Input.down('ArrowLeft')) x--;
-    if (Input.down(K.droite) || Input.down('ArrowRight')) x++;
+    if (Input.down(K.haut)) y--;
+    if (Input.down(K.bas)) y++;
+    if (Input.down(K.gauche)) x--;
+    if (Input.down(K.droite)) x++;
     const l = Math.hypot(x, y);
     if (!l) return { x: Math.cos(p.aim), y: Math.sin(p.aim) };
     return { x: x / l, y: y / l };
@@ -767,10 +767,10 @@ function majJoueur(dt) {
     if (d.t >= d.dur) { if (d.grappin) { p.x = d.grappin.x; p.y = d.grappin.y; } p.dash = null; p.vx = d.vx * .15; p.vy = d.vy * .15; }
   } else {
     let mx = 0, my = 0;
-    if (Input.down(K.haut) || Input.down('ArrowUp')) my--;
-    if (Input.down(K.bas) || Input.down('ArrowDown')) my++;
-    if (Input.down(K.gauche) || Input.down('ArrowLeft')) mx--;
-    if (Input.down(K.droite) || Input.down('ArrowRight')) mx++;
+    if (Input.down(K.haut)) my--;
+    if (Input.down(K.bas)) my++;
+    if (Input.down(K.gauche)) mx--;
+    if (Input.down(K.droite)) mx++;
     const l = Math.hypot(mx, my) || 1;
     let glisse = Arene.glace;
     for (const h of G.hz) if (h.kind === 'givre' && HZ.givre.actif(h, p)) glisse = true;

@@ -145,7 +145,7 @@ const UI = {
     const ids = ESP_ORDRE.concat(['chimere']);
     const tuiles = ids.map(i => {
       const e = ESPECES[i], vu = cx.especes[i];
-      return `<button class="esp ${cfg.esp === i ? 'actif' : ''} ${vu ? '' : 'verrou'}" ${vu ? `data-a="entrEsp" data-e="${i}"` : 'disabled'} style="--ec:${e.hue != null ? hsl(e.hue, 90, 62) : '#ccc'}">
+      return `<button class="esp ${cfg.esp === i ? 'actif' : ''} ${vu ? '' : 'verrou'}" ${vu || Coop.inscrits.length ? `data-a="entrEsp" data-e="${i}"` : 'disabled'} style="--ec:${e.hue != null ? hsl(e.hue, 90, 62) : '#ccc'}">
         <b>${vu ? nomMaj(e.nom) : '???'}</b><span>${'★'.repeat(etoiles(i))}${'☆'.repeat(3 - etoiles(i))}</span></button>`;
     }).join('');
     const sel = (cat, id) => `<label class="opt">${{ p: '🔫 Arme', s: '💥 Spéciale', t: '💨 Talent' }[cat]}<select id="${id}"><option value="">Au hasard</option>${ARS[cat].filter(a => cx.arm[cat + ':' + a.id]).map(a => `<option value="${a.id}" ${cfg[cat] === a.id ? 'selected' : ''}>${a.ico} ${a.nom}</option>`).join('')}</select></label>`;
@@ -154,7 +154,7 @@ const UI = {
       <div class="grille-esp">${tuiles}</div>
       <label class="opt">Niveau <input type="range" min="1" max="60" step="1" value="${cfg.salle}" id="e-salle"><span class="val" id="e-salle-v">salle ${cfg.salle}</span></label>
       ${sel('p', 'e-p')}${sel('s', 'e-s')}${sel('t', 'e-t')}
-      <div class="rang"><button class="gros" data-a="entrGo" data-def ${cx.especes[cfg.esp] ? '' : 'disabled'}>▶ Lancer</button></div>`);
+      <div class="rang"><button class="gros" data-a="entrGo" data-def ${cx.especes[cfg.esp] || Coop.inscrits.length ? '' : 'disabled'}>▶ Lancer</button></div>`);
     const q = id => document.getElementById(id);
     q('e-salle').addEventListener('input', e => { cfg.salle = +e.target.value; q('e-salle-v').textContent = 'salle ' + cfg.salle; Save.write(); });
     for (const c of ['p', 's', 't']) q('e-' + c).addEventListener('change', e => { cfg[c] = e.target.value; Save.write(); });
@@ -265,7 +265,7 @@ const UI = {
       <div class="panneau">
         <div class="barre-titre"><button class="rond" data-a="retour" data-echap title="Retour">←</button><h2>❔ Aide</h2></div>
         <div class="aide-g">
-          <div><kbd>${nt(K.haut)}${nt(K.gauche)}${nt(K.bas)}${nt(K.droite)}</kbd><span>se déplacer</span></div><div><kbd>Souris</kbd><span>viser</span></div>
+          <div><kbd>${nt(K.haut)}${nt(K.gauche)}${nt(K.bas)}${nt(K.droite)}</kbd><span>se déplacer</span></div><div><kbd>Souris</kbd><span>viser</span></div><div><kbd>↑ ↓ ← →</kbd><span>viser et tirer sans souris</span></div>
           <div><kbd>${nt(K.tir)}</kbd><span>arme</span></div><div><kbd>${nt(K.spec)}</kbd> <kbd>${nt(K.spec2)}</kbd><span>spéciale</span></div>
           <div><kbd>${nt(K.tal)}</kbd> <kbd>${nt(K.tal2)}</kbd><span>talent</span></div><div><kbd>Échap</kbd><span>pause</span></div>
         </div>
@@ -301,7 +301,7 @@ const UI = {
       curseur('o-zoom', 'Taille des menus', op.zoomMenu, .8, 1.4, .05) +
       `<div class="rang"><button data-a="plein">⛶ Plein écran</button></div>`;
     else if (onglet === 'manette') corps = UI._corpsManette ? UI._corpsManette(op) : '';
-    else corps = [['haut', '⬆ Haut'], ['bas', '⬇ Bas'], ['gauche', '⬅ Gauche'], ['droite', '➡ Droite'], ['tir', '🔫 Arme'], ['spec', '💥 Spéciale'], ['spec2', '💥 Spéciale (2e)'], ['tal', '💨 Talent'], ['tal2', '💨 Talent (2e)'], ['pause', '⏸ Pause']].map(([k, n]) => `<div class="ligne touche-l"><span>${n}</span><button class="tch" data-k="${k}">${this.capture === k ? '… appuie' : nomTouche(op.touches[k])}</button></div>`).join('') + '<p class="mini">Clique sur une case puis appuie sur une touche <b>ou un bouton de la souris</b> (Échap : annuler). Les mêmes touches servent partout : parties, défis, Abysses, entraînement.</p><p class="mini"><b>Manette</b> : stick gauche = bouger, stick droit = viser, gâchette droite = tirer, RB ou gâchette gauche = spéciale, A ou LB = talent, Start = pause. Dans les menus : croix ou stick = choisir, A = valider, B = retour. En coop, le joueur 2 joue à la manette.</p><div class="rang"><button data-a="touchesDef">Touches par défaut</button></div>';
+    else corps = [['haut', '⬆ Haut'], ['bas', '⬇ Bas'], ['gauche', '⬅ Gauche'], ['droite', '➡ Droite'], ['tir', '🔫 Arme'], ['spec', '💥 Spéciale'], ['spec2', '💥 Spéciale (2e)'], ['tal', '💨 Talent'], ['tal2', '💨 Talent (2e)'], ['pause', '⏸ Pause']].map(([k, n]) => `<div class="ligne touche-l"><span>${n}</span><button class="tch" data-k="${k}">${this.capture === k ? '… appuie' : nomTouche(op.touches[k])}</button></div>`).join('') + '<p class="mini"><b>Les flèches ↑ ↓ ← → visent et tirent toutes seules</b> : on peut jouer sans souris.</p><p class="mini">Clique sur une case puis appuie sur une touche <b>ou un bouton de la souris</b> (Échap : annuler). Les mêmes touches servent partout : parties, défis, Abysses, entraînement.</p><p class="mini"><b>Manette</b> : stick gauche = bouger, stick droit = viser, gâchette droite = tirer, RB ou gâchette gauche = spéciale, A ou LB = talent, Start = pause. Dans les menus : croix ou stick = choisir, A = valider, B = retour. En coop, le joueur 2 joue à la manette.</p><div class="rang"><button data-a="touchesDef">Touches par défaut</button></div>';
     const manette = onglet === 'manette' || (navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(Boolean)); // l'onglet Manette n'apparaît qu'avec une manette branchée
     const onglets = [['son', '🔊 Son'], ['image', '🖼 Image'], ['jeu', '🎮 Jeu'], ['commandes', '⌨ Touches']].concat(manette ? [['manette', '🎮 Manette']] : []);
     this.montrer(`

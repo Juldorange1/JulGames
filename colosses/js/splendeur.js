@@ -742,7 +742,7 @@ dessinerVaisseau = function (c, x, y, a, r, col, al, p) {
       if (!cv) { cv = document.createElement('canvas'); Fantomes.pool.push(cv); }
       if (cv.width !== S) cv.width = cv.height = S;
       const g = cv.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(_hBuf, 0, 0);
-      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#5fd8ff'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over';
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = TEINTE ? TEINTE.col : '#5fd8ff'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over';
       Fantomes.liste.push({ cv, S, x: sx - S / 2, y: sy - S / 2, t: now });
     }
   } catch (e) { }

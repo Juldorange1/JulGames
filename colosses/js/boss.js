@@ -354,7 +354,7 @@ function majMinion(m, dt) {
     }
     case 'kamikaze':
       if (m.boom === undefined) { m.x += Math.cos(a) * m.vit * S * dt; m.y += Math.sin(a) * m.vit * S * dt; if (dd < 75) { m.boom = 0; Son.play('tele'); } }
-      else { m.boom += dt; if (m.boom >= .7) { m.dead = true; G.explo(m.x, m.y, 85, ROUGE); Son.play('explo'); if (d2(m.x, m.y, G.p.x, G.p.y) < (85 + G.p.hr) ** 2) G.blesser(DMG(1.2), 'invocation'); } }
+      else { m.boom += dt; if (m.boom >= .7) { m.dead = true; G.explo(m.x, m.y, 85, ROUGE); Son.play('explo'); pourTous(p => { if (d2(m.x, m.y, p.x, p.y) < (85 + p.hr) ** 2) G.blesser(DMG(1.2), 'invocation'); }); } }
       break;
     case 'tourelle':
       m.a += 1.6 * dt; m.cd -= dt;
