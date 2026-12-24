@@ -1,10 +1,10 @@
-// Moteur Custom Chess pour Windows : fait tourner le vrai Stockfish (version Windows officielle, gratuite, GPL)
-// sur presque tous les cœurs du PC, et le prête au jeu Custom Chess (page web) par un WebSocket local :
+// Moteur Perfect Chess pour Windows : fait tourner le vrai Stockfish (version Windows officielle, gratuite, GPL)
+// sur presque tous les cœurs du PC, et le prête au jeu Perfect Chess (page web) par un WebSocket local :
 // ws://127.0.0.1:57613/ . Une connexion = un Stockfish.
 // Il sert aussi le jeu lui-même à http://localhost:57613/ (copie du site JulGames gardée sur le PC) : le jeu et
 // le moteur sont alors au même endroit, et aucun navigateur ne bloque la connexion.
 // Au premier lancement, Stockfish est téléchargé depuis github.com/official-stockfish (≈ 80 Mo).
-// Compilation : csc /target:winexe /out:MoteurCustomChess.exe /r:System.IO.Compression.dll
+// Compilation : csc /codepage:65001 /target:winexe /out:MoteurCustomChess.exe /r:System.IO.Compression.dll
 //   /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /win32icon:CustomChess.ico MoteurCustomChess.cs
 using System;
 using System.Diagnostics;
@@ -18,6 +18,9 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
+
+[assembly: System.Reflection.AssemblyTitle("Moteur Perfect Chess")]
+[assembly: System.Reflection.AssemblyProduct("Perfect Chess")]
 
 static class MoteurCustomChess
 {
@@ -40,11 +43,11 @@ static class MoteurCustomChess
 
         Icon ic = SystemIcons.Application;
         try { ic = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? ic; } catch { }
-        icone = new NotifyIcon { Icon = ic, Visible = true, Text = "Moteur Custom Chess : préparation…" };
+        icone = new NotifyIcon { Icon = ic, Visible = true, Text = "Moteur Perfect Chess : préparation…" };
         var menu = new ContextMenuStrip();
         var auto = new ToolStripMenuItem("Lancer avec Windows") { Checked = LanceAvecWindows(), CheckOnClick = true };
         auto.CheckedChanged += (s, e) => ChangerLancement(auto.Checked);
-        menu.Items.Add(new ToolStripMenuItem("Ouvrir Custom Chess", null, (s, e) => OuvrirJeu()));
+        menu.Items.Add(new ToolStripMenuItem("Ouvrir Perfect Chess", null, (s, e) => OuvrirJeu()));
         icone.DoubleClick += (s, e) => OuvrirJeu();
         menu.Items.Add(auto);
         menu.Items.Add(new ToolStripMenuItem("Quitter", null, (s, e) => { icone.Visible = false; Environment.Exit(0); }));
@@ -87,10 +90,10 @@ static class MoteurCustomChess
         try { Process.Start(url); } catch { }
     }
 
-    static void Bulle(string t, ToolTipIcon i) { try { icone.ShowBalloonTip(4000, "Moteur Custom Chess", t, i); } catch { } }
+    static void Bulle(string t, ToolTipIcon i) { try { icone.ShowBalloonTip(4000, "Moteur Perfect Chess", t, i); } catch { } }
     static void MajTexte()
     {
-        string t = "Moteur Custom Chess : " + (connexions > 0 ? connexions + " calcul(s) en cours" : "prêt") + " (" + Environment.ProcessorCount + " cœurs)";
+        string t = "Moteur Perfect Chess : " + (connexions > 0 ? connexions + " calcul(s) en cours" : "prêt") + " (" + Environment.ProcessorCount + " cœurs)";
         try { icone.Text = t.Length > 63 ? t.Substring(0, 63) : t; } catch { }
     }
 
@@ -103,7 +106,7 @@ static class MoteurCustomChess
         if (File.Exists(la)) return la;
         Directory.CreateDirectory(Dossier);
         Bulle("Premier lancement : téléchargement de Stockfish (≈ 80 Mo)…", ToolTipIcon.Info);
-        icone.Text = "Moteur Custom Chess : téléchargement de Stockfish…";
+        icone.Text = "Moteur Perfect Chess : téléchargement de Stockfish…";
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
         string zip = Path.Combine(Dossier, "stockfish.zip");
         using (var w = new WebClient()) w.DownloadFile(URL_SF, zip);

@@ -980,5 +980,8 @@ window.PROBLEMES = [
 {"id":"Dim5nt","niveau":"tres","f":"2r2k2/5p1B/p3pP1p/1p1p2b1/3P2R1/1P2P2P/1P3R1K/2r5 b - - 9 42","e":"f8e8","s":"h3h4 g5e3 f2e2 e3d4 g4d4","n":3,"m":0,"d":1},
 {"id":"D14q54hd","niveau":"tres","f":"r3rb2/5p1k/1B3n2/1N1pnPpp/4p1P1/2P4P/PP3PB1/3R1RK1 b - - 0 31","e":"a8b8","s":"b5c7 b8b6 c7e8","n":2,"m":0,"d":1},
 {"id":"D7cr0xc","niveau":"difficile","f":"1r3rk1/3R2pp/p3p3/1pQ1Pp2/7P/1bN5/PPq1B1P1/6K1 w - - 1 30","e":"c5e7","s":"c2c1 c3d1 c1h6","n":2,"m":0,"d":1},
-{"id":"D1rlecpj","niveau":"tres","f":"4bk2/1pp4p/7P/2P2Pp1/2B1P1P1/4K3/p6r/6R1 w - g6 0 34","e":"g1a1","s":"e8f7 c4f7 f8f7","n":2,"m":0,"d":1}
+{"id":"D1rlecpj","niveau":"tres","f":"4bk2/1pp4p/7P/2P2Pp1/2B1P1P1/4K3/p6r/6R1 w - g6 0 34","e":"g1a1","s":"e8f7 c4f7 f8f7","n":2,"m":0,"d":1},
+{"id":"Dsx4wmw","niveau":"difficile","f":"1k3r2/pp6/6pb/3B2P1/2PP4/3R3p/PPbN3P/6K1 b - - 0 28","e":"h6g7","s":"d3h3 g7d4 g1h1","n":2,"m":0,"d":1},
+{"id":"D126ke95","niveau":"tres","f":"rnb1kb1r/ppp1qppp/5n2/8/2BQ4/5N2/PPP2PPP/RNBK3R w kq - 3 8","e":"h1e1","s":"c8e6 c4e6 f7e6","n":2,"m":0,"d":1},
+{"id":"D1sv6cs3","niveau":"difficile","f":"2rq3k/p4ppB/b4b2/3pr3/1P1N4/P1P1Q1P1/1B2P2P/R3K2R w KQ - 0 20","e":"e3d2","s":"h8h7 b4b5 a6b7","n":2,"m":0,"d":1}
 ];

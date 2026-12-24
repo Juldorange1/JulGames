@@ -1,5 +1,5 @@
 /* Le moteur d'échecs (protocole UCI) : Stockfish 19.
-   - Si le programme Windows « Moteur Custom Chess » est lancé : le VRAI Stockfish Windows, sur presque tous les
+   - Si le programme Windows « Moteur Perfect Chess » est lancé : le VRAI Stockfish Windows, sur presque tous les
      cœurs (environ 4 fois plus de calcul), par ws://127.0.0.1:57613/ (windows/MoteurCustomChess.cs).
    - Sinon : Stockfish 19 COMPLET dans le navigateur (gros réseau de neurones), sur plusieurs cœurs ;
      si la page n'est pas isolée (premier chargement), version « lite » sur un cœur.

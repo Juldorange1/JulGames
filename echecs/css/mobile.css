@@ -1,4 +1,4 @@
-/* Custom Chess — téléphone et tablette (écrans étroits ou en hauteur).
+/* Perfect Chess — téléphone et tablette (écrans étroits ou en hauteur).
    Le plateau prend toute la largeur en haut, les commandes sont rangées dessous. */
 
 @media (max-width: 900px), (orientation: portrait) and (max-width: 1100px) {

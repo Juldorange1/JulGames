@@ -1,8 +1,8 @@
 {
   "name": "custom-chess",
-  "productName": "Custom Chess",
+  "productName": "Perfect Chess",
   "version": "1.0.0",
-  "description": "Custom Chess - échecs avec le vrai Stockfish (programme pour Windows)",
+  "description": "Perfect Chess - échecs avec le vrai Stockfish (programme pour Windows)",
   "author": "Juldorange",
   "private": true,
   "main": "main.js"
