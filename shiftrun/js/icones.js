@@ -14,6 +14,7 @@ const D = {
   pro: C(12, 8, 3.5) + L('M5 20c1-4 4-6 7-6s6 2 7 6'),
   facile: C(12, 12, 8) + L('M8.5 14c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2') + C(9.5, 10, 1, true) + C(14.5, 10, 1, true),
   drapeau: L('M6 21V4') + P('M7 4h11l-2.5 4L18 12H7z'),
+  repere: L('M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11z') + C(12, 10, 2, true),
   cible: C(12, 12, 8) + C(12, 12, 4.5) + C(12, 12, 1.5, true),
   de: L('M5 5h14v14H5z') + C(9, 9, 1.3, true) + C(15, 15, 1.3, true) + C(15, 9, 1.3, true) + C(9, 15, 1.3, true) + C(12, 12, 1.3, true),
   globe: C(12, 12, 8) + L('M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16'),
@@ -74,7 +75,7 @@ const D = {
 };
 // couleur de chaque symbole (le texte juste à côté prend la même couleur)
 const COUL = {
-  frag: '#c89bff', robot: '#7ad8ff', pro: '#9ab8ff', facile: '#8dffb0', drapeau: '#ff6a7a', cible: '#ff7a5a', de: '#ff9f43',
+  frag: '#c89bff', robot: '#7ad8ff', pro: '#9ab8ff', facile: '#8dffb0', drapeau: '#ff6a7a', repere: '#ff8a6a', cible: '#ff7a5a', de: '#ff9f43',
   globe: '#34d6c4', saut: '#8dffb0', manette: '#b89bff', diplome: '#d4f05a', epees: '#ff5c5c', rapide: '#ffd84a', coupe: '#ffd23f',
   acces: '#7ad8ff', eclair: '#ffe14a', roue: '#c0c8d8', etincelles: '#ffe98a', brume: '#b8c4d0', lune: '#ffe9a0', un: '#7ad8ff',
   quatre: '#ff9ae6', chrono: '#ffd84a', muet: '#c8d0e0', son: '#8dffb0', lent: '#8dffb0', feu: '#ff8a3a', calendrier: '#b98cff', calendrierMois: '#ec8cf0',
@@ -86,7 +87,7 @@ const COUL = {
 };
 // emoji -> dessin
 const E = {
-  '🧩': 'frag', '🤖': 'robot', '🧑': 'pro', '🙂': 'facile', '🏁': 'drapeau', '🎯': 'cible', '🎲': 'de', '🌐': 'globe', '🦘': 'saut',
+  '🧩': 'frag', '🤖': 'robot', '🧑': 'pro', '🙂': 'facile', '🏁': 'drapeau', '📍': 'repere', '🎯': 'cible', '🎲': 'de', '🌐': 'globe', '🦘': 'saut',
   '🎮': 'manette', '🎓': 'diplome', '⚔': 'epees', '⏩': 'rapide', '🏆': 'coupe', '♿': 'acces', '⚡': 'eclair', '⚙': 'roue', '✨': 'etincelles',
   '🌫': 'brume', '🌙': 'lune', '1️⃣': 'un', '4️⃣': 'quatre', '⏱': 'chrono', '🔇': 'muet', '🔊': 'son', '🐢': 'lent', '🔥': 'feu',
   '📅': 'calendrier', '🗓': 'calendrierMois', '🛍': 'sac', '❓': 'question', '🚀': 'fusee', '👀': 'yeux', '🎩': 'chapeau', '🔴': 'rouge',

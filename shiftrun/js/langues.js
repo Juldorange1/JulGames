@@ -1104,7 +1104,24 @@ const D = {
   'Minuteur : il ouvre la porte un court moment. Dépêche-toi.': ['Timer: it opens the door for a short time. Hurry.', 'Temporizador: abre la puerta un momento. Date prisa.', 'Zeitschalter: Er öffnet die Tür kurz. Beeil dich.', 'Timer: apre la porta per poco. Sbrigati.', 'Temporizador: abre a porta por pouco tempo. Despacha-te.'],
   'Zone sans pesanteur : tu flottes, chaque saut te pousse.': ['Zero-gravity zone: you float, every jump pushes you.', 'Zona sin gravedad: flotas, cada salto te impulsa.', 'Schwerelose Zone: Du schwebst, jeder Sprung schiebt dich.', 'Zona senza gravità: galleggi, ogni salto ti spinge.', 'Zona sem gravidade: flutuas, cada salto empurra-te.'],
   'Broyeur : un mur de scies te poursuit. Ne ralentis pas.': ['Grinder: a wall of saws chases you. Don’t slow down.', 'Trituradora: un muro de sierras te persigue. No frenes.', 'Häcksler: Eine Wand aus Sägen verfolgt dich. Nicht langsamer werden.', 'Tritatutto: un muro di seghe ti insegue. Non rallentare.', 'Triturador: uma parede de serras persegue-te. Não abrandes.'],
-  'Cristal rose ◆ : il est au bout d’un long chemin secret. Le prendre donne le temps « avec l’éclat ».': ['Pink crystal ◆: it waits at the end of a long secret path. Taking it gives the “with the shard” time.', 'Cristal rosa ◆: está al final de un largo camino secreto. Cogerlo da el tiempo «con el fragmento».', 'Rosa Kristall ◆: Er liegt am Ende eines langen geheimen Wegs. Wer ihn nimmt, bekommt die Zeit „mit Splitter“.', 'Cristallo rosa ◆: è in fondo a un lungo passaggio segreto. Prenderlo dà il tempo «con la scheggia».', 'Cristal rosa ◆: está no fim de um longo caminho secreto. Apanhá-lo dá o tempo «com o fragmento».']
+  'Cristal rose ◆ : il est au bout d’un long chemin secret. Le prendre donne le temps « avec l’éclat ».': ['Pink crystal ◆: it waits at the end of a long secret path. Taking it gives the “with the shard” time.', 'Cristal rosa ◆: está al final de un largo camino secreto. Cogerlo da el tiempo «con el fragmento».', 'Rosa Kristall ◆: Er liegt am Ende eines langen geheimen Wegs. Wer ihn nimmt, bekommt die Zeit „mit Splitter“.', 'Cristallo rosa ◆: è in fondo a un lungo passaggio segreto. Prenderlo dà il tempo «con la scheggia».', 'Cristal rosa ◆: está no fim de um longo caminho secreto. Apanhá-lo dá o tempo «com o fragmento».'],
+  'Repère': ['Marker', 'Marcador', 'Markierung', 'Segnaposto', 'Marcador'],
+  'Mes repères': ['My markers', 'Mis marcadores', 'Meine Markierungen', 'I miei segnaposto', 'Os meus marcadores'],
+  'Poser un repère ici': ['Place a marker here', 'Poner un marcador aquí', 'Hier markieren', 'Metti un segnaposto qui', 'Pôr um marcador aqui'],
+  'Repère posé': ['Marker placed', 'Marcador puesto', 'Markierung gesetzt', 'Segnaposto messo', 'Marcador posto'],
+  'Trop difficile': ['Too hard', 'Demasiado difícil', 'Zu schwer', 'Troppo difficile', 'Difícil demais'],
+  'Trop facile': ['Too easy', 'Demasiado fácil', 'Zu leicht', 'Troppo facile', 'Fácil demais'],
+  'À modifier': ['To change', 'Para cambiar', 'Zu ändern', 'Da modificare', 'A alterar'],
+  'Bug ou injuste': ['Bug or unfair', 'Error o injusto', 'Fehler oder unfair', 'Bug o ingiusto', 'Erro ou injusto'],
+  'Là où je suis tombé': ['Where I fell', 'Donde he caído', 'Wo ich gestürzt bin', 'Dove sono caduto', 'Onde caí'],
+  'Là où je suis': ['Where I am', 'Donde estoy', 'Wo ich bin', 'Dove sono', 'Onde estou'],
+  'Ce qu’il faut changer (facultatif)': ['What should change (optional)', 'Qué hay que cambiar (opcional)', 'Was geändert werden soll (optional)', 'Cosa cambiare (facoltativo)', 'O que mudar (opcional)'],
+  'Rejouer': ['Replay', 'Volver a jugar', 'Nochmal spielen', 'Rigioca', 'Jogar de novo'],
+  'Modifier': ['Edit', 'Editar', 'Bearbeiten', 'Modifica', 'Editar'],
+  'Dans un niveau, appuie sur T (ou Pause) pour marquer un passage trop difficile ou à modifier.': ['In a level, press T (or Pause) to mark a part that is too hard or should change.', 'En un nivel, pulsa T (o Pausa) para marcar una parte demasiado difícil o que haya que cambiar.', 'Drücke in einem Level T (oder Pause), um eine zu schwere Stelle zu markieren.', 'In un livello, premi T (o Pausa) per segnare un punto troppo difficile o da modificare.', 'Num nível, carrega em T (ou Pausa) para marcar uma parte difícil demais ou a alterar.'],
+  'Tout copier': ['Copy all', 'Copiar todo', 'Alles kopieren', 'Copia tutto', 'Copiar tudo'],
+  'Tout supprimer': ['Delete all', 'Borrar todo', 'Alles löschen', 'Elimina tutto', 'Apagar tudo'],
+  'Copié ! Colle-le dans ta conversation avec Claude.': ['Copied! Paste it into your chat with Claude.', '¡Copiado! Pégalo en tu conversación con Claude.', 'Kopiert! Füge es in deinen Chat mit Claude ein.', 'Copiato! Incollalo nella tua conversazione con Claude.', 'Copiado! Cola na tua conversa com o Claude.']
 };
 let langue = 'fr';
 function choisir(l) { langue = LANGUES[l] ? l : 'fr'; document.documentElement.lang = langue; }
