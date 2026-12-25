@@ -8,6 +8,7 @@ const FAC = window.FACILES || {};                 // bot « facile » : touches 
 const BOTS = { facile: FAC, humain: HUM, parfait: PARF };
 const botDe = (t) => BOTS[t] || PARF;
 const MUET = /[?&]muet\b/.test(location.search);
+const VERSION = (/v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] || '?';
 
 /* ---------- Liste des niveaux ---------- */
 const LISTE = [];
@@ -2151,7 +2152,7 @@ function pas() {
   if (ev & M.EV.CAPA) J.capas = (J.capas || 0) + 1;
   if (J.mode === 'niveau' && !(J.e.temps % 12)) aidePieges();
   if (J.mode === 'niveau' && !(J.e.temps % 30)) SON.intensite(J.n.w ? Math.max(0, (J.e.x / M.T / J.n.w - 0.7) / 0.3) : 0);
-  if (ev) { R.evenements(J.e, J.n); SON.evenements(ev, J.e.phase); if (ev & M.EV.ECHEC) echec = 20; if ((ev & M.EV.MORT) && !J.video) { S.morts++; vibrer(0.6, 160); } if (ev & M.EV.BOUM) vibrer(0.8, 120); if (ev & (M.EV.REBOND | M.EV.BOND)) vibrer(0.25, 60); }
+  if (ev) { R.evenements(J.e, J.n); SON.evenements(ev, J.e.phase); if (ev & M.EV.ECHEC) echec = 20; if ((ev & M.EV.MORT) && !J.video) { S.morts++; noterChute(); vibrer(0.6, 160); } if (ev & M.EV.BOUM) vibrer(0.8, 120); if (ev & (M.EV.REBOND | M.EV.BOND)) vibrer(0.25, 60); }
   if (echec > 0) echec--;
   if (messageT > 0) messageT--;
   // mort avant le premier drapeau : on repart vraiment de zéro, chrono compris
@@ -2430,6 +2431,7 @@ function dessiner(dt) {
   const cxp = (e.x + M.W / 2) / M.T, cyp = (e.y + M.H / 2) / M.T;
   for (const pn of J.n.panneaux) if (Math.abs(pn.x + 0.5 - cxp) < 3 && Math.abs(pn.y + 0.5 - cyp) < 2.5) { { const m = /^\[([1-4])\] (.*)$/.exec(pn.texte); const pe = m ? J.n.emplacements[+m[1] - 1] : -1; hud.panneau = m ? touchePhase(+m[1] - 1) + ' · ' + tr(m[2]) + (NIV.CAPA[pe] && J.n.capacites ? '   ↻ ' + tr(NIV.CAPA[pe][0]) + ' : ' + tr(NIV.CAPA[pe][1]) : '') : tr(pn.texte); } break; }
   if (assiste() && J.mode !== 'fantome') hud.lignes.push({ t: '♿ ' + tr('Assistance'), c: '#7dd3ff' });
+  if (repPossible()) hud.reperes = S.reperes.filter(r => r.id === J.L.id).map(r => ({ x: r.x, y: r.y, c: typeRep(r.type)[3], s: { dur: '!', facile: '–', modif: '?', bug: '×' }[r.type] }));
   if (messageT > 0) { hud.message = tr(message); hud.messageC = J.couleurMsg || '#ff9ae6'; if (messageT === 1) J.couleurMsg = null; }
   if (J.fantome && J.fantome.entr) hud.fantomeFort = true;
   if (window.Icones) {                                        // texte dessiné dans le jeu : pas d'emoji
@@ -2601,6 +2603,126 @@ function choisirApp(cat, id) {
   S.app.equipe[cat] = S.app.equipe[cat] === id ? CATS[cat].liste[0][0] : id;      // re-cliquer : on l'enlève
   appliquerApparence(); sauver(); boutique();
 }
+/* ---------- Repères : le joueur marque les passages à rééquilibrer, puis copie toute la liste ---------- */
+const TYPES_REP = [['dur', '🔥', 'Trop difficile', '#ff6a4a'], ['facile', '🙂', 'Trop facile', '#7dff9a'], ['modif', '🔨', 'À modifier', '#ffd84a'], ['bug', '⚠', 'Bug ou injuste', '#c98cff']];
+const typeRep = (t) => TYPES_REP.find(x => x[0] === t) || TYPES_REP[0];
+if (!Array.isArray(S.reperes)) S.reperes = [];
+if (!S.lieux) S.lieux = {};                              // où l'on tombe : par niveau, nombre de chutes par carré de 4 cases
+let repOuvert = null, repPage = 0, repEffacer = false, repDit = '', derMort = null;
+const repPossible = () => !!(J && !J.coop && !J.video && J.L && parId[J.L.id] != null && ['niveau', 'course', 'fantome'].includes(J.mode) && !window.VITRINE);
+const caseDe = (e) => ({ x: Math.floor((e.x + M.W / 2) / M.T), y: Math.floor((e.y + M.H / 2) / M.T) });
+function noterChute() {
+  if (J.mode !== 'niveau' && J.mode !== 'course') return;
+  const c = caseDe(J.e), id = J.L.id;
+  derMort = { id, x: c.x, y: c.y, t: performance.now() };
+  if (J.entrainement) return;                            // en entraînement on répète exprès : ça fausserait le compte
+  const l = S.lieux[id] || (S.lieux[id] = {}), k = (c.x >> 2) * 4 + ',' + (c.y >> 2) * 4;
+  l[k] = (l[k] || 0) + 1;
+}
+// r : un repère déjà posé, ou rien pour en poser un ici
+function fenetreRepere(r) {
+  if (!r) {
+    if (!repPossible() || (ecran !== 'jeu' && ecran !== 'pause')) return;
+    const ici = caseDe(J.e), tombe = derMort && derMort.id === J.L.id && J.mode !== 'fantome' && performance.now() - derMort.t < 6000;
+    r = { id: J.L.id, x: ici.x, y: ici.y, type: null, note: '', neuf: true, ici, chute: tombe ? { x: derMort.x, y: derMort.y } : null };
+    if (tombe) { r.x = derMort.x; r.y = derMort.y; }
+  }
+  repOuvert = r;
+  if (J) { ecran = 'pause'; tenues.clear(); SON.attenuer(true); majBarre(); }
+  dessinerFenetreRep();
+}
+function dessinerFenetreRep() {
+  const r = repOuvert, L = LISTE[parId[r.id]], surChute = r.chute && r.x === r.chute.x && r.y === r.chute.y;
+  montrer(`<div class="fin"><div class="nomniv">📍 ${tr('Repère')} · ${r.id} ${tr(L.def.nom)}</div>
+    ${r.chute ? `<div class="onglets"><button class="btn mini ${surChute ? 'choisi' : ''}" data-a="rep-lieu" data-c="chute">${tr('Là où je suis tombé')}</button><button class="btn mini ${surChute ? '' : 'choisi'}" data-a="rep-lieu" data-c="ici">${tr('Là où je suis')}</button></div>` : ''}
+    <input id="rep-note" class="rep-note" maxlength="160" value="${echapper(r.note)}" placeholder="${tr('Ce qu’il faut changer (facultatif)')}" autocomplete="off">
+    <div class="rep-types">${TYPES_REP.map(([t, ic, nom], k) => `<button class="btn ${r.type === t ? 'choisi' : ''}" data-a="rep-type" data-c="${t}" ${(r.type ? r.type === t : !k) ? 'autofocus' : ''}>${ic} ${tr(nom)}</button>`).join('')}</div>
+    <div class="menu ligne">${r.neuf ? '' : `<button class="btn" data-a="rep-suppr">✕ ${tr('Supprimer')}</button>`}<button class="btn" data-a="rep-fermer">${tr('Retour')}</button></div></div>`, 'fin');
+}
+function majBarre() { if (J && J.mode === 'fantome') barreRejeu(); }
+function fermerRepere() {
+  repOuvert = null;
+  if (J) { ecran = 'jeu'; cacherUI(); majBarre(); } else menuReperes();
+}
+function actionRepere(a, c, i) {
+  const r = repOuvert, champ = ui.querySelector('#rep-note');
+  if (r && champ) r.note = champ.value.trim();
+  if (a === 'rep-poser') fenetreRepere();
+  else if (a === 'rep-lieu') { const q = c === 'chute' ? r.chute : r.ici; r.x = q.x; r.y = q.y; dessinerFenetreRep(); }
+  else if (a === 'rep-type') {
+    if (r.neuf) S.reperes.push({ id: r.id, x: r.x, y: r.y, type: c, note: r.note, v: VERSION, forme: J && J.e ? J.e.phase : 0 });
+    else { r.type = c; }
+    sauver(); if (r.neuf && J) { message = 'Repère posé'; messageT = 70; J.couleurMsg = typeRep(c)[3]; }
+    fermerRepere();
+  }
+  else if (a === 'rep-suppr') { S.reperes = S.reperes.filter(x => x !== r); sauver(); fermerRepere(); }
+  else if (a === 'rep-fermer') { if (r && !r.neuf) sauver(); fermerRepere(); }
+  else if (a === 'reperes') { repPage = 0; repDit = ''; repEffacer = false; menuReperes(); }
+  else if (a === 'rep-page') { repPage = i; repEffacer = false; menuReperes(); }
+  else if (a === 'rep-modif') { J = null; ecran = 'menu'; fenetreRepere(S.reperes[i]); }
+  else if (a === 'rep-aller') allerRepere(S.reperes[i]);
+  else if (a === 'rep-vider') { if (repEffacer) { S.reperes = []; S.lieux = {}; sauver(); repDit = ''; } repEffacer = !repEffacer; menuReperes(); }
+  else if (a === 'rep-copier') copierReperes();
+}
+// rejouer le passage : le niveau en entraînement, au dernier drapeau avant le repère
+function allerRepere(r) {
+  action('entrainer', { dataset: { i: parId[r.id] } });
+  const P = J.botDrap && J.botDrap.traj ? J.botDrap.traj.pts : [];      // le chemin du robot donne l'ordre du parcours
+  const rang = (x, y) => { let m = -1, md = Infinity; for (let i = 0; i < P.length; i += 2) { const q = Math.hypot(P[i] - (x + 0.5) * M.T, P[i + 1] - (y + 0.5) * M.T); if (q < md) { md = q; m = i; } } return m; };
+  const but = rang(r.x, r.y) - 20;
+  let k = 0, mieux = -1; drapeauxNiveau().forEach(([x, y], q) => { const v = rang(x, y); if (v <= but && v > mieux) { mieux = v; k = q + 1; } });
+  if (k) allerDrapeau(k);
+}
+const REP_PAR_PAGE = 5;
+function menuReperes() {
+  J = null; ecran = 'menu';
+  const l = S.reperes, nb = Math.max(1, Math.ceil(l.length / REP_PAR_PAGE)); repPage = Math.max(0, Math.min(nb - 1, repPage));
+  const ordre = l.map((r, i) => i).sort((a, b) => parId[l[a].id] - parId[l[b].id] || l[a].x - l[b].x);
+  const lignes = ordre.slice(repPage * REP_PAR_PAGE, (repPage + 1) * REP_PAR_PAGE).map(i => {
+    const r = l[i], t = typeRep(r.type);
+    return `<div class="ami"><span><b style="color:${t[3]}">${t[1]} ${tr(t[2])}</b> · ${r.id} ${tr(LISTE[parId[r.id]].def.nom)}${r.note ? `<small>${echapper(r.note)}</small>` : ''}</span>
+      <button class="btn mini" data-a="rep-aller" data-i="${i}">${tr('Rejouer')}</button><button class="btn mini" data-a="rep-modif" data-i="${i}">${tr('Modifier')}</button></div>`;
+  }).join('');
+  const chutes = Object.keys(S.lieux).length > 0;
+  montrer(`<h2>📍 ${tr('Mes repères')}</h2>
+    ${l.length ? `<div class="amis">${lignes}</div>` : `<p class="note">${tr('Dans un niveau, appuie sur T (ou Pause) pour marquer un passage trop difficile ou à modifier.')}</p>`}
+    ${nb > 1 ? `<div class="onglets">${Array.from({ length: nb }, (_, k) => `<button class="btn mini ${k === repPage ? 'choisi' : ''}" data-a="rep-page" data-i="${k}">${k + 1}</button>`).join('')}</div>` : ''}
+    ${repDit ? `<p class="note jaune">${repDit}</p>` : ''}
+    <div class="menu ligne">${l.length || chutes ? `<button class="btn" data-a="rep-copier" autofocus>${tr('Tout copier')}</button><button class="btn ${repEffacer ? 'rouge-fond' : ''}" data-a="rep-vider">✕ ${tr(repEffacer ? 'Vraiment supprimer ?' : 'Tout supprimer')}</button>` : ''}
+    <button class="btn" data-a="niveaux">${tr('Retour')}</button></div>`, 'large');
+}
+// le texte à envoyer : les repères, puis les endroits où l'on tombe le plus (3 chutes ou plus, 6 par niveau)
+function texteReperes() {
+  const o = ['SHIFTRUN REPERES v' + VERSION];
+  for (const L of LISTE) {
+    const l = S.reperes.filter(r => r.id === L.id).sort((a, b) => a.x - b.x);
+    const ch = Object.entries(S.lieux[L.id] || {}).filter(c => c[1] >= 3).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    if (!l.length && !ch.length) continue;
+    const il = S.il[L.id];
+    o.push('', `[${L.id}] ${L.def.nom} · record ${il && il.t != null ? R.chrono(il.t) : 'aucun'}`);
+    for (const r of l) o.push(`- ${typeRep(r.type)[2]} · case ${r.x},${r.y} · forme ${r.forme} · v${r.v}${r.note ? ' · ' + r.note : ''}`);
+    if (ch.length) o.push('  chutes : ' + ch.map(([k, n]) => `${k} x${n}`).join(' ; '));
+  }
+  return o.join('\n');
+}
+function copierReperes() {
+  const txt = texteReperes();
+  const fini = (ok) => {
+    repDit = ok ? tr('Copié ! Colle-le dans ta conversation avec Claude.') : ''; menuReperes();
+    if (ok) return;
+    const z = document.createElement('textarea'); z.className = 'code'; z.readOnly = true; z.value = txt;      // copie refusée : le texte est montré, déjà sélectionné
+    ui.querySelector('.cadre').insertBefore(z, ui.querySelector('.menu.ligne')); ajuster(); z.focus(); z.select();
+  };
+  const secours = () => { const z = document.createElement('textarea'); z.value = txt; z.style.cssText = 'position:fixed;opacity:0;user-select:text'; document.body.appendChild(z); z.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (err) { /* refusé */ } z.remove(); fini(ok); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => fini(true), secours); else secours();
+}
+// un clic sur un repère dans le niveau ouvre sa fenêtre
+document.getElementById('jeu').addEventListener('click', ev => {
+  if (ecran !== 'jeu' || !repPossible()) return;
+  const [x, y] = R.versCase(ev.clientX, ev.clientY), r = S.reperes.find(q => q.id === J.L.id && Math.abs(q.x - x) <= 1 && y <= q.y && y >= q.y - 3);
+  if (r) fenetreRepere(r);
+});
+
 let nivZone = -1;
 function niveaux() {
   if (nivZone < 0) { nivZone = 0; NIV.ZONES.forEach((z, zi) => { if (zoneDebloquee(zi) && z.niveaux.some(v => !(S.il[v.id] && S.il[v.id].t != null)) && nivZone === 0 && zi > 0) nivZone = zi; }); }
@@ -2625,7 +2747,7 @@ function niveaux() {
     if (!ok) h += '<div class="verrou">' + tr('Finis la zone précédente') + '</div>';
     h += '</div>';
   });
-  h += '</div><div class="menu ligne"><button class="btn" data-a="accueil">' + tr('Retour') + '</button></div>';
+  h += '</div><div class="menu ligne"><button class="btn" data-a="reperes">📍 ' + tr('Mes repères') + (S.reperes.length ? ' (' + S.reperes.length + ')' : '') + '</button><button class="btn" data-a="accueil">' + tr('Retour') + '</button></div>';
   montrer(h, 'large');
 }
 
@@ -3028,6 +3150,7 @@ function pause() {
   montrer(`<div class="fin"><div class="nomniv">${tr('Pause')}</div>
     <div class="menu"><button class="btn" data-a="reprendre" autofocus>${tr('Reprendre')}</button>
     ${J.mode === 'expedition' ? '' : `<button class="btn" data-a="rejouer">${tr(J.entrainement ? 'Repartir du point de sauvegarde' : J.mode === 'niveau' ? 'Recommencer le niveau' : 'Recommencer')}</button>`}
+    ${repPossible() ? `<button class="btn" data-a="rep-poser">📍 ${tr('Poser un repère ici')} <small>T</small></button>` : ''}
     ${J.entrainement ? `<div class="sous">${tr('Vitesse du jeu :')}</div><div class="drapeaux">${[0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map(v => `<button class="btn mini ${(+S.vitEntr || 1) === v ? 'choisi' : ''}" data-a="vit-entr" data-v="${v}">×${String(v).replace('.', ',')}</button>`).join('')}</div>` : ''}
     ${J.entrainement && J.mode === 'niveau' ? `<div class="sous">${tr('Fantôme du robot :')}</div><div class="drapeaux">${boutonsBot('fant-entr', BOTS[S.fantEntr] ? S.fantEntr : 'parfait')}</div>
       <div class="drapeaux"><button class="btn mini ${S.boucleEntr ? 'choisi' : ''}" data-a="boucle-entr">${S.boucleEntr ? '☑' : '☐'} ${tr('Boucle sur un passage : retour au drapeau de départ dès le drapeau suivant')}</button>
@@ -3042,6 +3165,7 @@ function action(a, el) {
   SON.bruitMenu('valider');
   const i = el && el.dataset.i != null ? +el.dataset.i : null;
   if (J && J.video && (a === 'recommencer' || a === 'rejouer')) return;          // une vidéo ne se « recommence » pas
+  if (typeof a === 'string' && (a === 'reperes' || a.startsWith('rep-'))) { actionRepere(a, el && el.dataset.c, i); return; }
   if (typeof a === 'string' && a.startsWith('course-z')) { lancerCourse(a.slice(7)); return; }
   // partie à deux : recommencer = l'hôte relance pour les deux ; l'invité attend
   if (J && J.coop && ['rejouer', 'exp-partir', 'survie', 'recommencer'].includes(a)) {
@@ -3193,6 +3317,7 @@ addEventListener('keydown', ev => {
   }
   SON.demarrer();
   const enJeu = ecran === 'jeu';
+  if (enJeu && ev.code === 'KeyT' && !ev.repeat && repPossible() && !Object.values(S.touches).some(l => l.includes('KeyT'))) { ev.preventDefault(); fenetreRepere(); return; }
   if (enJeu && J && J.mode === 'fantome') {
     // la barre du rejeu se pilote comme les menus : les touches de déplacement choisissent un bouton, Espace / Entrée l'activent
     const bs = [...barre.querySelectorAll('[data-r]:not([disabled])')];
@@ -3238,6 +3363,7 @@ addEventListener('keydown', ev => {
   }
   // navigation des menus
   if (ev.code === 'Escape' && !ev.repeat) {
+    if (repOuvert) { actionRepere('rep-fermer'); return; }
     if (ecran === 'pause') { action('pause'); return; }
     if (ui.querySelector('[data-a="accueil"]') && ecran !== 'fin') { action('accueil'); return; }
     if (ecran === 'fin') { action(J && (J.mode === 'niveau' || J.mode === 'fantome') ? 'niveaux' : 'accueil'); return; }

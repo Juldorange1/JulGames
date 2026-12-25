@@ -2338,6 +2338,14 @@ function interfaceJeu(g, e, hud) {
     g.globalAlpha = 1; g.fillStyle = a.c; g.fillText(txt, sx, sy + 1); g.textBaseline = 'top';
   }
   const posees = [];
+  if (hud.reperes) for (const r of hud.reperes) {                // repères du joueur : une épingle dont la pointe touche la case marquée
+    const sx = (r.x * T + T / 2 - derVue.ox) * derVue.z, sy = (r.y * T + T / 2 - derVue.oy) * derVue.z;
+    if (sx < -30 || sx > LARG + 30 || sy < -10 || sy > HAUT + 60) continue;
+    g.save(); g.globalAlpha = 0.8; g.fillStyle = r.c; g.strokeStyle = '#120e1c'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - 9, sy - 20); g.arc(sx, sy - 27, 13, 2.4, 0.74); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#120e1c'; g.font = '700 18px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(r.s, sx, sy - 26);
+    g.restore(); g.textBaseline = 'top';
+  }
   if (hud.bulles) for (const b of hud.bulles) {                  // messages rapides à deux : une bulle au-dessus du joueur
     g.save(); g.globalAlpha = b.a;
     g.font = `700 ${Math.max(16, Math.round(17 * P))}px "Chakra Petch", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
