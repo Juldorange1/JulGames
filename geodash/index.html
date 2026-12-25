@@ -294,9 +294,6 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <input type="range" class="insp-range" id="inspPower" min="0.3" max="3" step="0.1" value="1">
         <span id="inspPowerVal">1.0x</span>
       </div>
-      <div class="grp" id="inspInvGrp" style="display:none;">
-        <label title="Ce portail agit normalement mais on ne le voit pas pendant la partie"><input type="checkbox" id="inspInv"> Portail invisible en jeu</label>
-      </div>
       <div class="grp" id="inspSpeedGrp" style="display:none;">
         <label title="Vitesse précise donnée par ce portail (librement réglable, pas juste des paliers x1/x2/x3)">Vitesse du portail</label>
         <input type="range" class="insp-range" id="inspSpeed" min="0.1" max="6" step="0.1" value="1">
@@ -421,7 +418,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <label title="Couleur du ciel en bas de l'écran">(bas)</label>
         <input type="color" id="bgBottomInput" value="#0e0e16">
         <button id="bgReset" title="Revient au décor par défaut">Réinitialiser</button>
-        <label title="Ambiance visuelle : vrai décor animé en plusieurs plans derrière le niveau, murs texturés, bords soulignés, petits flashs aux portails">✨ Effets</label>
+        <label title="Ambiance visuelle : vrai décor animé en plusieurs plans derrière le niveau, murs texturés, bords soulignés">✨ Effets</label>
         <select id="fxSelect"><option value="">Aucun</option><option value="prisme">Prisme</option><option value="abysse">Abysse</option><option value="braise">Braise</option><option value="aurore">Aurore</option><option value="givre">Givre</option><option value="eclipse">Éclipse</option></select>
         <button id="showBtn" title="Décors, murs animés, lumières, rythme et traînée calculés par la carte graphique">🎬 Spectacle</button>
       </div>
@@ -882,7 +879,6 @@ function updatePowerVisibility(o){
     }
   }
   const showSpeed = (o.type==='portal') && PORTAL_INFO[o.portal] && PORTAL_INFO[o.portal].kind==='speed';
-  document.getElementById('inspInvGrp').style.display = o.type==='portal' ? 'flex' : 'none'; document.getElementById('inspInv').checked = !!o.inv;
   document.getElementById('inspSpeedGrp').style.display = showSpeed ? 'flex' : 'none';
   if(showSpeed){
     const v = (typeof o.speedValue==='number') ? o.speedValue : PORTAL_INFO[o.portal].value;
@@ -955,7 +951,6 @@ document.getElementById('inspSwingSpeed').addEventListener('input', e=>{
   selectedObj.swingFrames = parseInt(e.target.value, 10);
   document.getElementById('inspSwingSpeedVal').textContent = selectedObj.swingFrames;
 });
-document.getElementById('inspInv').addEventListener('change', e=>{ if(!selectedObj) return; if(e.target.checked) selectedObj.inv = 1; else delete selectedObj.inv; });
 document.getElementById('inspSpeed').addEventListener('input', e=>{
   if(!selectedObj) return;
   selectedObj.speedValue = parseFloat(e.target.value);
@@ -2439,7 +2434,7 @@ function drawOrb(x,y,kind,color,color2){
 }
 // portail : la bande de toute la hauteur est la zone où il se déclenche ; au centre, une arche de métal et son tourbillon,
 // ou deux rails de lumière et leur valeur pour la vitesse et l'angle
-let portalOp = 0.5;
+const portalOp = 0.5;
 function drawPortal(x,y,portalKey,color,color2,valeur){
   const fam = famille(x), base = fam==='base', orne = !base && fam!=='cosmos', MA = FAM_MAT[fam], OP = portalOp, info = PORTAL_INFO[portalKey], col = color || info.color, t = performance.now()/1000, cx = x+CELL/2, cy = y+CELL/2, T = Math.PI*2, w = CELL-12, q0 = hexToRgb(col), rgba = k=>'rgba('+q0.r+','+q0.g+','+q0.b+','+k+')', clair = mixHex(col,'#ffffff',0.6), sombre = mixHex(col,'#07040e',0.75);
   ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.globalAlpha = OP;
@@ -3256,10 +3251,10 @@ function showMovers(c0, c1){
     if(m.o.type==='scie' || m.o.type==='pieu') showMover(m.o, m.c, moverShape(m.o, m.c, m.r, player.x)); else drawMover(m.o, m.c, m.r, player.x);
   });
 }
-// portail invisible (o.inv) : rien ne le montre pendant la partie ; dans l'éditeur, un fantôme en pointillés
+// portails : TOUJOURS invisibles pendant les parties (tous les niveaux) ; visibles seulement dans l'éditeur
 function drawPortalObj(x, y, o, c1, c2){
-  if(o.inv){ if(mode!=='edit') return; portalOp = 0.2; ctx.save(); ctx.setLineDash([8,8]); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.5; ctx.strokeRect(x+6,2,CELL-12,PLAYH-4); ctx.restore(); }
-  drawPortal(x, y, o.portal, c1, c2, o.portal==='wave_angle' ? o.angle : o.speedValue); portalOp = 0.5;
+  if(mode!=='edit') return;
+  drawPortal(x, y, o.portal, c1, c2, o.portal==='wave_angle' ? o.angle : o.speedValue);
 }
 function showPortal(x, y, o){
   drawPortalObj(x, y, o, level.look.couleurs ? o.color : null, null);
@@ -6391,7 +6386,7 @@ function buildBaseLevel(idx){
       if(player.vy<-5){ O.pad = 0; O.sol = null; fin(); } return false;
     }
     if(q[0]==='orbe'){
-      if(appuiR>0 || O.n<q[2] && !(vg>0 && bord<52 && O.n>8)) return false;
+      if(cfg.v3 && appuiR>0 || O.n<q[2] && !(vg>0 && bord<52 && O.n>8)) return false;
       const c = Math.floor(cx/CELL), r = Math.floor(cy/CELL), o = {type:'orb', kind:q[1], ox:Math.round(cx-c*CELL-CELL/2), oy:Math.round(cy-r*CELL-CELL/2)};
       if(q[1]==='jumpLow' || q[1]==='jumpHigh') o.power = Math.round(Math.min(q[3], Math.sqrt(2*GRAVITY*Math.max(16,(g>0 ? cy-CELL : GROUND_ROW*CELL-cy)-40))/JUMP_V)*100)/100;
       if(q[1]==='double') o.power = Math.round(Math.max(0.25,Math.min(q[3], Math.sqrt(2*GRAVITY*Math.max(16,(g>0 ? GROUND_ROW*CELL-cy : cy-CELL)-44))/JUMP_V))*100)/100;
@@ -6501,14 +6496,14 @@ function buildBaseLevel(idx){
         }
       }
     }
-    if(sec && sec.style==='orbes' && player.mode===modeOf(sec) && subCountGen()===0) genPe = orbesPas(sec);
+    if(sec && sec.style==='orbes' && player.mode===(cfg.v3 ? modeOf(sec) : 'cube') && subCountGen()===0) genPe = orbesPas(sec);
     // vaisseau, ovni, balle : le trajet vise une hauteur qui change (la balle : le sol puis le plafond)
     const sv = sec || (!cfg.libre ? null : cx<sections[0].start*CELL ? sections[0] : V && cx>V.s.end*CELL ? V.s : null);   // sv : il vole déjà avant la première épreuve, et encore jusqu'à l'arrivée après la dernière
     if(sv && sv.style==='vol' && player.mode===sv.mode && subCountGen()===0){
       if(!V || V.s!==sv) V = {s:sv, y:cy, left:0, n:0, h:false, t:10};
       V.n++; if(--V.left<=0){ V.y = CELL+78+rnd()*(8*CELL-156); V.left = ri(30,55); }
       const reste = sv.end-cx/CELL;
-      if(sv.mode==='ship'){ const want = Math.max(-4.6,Math.min(4.6,(V.y-cy)*0.07)), g = player.gravDir>0 ? 1 : -1;
+      if(sv.mode==='ship'){ const want = Math.max(-4.6,Math.min(4.6,(V.y-cy)*0.07)), g = player.gravDir>0 || !cfg.v3 ? 1 : -1;
         if(cfg.v3){ if(V.orb===undefined) V.orb = ri(40,70); V.orb--; }   // une orbe de temps en temps : saut, gravité ou déplacement
         if(dashR>0) V.n = 0;
         else if(cfg.v3 && V.orb<=0 && !V.h && V.n>=6 && reste>9 && cx>(sv.start+5)*CELL && cy>3*CELL && cy<7*CELL){
@@ -7187,9 +7182,9 @@ function defiComble(lvl){
 function vagueTolerance(lvl, s, X, Y, V, S, a, b, min, max){
   const E = lvl._entrees, N = 12, passe = L=>{ let g = 7, ok = 0; const u = ()=>{ g = (g*1103515245+12345)&0x7fffffff; return g/0x7fffffff; };
     for(let t=0;t<N && ok+N-t>=N/2 && ok<N/2;t++){ player = cloneSimPlayer(S[a/60]); let h = !!(E[a]&1), att = 0, vit = true;
-      for(let j=a;j<b;j++){ if(att>0 && --att===0) h = !h; const orbe = !!(E[j]&2); if(orbe){ h = true; att = 0; }
+      for(let j=a;j<b;j++){ if(att>0 && --att===0) h = !h; const orbe = !!lvl._v3 && !!(E[j]&2); if(orbe){ h = true; att = 0; }
         if(player.dash) h = !!(E[j]&1) || !!(E[Math.max(0,j-(L>>1))]&1);   // orbe de déplacement : il relâche un peu tard
-        else if(att===0 && !orbe){ const e = (player.y-Y[j]+(s.mode==='ship' ? (player.vy-V[j])*11 : 0))*(s.mode==='ship' && player.gravDir<0 ? -1 : 1), w = e>4 ? true : e<-4 ? false : !!(E[Math.min(E.length-1,j+L)]&1); if(w!==h) att = Math.max(1,Math.round(L*(0.5+u()))); }
+        else if(att===0 && !orbe){ const e = (player.y-Y[j]+(s.mode==='ship' ? (player.vy-V[j])*11 : 0))*(lvl._v3 && s.mode==='ship' && player.gravDir<0 ? -1 : 1), w = e>4 ? true : e<-4 ? false : !!(E[Math.min(E.length-1,j+L)]&1); if(w!==h) att = Math.max(1,Math.round(L*(0.5+u()))); }
         if(physicsStep(h,orbe,SUB_DT).dead){ vit = false; break; } }
       if(vit) ok++; }
     return ok>=N/2; };
@@ -7224,7 +7219,7 @@ function vagueRegler(cfg, diff){
     level = L; player = P; simNoDeath = D; cellCacheMap = null;
   }
   // pas pile dans la cible : on garde l'essai le plus proche, mais jamais plus dur que prévu
-  cfg._essais = essais; fini.forEach((v,i)=>{ if(v) return; const l = essais[i].filter(q=>q[1]>=(!vag[i] ? 8 : T[i].mode ? 5 : VC[0])).sort((a,b)=>vag[i] ? a[1]-b[1] : a[2]-b[2]); if(l.length) T[i].e = l[0][0]; else bon = false; });
+  cfg._essais = essais; fini.forEach((v,i)=>{ if(v) return; const l = essais[i].filter(q=>q[1]>=(!vag[i] ? 8 : T[i].mode ? (cfg.v3 ? 5 : 6) : VC[0])).sort((a,b)=>vag[i] ? a[1]-b[1] : a[2]-b[2]); if(l.length) T[i].e = l[0][0]; else bon = false; });
   level = L; player = P; simNoDeath = D; cellCacheMap = null; return bon;
 }
 function defiEssai(jour, k){
