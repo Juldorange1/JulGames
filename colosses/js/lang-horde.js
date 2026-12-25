@@ -3,6 +3,7 @@
 (function () {
 const T = {
   en: [
+    ["Active le son", "Turn on the sound"],
     ["Automatique (conseillé)", "Automatic (recommended)"], ["Très basse (vieil appareil)", "Very low (old device)"],
     ["Les flèches ↑ ↓ ← → visent et tirent toutes seules", "The arrow keys ↑ ↓ ← → aim and fire on their own"], [" : on peut jouer sans souris.", ": you can play without a mouse."], ["viser et tirer sans souris", "aim and fire without a mouse"], ["pour tirer, ou vise et tire avec les flèches", "to fire, or aim and fire with the arrow keys"],
     ["Tous les modes sont ouverts à plusieurs, même ceux que tu n'as pas débloqués", "Everything is open in multiplayer, even the modes you haven't unlocked"], [" : reviens au menu et choisis-en un.", ": go back to the menu and pick one."], ["4e place", "4th place"], ["Commencer", "Start"], ["Partie à plusieurs : ce record est à part du tien en solo", "Multiplayer game: this record is separate from your solo one"],
@@ -16,6 +17,7 @@ const T = {
     ['Ils arrivent…', 'Here they come…'], ['Reprise : ', 'Resumed: '], ['Menace ', 'Threat '], ['Record dans ', 'Record in '], ['Nouveau record !', 'New record!'], ['Record battu : +', 'Record beaten: +'], ['Premier record à établir', 'Set your first record'], [' ennemis', ' enemies'], [' ennemi', ' enemy'], ['ennemis abattus', 'enemies slain'], [' abattus', ' slain']
   ],
   es: [
+    ["Active le son", "Activa el sonido"],
     ["Automatique (conseillé)", "Automática (recomendada)"], ["Très basse (vieil appareil)", "Muy baja (dispositivo antiguo)"],
     ["Les flèches ↑ ↓ ← → visent et tirent toutes seules", "Las flechas ↑ ↓ ← → apuntan y disparan solas"], [" : on peut jouer sans souris.", ": se puede jugar sin ratón."], ["viser et tirer sans souris", "apuntar y disparar sin ratón"], ["pour tirer, ou vise et tire avec les flèches", "para disparar, o apunta y dispara con las flechas"],
     ["Tous les modes sont ouverts à plusieurs, même ceux que tu n'as pas débloqués", "En multijugador todos los modos están abiertos, incluso los que no has desbloqueado"], [" : reviens au menu et choisis-en un.", ": vuelve al menú y elige uno."], ["4e place", "4.º puesto"], ["Commencer", "Empezar"], ["Partie à plusieurs : ce record est à part du tien en solo", "Partida multijugador: este récord va aparte del tuyo en solitario"],
@@ -29,6 +31,7 @@ const T = {
     ['Ils arrivent…', 'Ya vienen…'], ['Reprise : ', 'Reanudado: '], ['Menace ', 'Amenaza '], ['Record dans ', 'Récord en '], ['Nouveau record !', '¡Nuevo récord!'], ['Record battu : +', 'Récord superado: +'], ['Premier record à établir', 'Marca tu primer récord'], [' ennemis', ' enemigos'], [' ennemi', ' enemigo'], ['ennemis abattus', 'enemigos abatidos'], [' abattus', ' abatidos']
   ],
   de: [
+    ["Active le son", "Ton einschalten"],
     ["Automatique (conseillé)", "Automatisch (empfohlen)"], ["Très basse (vieil appareil)", "Sehr niedrig (altes Gerät)"],
     ["Les flèches ↑ ↓ ← → visent et tirent toutes seules", "Die Pfeiltasten ↑ ↓ ← → zielen und schießen von selbst"], [" : on peut jouer sans souris.", ": man kann ohne Maus spielen."], ["viser et tirer sans souris", "ohne Maus zielen und schießen"], ["pour tirer, ou vise et tire avec les flèches", "zum Schießen, oder ziele und schieße mit den Pfeiltasten"],
     ["Tous les modes sont ouverts à plusieurs, même ceux que tu n'as pas débloqués", "Im Mehrspielermodus sind alle Modi offen, auch die noch nicht freigeschalteten"], [" : reviens au menu et choisis-en un.", ": geh zurück zum Menü und wähle einen."], ["4e place", "4. Platz"], ["Commencer", "Starten"], ["Partie à plusieurs : ce record est à part du tien en solo", "Mehrspielerpartie: dieser Rekord zählt getrennt von deinem Solo-Rekord"],

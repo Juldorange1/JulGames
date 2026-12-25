@@ -1,7 +1,7 @@
 'use strict';
 /* Colosses — jouer à plusieurs, jusqu'à 4 joueurs, dans tous les modes : le joueur 1 sur cet appareil, et les autres avec une manette
    branchée (touche Start pour rejoindre) ou en ligne depuis n'importe quel appareil (voir reseau.js).
-   Tout le monde partage l'arène ; chacun a sa vie et ses propres armes, différentes de celles des autres. Le moteur du joueur 1 est réutilisé pour les autres
+   Tout le monde partage l'arène ; chacun a sa vie, et tous ont toujours les mêmes armes. Le moteur du joueur 1 est réutilisé pour les autres
    (on échange G.p et les touches le temps de les faire jouer).
    Équilibrage selon le nombre de joueurs : boss plus résistant, plus dense, un peu plus rapide, avec moins de répit ;
    il frappe aussi les joueurs qu'il ne vise pas ; les spéciales se rechargent moins vite (elles s'additionnent) et
@@ -75,15 +75,12 @@ const Coop = {
     if (G.etat === 'combat' && G.p) { p.y = clamp(G.p.y, AR.y + 40, AR.y + AR.h - 40); p.iframe = 2.5; } p.y = AR.y + AR.h * .82;
     p.prim = { cd: 0 }; p.spec = { cd: 0 }; p.tal = { charges: ST.tCharges, cd: 0 };
     j.p = p; j.k = {}; j.pp = {};
-    // ses propres armes, toutes différentes de celles des autres joueurs
-    const pris = [G.ars].concat(this.inscrits.filter(x => x !== j && x.ars).map(x => x.ars)).filter(Boolean), a = {};
-    for (const c of ['p', 's', 't']) { const l = ARS[c].filter(w => !pris.some(x => x[c] === w.id)); a[c] = R.pick(l.length ? l : ARS[c]).id; Save.d.codex.arm[c + ':' + a[c]] = 1; }
-    j.ars = a;
+    j.ars = G.ars; // tout le monde a toujours les mêmes armes que le joueur 1
   },
   // joue un morceau de code « comme si » ce joueur était le joueur principal
   enJoueur(j, f) {
     const s = { p: G.p, k: Input.k, pp: Input.p, mx: G.mx, my: G.my, lmb: Input.lmb, ars: G.ars };
-    G.p = j.p; if (j.ars) G.ars = j.ars; Input.k = j.k; Input.p = j.pp; Input.lmb = !!j.k[TOUCHES().tir];
+    G.p = j.p; Input.k = j.k; Input.p = j.pp; Input.lmb = !!j.k[TOUCHES().tir];
     const b = G.boss, p = j.p;
     if (j.mx !== null) { G.mx = j.mx; G.my = j.my; }
     else if (j.visee !== null && j.fl) { const q = Fleches.point(p, j.visee); G.mx = q.x; G.my = q.y; }
@@ -222,6 +219,6 @@ dessinerJoueur = function (c) {
       if (q.rev > 0) { c.strokeStyle = '#7dffb0'; c.lineWidth = 5; c.beginPath(); c.arc(q.x, q.y, 24, -Math.PI / 2, -Math.PI / 2 + TAU * q.rev / 2.5); c.stroke(); }
     }
   };
-  for (const j of Coop.equipiers()) { if (j.p.hp > 0 && !j.p.ko) { teinter(j.col, () => Coop.enJoueur(j, () => _joueurCoop(c))); const w = j.ars && trouveArme('p', j.ars.p); if (w) icoDessin(c, w.ico, j.p.x + 24, j.p.y - 40, 16); } barre(j.p, j.nomAff || 'J' + j.n, j.col); }
+  for (const j of Coop.equipiers()) { if (j.p.hp > 0 && !j.p.ko) { teinter(j.col, () => Coop.enJoueur(j, () => _joueurCoop(c))); } barre(j.p, j.nomAff || 'J' + j.n, j.col); }
   if (Coop.hote) barre(Coop.hote, G.mode === 'affront' ? (Save.d.pseudo || 'Toi') : 'J1', COUL_J1);
 };

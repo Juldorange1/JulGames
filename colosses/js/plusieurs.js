@@ -49,7 +49,7 @@ G.blesser = function () {
   const p = this.p, d = this.defi; d.coups = p.touches || 0;
   try { return _blesserMulti.apply(this, arguments); } finally { p.touches = d.coups; const h = Coop.hote || p; d.coups = h.touches || 0; }
 };
-// Arsenal fou : les armes de tout le monde changent en même temps
+// mêmes armes pour tous : si celles du joueur 1 changent (Arsenal fou), celles des autres aussi, au même instant
 const _entrerMulti = G.entrerSalle;
 G.entrerSalle = function () { const r = _entrerMulti.apply(this, arguments); this.arsVu = this.ars; return r; };
 const _majMulti = majCombat;
@@ -57,7 +57,7 @@ majCombat = function () {
   const r = _majMulti.apply(this, arguments);
   if (G.arsVu !== G.ars) {
     G.arsVu = G.ars;
-    if (G.format() === 'arsenal' && Coop.actif()) for (const j of Coop.equipiers()) { j.ars = { p: tirerArme('p', j.ars.p, G.def), s: tirerArme('s', j.ars.s, G.def), t: tirerArme('t', j.ars.t, G.def) }; j.p.prim = { cd: 0 }; }
+    for (const j of Coop.equipiers()) { j.ars = G.ars; if (j.p) j.p.prim = { cd: 0 }; }
   }
   return r;
 };
