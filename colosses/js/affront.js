@@ -32,7 +32,7 @@ const Affront = {
   classement() {
     const l = [], P = profilAff(), h = Coop.hote || G.p;
     if (h) l.push({ p: h, nom: nomJoueur(), col: COUL_J1, moi: true, idJ: Save.d.idJ, pts: P.pts });
-    for (const j of Coop.equipiers()) l.push({ p: j.p, nom: j.nomAff || (j.type === 'reseau' && j.nom) || ('J' + j.n), col: j.col, idJ: j.idJ, pts: j.pts });
+    for (const j of Coop.equipiers()) l.push({ p: j.p, nom: Coop.nomJ(j), col: j.col, idJ: j.idJ, pts: j.pts });
     for (const x of l) x.score = this.score(x.p);
     return l.sort((a, b) => b.score - a.score);
   },
@@ -140,7 +140,7 @@ const Salon = {
   // jusqu'à 4 joueurs ; deux modes qui ne se mélangent pas : dégâts ou survie
   idSalle(n, b, k) { return PREF_AFF + 'n4-' + (this.mode || 'degats') + '-b' + b + '-' + k; },
   tranche() { return Math.floor(profilAff().pts / PAS_CLASSEMENT); },
-  meta() { const P = profilAff(); return { nom: nomJoueur(), pts: P.pts, idJ: Save.d.idJ, aff: this.mode || 'degats' }; },
+  meta() { const P = profilAff(); return { nom: nomJoueur(), pts: P.pts, idJ: Save.d.idJ, coul: Save.d.couleur, aff: this.mode || 'degats' }; },
   async peer(id) {
     await Reseau.charger();
     return new Promise(ok => {
@@ -171,7 +171,7 @@ const Salon = {
     Reseau.role = 'invite'; Reseau.peer = peer; Reseau.conn = conn; Reseau.info = d; Reseau.code = '';
     Reseau.ecranInvite(T2('Salle trouvée !'));
     if (this.flux) this.brancherFlux(this.flux);
-    conn.on('data', x => { if (x.t === 'info') { Reseau.info = x; Reseau.majInvite(); } });
+    conn.on('data', x => { if (x.t === 'pos') Attente.recevoir(x); if (x.t === 'info') { Reseau.info = x; Reseau.majInvite(); } });
     conn.on('close', () => Reseau.echec(T2('La partie est terminée : la salle a été fermée.')));
     setInterval(() => Reseau.envoyerCommandes(conn), 16);
     Reseau.majInvite();
@@ -241,7 +241,7 @@ const Salon = {
   },
   // ce que voient les invités pendant l'attente et après la partie
   pourInvite() {
-    const l = [{ nom: nomJoueur(), pts: profilAff().pts, idJ: Save.d.idJ }].concat(Coop.inscrits.map(j => ({ nom: j.nomAff || 'J' + j.n, pts: j.pts, idJ: j.idJ })));
+    const l = [{ nom: nomJoueur(), pts: profilAff().pts, idJ: Save.d.idJ }].concat(Coop.inscrits.map(j => ({ nom: Coop.nomJ(j), pts: j.pts, idJ: j.idJ })));
     return { n: this.n, mode: this.mode || 'degats', prive: this.prive, joueurs: l, depart: this.depart ? Math.max(0, Math.ceil((this.depart - Date.now()) / 1000)) : 0, fin: G.mode === 'affront' && G.finDefi ? this.resultat : null };
   },
   // côté hôte, toutes les 0,5 s : lancer quand la salle est pleine
@@ -269,7 +269,7 @@ Reseau.arrivee = function (conn) {
   _arriveeAff(conn);
   conn.on('open', () => {
     const j = Coop.inscrits.find(x => x.conn === conn); if (!j) return;
-    j.nomAff = propre(m.nom) || 'Ami'; j.pts = Math.max(0, Math.min(5000, +m.pts || 1000)); j.idJ = String(m.idJ || '').replace(/[^a-z0-9]/g, '').slice(0, 12);
+    j.nomAff = propre(m.nom); j.pts = Math.max(0, Math.min(5000, +m.pts || 1000)); j.idJ = String(m.idJ || '').replace(/[^a-z0-9]/g, '').slice(0, 12);
     if (UI.salleOuverte) UI.majSalle();
   });
   conn.on('close', () => { const j = Coop.inscrits.find(x => x.conn === conn) || null; if (G.mode === 'affront' && G.etat === 'combat' && m.idJ) Salon.partis.push({ nom: propre(m.nom) || 'Ami', idJ: String(m.idJ).replace(/[^a-z0-9]/g, '').slice(0, 12), pts: +m.pts || 1000 }); });
@@ -375,7 +375,7 @@ UI.majSalle = function () {
   else if (s.etat === 'recherche' || (s.etat === 'hote' && !s.prive)) txt = '🔎 ' + T2('Recherche de joueurs proches de ton classement') + ` (${Math.max(0, s.b * PAS_CLASSEMENT)}–${(s.b + 1) * PAS_CLASSEMENT} pts) · ${fmtTemps(t)}` + (s.msg ? ' — ' + s.msg : '');
   else if (s.etat === 'hote' && s.prive) txt = '🔒 ' + T2('Salle privée : en attente de tes amis invités (la partie ne compte pas pour le classement)') + (s.msg ? ' — ' + s.msg : '');
   e.textContent = txt;
-  const J = [`<li><b style="color:${COUL_J1}">J1</b> <span>${propre(nomJoueur())}${s.prive ? '' : ' (' + P.pts + ')'}</span></li>`].concat(Coop.inscrits.map(j => `<li><b style="color:${j.col}">J${j.n}</b> <span>${j.type === 'manette' ? '🎮 ' + T2('Manette') : propre(j.nomAff || 'Ami') + (j.pts && !s.prive ? ' (' + j.pts + ')' : '')}</span>${j.idJ && !amisJ().some(x => x.idJ === j.idJ) ? `<button class="petit" data-a="salleAmi" data-id="${j.idJ}" data-nom="${propre(j.nomAff)}">＋ ${T2('Ami')}</button>` : ''}</li>`));
+  const J = [`<li><b style="color:${COUL_J1}">J1</b> <span>${propre(nomJoueur())}${s.prive ? '' : ' (' + P.pts + ')'}</span></li>`].concat(Coop.inscrits.map(j => `<li><b style="color:${j.col}">J${j.n}</b> <span>${j.type === 'manette' ? '🎮 ' + T2('Manette') : propre(Coop.nomJ(j)) + (j.pts && !s.prive ? ' (' + j.pts + ')' : '')}</span>${j.idJ && !amisJ().some(x => x.idJ === j.idJ) ? `<button class="petit" data-a="salleAmi" data-id="${j.idJ}" data-nom="${propre(j.nomAff)}">＋ ${T2('Ami')}</button>` : ''}</li>`));
   while (J.length < s.n) J.push(`<li class="vide"><b>J${J.length + 1}</b> <span>${T2('En attente d\'un joueur…')}</span></li>`);
   l.innerHTML = J.join('');
   { const go = this.el.querySelector('#af-go'); if (go) go.style.display = s.etat === 'hote' && Coop.N() >= 2 ? '' : 'none'; }

@@ -289,7 +289,7 @@ const UI = {
     const choix = (id, nom, val, liste) => `<label class="opt">${nom}<select id="${id}">${liste.map(([k, n]) => `<option value="${k}" ${String(k) === String(val) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
     let corps = '';
     if (onglet === 'son') corps = curseur('o-master', 'Général', op.master, 0, 1, .05) + curseur('o-vol', 'Bruitages', op.vol, 0, 1, .05) + curseur('o-mus', 'Musique', op.musique, 0, 1, .05) +
-      `<div class="rang"><button id="o-test">🔊 Tester le son</button></div><p class="mini">Pas de son ? Choisis ton casque comme sortie audio de Windows.</p>`;
+      '<div id="o-sortie-z"></div><div class="rang"><button id="o-test">🔊 Tester le son</button></div><p class="mini" id="o-son-etat">Pas de son ? Appuie sur « Tester le son » : le jeu te dit quoi faire.</p>';
     else if (onglet === 'image') corps = choix('o-qual', 'Qualité des effets', qualiteOpt(op), [['auto', 'Automatique (conseillé)'], ['haute', 'Haute (le plus beau)'], ['moyenne', 'Moyenne'], ['basse', 'Basse'], ['mini', 'Très basse (vieil appareil)']]) +
       curseur('o-lumi', 'Luminosité', op.luminosite, .7, 1.4, .05) + curseur('o-tremble', 'Tremblements', +op.tremble, 0, 1, .1) +
       choix('o-alerte', 'Couleur des zones dangereuses', op.alerte, [['rouge', 'Rouge'], ['magenta', 'Magenta'], ['jaune', 'Jaune']]) +
@@ -330,7 +330,14 @@ const UI = {
     lier('o-vit', t => op.vitesse = +t.value);
     lier('o-qual', t => { Fluide.choisir(t.value); });
     const test = q('o-test');
-    if (test) test.addEventListener('click', () => { Son.init(); Son.play('explo'); setTimeout(() => Son.play('parade'), 350); Musique.sting(MUS.victoire); });
+    if (test) {
+      test.addEventListener('click', async () => { const [ok, txt] = await SonSur.tester(), e = q('o-son-etat'); if (e) { e.textContent = txt; e.style.color = ok ? '#9dffc4' : '#ff9aa8'; } });
+      SonSur.lister().then(l => {
+        const z = q('o-sortie-z'); if (!z || !l.length || !Son.c || !Son.c.setSinkId) return;
+        z.innerHTML = `<label class="opt">${T2('Sortie du son')}<select id="o-sortie"><option value="">${T2('Celle de l\'appareil')}</option>${l.map(s => `<option value="${s.nom.replace(/"/g, '')}" ${s.nom === op.sortie ? 'selected' : ''}>${s.nom.replace(/[<>&]/g, '')}</option>`).join('')}</select></label>`;
+        lier('o-sortie', t => { op.sortie = t.value; SonSur.changee = true; SonSur.appliquerSortie().then(() => Son.play('parade')); });
+      });
+    }
     this.el.querySelectorAll('.tch').forEach(b => b.addEventListener('click', ev => {
       ev.stopPropagation(); this.capture = b.dataset.k; b.textContent = '… appuie';
       const fini = code => {

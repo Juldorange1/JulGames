@@ -8,7 +8,8 @@
    les soins profitent à toute l'équipe. Un joueur à terre se relève si un coéquipier reste à côté de lui. */
 
 const MAX_JOUEURS = 4;
-const COUL_J1 = '#3aa8ff', COUL_J = ['#35f07a', '#ffd21f', '#ff56cc']; // J1 bleu, J2 vert, J3 jaune, J4 rose
+const COULEURS = ['#3aa8ff', '#35f07a', '#ffd21f', '#ff56cc', '#ff8f2e', '#a874ff']; // bleu, vert, jaune, rose, orange, violet : chacun garde la sienne
+let COUL_J1 = COULEURS.includes(Save.d.couleur) ? Save.d.couleur : COULEURS[0];
 // à plusieurs, chaque personnage est entièrement de la couleur de son joueur (armure, cape, plumet, lueur) : TEINTE vaut
 // cette tenue pendant qu'on le dessine, et null le reste du temps (en solo on garde ses apparences)
 let TEINTE = null;
@@ -24,7 +25,7 @@ const _equipeCoop = equipe;
 equipe = function (slot) { return (TEINTE && TEINTE[slot]) || _equipeCoop(slot); };
 const VIE_BOSS_N = [1, 1.85, 2.7, 3.5]; // la vie du boss selon le nombre de joueurs (mesurée pour garder la même durée de combat)
 const Coop = {
-  inscrits: [], cibleT: 0, cibleI: 0, renfortT: 5, hote: null, avantPad: {},
+  memoire: {}, inscrits: [], cibleT: 0, cibleI: 0, renfortT: 5, hote: null, avantPad: {},
   N() { return 1 + this.inscrits.length; },
   actif() { return this.inscrits.length > 0 && !(G.mode === 'entrainement' && typeof Tuto !== 'undefined' && Tuto.actif); },
   equipiers() { return this.inscrits.filter(j => j.p); },
@@ -33,15 +34,18 @@ const Coop = {
   ajouter(o) {
     if (this.N() >= MAX_JOUEURS) return null;
     const j = Object.assign({ k: {}, pp: {}, visee: null, mx: null, my: null, p: null, entree: {} }, o);
+    j.n = 2; while (this.inscrits.some(x => x.n === j.n)) j.n++; // le numéro et la couleur ne bougent plus, même si un autre part
+    const cle = j.idJ || j.nom, libre = c => Groupe.libre(c, j); j.col = [j.voulu, this.memoire[cle]].concat(COULEURS).find(c => c && libre(c)); if (cle) this.memoire[cle] = j.col;
     this.inscrits.push(j); this.renumeroter();
-    if ((G.etat === 'combat' || G.etat === 'interlude') && G.p && (G.boss || enHorde())) { this.creer(j); this.equilibrer(1); if (G.defi) G.defi.multi = true; } // il arrive en plein combat
+    if (['combat', 'interlude', 'avant', 'pause', 'reprise'].includes(G.etat) && G.p && (G.boss || enHorde())) { this.creer(j); this.equilibrer(1); if (G.defi) G.defi.multi = true; } // il arrive en plein combat
     return j;
   },
   retirer(j) { const i = this.inscrits.indexOf(j); if (i >= 0) { this.inscrits.splice(i, 1); this.renumeroter();
     // il part alors que tous les autres sont à terre : la partie s'arrête (sinon elle resterait bloquée)
     if (j.p && G.etat === 'combat' && G.mode !== 'affront' && this.hote && !this.vivants().length) { G.p = this.hote; G.mortJoueur(); }
   } },
-  renumeroter() { this.inscrits.forEach((j, i) => { j.n = i + 2; j.col = COUL_J[i]; }); try { if (typeof Reseau !== 'undefined') Reseau.annoncer(); if (UI.multiOuvert) UI.multi(); else if (G.etat === 'menu' && UI.el && UI.el.querySelector('.accueil')) UI.menu(); } catch (e) { } },
+  nomJ(j) { return j.nomAff || (j.type === 'reseau' && j.nom) || (Save.d.nomsManette || {})[j.type === 'manette' ? j.n : 0] || 'J' + j.n; },
+  renumeroter() { try { if (typeof Reseau !== 'undefined') Reseau.annoncer(); if (UI.multiOuvert) UI.multi(); else if (G.etat === 'menu' && UI.el && UI.el.querySelector('.accueil')) UI.menu(); } catch (e) { } },
   basculerManette(g) {
     const j = this.inscrits.find(x => x.pad === g.index);
     if (j) this.retirer(j); else this.ajouter({ type: 'manette', pad: g.index, nom: 'Manette' });
@@ -117,7 +121,7 @@ const Coop = {
       if (!(q.ko || q.hp <= 0)) { q.rev = 0; continue; }
       const proche = v.some(p => d2(p.x, p.y, q.x, q.y) < 60 * 60);
       q.rev = Math.max(0, (q.rev || 0) + (proche ? dt : -dt));
-      if (q.rev >= 2.5) { q.ko = false; q.hp = Math.max(1, Math.round(q.hpMax * .4)); q.touches = 0; q.rev = 0; q.iframe = 2; Son.play('soin'); G.texte(q.x, q.y - 30, 'Relevé !', '#7dffb0', 18); }
+      if (q.rev >= 2.5) { q.ko = false; q.hp = Math.max(1, Math.round(q.hpMax * .4)); q.touches = 0; q.rev = 0; q.iframe = 2; { const a = v.filter(p => p !== q).sort((a, b) => d2(a.x, a.y, q.x, q.y) - d2(b.x, b.y, q.x, q.y))[0]; if (a) Groupe.releve(a); } Son.play('soin'); G.texte(q.x, q.y - 30, 'Relevé !', '#7dffb0', 18); }
     }
     if (!b || b.mort) return;
     // le boss change de cible toutes les 3,5 s
@@ -219,6 +223,6 @@ dessinerJoueur = function (c) {
       if (q.rev > 0) { c.strokeStyle = '#7dffb0'; c.lineWidth = 5; c.beginPath(); c.arc(q.x, q.y, 24, -Math.PI / 2, -Math.PI / 2 + TAU * q.rev / 2.5); c.stroke(); }
     }
   };
-  for (const j of Coop.equipiers()) { if (j.p.hp > 0 && !j.p.ko) { teinter(j.col, () => Coop.enJoueur(j, () => _joueurCoop(c))); } barre(j.p, j.nomAff || 'J' + j.n, j.col); }
-  if (Coop.hote) barre(Coop.hote, G.mode === 'affront' ? (Save.d.pseudo || 'Toi') : 'J1', COUL_J1);
+  for (const j of Coop.equipiers()) { if (j.p.hp > 0 && !j.p.ko) { teinter(j.col, () => Coop.enJoueur(j, () => _joueurCoop(c))); } barre(j.p, Coop.nomJ(j), j.col); }
+  if (Coop.hote) barre(Coop.hote, Groupe.moi() || 'J1', COUL_J1);
 };

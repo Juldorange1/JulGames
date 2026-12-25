@@ -1055,10 +1055,10 @@ function dessinerEcranMort(c) {
     c.font = `16px ${POLICE}`; c.fillStyle = '#c8c0dc'; c.fillText(sous, x, 352, 264);
   };
   carte(W / 2 - 300, 'Durée', fmtTemps(r.temps), 'parfait : 1 à 2 min');
-  carte(W / 2, 'Tes dégâts', Math.round(r.dps) + ' /s', G.effFin !== null && G.effFin !== undefined ? 'efficacité ' + G.effFin + ' %' : '—');
+  carte(W / 2, Groupe.montrable() ? 'Dégâts du groupe' : 'Tes dégâts', Math.round(r.dps) + ' /s', G.effFin !== null && G.effFin !== undefined ? 'efficacité ' + G.effFin + ' %' : '—');
   carte(W / 2 + 300, 'Essai', '#' + r.essai, r.essai > 1 ? 'tu progresses' : 'premier essai');
   // ce qui t'a fait le plus mal
-  if (r.coups.length) {
+  if (r.coups.length && !Groupe.montrable()) { // à plusieurs, la place est prise par le tableau du groupe
     c.textAlign = 'center'; c.font = `700 16px ${POLICE}`; c.fillStyle = '#c9b48a'; c.fillText('CE QUI T\'A FAIT LE PLUS MAL', W / 2, 398);
     const tot = r.coups.reduce((s, x) => s + x[1], 0);
     r.coups.slice(0, 3).forEach(([s, v], i) => {
