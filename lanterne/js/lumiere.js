@@ -13,8 +13,8 @@ float H(vec2 q){return dot(texture2D(W,q).rgb,vec3(.34,.45,.21));}
 vec3 S(vec2 q){return texture2D(L,q).rgb;}
 float al(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
- vec3 w=texture2D(W,v).rgb;
- vec3 l=S(v)*.28;for(int i=0;i<6;i++){float a=float(i)*1.0472;l+=S(v+vec2(cos(a),sin(a))*lp*1.7)*.12;}l*=5.2;l/=1.+.62*max(l.r,max(l.g,l.b));
+ vec3 w=texture2D(W,v).rgb;vec3 fl=(texture2D(W,v+vec2(px.x*1.3,0.)).rgb+texture2D(W,v-vec2(px.x*1.3,0.)).rgb+texture2D(W,v+vec2(0.,px.y*1.3)).rgb+texture2D(W,v-vec2(0.,px.y*1.3)).rgb)*.25;w=clamp(w+(w-fl)*.85,0.,1.);
+ vec3 l=S(v)*.28;for(int i=0;i<6;i++){float a=float(i)*1.0472;l+=S(v+vec2(cos(a),sin(a))*lp*1.7)*.12;}l*=5.2;l/=1.+.9*max(l.r,max(l.g,l.b));l*=1.12;
  float e=dot(l,vec3(.333));
  vec2 q=lp*5.;vec2 g=vec2(dot(S(v+vec2(q.x,0.))-S(v-vec2(q.x,0.)),vec3(.333)),dot(S(v+vec2(0.,q.y))-S(v-vec2(0.,q.y)),vec3(.333)));
  float gl=length(g);vec2 dir=gl>.0008?g/gl*smoothstep(0.,.055,gl):vec2(0.);
@@ -26,14 +26,14 @@ void main(){
  float m=max(w.r,max(w.g,w.b));
  vec3 c=w*l*dif+l*sp*.55+w*w*smoothstep(.72,1.,m)*min(e,1.)*.35;
  c+=l*l*.022+froid*.007;
- c+=texture2D(B,v).rgb*.62;
+ c+=texture2D(B,v).rgb*.44;
  float s=dot(c,vec3(.3,.59,.11));
  c=mix(c*mix(vec3(1.),froid*1.3+.4,.3),c,smoothstep(.0,.32,s));
- c=mix(c,c*chaud,smoothstep(.25,.9,s)*.5);
- c=mix(vec3(s),c,mix(.62,1.12,smoothstep(0.,.22,s)));
+ c=mix(c,c*chaud,smoothstep(.25,.9,s)*.3);
+ c=mix(vec3(s),c,mix(.72,1.26,smoothstep(0.,.22,s)));
  c=(c*(2.35*c+.05))/(c*(2.2*c+.52)+.13);
- vec2 u=v-.5;float vg=1.-dot(u,u)*(.62+peur*.8);c*=vg;c.r+=peur*dot(u,u)*.10;
- c+=(al(v*917.+fract(t))-.5)*.022;
+ vec2 u=v-.5;float vg=1.-dot(u,u)*(.62+peur*.8);c*=mix(1.,vg,.8);c.r+=peur*dot(u,u)*.10;
+ c+=(al(v*917.+fract(t))-.5)*.009;
  gl_FragColor=vec4(c,1.);}`;
 const Lumiere = {
   ok: false,

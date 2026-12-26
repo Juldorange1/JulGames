@@ -4,7 +4,7 @@
 const Musique = {
   /* fichier, niveau moyen mesuré : sert à jouer tous les morceaux aussi fort */
   P: { menu: ['menu.ogg', .387], e1: ['explore1.ogg', .106], e2: ['explore2.mp3', .227], e3: ['explore3.ogg', .202], e4: ['explore4.ogg', .097], e5: ['explore5.mp3', .161], c1: ['combat1.ogg', .124], c2: ['combat2.ogg', .103], c3: ['combat3.mp3', .224], c4: ['combat4.ogg', .071], c5: ['combat5.ogg', .123], m1: ['maitre1.mp3', .358], m2: ['maitre2.mp3', .195] },
-  LIEU: { crypte: 'e1', ossuaire: 'e1', racines: 'e2', nuit: 'e2', horloge: 'e3', arsenal: 'e3', forge: 'e4', antre: 'e4', inonde: 'e5', cristal: 'e5' },
+  LIEU: { crypte: 'e1', ossuaire: 'e1', racines: 'e2', nuit: 'e2', horloge: 'e3', arsenal: 'e3', forge: 'e4', antre: 'e4', inonde: 'e5', cristal: 'e5', glacier: 'e5', ruche: 'e4', marais: 'e2', biblio: 'e3', palais: 'e1', abysse: 'e2' },
   FONDU: 3, l: {}, on: null, pret: false, bas: 1, der: 0, chaud: 0, calme: 0, combat: null, nc: Math.floor(Math.random() * 5),
   init() { const ok = () => { this.pret = true; }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, ok, { once: true }); this.der = performance.now(); setInterval(() => { const t = performance.now(); this.maj(Math.min(1, (t - this.der) / 1000)); this.der = t; }, 50); },
   piste(k) { if (this.l[k]) return this.l[k]; const f = () => { const a = new Audio('music/' + this.P[k][0]); a.preload = 'auto'; a.volume = 0; return { a, x: 0, joue: false }; }; return this.l[k] = { k, x: 0, i: 0, L: [f(), f()], g: Math.min(1, .1 / this.P[k][1]) }; },

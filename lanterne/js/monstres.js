@@ -37,7 +37,7 @@ Object.assign(Monde.prototype, {
     if (m.s === 'rec') { m.t -= dt; if (m.t <= 0) m.s = 'va'; return true; }
     if (o.vue && o.d < porte && m.cd <= 0) { m.a = o.A; o.prep(prep); return true; } return false;
   },
-  mord(m) { this.huile = Math.max(0, this.huile - 3.2 * this.D.dmg); this.fx('mord', this.lant.x, this.lant.y); },
+  mord(m) { this.huile = Math.max(0, this.huile - 2.7 * this.D.dmg); this.fx('mord', this.lant.x, this.lant.y); },
   ia_rampant(m, dt, o) { if (!this.elan(m, dt, o, { porte: 165, prep: .46, v: 540, dur: .3, dmg: 16, repos: .6 })) { const s = Math.sin(m.ph * 2.3) * 40; this.aller(m, o.c.x + (o.vue ? Math.cos(o.A + 1.57) * s : 0), o.c.y + (o.vue ? Math.sin(o.A + 1.57) * s : 0), o.v, dt); } },
   ia_mimic(m, dt, o) { if (!this.elan(m, dt, o, { porte: 175, prep: .38, v: 640, dur: .3, dmg: 30, repos: .5 })) this.aller(m, o.c.x, o.c.y, o.v, dt); },
   ia_nuee(m, dt, o) { if (!this.elan(m, dt, o, { porte: 190, prep: .34, v: 470, dur: .42, dmg: 8, repos: .3 })) { if (o.vue && o.d < 210) { const a = o.A + Math.PI + Math.sin(m.ph * 3) * 1.4 + m.id % 6; this.aller(m, o.c.x + Math.cos(a) * 140, o.c.y + Math.sin(a) * 140, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt); } },
@@ -47,7 +47,7 @@ Object.assign(Monde.prototype, {
     if (m.s === 'fr2') { m.t -= dt; m.a += borne(angDiff(m.a, o.A), -dt * 1.6, dt * 1.6); if (m.t <= 0) { m.t = .19; m.nb--; if (o.c.lantC) { this.mord(m); m.nb = 0; } const v = 330 + this.force * 5; this.tir({ x: m.x + Math.cos(m.a) * 14, y: m.y + Math.sin(m.a) * 14, vx: Math.cos(m.a) * v, vy: Math.sin(m.a) * v, r: 8, dmg: this.dg(m, 13), vie: 2.6 }); this.fx('crache', m.x, m.y); if (m.nb <= 0) { m.s = 'va'; m.cd = 1.7; } } return; }
     if (o.vue && o.d < 460) { m.a += borne(angDiff(m.a, o.A), -dt * 7, dt * 7); if (m.cd <= 0) return o.prep(.42); if (o.d < 210) { m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 330) this.aller(m, o.c.x, o.c.y, o.v, dt); else { const s = m.id % 2 ? 1 : -1; m.x += Math.cos(o.A + 1.57 * s) * o.v * .6 * dt; m.y += Math.sin(o.A + 1.57 * s) * o.v * .6 * dt; } } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
-  ia_boutefeu(m, dt, o) { if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { if (o.c.lantC && o.d < 110) this.mord(m); this.tuerSec(m); this.fx('mort', m.x, m.y, { m: m.k, r: m.r }); } return; } if (o.vue && o.d < 78) { o.prep(.68); this.danger({ x: m.x, y: m.y, r: 96, t: .67, dmg: this.dg(m, 34), k: 'explo', mo: 70 * (1 + .15 * this.force), casse: 1, m: m.id }); return; } this.aller(m, o.c.x, o.c.y, o.v, dt); },
+  ia_boutefeu(m, dt, o) { if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { if (o.c.lantC && o.d < 110) this.mord(m); this.tuerSec(m); this.fx('mort', m.x, m.y, { m: m.k, r: m.r }); } return; } if (o.vue && o.d < 78) { o.prep(.68); this.danger({ x: m.x, y: m.y, r: 96, t: .67, dmg: this.dg(m, 34), k: 'explo', mo: 70 * (this.mode === 'infini' ? this.kPv : 1 + .15 * this.force), casse: 1, m: m.id }); return; } this.aller(m, o.c.x, o.c.y, o.v, dt); },
   ia_ombre(m, dt, o) {
     const e = (m.tE = (m.tE || 0) - dt) > 0 ? m.ecl : (m.tE = .15, m.ecl = this.eclaire(m.x, m.y)); m.fuitL = e;
     if (e) { m.s = 'va'; m.fr = 0; m.pv -= m.pvm * .1 * dt; if (m.pv <= 0) return this.tuer(m, null); const l = this.lampe(m.x, m.y), a = Math.atan2(m.y - l.y, m.x - l.x); m.a = a; m.x += Math.cos(a) * m.v * .9 * dt; m.y += Math.sin(a) * m.v * .9 * dt; m.cd = Math.max(m.cd, .3); return; }
@@ -81,7 +81,7 @@ Object.assign(Monde.prototype, {
     if (m.s === 'prep') { m.t -= dt; m.a = o.A; if (m.t <= 0) { m.s = 'va'; m.cd = 2.6; if (o.c.lantC) this.mord(m); else this.tir({ x: m.x, y: m.y, vx: Math.cos(o.A) * 175, vy: Math.sin(o.A) * 175, r: 12, dmg: this.dg(m, 18), vie: 4.2, suit: 1.5, k: 'orbe' }); this.fx('crache', m.x, m.y); } return; }
     if (o.vue) { m.a = o.A; if (m.cd <= 0 && o.d < 520) return o.prep(.5); if (o.d < 270) { m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 420) this.aller(m, o.c.x, o.c.y, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
-  ia_veilleur(m, dt, o) { m.vT = (m.vT || 0) + dt; m.fr = 40 * this.D.dmg; m.cn = (m.cn || 0) + dt; if (m.cn > 1.1) { m.cn = 0; m.nf++; } this.aller(m, o.c.x, o.c.y, Math.min(o.v + m.vT * (this.mode === 'fuite' ? 1.5 : 3.5), 325), dt); },
+  ia_veilleur(m, dt, o) { m.vT = (m.vT || 0) + dt; m.fr = 34 * this.D.dmg * (this.mode === 'infini' ? this.kDg : 1); m.cn = (m.cn || 0) + dt; if (m.cn > 1.1) { m.cn = 0; m.nf++; } this.aller(m, o.c.x, o.c.y, Math.min(o.v + m.vT * (this.mode === 'fuite' ? 1.5 : 3.5), 325), dt); },
 
   /* ───── maîtres ───── enchaînement fixe, qui s'apprend ; plus rapide sous la moitié de la vie */
   boss(m, dt, o, suite) {
