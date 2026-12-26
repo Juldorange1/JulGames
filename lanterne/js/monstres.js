@@ -2,11 +2,11 @@
 'use strict';
 Object.assign(Monde.prototype, {
   majMonstre(m, dt) {
-    const L = this.L, B = MONSTRES[m.k]; m.ph += dt; if (m.flash > 0) m.flash -= dt;
+    const L = this.L, B = MONSTRES[m.k], mur = m.k !== 'fantome'; m.ph += dt; if (m.gel > 0) m.gel -= dt; if (m.el === 4 && this.T - (m.touT || 0) > 2 && m.pv < m.pvm) m.pv = Math.min(m.pvm, m.pv + m.pvm * .07 * dt); if (m.flash > 0) m.flash -= dt;
     m.x += m.vx * dt; m.y += m.vy * dt; const q = Math.exp(-dt * 8); m.vx *= q; m.vy *= q;
     if (m.brul > 0) { m.brul -= dt; m.brT = (m.brT || 0) + dt; if (m.brT > .33) { m.brT = 0; this.frapper(m, m.brulD, this.j.find(p => p.id === m.brulP), { k: 'flammes', doux: 1 }); if (m.pv <= 0) return; } }
-    if (m.tire) { const T = m.tire, d = dist(T.x, T.y, m.x, m.y); T.t -= dt; if (d < 14 || T.t < 0) m.tire = null; else { const v = Math.min(d / dt, 900); m.x += (T.x - m.x) / d * v * dt; m.y += (T.y - m.y) / d * v * dt; } L.pousse(m, m.r); return; }
-    const touche = () => L.pousse(m, m.r);
+    if (m.tire) { const T = m.tire, d = dist(T.x, T.y, m.x, m.y); T.t -= dt; if (d < 14 || T.t < 0) m.tire = null; else { const v = Math.min(d / dt, 900); m.x += (T.x - m.x) / d * v * dt; m.y += (T.y - m.y) / d * v * dt; } if (mur) L.pousse(m, m.r); return; }
+    const touche = () => mur && L.pousse(m, m.r);
     if (m.eto > 0) { m.eto -= dt; m.fr = 0; if (m.s === 'prep' || m.s === 'fr') { m.s = 'va'; m.cd = Math.max(m.cd, .5); m.lig = null; } touche(); return; }
     if (m.k === 'oeuf') { m.t += dt; if (m.t > 4.5) { this.tuerSec(m); for (let i = 0; i < 3; i++) this.creer('nuee', m.x + i * 8 - 8, m.y, { chasse: 1 }); this.fx('mort', m.x, m.y, { m: 'oeuf', r: 14 }); } return; }
     m.tC = (m.tC || 0) - dt; if (m.tC <= 0 || !m.cib || m.cib.tombe) { m.tC = .3; m.cib = this.cible(m); }
@@ -14,8 +14,8 @@ Object.assign(Monde.prototype, {
     const d = dist(m.x, m.y, c.x, c.y), vue = (m.tV = (m.tV || 0) - dt) > 0 ? m.vu : (m.tV = .1, m.vu = L.vue(m.x, m.y, c.x, c.y));
     if (m.dort) { if (m.k === 'mimic' ? d < 82 : (d < 360 && vue) || d < 120) { m.dort = 0; m.chasse = 1; m.cd = Math.max(m.cd, .45); this.fx('eveil', m.x, m.y - m.r); } else return; }
     if (!vue && d > 1100 && !m.chasse && !B.boss) return;
-    m.cd -= dt; const A = Math.atan2(c.y - m.y, c.x - m.x); let v = m.v; if (L.eau[L.id(Math.min(L.n - 1, caseDe(m.x)), Math.min(L.m - 1, caseDe(m.y)))]) v *= .75; if (m.brul > 0) v *= .85;
-    this['ia_' + m.k](m, dt, { c, d, vue, A, v, touche, prep: (t, x = {}) => { m.s = 'prep'; m.t = m.t0 = t; Object.assign(m, x); } });
+    m.cd -= dt; const A = Math.atan2(c.y - m.y, c.x - m.x); let v = m.v; if (L.eau[L.id(Math.min(L.n - 1, caseDe(m.x)), Math.min(L.m - 1, caseDe(m.y)))]) v *= .75; if (m.brul > 0) v *= .85; if (m.gel > 0) { v *= .55; m.cd += dt * .5; } if (m.el === 1) m.cd -= dt * .6;
+    this['ia_' + m.k](m, dt, { c, d, vue, A, v, touche, prep: (t, x = {}) => { m.s = 'prep'; m.t = m.t0 = t * this.D.prep; Object.assign(m, x); } });
     if (touche() && m.surMur) { const f = m.surMur; m.surMur = null; f(); }
   },
   tuerSec(m) { const i = this.mo.indexOf(m); if (i >= 0) this.mo.splice(i, 1); m.pv = 0; },
@@ -42,11 +42,12 @@ Object.assign(Monde.prototype, {
   ia_mimic(m, dt, o) { if (!this.elan(m, dt, o, { porte: 175, prep: .38, v: 640, dur: .3, dmg: 30, repos: .5 })) this.aller(m, o.c.x, o.c.y, o.v, dt); },
   ia_nuee(m, dt, o) { if (!this.elan(m, dt, o, { porte: 190, prep: .34, v: 470, dur: .42, dmg: 8, repos: .3 })) { if (o.vue && o.d < 210) { const a = o.A + Math.PI + Math.sin(m.ph * 3) * 1.4 + m.id % 6; this.aller(m, o.c.x + Math.cos(a) * 140, o.c.y + Math.sin(a) * 140, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt); } },
   ia_cracheur(m, dt, o) {
+    { const k = Math.min(.95, .25 + this.force * .1) * o.d / 340; o.A = Math.atan2(o.c.y + (o.c.vy || 0) * k - m.y, o.c.x + (o.c.vx || 0) * k - m.x); }
     if (m.s === 'prep') { m.t -= dt; m.a += borne(angDiff(m.a, o.A), -dt * 5, dt * 5); if (m.t <= 0) { m.s = 'fr2'; m.nb = 3 + (this.force > 7 ? 1 : 0); m.t = 0; } return; }
     if (m.s === 'fr2') { m.t -= dt; m.a += borne(angDiff(m.a, o.A), -dt * 1.6, dt * 1.6); if (m.t <= 0) { m.t = .19; m.nb--; if (o.c.lantC) { this.mord(m); m.nb = 0; } const v = 330 + this.force * 5; this.tir({ x: m.x + Math.cos(m.a) * 14, y: m.y + Math.sin(m.a) * 14, vx: Math.cos(m.a) * v, vy: Math.sin(m.a) * v, r: 8, dmg: this.dg(m, 13), vie: 2.6 }); this.fx('crache', m.x, m.y); if (m.nb <= 0) { m.s = 'va'; m.cd = 1.7; } } return; }
     if (o.vue && o.d < 460) { m.a += borne(angDiff(m.a, o.A), -dt * 7, dt * 7); if (m.cd <= 0) return o.prep(.42); if (o.d < 210) { m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 330) this.aller(m, o.c.x, o.c.y, o.v, dt); else { const s = m.id % 2 ? 1 : -1; m.x += Math.cos(o.A + 1.57 * s) * o.v * .6 * dt; m.y += Math.sin(o.A + 1.57 * s) * o.v * .6 * dt; } } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
-  ia_boutefeu(m, dt, o) { if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { if (o.c.lantC && o.d < 110) this.mord(m); this.tuerSec(m); this.fx('mort', m.x, m.y, { m: m.k, r: m.r }); } return; } if (o.vue && o.d < 78) { o.prep(.68); this.danger({ x: m.x, y: m.y, r: 96, t: .66, dmg: this.dg(m, 34), k: 'explo', mo: 70 * (1 + .15 * this.force), casse: 1, m: m.id }); return; } this.aller(m, o.c.x, o.c.y, o.v, dt); },
+  ia_boutefeu(m, dt, o) { if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { if (o.c.lantC && o.d < 110) this.mord(m); this.tuerSec(m); this.fx('mort', m.x, m.y, { m: m.k, r: m.r }); } return; } if (o.vue && o.d < 78) { o.prep(.68); this.danger({ x: m.x, y: m.y, r: 96, t: .67, dmg: this.dg(m, 34), k: 'explo', mo: 70 * (1 + .15 * this.force), casse: 1, m: m.id }); return; } this.aller(m, o.c.x, o.c.y, o.v, dt); },
   ia_ombre(m, dt, o) {
     const e = (m.tE = (m.tE || 0) - dt) > 0 ? m.ecl : (m.tE = .15, m.ecl = this.eclaire(m.x, m.y)); m.fuitL = e;
     if (e) { m.s = 'va'; m.fr = 0; m.pv -= m.pvm * .1 * dt; if (m.pv <= 0) return this.tuer(m, null); const l = this.posLant(), a = Math.atan2(m.y - l.y, m.x - l.x); m.a = a; m.x += Math.cos(a) * m.v * .9 * dt; m.y += Math.sin(a) * m.v * .9 * dt; m.cd = Math.max(m.cd, .3); return; }
@@ -80,7 +81,7 @@ Object.assign(Monde.prototype, {
     if (m.s === 'prep') { m.t -= dt; m.a = o.A; if (m.t <= 0) { m.s = 'va'; m.cd = 2.6; if (o.c.lantC) this.mord(m); else this.tir({ x: m.x, y: m.y, vx: Math.cos(o.A) * 175, vy: Math.sin(o.A) * 175, r: 12, dmg: this.dg(m, 18), vie: 4.2, suit: 1.5, k: 'orbe' }); this.fx('crache', m.x, m.y); } return; }
     if (o.vue) { m.a = o.A; if (m.cd <= 0 && o.d < 520) return o.prep(.5); if (o.d < 270) { m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 420) this.aller(m, o.c.x, o.c.y, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
-  ia_veilleur(m, dt, o) { m.vT = (m.vT || 0) + dt; m.fr = 40 * this.D.dmg; m.cn = (m.cn || 0) + dt; if (m.cn > 1.1) { m.cn = 0; m.nf++; } this.aller(m, o.c.x, o.c.y, Math.min(o.v + m.vT * (this.mode === 'fuite' ? 1.4 : 3.5), 290), dt); },
+  ia_veilleur(m, dt, o) { m.vT = (m.vT || 0) + dt; m.fr = 40 * this.D.dmg; m.cn = (m.cn || 0) + dt; if (m.cn > 1.1) { m.cn = 0; m.nf++; } this.aller(m, o.c.x, o.c.y, Math.min(o.v + m.vT * (this.mode === 'fuite' ? 1.5 : 3.5), 325), dt); },
 
   /* ───── maîtres ───── enchaînement fixe, qui s'apprend ; plus rapide sous la moitié de la vie */
   boss(m, dt, o, suite) {
@@ -97,7 +98,7 @@ Object.assign(Monde.prototype, {
   },
   ia_matriarche(m, dt, o) {
     const toiles = () => { m.s = 'prep'; m.t = m.t0 = .5; m.att = { f: () => { for (const p of this.vivants()) for (let i = 0; i < 2; i++) this.toiles.push({ id: this.nid++, x: p.x + this.hz.entre(-90, 90) * i, y: p.y + this.hz.entre(-90, 90) * i, r: 70, t: 7 }); this.fx('toile', o.c.x, o.c.y); } }; };
-    const bond = n => () => { const c = o.c, q = { x: c.x + (c.vx || 0) * .25, y: c.y + (c.vy || 0) * .25 }; this.L.pousse(q, m.r); const T = m.rage ? .62 : .8, x0 = m.x, y0 = m.y; if (!this.L.vue(m.x, m.y, q.x, q.y)) { m.cd = .3; return; } this.danger({ x: q.x, y: q.y, r: 118, t: T, dmg: this.dg(m, 30), k: 'choc', m: m.id }); m.s = 'saut'; m.t = m.t0 = T; m.a = Math.atan2(q.y - y0, q.x - x0); m.att = { p: () => { const f = borne(1 - m.t / T, 0, 1); m.x = x0 + (q.x - x0) * f; m.y = y0 + (q.y - y0) * f; }, f: () => { if (n > 1) bond(n - 1)(); } }; };
+    const bond = n => () => { const c = o.c, q = { x: c.x + (c.vx || 0) * .25, y: c.y + (c.vy || 0) * .25 }; this.L.pousse(q, m.r); const T = m.rage ? .62 : .8, x0 = m.x, y0 = m.y; if (!this.L.vue(m.x, m.y, q.x, q.y)) { m.cd = .3; return; } this.danger({ x: q.x, y: q.y, r: 118, t: T, fixe: 1, dmg: this.dg(m, 30), k: 'choc', m: m.id }); m.s = 'saut'; m.t = m.t0 = T; m.a = Math.atan2(q.y - y0, q.x - x0); m.att = { p: () => { const f = borne(1 - m.t / T, 0, 1); m.x = x0 + (q.x - x0) * f; m.y = y0 + (q.y - y0) * f; }, f: () => { if (n > 1) bond(n - 1)(); } }; };
     const eventail = () => { m.s = 'prep'; m.t = m.t0 = .5; m.a = o.A; m.att = { f: () => { const n = m.rage ? 9 : 7; for (let i = 0; i < n; i++) { const a = m.a + (i - (n - 1) / 2) * .2; this.tir({ x: m.x + Math.cos(a) * 30, y: m.y + Math.sin(a) * 30, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, r: 9, dmg: this.dg(m, 16), vie: 3 }); } this.fx('crache', m.x, m.y); } }; };
     const oeufs = () => { m.s = 'prep'; m.t = m.t0 = .5; m.att = { f: () => { for (let i = 0; i < 2 + (this.nb > 2 ? 1 : 0); i++) { const a = this.hz.n() * TAU; this.creer('oeuf', m.x + Math.cos(a) * 95, m.y + Math.sin(a) * 95); } } }; };
     this.boss(m, dt, o, [toiles, bond(1), eventail, bond(2), oeufs, eventail]);
