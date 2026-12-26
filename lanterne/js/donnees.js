@@ -44,6 +44,7 @@ const ICO = {
   flamme: 'M12 21c-4 0-6-2.500-6-6 0-4 4-6 4-11 5 3 8 7 8 11 0 3.500-2 6-6 6z',
   esquive: 'M3 8h10M3 12h7M3 16h10M14 5l7 7-7 7',
   chrono: 'M12 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 10v4l3 2M10 2.500h4',
+  secours: 'M12 2.500c3.500 4 5.500 6.500 5.500 10a5.500 5.500 0 0 1-11 0c0-3.500 2-6 5.500-10zM12 10v5M9.500 12.500h5M7 21.500h10',
   profondeur: 'M12 3v17M6 14l6 6 6-6M4 5h4M16 5h4',
   carte: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
   succes: 'M7 4h10v5a5 5 0 0 1-10 0zM7 5H4c0 4 1.500 5 3 5M17 5h3c0 4-1.500 5-3 5M12 14v4M8 21h8M9 18h6',
@@ -135,7 +136,7 @@ const MONSTRES = {
   horloger: { nom: 'Le Grand Horloger', boss: 1, r: 38, pv: 1150, v: 100, dmg: 28, pts: 400, c: '#a98a4a', prof: 99, desc: 'Ses aiguilles tournent, ses heures explosent l’une après l’autre.', parade: 'Tourne dans le même sens que ses aiguilles.' },
 };
 const BOSS = ['minotaure', 'matriarche', 'eteigneur', 'horloger'];
-/* ───── ÉLITES ───── un monstre au contour coloré : plus dur, mais il lâche souvent une belle arme */
+/* ───── ÉLITES ───── un monstre au contour coloré : plus dur, mais il lâche parfois une belle arme */
 const ELITES = [null, { nom: 'Rapide', c: '#ffe14a', desc: 'Bouge et attaque bien plus vite.' }, { nom: 'Colossal', c: '#ff7a5a', desc: 'Plus gros, beaucoup plus de vie, frappe plus fort.' }, { nom: 'Explosif', c: '#ff9a2a', desc: 'Explose en mourant : recule.' }, { nom: 'Immortel', c: '#7dffa8', desc: 'Se soigne si on arrête de le frapper.' }, { nom: 'Appelant', c: '#c08aff', desc: 'Appelle du renfort à la moitié de sa vie.' }];
 /* ───── LIEUX ───── chaque étage en a un ; la porte choisie décide du suivant */
 const LIEUX = {
@@ -146,7 +147,7 @@ const LIEUX = {
   cristal: { nom: 'Cristaux', ico: 'cristal', sol: [58, 54, 82], mur: [108, 98, 158], c: '#b6a4ff', desc: 'Tous les tirs rebondissent sur les murs. Les tiens aussi.', rebond: 2, p: { cracheur: 7, oeil: 3, statue: 3, nuee: 3, chaman: 2, sentinelle: 3, jumeau: 3, fantome: 2 } },
   horloge: { nom: 'Horloge', ico: 'roue', sol: [68, 62, 50], mur: [118, 106, 78], c: '#e8cd86', desc: 'Des grilles s’ouvrent et se ferment toutes les 6 secondes.', grilles: 1, p: { statue: 4, rampant: 4, voleur: 3, brute: 2, oeil: 2, cracheur: 2, duelliste: 3, sonneur: 4, jumeau: 2, mortier: 2 } },
   nuit: { nom: 'Nuit noire', ico: 'lune', sol: [40, 42, 60], mur: [66, 70, 100], c: '#8a93e0', desc: 'Les lumières portent moins loin, mais il y a deux fois plus d’armes et d’huile.', lum: .68, tresor: 2, p: { ombre: 7, nuee: 4, statue: 3, voleur: 2, mimic: 3, fantome: 5, sangsue: 3, duelliste: 1 } },
-  arsenal: { nom: 'Arsenal', ico: 'epee', sol: [58, 60, 66], mur: [112, 116, 126], c: '#d8e0ee', desc: 'Deux fois plus de pièges, mais les armes y sont bien plus rares et plus nombreuses.', pieges: 2.2, rar: 2.4, plusArmes: 2, p: { sentinelle: 5, duelliste: 3, mortier: 3, rampant: 3, cracheur: 2, statue: 2 } },
+  arsenal: { nom: 'Arsenal', ico: 'epee', sol: [58, 60, 66], mur: [112, 116, 126], c: '#d8e0ee', desc: 'Deux fois plus de pièges, mais il y a toujours au moins une arme, souvent très belle.', pieges: 2.2, rar: 2.4, plusArmes: 1, p: { sentinelle: 5, duelliste: 3, mortier: 3, rampant: 3, cracheur: 2, statue: 2 } },
   ossuaire: { nom: 'Ossuaire', ico: 'crane', sol: [70, 66, 58], mur: [130, 122, 104], c: '#efe4c4', desc: 'Aucun sceau à allumer, mais les vagues arrivent deux fois plus vite.', sansSceau: 1, vagues: 2, p: { rampant: 5, jumeau: 4, fantome: 4, gelee: 2, sonneur: 2, nuee: 3 } },
   antre: { nom: 'Antre', ico: 'cornes', sol: [66, 48, 52], mur: [112, 76, 82], c: '#ff8f9a', desc: 'Un maître garde la porte.', p: { rampant: 4, nuee: 3, cracheur: 2 } },
 };
@@ -156,14 +157,14 @@ const MODES = {
   fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Le Veilleur est derrière vous', regle: 'La lanterne ne s’éteint jamais, mais le Veilleur vous poursuit dès le début de chaque étage, de plus en plus vite. Il faut trouver le chemin tout de suite.', unite: 'étage' },
   pillage: { nom: 'Pillage', ico: 'pillage', c: '#ffd84f', court: '5 minutes pour tout voler', regle: 'Un seul labyrinthe géant. Ramasse l’or et rapporte-le près de la lanterne. Si tu tombes, tu perds la moitié de ton sac. On peut déplacer la lanterne.', unite: 'or' },
   veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'La lanterne est posée au centre et ne bouge plus. Les monstres viennent l’éteindre, sans pause. Tenez le plus longtemps possible.', unite: 's' },
-  maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, choisis une arme, trouve la porte et passe au suivant.', unite: 'maître' },
+  maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, prends son arme, trouve la porte et passe au suivant.', unite: 'maître' },
   jour: { nom: 'Défi du jour', ico: 'jour', c: '#9be28a', court: 'Même descente pour tous', regle: 'Une descente dont les labyrinthes, les armes et les monstres sont les mêmes pour tout le monde aujourd’hui. Toujours en Difficile.', unite: 'étage' },
 };
 const DIFFS = {
   tranquille: { nom: 'Tranquille', dmg: .62, pv: .85, nb: .72, huile: .8, vit: .92, prep: 1.1, pts: .6, c: '#8fd68a' },
   difficile: { nom: 'Difficile', dmg: 1, pv: 1, nb: 1, huile: 1, vit: 1.1, prep: .88, pts: 1, c: '#ffb457' },
   cauchemar: { nom: 'Cauchemar', dmg: 1.35, pv: 1.2, nb: 1.3, huile: 1.15, vit: 1.2, prep: .77, pts: 1.7, c: '#ff5f6e' },
-  enfer: { nom: 'Enfer', dmg: 1.75, pv: 1.4, nb: 1.6, huile: 1.3, vit: 1.3, prep: .68, pts: 2.6, c: '#c86bff' },
+  enfer: { nom: 'Enfer', dmg: 2.4, pv: 1.65, nb: 2.2, huile: 1.5, vit: 1.42, prep: .55, pts: 4, traque: 3, sans: 1, c: '#c86bff' },
 };
 const COULEURS = ['#ffb457', '#62c8ff', '#8be27a', '#ff7fb6'];
 /* flammes à débloquer : seulement l'apparence, jamais la puissance */

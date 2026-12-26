@@ -1,6 +1,8 @@
 /* La Lanterne — petits outils communs (utilisables aussi sans navigateur, par outils/robots.js) */
 'use strict';
 const TAU = Math.PI * 2;
+/* tout le jeu va 25 % plus vite que ses secondes internes ; les temps affichés sont de vraies secondes */
+const VIT = 1.25;
 const borne = (v, a, b) => v < a ? a : v > b ? b : v;
 const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
