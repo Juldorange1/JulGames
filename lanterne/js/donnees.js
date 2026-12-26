@@ -159,7 +159,7 @@ const MODES = {
   pillage: { nom: 'Pillage', ico: 'pillage', c: '#ffd84f', court: '5 minutes pour tout voler', regle: 'Un seul labyrinthe géant. Ramasse l’or et rapporte-le à la grande lanterne ou à un téléporteur allumé. Si tu tombes, tu perds la moitié de ton sac.', unite: 'or' },
   veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'La grande lanterne est posée au centre. Les monstres viennent l’éteindre, sans pause. Tenez le plus longtemps possible.', unite: 's' },
   maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, prends son arme, trouve la porte et passe au suivant.', unite: 'maître' },
-  infini: { nom: 'Infini', ico: 'infini', c: '#ff9ae0', court: 'Un personnage qui grandit pour toujours', regle: 'Ton personnage garde ses niveaux, ses armes et ses reliques d’une partie à l’autre. Tomber ne fait rien perdre. Plus bas, il y a de nouveaux lieux, monstres, maîtres et pièges.', unite: 'étage' },
+  infini: { nom: 'Infini', ico: 'infini', c: '#ff9ae0', court: 'Un personnage qui grandit pour toujours', regle: 'Ton personnage garde ses niveaux, ses armes et ses reliques d’une partie à l’autre. Il se joue seul. Tomber ne fait rien perdre. Plus bas, il y a de nouveaux lieux, monstres, maîtres et pièges.', unite: 'étage' },
   jour: { nom: 'Défi du jour', ico: 'jour', c: '#9be28a', court: 'Le même défi pour tous', regle: 'L’équipe, les armes, la difficulté et les labyrinthes sont fixés pour la journée. Chacun a exactement la même partie.', unite: 'étage' },
 };
 const DIFFS = {

@@ -58,7 +58,7 @@ function defiJour(cle) {
   return { rob: h.ent(0, 3), diff: h.poids({ difficile: 5, cauchemar: 3, tranquille: 1 }), armes: [a[0], a[1]], mut: h.choix(Object.keys(ALTER)), lieu: h.choix(['crypte', 'racines', 'inonde', 'forge', 'cristal', 'horloge', 'nuit', 'arsenal']) };
 }
 
-/* ───── salles spéciales du mode Infini ───── coffre, autel, stèle : tout se fait en marchant dessus */
+/* ───── salles spéciales du mode Infini ───── coffre, autel, stèle : tout se fait en restant à côté */
 Object.assign(Monde.prototype, {
   gagne(x, e) { if (this.mode !== 'infini') return; this.gx = (this.gx || 0) + x; this.ge = (this.ge || 0) + e; /* versé souvent : quitter ou perdre la connexion ne fait presque rien perdre */ if (this.T - (this.tGain || 0) > 10) { this.tGain = this.T; this.verser(); } },
   verser() { if (this.gx > 0 || this.ge > 0) this.tous({ t: 'gain', x: Math.round(this.gx || 0), e: Math.round((this.ge || 0) * 10) / 10 }); this.gx = this.ge = 0; },
@@ -69,7 +69,7 @@ Object.assign(Monde.prototype, {
   },
   majSalle(o, k, pr, dt) {
     const P = this.prof;
-    if (o.k === 'coffre') { if (!pr) return; const v = Math.round(14 * (1 + .07 * (P - 1))); this.gagne(0, v); this.ote(o, pr); this.fx('depot', o.x, o.y); if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x, y: o.y }); return; }
+    if (o.k === 'coffre') { o.av = borne((o.av || 0) + (pr ? dt / .8 : -dt), 0, 1); if (o.av < 1) return; const v = Math.round(14 * (1 + .07 * (P - 1))); this.gagne(0, v); this.ote(o, pr); this.fx('depot', o.x, o.y); if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x, y: o.y }); return; }
     if (o.act) { if (this.mo.some(m => m.stele === o.id)) return; if (this.T < o.act + 2) return; const v = Math.round(24 * (1 + .07 * (P - 1))); this.gagne(valEtage(P) * .5, v); this.ajoute({ k: 'coeur', x: o.x, y: o.y }); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'stele' }); this.ote(o); return; }
     o.av = borne((o.av || 0) + (pr ? dt / 1.1 : -dt * .5), 0, 1); if (o.av < 1) return;
     if (o.k === 'autel') { this.tous({ t: 'ben', k: o.b }); for (const p of this.j) this.ev(p.id, { t: 'ben', k: o.b }); this.fx('secours', o.x, o.y); this.failleVers(o, 2 + this.pN * .3); this.ote(o); return; }

@@ -5,7 +5,7 @@ const R_J = 15, V_J = 284;
 const mainNeuve = () => ({ cd: 0, ch: 0, chT: 0, g: 0, s: 0, t: 0, att: 9, mun: 2, lock: 0 });
 class Joueur {
   constructor(id, nom, coul) { Object.assign(this, { id, nom, coul, x: 0, y: 0, a: 0, vx: 0, vy: 0, pv: PV_J, pvm: PV_J, s: { ...ST0 }, ben: { f: 0, r: 0, s: 0 }, armes: [{ k: 'dagues', n: 1, r: 0 }, null], fusees: 2, or: 0, serie: 0, tps: 0 }); this.neuf(); }
-  neuf() { Object.assign(this, { dashs: 2, dashR: 0, dashT: 0, dashA: 0, inv: 0, h: [mainNeuve(), mainNeuve()], boost: 0, tombe: false, tTombe: 0, e: 0, tp: 0, tpCd: 0, tire: null, vusH: new Map(), kx: 0, ky: 0, soinT: 0, sang: 0, sangT: 0, derT: -9 }); }
+  neuf() { Object.assign(this, { dashs: 2, dashR: 0, dashT: 0, dashA: 0, inv: 0, h: [mainNeuve(), mainNeuve()], boost: 0, tombe: false, tTombe: 0, tp: 0, tpCd: 0, tire: null, vusH: new Map(), kx: 0, ky: 0, soinT: 0, sang: 0, sangT: 0, derT: -9 }); }
   get arme() { return this.armes[0]; }
   /* les deux mains servent en même temps : la charge et la garde sont propres à chacune */
   get ch() { return Math.max(this.h[0].ch, this.h[1].ch); }
@@ -20,7 +20,6 @@ function majJoueur(M, p, I, dt, act) {
   p.inv -= dt; p.boost -= dt; p.tpCd -= dt; p.soinT += dt; p.tps += dt; for (const h of p.h) { h.cd -= dt; h.att += dt; }
   if (p.vusH.size > 60) for (const [k, t] of p.vusH) if (t < p.tps - 4) p.vusH.delete(k);
   if (p.dashs < 2) { p.dashR += dt; if (p.dashR > 1.15 / p.s.das) { p.dashR = 0; p.dashs++; } }
-  p.e = I.e ? 1 : 0;
   if (p.tombe) { p.tTombe += dt; p.sang = 0; for (const h of p.h) h.ch = h.g = h.t = 0; p.tp = 0; M.L.pousse(p, R_J); return; }
   p.a = I.a; p.vise = I.vise || 200;
   const tirs = [!!I.tir, !!I.tir2];

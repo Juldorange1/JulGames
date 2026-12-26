@@ -81,7 +81,10 @@ Object.assign(Monde.prototype, {
     if (m.s === 'prep') { m.t -= dt; m.a = o.A; if (m.t <= 0) { m.s = 'va'; m.cd = 2.6; if (o.c.lantC) this.mord(m); else this.tir({ x: m.x, y: m.y, vx: Math.cos(o.A) * 175, vy: Math.sin(o.A) * 175, r: 12, dmg: this.dg(m, 18), vie: 4.2, suit: 1.5, k: 'orbe' }); this.fx('crache', m.x, m.y); } return; }
     if (o.vue) { m.a = o.A; if (m.cd <= 0 && o.d < 520) return o.prep(.5); if (o.d < 270) { m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 420) this.aller(m, o.c.x, o.c.y, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
-  ia_veilleur(m, dt, o) { m.vT = (m.vT || 0) + dt; m.fr = 34 * this.D.dmg * (this.mode === 'infini' ? this.kDg : 1); m.cn = (m.cn || 0) + dt; if (m.cn > 1.1) { m.cn = 0; m.nf++; } this.aller(m, o.c.x, o.c.y, Math.min(o.v + m.vT * (this.mode === 'fuite' ? 1.5 : 3.5), 325), dt); },
+  ia_veilleur(m, dt, o) { m.vT = (m.vT || 0) + dt; m.fr = 34 * this.D.dmg * (this.mode === 'infini' ? this.kDg : 1); m.cn = (m.cn || 0) + dt; if (m.cn > 1.1) { m.cn = 0; m.nf++; }
+    /* Fuite : quand il te voit au loin, il s'arrête, montre une ligne rouge, puis fonce tout droit */
+    if (this.mode === 'fuite') { if (m.s === 'prep') { m.t -= dt; if (m.t > .25) m.a += borne(angDiff(m.a, o.A), -dt * 5, dt * 5); if (m.t <= 0) { m.s = 'fr'; m.t = .55; m.nf++; this.fx('ruee', m.x, m.y, { a: Math.round(m.a * 100) / 100 }); } return; } if (m.s === 'fr') { m.t -= dt; m.x += Math.cos(m.a) * 660 * dt; m.y += Math.sin(m.a) * 660 * dt; if (this.L.pousse(m, m.r) || m.t <= 0) { m.s = 'va'; m.cdB = 6.5; } return; } m.cdB -= dt; if (m.cdB <= 0 && o.vue && o.d > 170 && o.d < 460) { m.s = 'prep'; m.typ = 1; m.t = m.t0 = .75; return; } }
+    this.aller(m, o.c.x, o.c.y, Math.min(o.v + m.vT * (this.mode === 'fuite' ? 2 : 3.5), 335), dt); },
 
   /* ───── maîtres ───── enchaînement fixe, qui s'apprend ; plus rapide sous la moitié de la vie */
   boss(m, dt, o, suite) {
