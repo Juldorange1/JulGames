@@ -49,8 +49,9 @@
     $all('#main-nav button').forEach((b) => b.classList.toggle('active', b.dataset.nav === screen));
     const renderer = { home: renderHome, 'new-lesson': renderNewLesson, lessons: renderLessons,
       'lesson-detail': () => renderLessonDetail(App.currentLessonId), stats: renderStats,
-      'exam-setup': renderExamSetup, settings: renderSettingsScreen }[screen];
+      'exam-setup': renderExamSetup, settings: renderSettingsScreen, verbs: renderVerbs }[screen];
     if (renderer) renderer();
+    refreshKeyHints();
     window.scrollTo(0, 0);
   }
 
@@ -83,7 +84,7 @@
     });
 
     const lessonsWrap = $('#home-lessons-list');
-    const lessons = Store.getLessons();
+    const lessons = Store.getLessons().slice(0, 3);
     lessonsWrap.innerHTML = lessons.length ? lessons.map((l) => {
       const pct = Stats.lessonProgress(l.id);
       return `<div class="lesson-row" data-open-lesson="${l.id}">
@@ -93,11 +94,14 @@
     $all('[data-open-lesson]', lessonsWrap).forEach((el) => el.onclick = () => openLesson(el.dataset.openLesson));
 
     const diffWrap = $('#home-difficult-list');
-    const diff = Stats.difficultWords(5);
+    const diff = Stats.difficultWords(3);
     diffWrap.innerHTML = diff.length ? diff.map((d) => `<div class="diff-row"><span>${esc(d.item.en || d.item.fr.slice(0,40))}</span><span class="rate ${rateClass(d.rate)}">${d.rate}%</span></div>`).join('')
       : '<div class="empty-note">Pas encore assez de données. Continue à réviser !</div>';
 
-    renderBarChart('#home-progress-chart', Stats.progressHistory(14));
+    const verbs = Verbs.PARTS.map((p) => Verbs.progress(p.n));
+    const known = verbs.reduce((n, p) => n + p.known, 0), total = verbs.reduce((n, p) => n + p.total, 0);
+    $('#home-verbs-known').textContent = `${Math.round((known / total) * 100)} % sus`;
+    $('#btn-verbs').onclick = () => go('verbs');
 
     $('#btn-smart-review').onclick = () => startSmartReview(null, 'smart');
     $('#btn-exam-mode').onclick = () => go('exam-setup');
@@ -113,6 +117,52 @@
       return `<div class="bar" title="${d.label} : ${d.reviewed} révisions${d.accuracy != null ? ', ' + d.accuracy + '% de réussite' : ''}">
         <span class="fill" style="height:${h}%;background:${color}"></span><span class="lbl">${d.label}</span></div>`;
     }).join('')}</div>`;
+  }
+
+  // ---------------------------------------------------------------
+  // VERBES IRRÉGULIERS (exercices et suivi : verbs.js)
+  // ---------------------------------------------------------------
+  function renderVerbs() {
+    const wrap = $('#verbs-parts');
+    wrap.innerHTML = Verbs.PARTS.map((p) => {
+      const g = Verbs.progress(p.n);
+      return `<div class="card verb-part">
+        <h3>${p.n}. ${p.title}</h3>
+        <p>${p.desc}</p>
+        <div class="verb-example">${p.from}<br>⬇<br><b>${p.to}</b></div>
+        <div>${g.known} / ${g.total} verbes sus</div>
+        <div class="mini-progress"><span style="width:${(g.known / g.total) * 100}%"></span></div>
+        <button class="btn primary" data-part="${p.n}">${g.due ? `Réviser (${g.due})` : 'Tout refaire'} ${kbd('part' + p.n)}</button>
+      </div>`;
+    }).join('');
+    $all('[data-part]', wrap).forEach((b) => b.onclick = () => startVerbs(Number(b.dataset.part)));
+  }
+
+  function startVerbs(part) {
+    runSession(Verbs.buildQueue(part), 'verbes', `Verbes irréguliers — ${Verbs.PARTS[part - 1].title}`);
+  }
+
+  // Les 3 cases d'un verbe ; `visible(i)` dit si la forme i est montrée ou remplacée par "?".
+  function verbFormsHTML(step, visible, foundClass) {
+    const labels = ['Base', 'Prétérit', 'Participe passé'];
+    return `<div class="verb-forms">${step.verb.forms.map((f, i) => {
+      const shown = visible(i);
+      const cls = !shown ? 'missing' : (foundClass && i !== step.shown ? 'found' : '');
+      return `<div class="verb-form ${cls}"><small>${labels[i]}</small><b>${shown ? esc(f) : '?'}</b></div>`;
+    }).join('')}</div>`;
+  }
+  function verbFrontHTML(step) {
+    if (step.part === 3) {
+      return `<div class="exercise-prompt">${esc(step.verb.fr)}</div>
+        ${step.not.length ? `<div class="exercise-sub">(pas « ${step.not.map(esc).join(' », « ')} »)</div>` : ''}
+        ${verbFormsHTML(step, () => false)}`;
+    }
+    return verbFormsHTML(step, (i) => step.part === 1 || i === step.shown);
+  }
+  function verbBackHTML(step) {
+    return (step.part === 3 ? `<div class="exercise-prompt">${esc(step.verb.fr)}</div>` : '')
+      + verbFormsHTML(step, () => true, step.part !== 1)
+      + (step.part === 3 ? '' : `<div class="exercise-answer">${esc(step.verb.fr)}</div>`);
   }
 
   function openLesson(id) { App.currentLessonId = id; go('lesson-detail'); }
@@ -419,6 +469,10 @@
   function startSession(targetItems, pool, targetCount, mode, label, onEnd) {
     const queue = Exercises.buildSession(targetItems, pool.length ? pool : targetItems, targetCount);
     if (!queue.length) { toast('Pas assez de contenu pour construire une session.'); return; }
+    runSession(queue, mode, label, onEnd);
+  }
+
+  function runSession(queue, mode, label, onEnd) {
     App.session = { queue, index: 0, correct: 0, total: 0, byKind: {}, byCategory: {}, mode, label, startTime: Date.now(), requeued: {}, wrongItems: [], onEnd: onEnd || null };
     go('session');
     renderSessionStep();
@@ -449,7 +503,8 @@
       step.item.history = step.item.history || [];
       step.item.history.push({ date: Date.now(), kind: step.kind, correct });
       if (step.item.history.length > 30) step.item.history.shift();
-      Store.markDirty();
+      if (step.verb) Store.saveVerb(step.item);
+      else Store.markDirty();
     }
     if (!correct && step.item) s.wrongItems.push(step.item);
     // Retour dans la MÊME session selon la note : ❌ revient après ~6 autres questions, 😐 après
@@ -464,7 +519,7 @@
         attempts++;
       }
       pos = Math.min(pos, s.queue.length);
-      s.queue.splice(pos, 0, Exercises.genFlashcard(step.item, step.direction));
+      s.queue.splice(pos, 0, step.verb ? Object.assign({}, step) : Exercises.genFlashcard(step.item, step.direction));
       s.requeued[step.item.id] = 1;
     }
   }
@@ -486,6 +541,7 @@
     body.innerHTML = '';
     const renderers = { flashcard: renderFlashcard, note: renderNote };
     (renderers[step.kind] || renderNote)(body, step);
+    refreshKeyHints();
   }
 
   function nextStep() { App.session.index++; renderSessionStep(); }
@@ -498,25 +554,26 @@
   // qui est le seul moment où le résultat est vraiment enregistré.
   function renderFlashcard(body, step) {
     body.innerHTML = `<div class="exercise-card">
-      ${kindTag('🃏 Flashcard')}
-      <div class="exercise-prompt">${esc(step.front)}</div>
+      ${kindTag(step.verb ? step.ask : '🃏 Flashcard')}
+      <div id="fc-front">${step.verb ? verbFrontHTML(step) : `<div class="exercise-prompt">${esc(step.front)}</div>`}</div>
       <div id="fc-back" hidden>
-        <div class="exercise-answer">${esc(step.back)}</div>
+        ${step.verb ? verbBackHTML(step) : `<div class="exercise-answer">${esc(step.back)}</div>`}
         ${mnemonicFor(step.item) ? `<div class="feedback-box good tip" style="background:var(--accent-soft);color:var(--accent)">⚠️ ${esc(mnemonicFor(step.item))}</div>` : ''}
-        ${usageNoteHTML(step.item)}
+        ${step.verb ? '' : usageNoteHTML(step.item)}
       </div>
       <div class="exercise-actions" id="fc-actions">
-        <button class="btn primary" id="fc-reveal">Afficher la réponse</button>
+        <button class="btn primary" id="fc-reveal">Afficher la réponse ${kbd('reveal')}</button>
       </div>
     </div>`;
     $('#fc-reveal').onclick = () => {
       $('#fc-back').hidden = false;
+      if (step.verb) $('#fc-front').hidden = true; // la réponse reprend le verbe en entier
       $('#fc-actions').innerHTML = `<div class="self-rate-row">
-        <button data-r="no" title="Je ne savais pas">❌</button>
-        <button data-r="mid" title="J'ai hésité">😐</button>
-        <button data-r="yes" title="Je savais">✅</button>
+        <button data-r="no" title="Je ne savais pas">❌ ${kbd('rateWrong')}</button>
+        <button data-r="mid" title="J'ai hésité">😐 ${kbd('rateMid')}</button>
+        <button data-r="yes" title="Je savais">✅ ${kbd('rateRight')}</button>
       </div>
-      <button class="btn primary" id="fc-continue" style="margin-top:10px" disabled>Continuer →</button>`;
+      <button class="btn primary" id="fc-continue" style="margin-top:10px" disabled>Continuer → ${kbd('continue')}</button>`;
       let selected = null;
       const rateButtons = $all('#fc-actions [data-r]');
       const continueBtn = document.getElementById('fc-continue');
@@ -568,7 +625,7 @@
     body.innerHTML = `<div class="exercise-card">
       ${kindTag(label)}
       <div class="exercise-prompt" style="font-size:1.2em">${esc(it ? it.fr : '')}</div>
-      <div class="exercise-actions"><button class="btn primary" id="note-ok">J'ai compris</button></div>
+      <div class="exercise-actions"><button class="btn primary" id="note-ok">J'ai compris ${kbd('continue')}</button></div>
     </div>`;
     $('#note-ok').onclick = () => { App.session.total++; App.session.correct++; nextStep(); };
   }
@@ -606,6 +663,7 @@
           <ul class="end-list">${worst.map((it) => `<li><b>${esc(it.en || it.fr)}</b> — ${esc(it.fr && it.en ? it.fr : '')}</li>`).join('')}</ul>`;
       }
     }
+    if (s.mode === 'verbes') html += `<button class="btn primary" onclick="UI.go('verbs')">Continuer les verbes ${kbd('continue')}</button>`;
     $('#session-end-content').innerHTML = html;
   }
 
@@ -650,7 +708,7 @@
       <button class="speak-btn" id="learn-speak">🔊</button>
       ${mnemonicFor(word) ? `<div class="feedback-box good tip" style="background:var(--accent-soft);color:var(--accent)">⚠️ ${esc(mnemonicFor(word))}</div>` : ''}
       ${usageNoteHTML(word)}
-      <div class="exercise-actions"><button class="btn primary" id="learn-next">${L.wordIndex + 1 < group.length ? 'Mot suivant →' : 'Passer au petit test →'}</button></div>
+      <div class="exercise-actions"><button class="btn primary" id="learn-next">${L.wordIndex + 1 < group.length ? 'Mot suivant →' : 'Passer au petit test →'} ${kbd('continue')}</button></div>
     </div>`;
     const speakWord = () => {
       if (word.forms) word.forms.forEach((f, i) => setTimeout(() => speak(f), i * 700));
@@ -713,12 +771,12 @@
     const comp = Stats.competencyTable();
     $('#stats-competency-table').innerHTML = Object.keys(COMP_LABELS).map((k) => `<tr><td>${COMP_LABELS[k]}</td><td>${comp[k] == null ? '—' : comp[k] + '%'}</td></tr>`).join('');
 
-    const diff = Stats.difficultWords(10);
+    const diff = Stats.difficultWords(5);
     $('#stats-difficult-list').innerHTML = diff.length ? diff.map((d) => `<div class="diff-row"><span>${esc(d.item.en || d.item.fr.slice(0,40))}</span><span class="rate ${rateClass(d.rate)}">${d.rate}%</span></div>`).join('') : '<div class="empty-note">Pas encore de données.</div>';
 
     renderBarChart('#stats-chart', Stats.progressHistory(14));
 
-    const lessons = Store.getLessons();
+    const lessons = Store.getLessons().slice(0, 4);
     $('#stats-lessons').innerHTML = lessons.length ? lessons.map((l) => {
       const pct = Stats.lessonProgress(l.id);
       return `<div class="lesson-row"><span>${esc(l.title)}</span><span class="pct">${pct}%</span></div>`;
@@ -729,14 +787,38 @@
   // RÉGLAGES
   // ---------------------------------------------------------------
   const KEYBIND_LABELS = {
-    reveal: 'Afficher la réponse (flashcard)',
-    continue: 'Passer à la question suivante',
-    rateWrong: 'Flashcard — ❌ je ne savais pas',
-    rateMid: 'Flashcard — 😐 j\'ai hésité',
-    rateRight: 'Flashcard — ✅ je savais',
-    quit: 'Quitter la session',
+    reveal: 'Afficher la réponse',
+    continue: 'Continuer',
+    rateWrong: '❌ Je ne savais pas',
+    rateMid: '😐 J\'ai hésité',
+    rateRight: '✅ Je savais',
+    quit: 'Quitter / revenir',
+    smart: 'Lancer la révision',
+    exam: 'Contrôle demain',
+    navHome: 'Accueil',
+    navNew: 'Nouvelle leçon',
+    navLessons: 'Leçons',
+    navVerbs: 'Verbes irréguliers',
+    part1: 'Verbes : exercice 1',
+    part2: 'Verbes : exercice 2',
+    part3: 'Verbes : exercice 3',
+    navStats: 'Stats',
+    navSettings: 'Réglages',
   };
-  const DEFAULT_KEYBINDS = { reveal: ' ', continue: 'Enter', rateWrong: '1', rateMid: '2', rateRight: '3', quit: 'Escape' };
+  const DEFAULT_KEYBINDS = { reveal: ' ', continue: 'Enter', rateWrong: '1', rateMid: '2', rateRight: '3', quit: 'Escape',
+    smart: 'r', exam: 'c', navHome: 'a', navNew: 'n', navLessons: 'l', navVerbs: 'v', part1: '1', part2: '2', part3: '3',
+    navStats: 's', navSettings: 'g' };
+  const NAV_KEYS = { navHome: 'home', navNew: 'new-lesson', navLessons: 'lessons', navVerbs: 'verbs', navStats: 'stats',
+    navSettings: 'settings', exam: 'exam-setup' };
+
+  function keybinds() { return Object.assign({}, DEFAULT_KEYBINDS, Store.getSettings().keybinds || {}); }
+
+  // Petite touche affichée sur un bouton ; refreshKeyHints() met à jour celles écrites dans index.html.
+  function kbd(action) { return `<kbd data-kb="${action}">${esc(keyDisplayName(keybinds()[action]))}</kbd>`; }
+  function refreshKeyHints() {
+    const kb = keybinds();
+    $all('kbd[data-kb]').forEach((el) => { el.textContent = keyDisplayName(kb[el.dataset.kb]); });
+  }
 
   function keyDisplayName(k) {
     if (!k) return '—';
@@ -748,7 +830,7 @@
   }
 
   function renderKeybindsSettings() {
-    const kb = Object.assign({}, DEFAULT_KEYBINDS, Store.getSettings().keybinds || {});
+    const kb = keybinds();
     const wrap = $('#keybinds-list');
     if (!wrap) return;
     wrap.innerHTML = Object.keys(KEYBIND_LABELS).map((action) => `
@@ -760,16 +842,16 @@
       btn.onclick = () => {
         const action = btn.dataset.action;
         const original = btn.textContent;
-        btn.textContent = 'Appuie sur une touche… (Échap pour annuler)';
+        btn.textContent = 'Appuie sur une touche';
         const capture = (e) => {
           e.preventDefault();
           e.stopPropagation();
           document.removeEventListener('keydown', capture, true);
           if (e.key !== 'Escape') {
-            const keybinds = Object.assign({}, Store.getSettings().keybinds || DEFAULT_KEYBINDS, { [action]: e.key });
-            Store.updateSettings({ keybinds });
+            Store.updateSettings({ keybinds: Object.assign({}, Store.getSettings().keybinds, { [action]: digitOf(e) || e.key }) });
           }
           renderKeybindsSettings();
+          refreshKeyHints();
         };
         document.addEventListener('keydown', capture, true);
       };
@@ -797,34 +879,39 @@
     renderIntervalMultiplierSetting();
   }
 
-  // Raccourcis actifs uniquement pendant une session de révision. On ne consulte jamais la
-  // souris : la question suivante n'arrive QUE quand l'utilisateur le décide (clic ou touche).
-  function matchesKey(eventKey, bound) {
+  // Sur un clavier français, la rangée du haut donne "&", "é", '"'... sans Maj : on lit donc la
+  // touche physique pour que "1", "2", "3" marchent aussi sans pavé numérique.
+  function digitOf(e) { const m = /^Digit(\d)$/.exec(e.code || ''); return m ? m[1] : null; }
+  function matchesKey(e, bound) {
     if (!bound) return false;
-    return eventKey.toLowerCase() === bound.toLowerCase();
+    return e.key.toLowerCase() === bound.toLowerCase() || digitOf(e) === bound;
   }
 
-  function bindSessionKeyboardShortcuts() {
+  function bindKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
-      const sessionScreen = document.getElementById('screen-session');
-      if (!sessionScreen || !sessionScreen.classList.contains('active')) return;
-      const kb = Object.assign({}, DEFAULT_KEYBINDS, Store.getSettings().keybinds || {});
-      if (matchesKey(e.key, kb.quit)) {
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
+      const kb = keybinds();
+      const active = $('.screen.active');
+      const screen = active ? active.id.replace('screen-', '') : '';
+      const press = (action, btn) => {
+        if (!btn || !matchesKey(e, kb[action])) return false;
         e.preventDefault();
-        const quitBtn = document.getElementById('btn-quit-session');
-        if (quitBtn) quitBtn.click();
-        return;
+        btn.click();
+        return true;
+      };
+      if (screen === 'session') {
+        const rate = $all('.self-rate-row button');
+        return press('quit', $('#btn-quit-session')) || press('reveal', $('#fc-reveal'))
+          || press('rateWrong', rate[0]) || press('rateMid', rate[1]) || press('rateRight', rate[2])
+          || press('continue', $('#session-body .btn.primary'));
       }
-      const revealBtn = document.getElementById('fc-reveal');
-      if (revealBtn && matchesKey(e.key, kb.reveal)) { e.preventDefault(); revealBtn.click(); return; }
-      const rateButtons = $all('.self-rate-row button');
-      if (rateButtons.length >= 3) {
-        if (matchesKey(e.key, kb.rateWrong)) { e.preventDefault(); rateButtons[0].click(); return; }
-        if (matchesKey(e.key, kb.rateMid)) { e.preventDefault(); rateButtons[1].click(); return; }
-        if (matchesKey(e.key, kb.rateRight)) { e.preventDefault(); rateButtons[2].click(); return; }
-      }
-      const contBtn = $all('#session-body button').find((b) => b.textContent.includes('Continuer'));
-      if (contBtn && matchesKey(e.key, kb.continue)) { e.preventDefault(); contBtn.click(); }
+      if (screen === 'session-end' && press('continue', $('#screen-session-end .btn.primary'))) return;
+      if (screen === 'verbs' && [1, 2, 3].some((n) => press('part' + n, $(`[data-part="${n}"]`)))) return;
+      if (matchesKey(e, kb.quit) && screen !== 'home') { e.preventDefault(); go('home'); return; }
+      if (matchesKey(e, kb.smart)) { e.preventDefault(); startSmartReview(null, 'smart'); return; }
+      const nav = Object.keys(NAV_KEYS).find((a) => matchesKey(e, kb[a]));
+      if (nav) { e.preventDefault(); go(NAV_KEYS[nav]); }
     });
   }
 
@@ -837,8 +924,9 @@
       a.click();
     };
     $('#btn-reset-keybinds').onclick = () => {
-      Store.updateSettings({ keybinds: Object.assign({}, DEFAULT_KEYBINDS) });
+      Store.updateSettings({ keybinds: {} });
       renderKeybindsSettings();
+      refreshKeyHints();
       toast('Raccourcis réinitialisés.');
     };
     $('#btn-reset').onclick = () => {
@@ -855,10 +943,10 @@
   // ---------------------------------------------------------------
   function init() {
     $all('#main-nav button').forEach((b) => b.onclick = () => go(b.dataset.nav));
-    $('#btn-quit-session').onclick = () => { if (confirm('Quitter la session en cours ?')) { App.session = null; go('home'); } };
+    $('#btn-quit-session').onclick = () => { if (confirm('Quitter la session en cours ?')) { const verbs = App.session && App.session.mode === 'verbes'; App.session = null; go(verbs ? 'verbs' : 'home'); } };
     bindNewLessonButtons();
     bindSettings();
-    bindSessionKeyboardShortcuts();
+    bindKeyboardShortcuts();
     Store.touchDailyStreak();
     go('home');
   }
