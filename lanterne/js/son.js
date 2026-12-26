@@ -1,0 +1,36 @@
+/* Sons et musique entièrement fabriqués par le navigateur. La musique change toujours en fondu (≈ 3 s). */
+'use strict';
+const Son = {
+  c: null, vol: .5, mus: .5, tension: 0, der: {},
+  lancer() { if (this.c) { if (this.c.state === 'suspended') this.c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.c = new A(); this.comp = c.createDynamicsCompressor(); this.comp.connect(c.destination); this.gs = c.createGain(); this.gm = c.createGain(); this.gs.connect(this.comp); this.gm.connect(this.comp); this.regler(); const n = c.sampleRate, b = this.br = c.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    this.gCalme = c.createGain(); this.gTens = c.createGain(); this.gTens.gain.value = 0; this.filtre = c.createBiquadFilter(); this.filtre.type = 'lowpass'; this.filtre.frequency.value = 900; this.gCalme.connect(this.filtre); this.gTens.connect(this.filtre); this.filtre.connect(this.gm); this.proch = c.currentTime + .1; this.temps = 0; setInterval(() => this.musique(), 400); },
+  regler() { if (!this.c) return; const t = this.c.currentTime; this.gs.gain.setTargetAtTime(this.vol * .5, t, .1); this.gm.gain.setTargetAtTime(this.mus * .32 * (this.bas || 1), t, 1); },
+  baisser(f) { this.bas = f; this.regler(); },
+  note(f, d, v, type = 'sine', o = {}) { const c = this.c; if (!c) return; const t = o.t ?? c.currentTime, s = c.createOscillator(), g = c.createGain(); s.type = type; s.frequency.setValueAtTime(f, t); if (o.f2) s.frequency.exponentialRampToValueAtTime(Math.max(20, o.f2), t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + (o.att ?? .005)); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(g); g.connect(o.dest || this.gs); s.start(t); s.stop(t + d + .05); },
+  bruit(d, v, f, o = {}) { const c = this.c; if (!c) return; const t = c.currentTime, s = c.createBufferSource(), g = c.createGain(), q = c.createBiquadFilter(); s.buffer = this.br; s.loop = true; q.type = o.type || 'bandpass'; q.Q.value = o.q || .8; q.frequency.setValueAtTime(f, t); if (o.f2) q.frequency.exponentialRampToValueAtTime(o.f2, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + (o.att ?? .006)); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(q); q.connect(g); g.connect(this.gs); s.start(t, Math.random() * .8); s.stop(t + d + .05); },
+  /* k : nom ; v : 0..1 selon la distance */
+  jouer(k, v = 1) {
+    if (!this.c || v < .04) return; const t = this.c.currentTime; if (t - (this.der[k] || 0) < .045) return; this.der[k] = t; const N = (f, d, a, ty, o) => this.note(f, d, a * v, ty, o), B = (d, a, f, o) => this.bruit(d, a * v, f, o), h = .94 + Math.random() * .12;
+    switch (k) {
+      case 'lame': B(.13, .28, 1900 * h, { f2: 700, q: 1.2 }); break; case 'dagues': B(.08, .22, 2800 * h, { f2: 1400, q: 1.4 }); break; case 'lourd': N(90 * h, .3, .5, 'sine', { f2: 40 }); B(.25, .3, 300, { f2: 90 }); break;
+      case 'arc': N(320 * h, .12, .16, 'triangle', { f2: 140 }); B(.1, .16, 1500); break; case 'feu': B(.18, .13, 520 * h, { q: .5 }); break; case 'foudre': B(.2, .26, 3200, { f2: 600, q: .5 }); N(900 * h, .1, .06, 'sawtooth', { f2: 200 }); break; case 'chaine': B(.14, .18, 3600 * h, { q: 4 }); break;
+      case 'touche': B(.07, .2, 900 * h, { f2: 350 }); N(170 * h, .07, .14, 'triangle', { f2: 80 }); break; case 'crit': N(520 * h, .13, .13, 'triangle', { f2: 260 }); B(.09, .24, 1100, { f2: 300 }); break; case 'mort': B(.28, .22, 500 * h, { f2: 110 }); N(150 * h, .25, .16, 'triangle', { f2: 48 }); break;
+      case 'mal': N(140, .28, .4, 'triangle', { f2: 55 }); B(.18, .25, 420, { f2: 140 }); break; case 'dash': B(.16, .15, 700, { f2: 2000, q: .7 }); break; case 'parfait': N(880, .35, .13); N(1320, .45, .1, 'sine', { t: t + .06 }); break; case 'bloc': N(640 * h, .18, .13, 'triangle'); B(.06, .22, 2600); break;
+      case 'explo': N(72, .55, .55, 'sine', { f2: 30 }); B(.5, .42, 340, { f2: 70 }); break; case 'mur': B(.6, .4, 420, { f2: 90 }); break; case 'pris': N(620, .14, .11); N(930, .2, .1, 'sine', { t: t + .07 }); break; case 'or': N(1200 * h, .12, .08, 'triangle'); N(1800 * h, .16, .06, 'triangle', { t: t + .05 }); break;
+      case 'sceau': [392, 494, 587, 784].forEach((f, i) => N(f, .9, .1, 'sine', { t: t + i * .1 })); break; case 'balise': [440, 660, 880].forEach((f, i) => N(f, .6, .1, 'sine', { t: t + i * .07 })); break; case 'tp': N(300, .5, .14, 'sine', { f2: 1200 }); break; case 'etage': [196, 294, 392].forEach((f, i) => N(f, 2.2, .12, 'sine', { t: t + i * .16, att: .3 })); break;
+      case 'prep': N(230 * h, .16, .06, 'square', { f2: 330 }); break; case 'crache': B(.1, .13, 800 * h, { f2: 400 }); break; case 'rayon': N(700, .3, .11, 'sawtooth', { f2: 160 }); break; case 'zone': N(100 * h, .2, .25, 'sine', { f2: 45 }); B(.16, .16, 500, { f2: 160 }); break; case 'alerte': N(110, 1.4, .3, 'sine', { att: .25, f2: 82 }); N(116, 1.4, .22, 'triangle', { att: .25, f2: 78 }); break;
+      case 'ping': N(990, .12, .1); N(1320, .16, .1, 'sine', { t: t + .1 }); break; case 'clic': N(520, .06, .05, 'triangle'); break; case 'charge': N(980, .08, .07); break;
+    }
+  },
+  /* nappes : chaque accord naît et s'éteint en 4 s par-dessus le précédent, il n'y a jamais de coupure */
+  accords: { crypte: [110, 98, 130.8, 87.3], racines: [98, 116.5, 87.3, 110], inonde: [123.5, 110, 92.5, 138.6], forge: [82.4, 87.3, 73.4, 98], cristal: [146.8, 130.8, 164.8, 110], horloge: [103.8, 123.5, 92.5, 110], nuit: [77.8, 73.4, 82.4, 69.3], antre: [73.4, 77.8, 65.4, 87.3], menu: [110, 130.8, 98, 123.5] },
+  lieu: 'menu',
+  musique() {
+    const c = this.c; if (!c || c.state !== 'running' || this.mus <= 0) return; const t = c.currentTime; this.tens = (this.tens || 0) + (this.tension - (this.tens || 0)) * .13; this.gTens.gain.setTargetAtTime(this.tens, t, .8); this.filtre.frequency.setTargetAtTime(650 + this.tens * 1300, t, 1.2);
+    if (this.proch < t - 1) this.proch = t; if (this.proch > t + .8) return; const T = this.proch, A = this.accords[this.lieu] || this.accords.crypte, f = A[this.temps % A.length], D = 5.2; this.proch += D; this.temps++;
+    const nappe = (fr, v, ty, dest) => { const s = c.createOscillator(), g = c.createGain(); s.type = ty; s.frequency.value = fr; s.detune.value = Math.random() * 10 - 5; g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(v, T + 3); g.gain.setValueAtTime(v, T + D); g.gain.linearRampToValueAtTime(0, T + D + 3.4); s.connect(g); g.connect(dest); s.start(T); s.stop(T + D + 3.5); };
+    nappe(f, .2, 'triangle', this.gCalme); nappe(f * 1.5, .1, 'sine', this.gCalme); nappe(f * 2.4, .06, 'sine', this.gCalme); nappe(f / 2, .22, 'sine', this.gCalme); nappe(f, .06, 'sawtooth', this.gTens);
+    const g = [1, 1.2, 1.5, 1.8, 2, 2.4]; for (let i = 0; i < 3; i++) if (Math.random() < .7) this.note(f * 4 * g[Math.floor(Math.random() * 6)], 2.6, .035, 'sine', { t: T + .3 + i * 1.6 + Math.random() * .5, att: .06, dest: this.gCalme });
+    for (let i = 0; i < 8; i++) { this.note(f / 2 * (i % 4 === 3 ? 1.2 : 1), .34, .26, 'triangle', { t: T + i * D / 8, att: .02, dest: this.gTens }); if (i % 2) this.note(f * 2 * g[(i * 2 + this.temps) % 5], .28, .05, 'triangle', { t: T + i * D / 8, att: .02, dest: this.gTens }); }
+  },
+};
