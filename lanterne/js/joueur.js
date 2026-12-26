@@ -21,8 +21,8 @@ function majJoueur(M, p, I, dt, act) {
   p.e = I.e ? 1 : 0;
   if (p.tombe) { p.tTombe += dt; p.sang = 0; for (const h of p.h) h.ch = h.g = h.t = 0; p.tp = 0; M.L.pousse(p, R_J); return; }
   p.a = I.a; p.vise = I.vise || 200;
-  const porte = M.lant && M.lant.p === p.id, tirs = [!!I.tir, !!I.tir2];
-  let v = V_J * (porte ? .95 : 1) * (1 + Math.min(.16, p.serie * .008));
+  const tirs = [!!I.tir, !!I.tir2];
+  let v = V_J * (1 + Math.min(.16, p.serie * .008));
   p.h.forEach((h, i) => { const A = p.armes[i]; if (!A) return; if (h.ch > 0 && ARMES[A.k].charge) v *= A.k === 'marteau' ? .7 : .85; if (h.g) v *= .7; if (tirs[i] && (A.k === 'flammes' || A.k === 'lentille')) v *= .85; }); if (p.tp > 0) v *= .6; if (p.sang) v *= .62;
   const L = M.L, eau = L.eau[L.id(caseDe(p.x), caseDe(p.y))]; p.eau = !!eau; if (eau) v *= .75;
   p.colle = false; for (const t of M.toiles) if (dist(p.x, p.y, t.x, t.y) < t.r + 4) { v *= .5; p.colle = true; break; }
@@ -38,23 +38,16 @@ function majJoueur(M, p, I, dt, act) {
   if (L.pousse(p, R_J) && p.tire && (p.tire.v || p.tire.t < .5)) p.tire = null;
   if (p.tp <= 0) for (let i = 0; i < 2; i++) if (p.armes[i]) attaquer(M, p, i, tirs[i], dt, act);
   if (I.fusee && p.fusees > 0) { p.fusees--; act({ t: 'fusee', x: p.x, y: p.y, a: p.a }); }
-  agirSeul(M, p, I, dt, act);
   if (I.ping) act({ t: 'ping', x: I.ping.x ?? p.x, y: I.ping.y ?? p.y });
   /* téléporteur : 0,8 s de préparation, que rien n'annule */
   if (I.tp && p.tp <= 0) { const b = cibleTp(M, p, I.tpId); if (b && p.tpCd <= 0) { p.tp = .8; p.tpB = b.id; act({ t: 'fx', k: 'tpdeb', x: p.x, y: p.y }); } }
   if (p.tp > 0) { p.tp -= dt; if (p.tp <= 0) { const b = M.objets.find(o => o.id === p.tpB); if (b) { act({ t: 'fx', k: 'tp', x: p.x, y: p.y }); const a = p.tps * 7 % TAU; p.x = b.x + Math.cos(a) * 34; p.y = b.y + Math.sin(a) * 34; L.pousse(p, R_J); p.tpCd = 6; p.inv = 1; act({ t: 'fx', k: 'tp', x: p.x, y: p.y }); } } }
   verifDegats(M, p, act);
 }
-/* une seule touche « agir » : elle fait ce qui est utile là où on est. Elle prend aussi la lanterne au sol, et la pose si on la maintient loin de tout */
+/* une seule touche « agir » : elle fait ce qui est utile là où on est. */
 function pretAgir(M, p) {
   for (const q of M.j) if (q !== p && q.tombe && dist(q.x, q.y, p.x, p.y) < 75) return { k: 'ami', o: q };
-  let b = null, bd = 58; for (const o of M.objets) if (o.k === 'arme' || o.k === 'sceau' && !o.on) { const d = dist(o.x, o.y, p.x, p.y); if (d < bd) { bd = d; b = o; } } if (b) return { k: b.k, o: b };
-  if (M.lant.fixe || M.lant.p === p.id) return null; const c = M.lant.p && M.j.find(q => q.id === M.lant.p); if (c && !c.robot) return null; const l = c || M.lant; return dist(l.x, l.y, p.x, p.y) < 80 ? { k: 'lant', o: l, c } : null;
-}
-function agirSeul(M, p, I, dt, act) {
-  if (!I.e) { p.eL = 1; p.eT = 0; return; } if (!p.eL) return; const q = pretAgir(M, p);
-  if (q) { p.eT = 0; if (q.k === 'lant') { p.eL = 0; act({ t: 'lant' }); } return; }
-  if (M.lant.p === p.id && !M.lant.fixe && M.j.length > 1) { p.eT = (p.eT || 0) + dt; if (p.eT > .7) { p.eL = 0; p.eT = 0; act({ t: 'lant' }); } }
+  let b = null, bd = 58; for (const o of M.objets) if (o.k === 'arme' || o.k === 'sceau' && !o.on) { const d = dist(o.x, o.y, p.x, p.y); if (d < bd) { bd = d; b = o; } } return b ? { k: b.k, o: b } : null;
 }
 /* une arme trouvée remplace la moins bonne des deux ; à égalité, celle qu'on n'utilise pas */
 function mainRemplacee(p) { if (!p.armes[1]) return 1; const a = valArme(p.armes[0]), b = valArme(p.armes[1]); return Math.abs(a - b) < .02 * a ? (p.derM === 0 ? 1 : 0) : a < b ? 0 : 1; }

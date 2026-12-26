@@ -50,7 +50,7 @@ Object.assign(Monde.prototype, {
   ia_boutefeu(m, dt, o) { if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { if (o.c.lantC && o.d < 110) this.mord(m); this.tuerSec(m); this.fx('mort', m.x, m.y, { m: m.k, r: m.r }); } return; } if (o.vue && o.d < 78) { o.prep(.68); this.danger({ x: m.x, y: m.y, r: 96, t: .67, dmg: this.dg(m, 34), k: 'explo', mo: 70 * (1 + .15 * this.force), casse: 1, m: m.id }); return; } this.aller(m, o.c.x, o.c.y, o.v, dt); },
   ia_ombre(m, dt, o) {
     const e = (m.tE = (m.tE || 0) - dt) > 0 ? m.ecl : (m.tE = .15, m.ecl = this.eclaire(m.x, m.y)); m.fuitL = e;
-    if (e) { m.s = 'va'; m.fr = 0; m.pv -= m.pvm * .1 * dt; if (m.pv <= 0) return this.tuer(m, null); const l = this.posLant(), a = Math.atan2(m.y - l.y, m.x - l.x); m.a = a; m.x += Math.cos(a) * m.v * .9 * dt; m.y += Math.sin(a) * m.v * .9 * dt; m.cd = Math.max(m.cd, .3); return; }
+    if (e) { m.s = 'va'; m.fr = 0; m.pv -= m.pvm * .1 * dt; if (m.pv <= 0) return this.tuer(m, null); const l = this.lampe(m.x, m.y), a = Math.atan2(m.y - l.y, m.x - l.x); m.a = a; m.x += Math.cos(a) * m.v * .9 * dt; m.y += Math.sin(a) * m.v * .9 * dt; m.cd = Math.max(m.cd, .3); return; }
     if (!this.elan(m, dt, o, { porte: 200, prep: .34, v: 720, dur: .28, dmg: 20, repos: .45 })) { if (this.eclaire(o.c.x, o.c.y) && o.vue) { m.a = o.A; const s = m.id % 2 ? 1 : -1; if (o.d > 380) this.aller(m, o.c.x, o.c.y, o.v, dt); else { m.x += Math.cos(o.A + 1.57 * s) * o.v * .5 * dt; m.y += Math.sin(o.A + 1.57 * s) * o.v * .5 * dt; } } else this.aller(m, o.c.x, o.c.y, o.v, dt); }
   },
   ia_statue(m, dt, o) {
@@ -74,7 +74,7 @@ Object.assign(Monde.prototype, {
   },
   ia_voleur(m, dt, o) {
     if (m.fuit > 0) { m.fuit -= dt; if (m.fuit <= 0) { this.fx('dispar', m.x, m.y); return this.tuerSec(m); } if ((m.tF = (m.tF || 0) - dt) <= 0) { m.tF = .9; const D = this.fluxDe(o.c), L = this.L; let b = null, bn = -1; for (let k = 0; k < 14; k++) { const i = this.hz.ent(0, D.length - 1); if (D[i] < 9999 && D[i] > bn) { bn = D[i]; b = i; } } m.but = b === null ? null : { x: centre(b % L.n), y: centre(Math.floor(b / L.n)) }; } if (m.but) this.aller(m, m.but.x, m.but.y, o.v * .92, dt); return; }
-    const l = this.lant.p ? this.posLant() : this.lant; m.fr = o.d < 60 ? this.dg(m, 6) : 0; if (dist(m.x, m.y, l.x, l.y) < m.r + 18) { this.vole(m); return; } this.aller(m, l.x, l.y, o.v, dt);
+    const l = this.lant.g ? this.lant : o.c; m.fr = o.d < 60 ? this.dg(m, 6) : 0; if (dist(m.x, m.y, l.x, l.y) < m.r + 18) { this.vole(m); return; } this.aller(m, l.x, l.y, o.v, dt);
   },
   ia_chaman(m, dt, o) {
     m.cd2 = (m.cd2 || 1) - dt; if (m.cd2 <= 0) { m.cd2 = 4; let n = 0; for (const q of this.mo) if (q !== m && !q.dort && dist(q.x, q.y, m.x, m.y) < 270 && q.k !== 'veilleur') { q.prot = Math.max(q.prot, q.pvm * (MONSTRES[q.k].boss ? .05 : .45)); n++; } if (n) this.fx('protege', m.x, m.y); }

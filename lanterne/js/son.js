@@ -1,11 +1,10 @@
-/* Sons et musique entièrement fabriqués par le navigateur. La musique change toujours en fondu (≈ 3 s). */
+/* Bruitages entièrement fabriqués par le navigateur (la musique est dans musique.js) */
 'use strict';
 const Son = {
   c: null, vol: .5, mus: .5, tension: 0, der: {},
-  lancer() { if (this.c) { if (this.c.state === 'suspended') this.c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.c = new A(); this.comp = c.createDynamicsCompressor(); this.comp.connect(c.destination); this.gs = c.createGain(); this.gm = c.createGain(); this.gs.connect(this.comp); this.gm.connect(this.comp); this.regler(); const n = c.sampleRate, b = this.br = c.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    this.gCalme = c.createGain(); this.gTens = c.createGain(); this.gTens.gain.value = 0; this.filtre = c.createBiquadFilter(); this.filtre.type = 'lowpass'; this.filtre.frequency.value = 900; this.gCalme.connect(this.filtre); this.gTens.connect(this.filtre); this.filtre.connect(this.gm); this.proch = c.currentTime + .1; this.temps = 0; setInterval(() => this.musique(), 400); },
-  regler() { if (!this.c) return; const t = this.c.currentTime; this.gs.gain.setTargetAtTime(this.vol * .5, t, .1); this.gm.gain.setTargetAtTime(this.mus * .32 * (this.bas || 1), t, 1); },
-  baisser(f) { this.bas = f; this.regler(); },
+  lancer() { if (this.c) { if (this.c.state === 'suspended') this.c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.c = new A(); this.comp = c.createDynamicsCompressor(); this.comp.connect(c.destination); this.gs = c.createGain(); this.gs.connect(this.comp); this.regler(); const n = c.sampleRate, b = this.br = c.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; },
+  regler() { if (!this.c) return; const t = this.c.currentTime; this.gs.gain.setTargetAtTime(this.vol * .5, t, .1); },
+  baisser(f) { this.bas = f; },
   note(f, d, v, type = 'sine', o = {}) { const c = this.c; if (!c) return; const t = o.t ?? c.currentTime, s = c.createOscillator(), g = c.createGain(); s.type = type; s.frequency.setValueAtTime(f, t); if (o.f2) s.frequency.exponentialRampToValueAtTime(Math.max(20, o.f2), t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + (o.att ?? .005)); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(g); g.connect(o.dest || this.gs); s.start(t); s.stop(t + d + .05); },
   bruit(d, v, f, o = {}) { const c = this.c; if (!c) return; const t = c.currentTime, s = c.createBufferSource(), g = c.createGain(), q = c.createBiquadFilter(); s.buffer = this.br; s.loop = true; q.type = o.type || 'bandpass'; q.Q.value = o.q || .8; q.frequency.setValueAtTime(f, t); if (o.f2) q.frequency.exponentialRampToValueAtTime(o.f2, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + (o.att ?? .006)); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(q); q.connect(g); g.connect(this.gs); s.start(t, Math.random() * .8); s.stop(t + d + .05); },
   /* k : nom ; v : 0..1 selon la distance */
@@ -24,15 +23,5 @@ const Son = {
       case 'ping': N(990, .12, .1); N(1320, .16, .1, 'sine', { t: t + .1 }); break; case 'clic': N(520, .06, .05, 'triangle'); break; case 'charge': N(980, .08, .07); break;
     }
   },
-  /* nappes : chaque accord naît et s'éteint en 4 s par-dessus le précédent, il n'y a jamais de coupure */
-  accords: { crypte: [110, 98, 130.8, 87.3], racines: [98, 116.5, 87.3, 110], inonde: [123.5, 110, 92.5, 138.6], forge: [82.4, 87.3, 73.4, 98], cristal: [146.8, 130.8, 164.8, 110], horloge: [103.8, 123.5, 92.5, 110], nuit: [77.8, 73.4, 82.4, 69.3], antre: [73.4, 77.8, 65.4, 87.3], menu: [110, 130.8, 98, 123.5] },
   lieu: 'menu',
-  musique() {
-    const c = this.c; if (!c || c.state !== 'running' || this.mus <= 0) return; const t = c.currentTime; this.tens = (this.tens || 0) + (this.tension - (this.tens || 0)) * .13; this.gTens.gain.setTargetAtTime(this.tens, t, .8); this.filtre.frequency.setTargetAtTime(650 + this.tens * 1300, t, 1.2);
-    if (this.proch < t - 1) this.proch = t; if (this.proch > t + .8) return; const T = this.proch, A = this.accords[this.lieu] || this.accords.crypte, f = A[this.temps % A.length], D = 5.2; this.proch += D; this.temps++;
-    const nappe = (fr, v, ty, dest) => { const s = c.createOscillator(), g = c.createGain(); s.type = ty; s.frequency.value = fr; s.detune.value = Math.random() * 10 - 5; g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(v, T + 3); g.gain.setValueAtTime(v, T + D); g.gain.linearRampToValueAtTime(0, T + D + 3.4); s.connect(g); g.connect(dest); s.start(T); s.stop(T + D + 3.5); };
-    nappe(f, .2, 'triangle', this.gCalme); nappe(f * 1.5, .1, 'sine', this.gCalme); nappe(f * 2.4, .06, 'sine', this.gCalme); nappe(f / 2, .22, 'sine', this.gCalme); nappe(f, .06, 'sawtooth', this.gTens);
-    const g = [1, 1.2, 1.5, 1.8, 2, 2.4]; for (let i = 0; i < 3; i++) if (Math.random() < .7) this.note(f * 4 * g[Math.floor(Math.random() * 6)], 2.6, .035, 'sine', { t: T + .3 + i * 1.6 + Math.random() * .5, att: .06, dest: this.gCalme });
-    for (let i = 0; i < 8; i++) { this.note(f / 2 * (i % 4 === 3 ? 1.2 : 1), .34, .26, 'triangle', { t: T + i * D / 8, att: .02, dest: this.gTens }); if (i % 2) this.note(f * 2 * g[(i * 2 + this.temps) % 5], .28, .05, 'triangle', { t: T + i * D / 8, att: .02, dest: this.gTens }); }
-  },
 };

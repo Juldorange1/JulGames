@@ -9,7 +9,7 @@ function partie(mode, diff, nb, graine, niv, max, arme) {
   const dt = 1 / 60; let bloque = 0;
   while (!M.fini && M.T < max) { if (arme) for (const p of M.j) { p.armes = [{ k: arme, n: Math.floor(M.force), r: 1, w: [] }, null]; M.objets = M.objets.filter(o => o.k !== 'arme'); } for (const p of M.j) majJoueur(M, p, R[p.id].jouer(M, p, dt), dt, a => M.action(p, a)); M.pas(dt); vide(); if (M.prof !== prof) { tEt.push(M.T - der); der = M.T; prof = M.prof; }
     for (const p of M.j) if (!Number.isFinite(p.x + p.y) || (p.mur = M.L.solide(tuile(p.x), tuile(p.y)) ? (p.mur || 0) + 1 : 0) > 6) throw new Error('joueur dans un mur ' + mode + ' ' + graine); for (const m of M.mo) if (!Number.isFinite(m.x + m.y + m.pv)) throw new Error('monstre invalide ' + m.k); }
-  return { score: M.score(), T: M.T, tEt, ici: Math.round(M.tEt), fini: M.fini || 'limite', st: M.st, prof: M.prof, pos: M.fini ? '' : M.j.map(p => JSON.stringify(R[p.id].but && { ...R[p.id].but, ob: R[p.id].but.ob && R[p.id].but.ob.k })).join() };
+  return { score: M.score(), T: M.T, tEt, ici: Math.round(M.tEt), fini: M.fini || 'limite', st: M.st, prof: M.prof, pos: M.fini ? "" : M.j.map(p => { const b = R[p.id].but; return b ? [Math.round(b.x), Math.round(b.y), b.ob && b.ob.k, b.ami && b.ami.nom].join(" ") : "-"; }).join() };
 }
 globalThis.partie = partie; globalThis.Laby = Laby; globalThis.Hasard = Hasard; globalThis.LISTE_ARMES = LISTE_ARMES;`;
 vm.runInThisContext(code, { filename: 'jeu.js' });

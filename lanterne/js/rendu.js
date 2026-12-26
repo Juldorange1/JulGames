@@ -3,11 +3,14 @@
 const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const hexR = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const hexA = (h, a) => rgb(hexR(h), a);
+const melange = (a, b, k) => { const p = hexR(a), q = hexR(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
 const CHEMINS = {}; const chemin = k => CHEMINS[k] || (CHEMINS[k] = new Path2D(ICO[k]));
 const VUE_L = 1340, VUE_H = 754, MARGE = 60;
 class Rendu {
-  constructor(cv) { this.cv = cv; this.c = cv.getContext('2d'); this.om = document.createElement('canvas'); this.o = this.om.getContext('2d'); this.fx = []; this.part = []; this.txt = []; this.corps = []; this.yn = []; this.bougies = []; this.coupZ = 0; this.dx = this.dy = 0; this.cam = { x: 0, y: 0 }; this.sec = 0; this.t = 0; this.anim = new Map(); this.taille(); }
-  taille() { const d = Math.min(1.5, window.devicePixelRatio || 1); this.d = d; this.w = innerWidth; this.h = innerHeight; this.cv.width = this.w * d; this.cv.height = this.h * d; this.z = Math.max(this.w / VUE_L, this.h / VUE_H) * d; this.om.width = Math.ceil(this.cv.width / 2); this.om.height = Math.ceil(this.cv.height / 2); }
+  constructor(cv) { this.cv = cv; this.c = cv.getContext('2d'); this.mon = document.createElement('canvas'); this.wc = this.mon.getContext('2d', { alpha: false }); this.pal = 0; Lumiere.init(document.getElementById('gl')); this.om = document.createElement('canvas'); this.o = this.om.getContext('2d'); this.fx = []; this.part = []; this.txt = []; this.corps = []; this.yn = []; this.bougies = []; this.coupZ = 0; this.dx = this.dy = 0; this.cam = { x: 0, y: 0 }; this.sec = 0; this.t = 0; this.anim = new Map(); this.taille(); }
+  taille() { const d = Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(2.6e6 / (innerWidth * innerHeight))) * [1, .8, .8][this.pal]; this.gl = Lumiere.ok && this.pal < 2; if (Lumiere.cv) Lumiere.cv.style.display = this.gl ? '' : 'none'; this.d = d; this.w = innerWidth; this.h = innerHeight; this.cv.width = this.w * d; this.cv.height = this.h * d; this.mon.width = this.gl ? this.cv.width : 1; this.mon.height = this.gl ? this.cv.height : 1; if (this.gl) Lumiere.taille(this.cv.width, this.cv.height); this.z = Math.max(this.w / VUE_L, this.h / VUE_H) * d; const q = this.gl ? 3 : 2; this.om.width = Math.ceil(this.cv.width / q); this.om.height = Math.ceil(this.cv.height / q); }
+  /* appareil trop lent (moins de 42 images par seconde pendant 4 s) : image un peu plus petite, puis dessin simple */
+  mesure(dt, demo) { if (demo || dt < .001 || dt >= .1 || document.hidden || this.pal > 1) return; this.lentT = dt > 1 / 40 ? (this.lentT || 0) + dt : Math.max(0, (this.lentT || 0) - dt * .7); if (this.lentT > 4) { this.lentT = 0; this.pal++; this.taille(); } }
   icone(c, k, x, y, t, col, ep = 2) { c.save(); c.translate(x - t / 2, y - t / 2); c.scale(t / 24, t / 24); c.strokeStyle = col; c.lineWidth = ep; c.lineCap = c.lineJoin = 'round'; c.stroke(chemin(k)); c.restore(); }
 
   /* polygone de lumière : rayons vers les coins des murs + couronne régulière */
@@ -20,7 +23,7 @@ class Rendu {
 
   /* ───── une image ───── */
   image(M, moi, dt, o = {}) {
-    this.t += dt; const c = this.c, L = M.L; if (!L || !this.fond) return; const t = this.t;
+    this.t += dt; let c = this.gl ? this.wc : this.c; const L = M.L; if (!L || !this.fond) return; const t = this.t; this.mesure(dt, o.demo);
     for (const p of M.j) { if (p === moi || p.ax === undefined || dist(p.ax, p.ay, p.x, p.y) > 260) { p.ax = p.x; p.ay = p.y; } else { const k = 1 - Math.exp(-dt * 20); p.ax += (p.x - p.ax) * k; p.ay += (p.y - p.ay) * k; } }
     const suivi = o.suivi || moi; const vz = 60; let cx = suivi.ax ?? suivi.x, cy = suivi.ay ?? suivi.y; if (!o.demo) { const q = borne((suivi.vise || 0) / 500, 0, 1); cx += Math.cos(suivi.a) * vz * q; cy += Math.sin(suivi.a) * vz * q; }
     if (o.libre) { cx = o.libre.x; cy = o.libre.y; } const k = 1 - Math.exp(-dt * (o.demo ? 2 : 10)); if (dist(this.cam.x, this.cam.y, cx, cy) > 900) { this.cam.x = cx; this.cam.y = cy; } this.cam.x += (cx - this.cam.x) * k; this.cam.y += (cy - this.cam.y) * k;
@@ -28,11 +31,12 @@ class Rendu {
     const X = this.X = this.cam.x - vw * (o.cx || .5) + sx, Y = this.Y = this.cam.y - vh / 2 + sy, vis = (x, y, m) => x > X - m && y > Y - m && x < X + vw + m && y < Y + vh + m;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#04050a'; c.fillRect(0, 0, this.cv.width, this.cv.height); c.setTransform(z, 0, 0, z, -X * z, -Y * z);
     const e = this.ech, fx = Math.max(0, X), fy = Math.max(0, Y), fw = Math.min(X + vw, this.fond.width / e) - fx, fh = Math.min(Y + vh, this.fond.height / e) - fy; if (fw > 0 && fh > 0) c.drawImage(this.fond, fx * e, fy * e, fw * e, fh * e, fx, fy, fw, fh);
+    this.eau(c, L, vis);
     if (L.gr) for (const g of L.gr) for (const [i, j] of g) if (vis(posT(i), posT(j), 200)) this.grille(c, i, j, L.get(i, j) === GRILLE, M);
     for (const q of M.toiles) if (vis(q.x, q.y, 80)) this.toile(c, q);
     for (const q of M.pieges || []) this.piege(c, q, M, vis);
     for (const q of M.objets) if (vis(q.x, q.y, 80)) this.objet(c, q, M, moi);
-    if (!M.lant.p) this.lanterne(c, M.lant.x, M.lant.y, 1, M);
+    if (M.lant.g) this.lanterne(c, M.lant.x, M.lant.y, 1, M);
     this.corps = this.corps.filter(m => (m.tm += dt) < 5); for (const m of this.corps) if (vis(m.x, m.y, 60)) { const k = m.tm < .35 ? m.tm / .35 * .55 : .55 + (m.tm - .35) / 4.65 * .45; m.flash = 0; this.monstre(c, m, M, dt, k); }
     for (const m of M.mo) if (vis(m.x, m.y, 90)) { if (!(m.k === 'mimic' && m.dort) && !(m.k === 'taupe' && m.nt) && m.k !== 'fantome') this.ombre(c, m.x, m.y, m.r * .92, M); this.monstre(c, m, M, dt); }
     for (const p of M.j) this.joueur(c, p, M, moi, dt);
@@ -40,21 +44,32 @@ class Rendu {
     /* brume et poussières : visibles seulement là où il y a de la lumière */
     for (const [v, a] of [[9, .3], [-15, .2]]) { const q = this.brume = this.brume || c.createPattern(BRUME, 'repeat'), dx = t * v, dy = t * v * .4; c.save(); c.globalAlpha = a; c.translate(dx, dy); c.fillStyle = q; c.fillRect(X - dx, Y - dy, vw, vh); c.restore(); }
     c.fillStyle = 'rgba(255,232,190,.5)'; for (let i = 0; i < 46; i++) { const u = X + (((i * 173.3 + Math.sin(t * .3 + i) * 40 - X * 1) % vw) + vw) % vw, v = Y + (((i * 97.7 - t * (7 + i % 5 * 3) - Y * 1) % vh) + vh) % vh, s = .7 + (i % 4) * .4; c.globalAlpha = .3 + .3 * Math.sin(t * 1.4 + i * 2); c.beginPath(); c.arc(u, v, s, 0, TAU); c.fill(); } c.globalAlpha = 1;
-    /* ── obscurité ── */
-    const O = this.o, zo = z / 2, ox = this.om.width, oy = this.om.height; O.globalCompositeOperation = 'source-over'; O.setTransform(1, 0, 0, 1, 0, 0); O.fillStyle = '#030409'; O.clearRect(0, 0, ox, oy); O.fillRect(0, 0, ox, oy); O.setTransform(zo, 0, 0, zo, -X * zo, -Y * zo);
-    O.globalCompositeOperation = 'destination-out'; O.fillStyle = 'rgba(0,0,0,.13)'; for (let l = 0; l < L.m; l++) for (let a = 0; a < L.n; a++) if (M.vu[L.id(a, l)]) { const x = a * PAS, y = l * PAS; if (vis(x + 100, y + 100, 150)) O.fillRect(x + MUR / 2, y + MUR / 2, PAS, PAS); }
-    const teintes = []; const lum = (x, y, R, f, col, ta) => { if (!vis(x, y, R)) return; const P = this.poly(L, x, y, R), g = O.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(0,0,0,${f})`); g.addColorStop(.55, `rgba(0,0,0,${f * .82})`); g.addColorStop(1, 'rgba(0,0,0,0)'); O.fillStyle = g; O.fill(P); teintes.push([P, x, y, R, col, ta]); };
+    /* ── lumières : une liste, dessinée ensuite par la carte graphique (ou à l'ancienne sans elle) ── */
+    const O = this.o, zo = z * this.om.width / this.cv.width, ox = this.om.width, oy = this.om.height, li = [], cases = (col) => { O.fillStyle = col; for (let l = 0; l < L.m; l++) for (let a = 0; a < L.n; a++) if (M.vu[L.id(a, l)]) { const x = a * PAS, y = l * PAS; if (vis(x + 100, y + 100, 150)) O.fillRect(x + MUR / 2, y + MUR / 2, PAS + .5, PAS + .5); } };
+    const lum = (x, y, R, f, col, ta, P) => { if (vis(x, y, R)) li.push([P || this.poly(L, x, y, R), x, y, R, f, col, ta]); };
     /* la flamme tremble quand une vague approche ou quand le Veilleur est là */
-    const V = M.mo.find(m => m.k === 'veilleur'), peur = this.peur = o.demo ? 0 : Math.max(M.tVag > 0 && M.tVag < 5 && ['descente', 'jour', 'pillage', 'fuite'].includes(M.mode) ? (5 - M.tVag) / 5 * .6 : 0, V ? borne(1.3 - dist(V.x, V.y, suivi.x, suivi.y) / 900, 0, 1) : 0, M.huile < 20 && M.mode !== 'fuite' && M.mode !== 'pillage' && M.mode !== 'maitres' ? .5 : 0), vac = .97 + Math.sin(t * 9) * .012 + Math.sin(t * 23) * .01 - peur * (.09 + .09 * Math.sin(t * 31) * Math.sin(t * 13)), lm = LIEUX[M.lieu].lum || 1; const lp = M.posLant(); lum(lp.ax ?? lp.x, lp.ay ?? lp.y, M.rayonLant() * vac, 1, M.huile <= 0 && M.mode !== 'fuite' && M.mode !== 'pillage' && M.mode !== 'maitres' ? '#7a86d0' : '#ffb457', .34);
-    for (const p of M.j) if (!p.tombe) { const px = p.ax, py = p.ay; lum(px, py, (p === moi ? 205 : 165) * lm * (1 + Math.min(.35, (p.serie || 0) * .012)), .93, p.flamme || p.coul, M.lant.p !== p.id && dist(p.ax, p.ay, lp.x, lp.y) > 220 ? .22 : .06); if (p === moi) { const P = this.poly(L, px, py, 430 * lm), g = O.createRadialGradient(px, py, 40, px, py, 430 * lm); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); O.save(); O.clip(P); O.fillStyle = g; for (const q of [.62, .5, .38]) { O.globalAlpha = .4; O.beginPath(); O.moveTo(px, py); O.arc(px, py, 430, p.a - q, p.a + q); O.fill(); } O.restore(); } } else lum(p.ax, p.ay, 90, .8, p.coul, .1);
-    for (const b of this.bougies) if (vis(b.x, b.y, b.r) && M.vu[L.id(Math.min(L.n - 1, caseDe(b.x)), Math.min(L.m - 1, caseDe(b.y)))]) lum(b.x, b.y, b.r * (.94 + (b.f ? Math.sin(t * 11 + b.x) * .05 : Math.sin(t * 2 + b.x) * .06)), .62, b.c, .2);
-    for (const b of M.tirs) if (b.k !== 'boule' && b.k !== 'boomerang' && vis(b.x, b.y, 80)) lum(b.x, b.y, 74, .55, b.ami ? '#bfe8ff' : b.k === 'orbe' ? '#c08aff' : '#b8ff5a', .2);
+    const sansH = M.mode === 'fuite' || M.mode === 'pillage' || M.mode === 'maitres', V = M.mo.find(m => m.k === 'veilleur'), peur = this.peur = o.demo ? 0 : Math.max(M.tVag > 0 && M.tVag < 5 && ['descente', 'jour', 'pillage', 'fuite'].includes(M.mode) ? (5 - M.tVag) / 5 * .6 : 0, V ? borne(1.3 - dist(V.x, V.y, suivi.x, suivi.y) / 900, 0, 1) : 0, M.huile < 20 && !sansH ? .5 : 0), lm = LIEUX[M.lieu].lum || 1, RL = M.rayonLant(), vide = M.huile <= 0 && !sansH;
+    const vac = i => .97 + Math.sin(t * 9 + i * 2) * .012 + Math.sin(t * 23 + i) * .01 - peur * (.09 + .09 * Math.sin(t * 31) * Math.sin(t * 13));
+    if (M.lant.g) lum(M.lant.x, M.lant.y - 6, RL * vac(5), 1, vide ? '#7a86d0' : '#ffb457', .34);
+    M.j.forEach((p, i) => { if (p.tombe) return lum(p.ax, p.ay, 100, .75, p.coul, .1); const px = p.ax, py = p.ay, R = RL * vac(i) * (1 + Math.min(.2, (p.serie || 0) * .008)); lum(px, py, R, 1, vide ? '#7a86d0' : melange(p.flamme || '#ffb457', '#ffb457', .5), .3); if (p === moi) li.push([this.poly(L, px, py, 450 * lm), px, py, 450 * lm, .5, vide ? '#8c98dc' : '#ffd9a0', 0, p.a]); });
+    for (const b of this.bougies) if (vis(b.x, b.y, b.r) && M.vu[L.id(Math.min(L.n - 1, caseDe(b.x)), Math.min(L.m - 1, caseDe(b.y)))]) { if (b.v !== L.v) { b.v = L.v; b.P = this.poly(L, b.x, b.y, b.r); } lum(b.x, b.y, b.r * (.94 + (b.f ? Math.sin(t * 11 + b.x) * .05 : Math.sin(t * 2 + b.x) * .06)), .62, b.c, .2, b.P); }
+    for (const b of M.tirs) if (b.k !== 'boule' && b.k !== 'boomerang' && vis(b.x, b.y, 80)) lum(b.x, b.y, 90, .6, b.ami ? '#bfe8ff' : b.k === 'orbe' ? '#c08aff' : '#b8ff5a', .2);
     for (const f of M.fus) lum(f.x, f.y, 250 * Math.min(1, f.t), .95, '#ff8f7a', .16);
-    for (const q of M.objets) if ((q.k === 'balise' || q.k === 'sceau') && q.on || q.k === 'porte' && M.vu[L.id(caseDe(q.x), caseDe(q.y))]) lum(q.x, q.y, 110, .8, q.k === 'balise' ? '#62e0ff' : q.k === 'porte' ? LIEUX[q.lieu].c : '#ffe08a', .14);
-    for (const h of M.dangers) if (h.k === 'explo' || h.k === 'bombe' || h.k === 'feu') if (h.t < 0) lum(h.x, h.y, h.r * 2, .9, '#ff9a50', .4);
+    for (const q of M.objets) if ((q.k === 'balise' || q.k === 'sceau') && q.on || q.k === 'porte' && M.vu[L.id(caseDe(q.x), caseDe(q.y))]) lum(q.x, q.y, 130, .7, q.k === 'balise' ? '#62e0ff' : q.k === 'porte' ? LIEUX[q.lieu].c : '#ffe08a', .14); else if ((q.k === 'arme' || q.k === 'coeur' || q.k === 'huile' || q.k === 'or') && M.vu[L.id(Math.min(L.n - 1, caseDe(q.x)), Math.min(L.m - 1, caseDe(q.y)))]) lum(q.x, q.y, 58, .4, q.k === 'arme' ? RARETES[q.r || 0].c : q.k === 'coeur' ? '#ff5f7e' : q.k === 'or' ? '#ffd84f' : '#ffb457', .08);
+    for (const h of M.dangers) if (h.k === 'explo' || h.k === 'bombe' || h.k === 'feu') if (h.t < 0) lum(h.x, h.y, h.r * 2.2, 1, '#ff9a50', .4);
+    for (const q of M.pieges || []) if (q.k === 'barre') { const f = formePiege(q, M.T); if (vis(f.x, f.y, 260)) for (const u of [.35, .8]) lum(f.x + Math.cos(f.a) * f.l * u, f.y + Math.sin(f.a) * f.l * u, 110, .55, '#ff8a3a', .2); }
     for (const f of this.fx) if (f.lum && vis(f.x, f.y, f.lum)) lum(f.x, f.y, f.lum * (1 - f.t / f.d * .5), .9 * (1 - f.t / f.d), f.col || '#fff', .3 * (1 - f.t / f.d));
-    c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(this.om, 0, 0, this.cv.width, this.cv.height); c.setTransform(z, 0, 0, z, -X * z, -Y * z);
-    c.globalCompositeOperation = 'lighter'; for (const [P, x, y, R, col, ta] of teintes) { const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, hexA(col, ta)); g.addColorStop(1, hexA(col, 0)); c.fillStyle = g; c.fill(P); } c.globalCompositeOperation = 'source-over';
+    O.setTransform(1, 0, 0, 1, 0, 0);
+    if (this.gl) {
+      O.globalCompositeOperation = 'source-over'; O.fillStyle = '#000'; O.fillRect(0, 0, ox, oy); O.setTransform(zo, 0, 0, zo, -X * zo, -Y * zo); cases('rgb(9,10,13)'); O.globalCompositeOperation = 'lighter'; if (this.lueurs) for (let l = 0; l < L.m; l++) for (let a = 0; a < L.n; a++) if (M.vu[L.id(a, l)]) { const x = a * PAS + MUR / 2, y = l * PAS + MUR / 2; if (!vis(x + 100, y + 100, 150)) continue; O.globalAlpha = .8 + .2 * Math.sin(t * 1.3 + a * 2 + l * 3); O.drawImage(this.lueurs, x * .2, y * .2, PAS * .2, PAS * .2, x, y, PAS, PAS); } O.globalAlpha = 1;
+      for (const [P, x, y, R, f, col, ta, an] of li) { const q = hexR(col), g = O.createRadialGradient(x, y, an === undefined ? 0 : 50, x, y, R), m = Math.max(...q), k = (v) => rgb(q.map(u => (u / m * .93 + .07) * 92 * f * v)); for (const [s, v] of an === undefined ? [[0, 1], [.2, .84], [.45, .55], [.7, .25], [.88, .07], [1, 0]] : [[0, .8], [.5, .42], [1, 0]]) g.addColorStop(s, k(v)); O.fillStyle = g; if (an === undefined) { O.fill(P); continue; } O.save(); O.clip(P); for (const w of [.66, .52, .38]) { O.globalAlpha = .36; O.beginPath(); O.moveTo(x, y); O.arc(x, y, R, an - w, an + w); O.fill(); } O.restore(); }
+      O.globalCompositeOperation = 'source-over'; c = this.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height); c.setTransform(z, 0, 0, z, -X * z, -Y * z);
+    } else {
+      O.globalCompositeOperation = 'source-over'; O.fillStyle = '#030409'; O.clearRect(0, 0, ox, oy); O.fillRect(0, 0, ox, oy); O.setTransform(zo, 0, 0, zo, -X * zo, -Y * zo); O.globalCompositeOperation = 'destination-out'; cases('rgba(0,0,0,.13)');
+      for (const [P, x, y, R, f, , , an] of li) { const g = O.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(0,0,0,${f})`); g.addColorStop(.55, `rgba(0,0,0,${f * .82})`); g.addColorStop(1, 'rgba(0,0,0,0)'); O.fillStyle = g; if (an === undefined) { O.fill(P); continue; } O.save(); O.clip(P); O.beginPath(); O.moveTo(x, y); O.arc(x, y, R, an - .5, an + .5); O.fill(); O.restore(); }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(this.om, 0, 0, this.cv.width, this.cv.height); c.setTransform(z, 0, 0, z, -X * z, -Y * z);
+      c.globalCompositeOperation = 'lighter'; for (const [P, x, y, R, , col, ta] of li) if (ta) { const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, hexA(col, ta * .55)); g.addColorStop(1, hexA(col, 0)); c.fillStyle = g; c.fill(P); } c.globalCompositeOperation = 'source-over';
+    }
     /* ── au-dessus du noir : yeux, dangers, tirs, effets ── */
     const s = suivi, qui = o.libre ? M.j.filter(p => !p.tombe) : [s], voit = (x, y) => qui.some(s => dist(x, y, s.x, s.y) < 760 && L.vue(s.x, s.y, x, y));
     if (this.peur > .15) this.regards(c, M, suivi, dt);
@@ -65,12 +80,19 @@ class Rendu {
     for (const h of M.dangers) if (vis(h.x, h.y, 700)) this.danger(c, h, L);
     for (const b of M.tirs) if (vis(b.x, b.y, 40)) this.tir(c, b, M);
     this.effets(c, dt, vis);
-    if (!o.demo) for (const p of M.j) if (vis(p.ax, p.ay, 80)) this.autour(c, p, M, moi);
+    if (!o.demo) for (const p of M.j) { if (vis(p.ax, p.ay, 80)) this.autour(c, p, M, moi); if (p.tombe && p !== moi && !o.libre) this.fleche(c, p, M, X, Y, vw, vh); }
+    if (this.gl) Lumiere.rendre(this.mon, this.om, this.cv, { t, peur, ...this.teint });
   }
   /* des yeux s'ouvrent dans le noir quand le danger approche ; ils disparaissent si on s'approche */
   regards(c, M, s, dt) {
     if (this.yn.length < 7 && Math.random() < dt * this.peur * 5) { const a = Math.random() * TAU, d = 380 + Math.random() * 260, x = s.x + Math.cos(a) * d, y = s.y + Math.sin(a) * d; if (!M.eclaire(x, y) && !M.L.solide(tuile(x), tuile(y))) this.yn.push({ x, y, t: 0, d: 1 + Math.random() * 1.2, a: Math.random() * .8 - .4 }); }
     this.yn = this.yn.filter(q => (q.t += dt) < q.d && dist(q.x, q.y, s.x, s.y) > 330); for (const q of this.yn) { const f = Math.sin(q.t / q.d * Math.PI), o = Math.min(1, f * 1.6); c.fillStyle = `rgba(255,60,70,${f * .55 * Math.min(1, this.peur + .3)})`; for (const e of [-1, 1]) { c.beginPath(); c.ellipse(q.x + e * 5, q.y + e * q.a * 4, 2.6, 2.6 * o, 0, 0, TAU); c.fill(); } }
+  }
+  /* eau vivante : deux nappes de reflets qui glissent l'une sur l'autre, et des ronds autour des pas */
+  eau(c, L, vis) {
+    let P = null; for (const id in L.eau) { const x = id % L.n * PAS + MUR / 2, y = Math.floor(id / L.n) * PAS + MUR / 2; if (vis(x + PAS / 2, y + PAS / 2, PAS)) { P = P || new Path2D(); P.rect(x, y, PAS, PAS); } } if (!P) return;
+    const q = this.reflets = this.reflets || c.createPattern(REFLETS, 'repeat'), t = this.t; c.save(); c.clip(P); c.globalCompositeOperation = 'lighter'; for (const [u, v, a, k] of [[11, 6, .5, 1], [-8, 9, .42, 1.37]]) { c.save(); c.globalAlpha = a; c.scale(k, k); c.translate(t * u, t * v); c.fillStyle = q; c.fillRect(-t * u - 100, -t * v - 100, L.n * PAS + 300, L.m * PAS + 300); c.restore(); }
+    const M = Jeu.M; for (const e of [...M.j, ...M.mo]) if (Math.hypot(e.vx || 0, e.vy || 0) > 40 || e.pvm > 100) for (let i = 0; i < 2; i++) { const f = (t * 1.1 + i * .5 + (e.x + e.y) * .0007) % 1; c.strokeStyle = `rgba(150,215,240,${(1 - f) * .4})`; c.lineWidth = 2; c.beginPath(); c.arc(e.ax ?? e.x, e.ay ?? e.y, 14 + f * 34, 0, TAU); c.stroke(); } c.restore();
   }
   grille(c, i, j, f, M) { const x = posT(i), y = posT(j), w = tailleT(i), h = tailleT(j), hz = w > h; c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x, y, w, h); c.fillStyle = f ? '#b59a62' : 'rgba(181,154,98,.28)'; for (let q = 0; q < 8; q++) { const u = (q + .5) / 8; if (f) hz ? c.fillRect(x + w * u - 5, y, 10, h) : c.fillRect(x, y + h * u - 5, w, 10); else { c.beginPath(); c.arc(hz ? x + w * u : x + w / 2, hz ? y + h / 2 : y + h * u, 4, 0, TAU); c.fill(); } } if (f) { c.fillStyle = '#7d6a42'; hz ? c.fillRect(x, y + h / 2 - 4, w, 8) : c.fillRect(x + w / 2 - 4, y, 8, h); } }
   /* pièges : dessinés avec exactement la forme qui blesse */
@@ -112,9 +134,15 @@ class Rendu {
   fiole(c, b) { c.save(); c.translate(0, b); c.fillStyle = 'rgba(255,230,190,.25)'; c.strokeStyle = '#ffe2b0'; c.lineWidth = 2; c.beginPath(); c.moveTo(-4, -14); c.lineTo(4, -14); c.lineTo(4, -6); c.quadraticCurveTo(13, 0, 11, 9); c.quadraticCurveTo(9, 14, 0, 14); c.quadraticCurveTo(-9, 14, -11, 9); c.quadraticCurveTo(-13, 0, -4, -6); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#ffa83a'; c.beginPath(); c.moveTo(-10, 4); c.lineTo(10, 4); c.quadraticCurveTo(10, 13, 0, 13); c.quadraticCurveTo(-10, 13, -10, 4); c.fill(); c.fillStyle = '#a8743c'; c.fillRect(-5, -18, 10, 5); c.restore(); }
   arcP(c, r, k, col) { c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); c.strokeStyle = col; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, k)); c.stroke(); }
 
+  reste(M, p) { return M.limite && p.autoT !== undefined ? Math.max(0, Math.ceil(p.autoT / VIT)) : null; }
+  /* un ami à terre hors de l'écran : flèche au bord, avec les secondes qui restent */
+  fleche(c, p, M, X, Y, vw, vh) {
+    const m = 86, x = borne(p.ax, X + m, X + vw - m), y = borne(p.ay, Y + m + 40, Y + vh - m - 30); if (x === p.ax && y === p.ay) return; const s = this.reste(M, p), a = Math.atan2(p.ay - y, p.ax - x), v = s !== null && s < 7, col = v ? '#ff6a5a' : p.coul, k = 1 + (v ? Math.sin(this.t * 10) * .12 : 0);
+    c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = 'rgba(10,8,16,.75)'; c.beginPath(); c.arc(0, 0, 27, 0, TAU); c.fill(); c.strokeStyle = col; c.lineWidth = 3; c.stroke(); c.save(); c.rotate(a); c.fillStyle = col; c.beginPath(); c.moveTo(44, 0); c.lineTo(31, -10); c.lineTo(31, 10); c.fill(); c.restore(); if (s === null) this.icone(c, 'coeur', 0, 0, 28, col, 2.4); else this.texte(c, String(s), 0, 9, col, 26); c.restore(); this.texte(c, p.nom, x, y + 48, col, 17);
+  }
   autour(c, p, M, moi) {
     const x = p.ax, y = p.ay; c.textAlign = 'center';
-    if (p.tombe) { c.save(); c.translate(x, y); this.arcP(c, 30, p.relT || 0, '#7dffa8'); c.restore(); this.texte(c, p === moi ? '' : 'Relève ' + p.nom, x, y - 44, p.coul, 18); return; }
+    if (p.tombe) { c.save(); c.translate(x, y); this.arcP(c, 30, p.relT || 0, '#7dffa8'); c.restore(); if (p !== moi) { const s = this.reste(M, p); this.texte(c, 'Relève ' + p.nom + (s === null ? '' : ' : ' + s + ' s'), x, y - 44, s !== null && s < 7 ? '#ff6a5a' : p.coul, 18 + (s !== null && s < 7 ? 4 + Math.sin(this.t * 10) * 2 : 0)); } return; }
     if (p !== moi) { this.texte(c, p.nom, x, y - 30, p.coul, 17); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x - 21, y - 26, 42, 6); c.fillStyle = p.coul; c.fillRect(x - 20, y - 25, 40 * borne(p.pv / 100, 0, 1), 4); }
     p.h.forEach((h, i) => { const A = p.armes[i]; if (!A || !(h.ch > 0)) return; const u = x + (i ? 3 : -25); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(u, y + 24, 22, 7); c.fillStyle = h.ch >= 1 ? '#fff' : A.k === 'lentille' && h.ch > .75 ? '#ff5a4a' : ARMES[A.k].c; c.fillRect(u + 1, y + 25, 20 * h.ch, 5); });
     if (p.cb > 2 && M.T - p.cbT < 1) this.texte(c, '×' + (1 + .08 * p.cb).toFixed(1).replace('.', ','), x, y + 48, '#ffc48a', 18 + Math.min(12, p.cb * .3)); if (p.sang) this.texte(c, p === moi ? 'Esquive pour l’arracher !' : '', x, y + 50, '#ff8fa0', 18);
@@ -194,6 +222,7 @@ class Rendu {
       case 'balise': case 'tp': this.cercle(x, y, 90, '#62e0ff', .5, 260, 7); this.eclats(x, y, 24, '#62e0ff', 280, .6); break;
       case 'depot': this.cercle(x, y, 90, '#ffd84f', .5, 220, 7); this.eclats(x, y, 26, '#ffd84f', 300, .7); break;
       case 'secours': this.cercle(x, y, 260, '#ffb457', .8, 520, 14); this.eclats(x, y, 50, '#ffb457', 500, .9); break;
+      case 'soin': this.cercle(x, y, 46, '#7dffa8', .4, 110); this.eclats(x, y, 8, '#7dffa8', 130, .5); this.txt.push({ x, y: y - 30, dx: 0, v: '+' + e.v, c: '#8dffb4', s: 22, t: 0, d: .9 }); break;
       case 'releve': this.cercle(x, y, 80, '#7dffa8', .5, 220); break;
       case 'rage': this.cercle(x, y, 190, '#ff5a4a', .6, 240, 9); this.sec = Math.max(this.sec, 8); break;
       case 'protege': this.cercle(x, y, 270, '#8cffe6', .6, 0, 3); break; case 'souffle': this.cercle(x, y, 520, '#7f95e0', .9, 0, 12); break;
@@ -214,8 +243,8 @@ class Rendu {
     if (grand || s > 13) { c.fillStyle = 'rgba(255,130,120,.95)'; c.font = `700 ${Math.max(11, s * .5)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const i in M.culs || {}) c.fillText('✕', x0 + (i % L.n + .5) * s, y0 + (Math.floor(i / L.n) + .55) * s); }
     const ti = grand ? 26 : 16; for (const o of M.objets) { if (!M.vu[L.id(caseDe(o.x), caseDe(o.y))]) continue; const x = X(o.x), y = Y(o.y); if (o.k === 'porte') { c.fillStyle = '#0c0a14'; c.beginPath(); c.arc(x, y, ti * .62, 0, TAU); c.fill(); this.icone(c, LIEUX[o.lieu].ico, x, y, ti * .95, LIEUX[o.lieu].c, 2.6); } else if (o.k === 'sceau' || o.k === 'balise') this.icone(c, o.k, x, y, ti, o.k === 'sceau' ? (o.on ? '#ffe08a' : '#fff') : o.on ? '#62e0ff' : '#6f8c9c', 2.6); else { if (o.k === 'mine') continue; c.fillStyle = { arme: RARETES[o.r || 0].c, huile: '#ffa83a', coeur: '#ff5f7e', or: '#ffd84f' }[o.k]; c.beginPath(); c.arc(x, y, grand ? 5 : 2.6, 0, TAU); c.fill(); if (grand && o.k === 'arme') { c.fillStyle = 'rgba(10,9,18,.85)'; c.beginPath(); c.arc(x, y, 15, 0, TAU); c.fill(); c.strokeStyle = RARETES[o.r || 0].c; c.lineWidth = 2; c.stroke(); this.icone(c, o.a, x, y, 20, ARMES[o.a].c, 2.2); } } }
     if (grand) for (const q of M.pieges || []) { const i = L.id(caseDe(q.x + (q.dx || 0) * q.l / 2), caseDe(q.y + (q.dy || 0) * q.l / 2)); if (M.vu[i]) this.icone(c, PIEGES[q.k].ico, X(q.x + (q.dx || 0) * q.l / 2), Y(q.y + (q.dy || 0) * q.l / 2), 16, 'rgba(255,170,150,.8)', 2.6); }
-    const lp = M.posLant(); if (!M.lant.p) this.icone(c, 'lanterne', X(lp.x), Y(lp.y), ti, '#ffb457', 2.6); const V = M.mo.find(m => m.k === 'veilleur'); if (V) { c.fillStyle = '#ff2a44'; c.beginPath(); c.arc(X(V.x), Y(V.y), grand ? 8 : 5, 0, TAU); c.fill(); }
-    for (const p of M.j) { const x = X(p.x), y = Y(p.y); if (M.lant.p === p.id) { c.fillStyle = hexA('#ffb457', .45); c.beginPath(); c.arc(x, y, grand ? 15 : 9, 0, TAU); c.fill(); } c.fillStyle = p.coul; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); const r = grand ? 8 : 5; if (p.tombe) { c.lineWidth = 3; c.strokeStyle = p.coul; c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); c.stroke(); } else { c.moveTo(x + Math.cos(p.a) * r * 1.5, y + Math.sin(p.a) * r * 1.5); c.lineTo(x + Math.cos(p.a + 2.4) * r, y + Math.sin(p.a + 2.4) * r); c.lineTo(x + Math.cos(p.a - 2.4) * r, y + Math.sin(p.a - 2.4) * r); c.closePath(); c.stroke(); c.fill(); } }
+    const lp = M.lant; if (M.lant.g) this.icone(c, 'lanterne', X(lp.x), Y(lp.y), ti, '#ffb457', 2.6); const V = M.mo.find(m => m.k === 'veilleur'); if (V) { c.fillStyle = '#ff2a44'; c.beginPath(); c.arc(X(V.x), Y(V.y), grand ? 8 : 5, 0, TAU); c.fill(); }
+    for (const p of M.j) { const x = X(p.x), y = Y(p.y); c.fillStyle = p.coul; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); const r = grand ? 8 : 5; if (p.tombe) { c.lineWidth = 3; c.strokeStyle = p.coul; c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); c.stroke(); } else { c.moveTo(x + Math.cos(p.a) * r * 1.5, y + Math.sin(p.a) * r * 1.5); c.lineTo(x + Math.cos(p.a + 2.4) * r, y + Math.sin(p.a + 2.4) * r); c.lineTo(x + Math.cos(p.a - 2.4) * r, y + Math.sin(p.a - 2.4) * r); c.closePath(); c.stroke(); c.fill(); } }
     for (const q of M.pings || []) { const k = (this.t * 1.4) % 1; c.strokeStyle = hexA(q.c, 1 - k); c.lineWidth = 3; c.beginPath(); c.arc(X(q.x), Y(q.y), 4 + k * (grand ? 30 : 16), 0, TAU); c.stroke(); }
   }
 }

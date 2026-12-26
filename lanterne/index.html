@@ -5,11 +5,11 @@
 <script>/* ?muet dans l'adresse : aucun son (tests automatiques) */if(/[?&]muet\b/.test(location.search)){(function(){var A=window.AudioContext||window.webkitAudioContext;if(A){var M=function(o){var c=new A(o);var g=c.createGain();try{Object.defineProperty(c,'destination',{value:g})}catch(e){}try{c.suspend()}catch(e){}c.resume=function(){return Promise.resolve()};return c};M.prototype=A.prototype;window.AudioContext=window.webkitAudioContext=M;}var P=HTMLMediaElement.prototype;P.play=function(){this.muted=true;return Promise.resolve()};})()}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>La Lanterne</title>
-<link rel="stylesheet" href="css/style.css?v=3">
-<script defer src="js/base.js?v=3"></script><script defer src="js/donnees.js?v=3"></script><script defer src="js/labyrinthe.js?v=3"></script><script defer src="js/pieges.js?v=3"></script><script defer src="js/joueur.js?v=3"></script><script defer src="js/monde.js?v=3"></script><script defer src="js/monstres.js?v=3"></script><script defer src="js/bestiaire.js?v=3"></script><script defer src="js/robot.js?v=3"></script><script defer src="js/son.js?v=3"></script><script defer src="js/rendu.js?v=3"></script><script defer src="js/decor.js?v=3"></script><script defer src="js/corps.js?v=3"></script><script defer src="js/reseau.js?v=3"></script><script defer src="js/jeu.js?v=3"></script><script defer src="js/ui.js?v=3"></script>
+<link rel="stylesheet" href="css/style.css?v=4">
+<script defer src="js/base.js?v=4"></script><script defer src="js/donnees.js?v=4"></script><script defer src="js/labyrinthe.js?v=4"></script><script defer src="js/pieges.js?v=4"></script><script defer src="js/joueur.js?v=4"></script><script defer src="js/monde.js?v=4"></script><script defer src="js/monstres.js?v=4"></script><script defer src="js/bestiaire.js?v=4"></script><script defer src="js/robot.js?v=4"></script><script defer src="js/son.js?v=4"></script><script defer src="js/musique.js?v=4"></script><script defer src="js/rendu.js?v=4"></script><script defer src="js/lumiere.js?v=4"></script><script defer src="js/decor.js?v=4"></script><script defer src="js/corps.js?v=4"></script><script defer src="js/reseau.js?v=4"></script><script defer src="js/jeu.js?v=4"></script><script defer src="js/ui.js?v=4"></script>
 </head>
 <body data-ecran="menu">
-<canvas id="cv"></canvas><div id="rouge"></div><div id="bat"></div>
+<canvas id="gl"></canvas><canvas id="cv"></canvas><div id="rouge"></div><div id="bat"></div>
 
 <div id="hud">
   <div id="hg"><button id="hlieu" data-a="hud:lieu"></button><div id="heq"></div></div>

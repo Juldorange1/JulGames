@@ -110,7 +110,7 @@ const MONSTRES = {
   nuee: { nom: 'Chauve-souris', r: 10, pv: 15, v: 205, dmg: 8, pts: 4, c: '#6d5a8c', prof: 1, desc: 'Arrive en groupe et plonge.', parade: 'Une arme large ou qui traverse.' },
   cracheur: { nom: 'Cracheur', r: 18, pv: 42, v: 92, dmg: 14, pts: 14, c: '#6f9a4a', prof: 1, desc: 'Crache de loin, trois tirs à la suite.', parade: 'Sors de sa ligne, ou renvoie ses tirs.' },
   boutefeu: { nom: 'Boutefeu', r: 16, pv: 34, v: 172, dmg: 34, pts: 14, c: '#ff8a3a', prof: 2, desc: 'Court vers toi et explose.', parade: 'Recule dès qu’il s’arrête : le cercle montre l’explosion. Elle blesse aussi les monstres.' },
-  ombre: { nom: 'Ombre', r: 17, pv: 40, v: 186, dmg: 20, pts: 18, c: '#4a4f86', prof: 3, desc: 'Ne supporte pas la lanterne. Très dangereuse dans le noir.', parade: 'Reste près de la lanterne, ou lance une fusée.' },
+  ombre: { nom: 'Ombre', r: 17, pv: 40, v: 186, dmg: 20, pts: 18, c: '#4a4f86', prof: 3, desc: 'Ne supporte pas la lumière. Très dangereuse dans le noir.', parade: 'Garde-la dans ta lumière, ou lance une fusée.' },
   statue: { nom: 'Statue', r: 20, pv: 95, v: 330, dmg: 30, pts: 24, c: '#8d938f', prof: 4, desc: 'N’avance que si personne ne la regarde.', parade: 'Garde-la devant toi. À deux, l’un regarde, l’autre frappe.' },
   brute: { nom: 'Brute', r: 28, pv: 165, v: 88, dmg: 32, pts: 32, c: '#8a4a5e', prof: 3, desc: 'Charge tout droit dans les couloirs.', parade: 'Fais-la charger dans un mur : elle reste assommée.' },
   tisseuse: { nom: 'Tisseuse', r: 19, pv: 58, v: 104, dmg: 15, pts: 20, c: '#8e6bb0', prof: 3, desc: 'Pose des toiles qui collent, puis plante ses pattes.', parade: 'Ne combats pas dans ses toiles.' },
@@ -132,7 +132,7 @@ const MONSTRES = {
   veilleur: { nom: 'Le Veilleur', r: 32, pv: 1e9, v: 120, dmg: 40, pts: 0, c: '#101018', prof: 99, desc: 'Vient quand la lanterne est vide. Rien ne le blesse.', parade: 'Trouve de l’huile : il disparaît.' },
   minotaure: { nom: 'Le Minotaure', boss: 1, r: 40, pv: 1150, v: 118, dmg: 34, pts: 400, c: '#9c4b33', prof: 99, desc: 'Maître du labyrinthe : charges, coups au sol.', parade: 'Fais-le charger dans les murs.' },
   matriarche: { nom: 'La Matriarche', boss: 1, r: 40, pv: 1200, v: 96, dmg: 26, pts: 400, c: '#6d4a94', prof: 99, desc: 'Toiles, œufs et bonds.', parade: 'Casse les œufs, évite les toiles.' },
-  eteigneur: { nom: 'L’Éteigneur', boss: 1, r: 36, pv: 1100, v: 104, dmg: 26, pts: 400, c: '#3b4a7e', prof: 99, desc: 'Souffle la lumière et attaque dans le noir.', parade: 'La lanterne posée au milieu de la salle aide tout le monde.' },
+  eteigneur: { nom: 'L’Éteigneur', boss: 1, r: 36, pv: 1100, v: 104, dmg: 26, pts: 400, c: '#3b4a7e', prof: 99, desc: 'Souffle la lumière et attaque dans le noir.', parade: 'Restez groupés : vos lanternes éclairent ensemble.' },
   horloger: { nom: 'Le Grand Horloger', boss: 1, r: 38, pv: 1150, v: 100, dmg: 28, pts: 400, c: '#a98a4a', prof: 99, desc: 'Ses aiguilles tournent, ses heures explosent l’une après l’autre.', parade: 'Tourne dans le même sens que ses aiguilles.' },
 };
 const BOSS = ['minotaure', 'matriarche', 'eteigneur', 'horloger'];
@@ -143,7 +143,7 @@ const LIEUX = {
   crypte: { nom: 'Crypte', ico: 'voute', sol: [62, 58, 66], mur: [104, 96, 110], c: '#c9b8e0', desc: 'Un labyrinthe normal.', p: { rampant: 5, nuee: 2, cracheur: 3, ombre: 2, brute: 2, statue: 2, oeil: 2, voleur: 1, chaman: 2, mimic: 1, boutefeu: 2, sentinelle: 3, gelee: 2, jumeau: 2, fantome: 2, sonneur: 2, taupe: 1, sangsue: 1, mortier: 1, duelliste: 2 } },
   racines: { nom: 'Racines', ico: 'toile', sol: [54, 64, 48], mur: [92, 108, 74], c: '#a6d67c', desc: 'Beaucoup de murs fissurés à casser, et des tisseuses.', fissures: 3, p: { tisseuse: 5, rampant: 4, nuee: 2, cracheur: 3, chaman: 2, mimic: 1, taupe: 4, sangsue: 3, gelee: 2, sonneur: 1 } },
   inonde: { nom: 'Citerne', ico: 'goutte', sol: [44, 62, 74], mur: [76, 104, 122], c: '#7cc8ec', desc: 'L’eau ralentit tout le monde. La foudre y est terrible.', eau: .4, p: { cracheur: 5, rampant: 4, oeil: 3, voleur: 2, brute: 2, chaman: 2, sangsue: 5, gelee: 4, mortier: 1, sonneur: 1 } },
-  forge: { nom: 'Forge', ico: 'flammes', sol: [72, 52, 46], mur: [122, 84, 70], c: '#ff9a66', desc: 'Le sol crache du feu : regarde où tu marches.', feu: 1, p: { boutefeu: 6, brute: 3, rampant: 4, cracheur: 2, oeil: 2, mortier: 4, sentinelle: 2, sonneur: 1 } },
+  forge: { nom: 'Forge', ico: 'flammes', sol: [72, 52, 46], mur: [122, 84, 70], c: '#ff9a66', desc: 'Des flammes jaillissent du sol : fuis les cercles orange. Les coulées de lave, elles, ne blessent pas.', feu: 1, p: { boutefeu: 6, brute: 3, rampant: 4, cracheur: 2, oeil: 2, mortier: 4, sentinelle: 2, sonneur: 1 } },
   cristal: { nom: 'Cristaux', ico: 'cristal', sol: [58, 54, 82], mur: [108, 98, 158], c: '#b6a4ff', desc: 'Tous les tirs rebondissent sur les murs. Les tiens aussi.', rebond: 2, p: { cracheur: 7, oeil: 3, statue: 3, nuee: 3, chaman: 2, sentinelle: 3, jumeau: 3, fantome: 2 } },
   horloge: { nom: 'Horloge', ico: 'roue', sol: [68, 62, 50], mur: [118, 106, 78], c: '#e8cd86', desc: 'Des grilles s’ouvrent et se ferment toutes les 6 secondes.', grilles: 1, p: { statue: 4, rampant: 4, voleur: 3, brute: 2, oeil: 2, cracheur: 2, duelliste: 3, sonneur: 4, jumeau: 2, mortier: 2 } },
   nuit: { nom: 'Nuit noire', ico: 'lune', sol: [40, 42, 60], mur: [66, 70, 100], c: '#8a93e0', desc: 'Les lumières portent moins loin, mais il y a deux fois plus d’armes et d’huile.', lum: .68, tresor: 2, p: { ombre: 7, nuee: 4, statue: 3, voleur: 2, mimic: 3, fantome: 5, sangsue: 3, duelliste: 1 } },
@@ -153,10 +153,10 @@ const LIEUX = {
 };
 /* ───── MODES ───── */
 const MODES = {
-  descente: { nom: 'Descente', ico: 'descente', c: '#ffb457', court: 'Le plus profond possible', regle: 'Allume les sceaux, puis apporte la lanterne à la porte. Plus tu traînes, plus les vagues sont fortes. Si l’huile est vide, le Veilleur arrive. Un maître tous les 5 étages.', unite: 'étage' },
-  fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Le Veilleur est derrière vous', regle: 'La lanterne ne s’éteint jamais, mais le Veilleur vous poursuit dès le début de chaque étage, de plus en plus vite. Il faut trouver le chemin tout de suite.', unite: 'étage' },
-  pillage: { nom: 'Pillage', ico: 'pillage', c: '#ffd84f', court: '5 minutes pour tout voler', regle: 'Un seul labyrinthe géant. Ramasse l’or et rapporte-le près de la lanterne. Si tu tombes, tu perds la moitié de ton sac. On peut déplacer la lanterne.', unite: 'or' },
-  veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'La lanterne est posée au centre et ne bouge plus. Les monstres viennent l’éteindre, sans pause. Tenez le plus longtemps possible.', unite: 's' },
+  descente: { nom: 'Descente', ico: 'descente', c: '#ffb457', court: 'Le plus profond possible', regle: 'Allume les sceaux, puis passe la porte. Plus tu traînes, plus les vagues sont fortes. Si l’huile est vide, le Veilleur arrive. Un maître tous les 5 étages.', unite: 'étage' },
+  fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Le Veilleur est derrière vous', regle: 'Les lanternes ne s’éteignent jamais, mais le Veilleur vous poursuit dès le début de chaque étage, de plus en plus vite. Il faut trouver le chemin tout de suite.', unite: 'étage' },
+  pillage: { nom: 'Pillage', ico: 'pillage', c: '#ffd84f', court: '5 minutes pour tout voler', regle: 'Un seul labyrinthe géant. Ramasse l’or et rapporte-le à la grande lanterne ou à un téléporteur allumé. Si tu tombes, tu perds la moitié de ton sac.', unite: 'or' },
+  veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'La grande lanterne est posée au centre. Les monstres viennent l’éteindre, sans pause. Tenez le plus longtemps possible.', unite: 's' },
   maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, prends son arme, trouve la porte et passe au suivant.', unite: 'maître' },
   jour: { nom: 'Défi du jour', ico: 'jour', c: '#9be28a', court: 'Même descente pour tous', regle: 'Une descente dont les labyrinthes, les armes et les monstres sont les mêmes pour tout le monde aujourd’hui. Toujours en Difficile.', unite: 'étage' },
 };
@@ -164,7 +164,7 @@ const DIFFS = {
   tranquille: { nom: 'Tranquille', dmg: .62, pv: .85, nb: .72, huile: .8, vit: .92, prep: 1.1, pts: .6, c: '#8fd68a' },
   difficile: { nom: 'Difficile', dmg: 1, pv: 1, nb: 1, huile: 1, vit: 1.1, prep: .88, pts: 1, c: '#ffb457' },
   cauchemar: { nom: 'Cauchemar', dmg: 1.35, pv: 1.2, nb: 1.3, huile: 1.15, vit: 1.2, prep: .77, pts: 1.7, c: '#ff5f6e' },
-  enfer: { nom: 'Enfer', dmg: 2.4, pv: 1.65, nb: 2.2, huile: 1.5, vit: 1.42, prep: .55, pts: 4, traque: 3, sans: 1, c: '#c86bff' },
+  enfer: { nom: 'Enfer', dmg: 2.5, pv: 1.65, nb: 2.3, huile: 1.5, vit: 1.42, prep: .55, pts: 4, traque: 3, sans: 1, c: '#c86bff' },
 };
 const COULEURS = ['#ffb457', '#62c8ff', '#8be27a', '#ff7fb6'];
 /* flammes à débloquer : seulement l'apparence, jamais la puissance */

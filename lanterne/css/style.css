@@ -4,7 +4,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#04050a;color:var(--texte);font:17px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 input,.sel{-webkit-user-select:text;user-select:text}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--huile);outline-offset:2px}
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block}[data-ecran=jeu] #cv{cursor:crosshair}
+#gl,#cv{position:fixed;inset:0;width:100%;height:100%;display:block}[data-ecran=jeu] #cv{cursor:crosshair}
 #rouge{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,20,40,.6))}
 h1,h2{font-family:Constantia,"Palatino Linotype",Palatino,Georgia,serif;font-weight:700;margin:0;text-wrap:balance}h2{font-size:27px;line-height:1.2}p{margin:0;color:var(--doux);text-wrap:pretty}
 .ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
@@ -65,3 +65,4 @@ table{border-spacing:18px 6px;font-size:17px;font-variant-numeric:tabular-nums}.
 .tactile #hserie{position:absolute;left:2px;bottom:36px}
 
 #bat{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(150,8,24,.85))}#bat.va{animation:bat .75s ease-out}@keyframes bat{0%{opacity:0}12%{opacity:var(--f)}30%{opacity:calc(var(--f)*.4)}42%{opacity:calc(var(--f)*.8)}100%{opacity:0}}
+.g-dep{grid-template-columns:repeat(7,1fr)}.g-dep .tuile{min-height:82px}.main{display:flex;align-items:center;gap:8px}.note2{color:#ffe08a}
