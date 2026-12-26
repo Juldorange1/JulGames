@@ -122,6 +122,12 @@ demandes utilisateur, ne les réintroduis pas sans qu'on te le redemande.
   `buildSession()` qui construit la file de flashcards en alternant la direction anglais↔français
   pour chaque mot. Plus de correction automatique de texte (Levenshtein, `checkAnswer` etc. ont
   été retirés avec les modes qui s'en servaient).
+- `js/verbs.js` — mode "Verbes irréguliers" (demande utilisateur), 3 exercices en flashcards : 3 formes → français ;
+  1 forme → les 2 autres + français ; français → 3 formes. Répétition espacée séparée par verbe ET par exercice, dans
+  `Store.getVerbs()` (jamais dans les items : ils envahiraient la révision principale). Les étapes portent `step.verb`.
+  `EXTRA_VERBS` (be, have, do, say...) est volontairement hors de `WordFamilies`, que l'analyseur utilise.
+- Raccourcis clavier : `DEFAULT_KEYBINDS` / `bindKeyboardShortcuts()` dans `js/ui.js`, actifs partout sauf dans un champ de
+  saisie, affichés sur les boutons (`kbd(action)`). Les chiffres sont lus aussi par `e.code` (clavier AZERTY).
 - `js/stats.js` — agrégats (compétences, mots difficiles, progression).
 - `js/ui.js` — tout le reste : navigation, moteur de session générique, mode "Apprendre une
   leçon" (groupes progressifs), "Test blanc", "Contrôle demain", "Révision nulle et ennuyeuse"

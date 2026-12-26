@@ -5,7 +5,7 @@
 <script>/* ?muet dans l'adresse : aucun son (tests automatiques) */if(/[?&]muet\b/.test(location.search)){(function(){var A=window.AudioContext||window.webkitAudioContext;if(A){var M=function(o){var c=new A(o);var g=c.createGain();try{Object.defineProperty(c,'destination',{value:g})}catch(e){}try{c.suspend()}catch(e){}c.resume=function(){return Promise.resolve()};return c};M.prototype=A.prototype;window.AudioContext=window.webkitAudioContext=M;}var P=HTMLMediaElement.prototype;P.play=function(){this.muted=true;return Promise.resolve()};if(window.speechSynthesis){window.speechSynthesis.speak=function(){};}})()}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Révision Anglais</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 <div id="app-shell">
@@ -13,11 +13,12 @@
   <header class="topbar">
     <h1 onclick="UI.go('home')">📘 Révision Anglais</h1>
     <nav id="main-nav">
-      <button data-nav="home">🏠 Accueil</button>
-      <button data-nav="new-lesson">➕ Nouvelle leçon</button>
-      <button data-nav="lessons">📚 Leçons</button>
-      <button data-nav="stats">📊 Stats</button>
-      <button data-nav="settings" title="Réglages / sauvegarde">⚙️</button>
+      <button data-nav="home">🏠 Accueil <kbd data-kb="navHome"></kbd></button>
+      <button data-nav="new-lesson">➕ Nouvelle leçon <kbd data-kb="navNew"></kbd></button>
+      <button data-nav="lessons">📚 Leçons <kbd data-kb="navLessons"></kbd></button>
+      <button data-nav="verbs">🔀 Verbes <kbd data-kb="navVerbs"></kbd></button>
+      <button data-nav="stats">📊 Stats <kbd data-kb="navStats"></kbd></button>
+      <button data-nav="settings" title="Réglages / sauvegarde">⚙️ <kbd data-kb="navSettings"></kbd></button>
     </nav>
   </header>
 
@@ -33,23 +34,25 @@
         <div class="streak-badge" id="home-streak">🔥 0 jour</div>
       </div>
 
-      <div class="card today-card">
-        <div class="today-title">À faire aujourd'hui</div>
-        <div class="today-num"><span id="home-due-count">0</span> élément(s) à réviser</div>
-        <button class="btn primary big" id="btn-smart-review">🧠 RÉVISION NULLE ET ENNUYEUSE</button>
-      </div>
-
-      <div class="card quick-card">
-        <div class="quick-title">🔥 Révision rapide</div>
-        <div class="quick-durations" id="quick-durations"></div>
-      </div>
-
-      <div class="card exam-card">
-        <div class="exam-title">🚨 J'ai un contrôle demain</div>
-        <button class="btn danger" id="btn-exam-mode">Configurer une session de révision optimisée</button>
-      </div>
-
-      <div class="two-col">
+      <div class="two-col home-grid">
+        <div class="card today-card">
+          <div class="today-title">À faire aujourd'hui</div>
+          <div class="today-num"><span id="home-due-count">0</span> élément(s) à réviser</div>
+          <button class="btn primary big" id="btn-smart-review">🧠 RÉVISION NULLE ET ENNUYEUSE <kbd data-kb="smart"></kbd></button>
+        </div>
+        <div class="card">
+          <div class="today-title">Verbes irréguliers</div>
+          <div class="today-num"><span id="home-verbs-known">0</span></div>
+          <button class="btn primary big" id="btn-verbs">🔀 VERBES IRRÉGULIERS <kbd data-kb="navVerbs"></kbd></button>
+        </div>
+        <div class="card quick-card">
+          <div class="quick-title">🔥 Révision rapide</div>
+          <div class="quick-durations" id="quick-durations"></div>
+        </div>
+        <div class="card exam-card">
+          <div class="exam-title">🚨 J'ai un contrôle demain</div>
+          <button class="btn danger" id="btn-exam-mode">Configurer ma révision <kbd data-kb="exam"></kbd></button>
+        </div>
         <div class="card">
           <div class="section-title">📚 Mes leçons</div>
           <div id="home-lessons-list"></div>
@@ -58,11 +61,6 @@
           <div class="section-title">⚠️ À retravailler</div>
           <div id="home-difficult-list"></div>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="section-title">📈 Progression (14 derniers jours)</div>
-        <div id="home-progress-chart"></div>
       </div>
     </section>
 
@@ -92,6 +90,12 @@
     <section class="screen" id="screen-lessons">
       <h2>📚 Mes leçons</h2>
       <div id="lessons-grid"></div>
+    </section>
+
+    <!-- ===================== VERBES IRRÉGULIERS ===================== -->
+    <section class="screen" id="screen-verbs">
+      <h2>🔀 Verbes irréguliers</h2>
+      <div id="verbs-parts"></div>
     </section>
 
     <!-- ===================== DÉTAIL LEÇON ===================== -->
@@ -127,7 +131,7 @@
       <div class="session-header">
         <div class="session-progress-bar"><span id="session-progress-fill"></span></div>
         <div class="session-count"><span id="session-index">0</span> / <span id="session-total">0</span></div>
-        <button class="btn ghost small" id="btn-quit-session">✕ Quitter</button>
+        <button class="btn ghost small" id="btn-quit-session">✕ Quitter <kbd data-kb="quit"></kbd></button>
       </div>
       <div id="session-body"></div>
     </section>
@@ -136,7 +140,7 @@
     <section class="screen" id="screen-session-end">
       <div class="card end-card">
         <div id="session-end-content"></div>
-        <button class="btn primary" onclick="UI.go('home')">Retour à l'accueil</button>
+        <button class="btn primary" onclick="UI.go('home')">Retour à l'accueil <kbd data-kb="navHome"></kbd></button>
       </div>
     </section>
 
@@ -153,55 +157,56 @@
           <div class="section-title">⚠️ Mes difficultés</div>
           <div id="stats-difficult-list"></div>
         </div>
-      </div>
-      <div class="card">
-        <div class="section-title">Progression</div>
-        <div id="stats-chart"></div>
-      </div>
-      <div class="card">
-        <div class="section-title">Progression par leçon</div>
-        <div id="stats-lessons"></div>
+        <div class="card">
+          <div class="section-title">Progression</div>
+          <div id="stats-chart"></div>
+        </div>
+        <div class="card">
+          <div class="section-title">Progression par leçon</div>
+          <div id="stats-lessons"></div>
+        </div>
       </div>
     </section>
 
     <!-- ===================== RÉGLAGES ===================== -->
     <section class="screen" id="screen-settings">
       <h2>⚙️ Réglages</h2>
-      <div class="card">
-        <div class="section-title">🔁 Vitesse de réapparition des mots</div>
+      <details class="card" name="reglages">
+        <summary class="section-title">🔁 Vitesse de réapparition des mots</summary>
         <p class="hint">Comme le "multiplicateur d'intervalle" d'Anki. 1× = normal. Plus haut = les mots reviennent moins souvent (espacement plus long). Plus bas = ils reviennent plus vite.</p>
         <div style="display:flex;align-items:center;gap:12px;">
           <input type="range" id="interval-multiplier" min="0.25" max="3" step="0.05" style="flex:1">
           <span id="interval-multiplier-value" style="min-width:48px;text-align:right;font-weight:700;">1×</span>
         </div>
-      </div>
-      <div class="card">
-        <div class="section-title">⌨️ Raccourcis clavier (pendant une session)</div>
-        <p class="hint">Actifs uniquement pendant une révision. Clique sur "Changer" puis appuie sur la touche voulue.</p>
+      </details>
+      <details class="card" name="reglages" open>
+        <summary class="section-title">⌨️ Raccourcis clavier</summary>
+        <p class="hint">Clique sur une touche pour la changer.</p>
         <div id="keybinds-list"></div>
         <button class="btn small" id="btn-reset-keybinds" style="margin-top:8px">↺ Réinitialiser les raccourcis</button>
-      </div>
-      <div class="card">
-        <div class="section-title">Sauvegarde</div>
+      </details>
+      <details class="card" name="reglages">
+        <summary class="section-title">💾 Sauvegarde</summary>
         <p class="hint">Toutes tes données sont stockées localement dans ce navigateur.</p>
         <button class="btn" id="btn-export">⬇️ Exporter mes données</button>
         <button class="btn danger" id="btn-reset">🗑️ Tout réinitialiser</button>
-      </div>
+      </details>
     </section>
 
   </main>
 </div>
 
-<script src="js/storage.js"></script>
-<script src="js/fuzzy.js"></script>
-<script src="js/srs.js"></script>
-<script src="js/visuals.js"></script>
-<script src="js/word-families.js"></script>
-<script src="js/dictionary.js"></script>
-<script src="js/analyzer.js"></script>
-<script src="js/exercises.js"></script>
-<script src="js/stats.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/app.js"></script>
+<script src="js/storage.js?v=2"></script>
+<script src="js/fuzzy.js?v=2"></script>
+<script src="js/srs.js?v=2"></script>
+<script src="js/visuals.js?v=2"></script>
+<script src="js/word-families.js?v=2"></script>
+<script src="js/dictionary.js?v=2"></script>
+<script src="js/analyzer.js?v=2"></script>
+<script src="js/exercises.js?v=2"></script>
+<script src="js/verbs.js?v=2"></script>
+<script src="js/stats.js?v=2"></script>
+<script src="js/ui.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>
