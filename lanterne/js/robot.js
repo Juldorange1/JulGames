@@ -1,0 +1,89 @@
+/* Robots : compagnons, et testeurs pour l'équilibrage. Mêmes règles, mêmes armes et mêmes chiffres qu'un joueur :
+   ils ne voient que ce que l'équipe a découvert, mais ils calculent où aller pour n'être touchés par rien.
+   niv = 1 : compagnon presque parfait. Plus bas : il réagit plus tard et vise moins bien. */
+'use strict';
+const PRIO = { sonneur: 260, chaman: 230, oeuf: 120, mortier: 70, cracheur: 70, oeil: 80, sangsue: 90, boutefeu: 60, nuee: 20, ombre: -40, statue: -30 };
+const PORT = { arc: 270, ricochet: 260, boomerang: 230, bombes: 230, foudre: 260, lentille: 300, toupie: 230, tromblon: 130, mines: 60, flammes: 130, marteau: 84, faux: 128, fleau: 125, katana: 190 };
+const portee = k => PORT[k] || (ARMES[k].portee || 90) * .86;
+class Robot {
+  constructor(niv = .7) { this.niv = niv; this.I = { dx: 0, dy: 0, a: 0, vise: 200 }; this.t = 0; this.hz = new Hasard(Math.floor(Math.random() * 1e9)); this.vus = new Map(); this.vit = new Map(); this.dir = null; this.bloc = 0; }
+  jouer(M, p, dt) {
+    const I = this.I = { dx: 0, dy: 0, a: this.I.a, vise: 200, tir: false, tir2: false, e: false }; if (p.tombe) return I; this.t -= dt; this.suivre(M, dt);
+    const but = this.choisir(M, p), m = this.cibler(M, p); this.ancre = null; p.prend = but && but.ob ? but.ob.id : 0; if (but) { const d = dist(but.x, but.y, p.x, p.y); if (but.e && d < 52) I.e = M.T % 1.6 < 1.45; if (but.r && d < but.r + 60) this.ancre = but; if (but.ami && d < 72) { I.e = true; this.ancre = { x: but.x, y: but.y, r: 52 }; } if (but.tp && p.tpCd <= 0 && p.tp <= 0) { I.tp = true; I.tpId = but.tp; } }
+    /* ce qu'on veut : avancer vers le but, ou garder la bonne distance avec la cible */
+    const V = M.mo.find(q => q.k === 'veilleur'), dV = V ? dist(V.x, V.y, p.x, p.y) : 1e9, secourt = !!(but && but.ami), presse = M.mode === 'fuite' || dV < 480 || secourt; let g = null, combat = null;
+    if (m && !(presse && this.dm > 150)) { const arm = p.armes.filter(Boolean), po = Math.min(...arm.filter(a => a.k !== 'mines' || arm.length < 2).map(a => portee(a.k))); let r = po >= 200 ? Math.min(po, 230) : po * .8 + m.r; const garde = m.k === 'duelliste' && m.nt; if (garde) r = 250; if (m.k === 'boutefeu') r = Math.max(r, 135); combat = { m, r }; if (this.dm > po + m.r + 60 || !this.vm) { const f = { dx: 0, dy: 0 }; this.aller(M, p, m, f); g = f; combat = null; } this.viser(M, p, m, I, garde); /* un ami à terre passe avant tout : on tire en courant vers lui */ if (secourt) combat = null; }
+    if (!m || presse && !combat) { if (but && dist(but.x, but.y, p.x, p.y) > (but.r ? but.r * .6 : 12)) { g = { dx: 0, dy: 0 }; this.aller(M, p, but, g); } if (!m) { const a = g && (g.dx || g.dy) ? Math.atan2(g.dy, g.dx) : I.a; I.a += borne(angDiff(I.a, a), -dt * 9, dt * 9); } }
+    /* le but est derrière le Veilleur : comme un bon joueur, on l'attend et on le traverse d'une esquive */
+    const ux = V ? (V.x - p.x) / (dV || 1) : 0, uy = V ? (V.y - p.y) / (dV || 1) : 0, derriere = V && dV < 260 && g && g.dx * ux + g.dy * uy > .25;
+    if (derriere && p.dashs > 0 && p.dashT <= 0 && !m && M.L.rayon(p.x, p.y, ux, uy, 230).d > 180) { if (dV < V.r + R_J + 32) { I.dx = ux; I.dy = uy; I.dash = true; return I; } g = { dx: ux * .4, dy: uy * .4 }; I.dx = ux; I.dy = uy; return I; }
+    if (dV < 260 && g && !derriere && dV > V.r + 60) g = { dx: g.dx * 1.6 - ux * .5, dy: g.dy * 1.6 - uy * .5 }; else if (dV < 260) g = { dx: (p.x - V.x) / dV * 1.4 + (g ? g.dx * .8 : 0), dy: (p.y - V.y) / dV * 1.4 + (g ? g.dy * .8 : 0) };
+    this.bouger(M, p, I, g, combat, m, dt); if (p.sang && p.dashs) I.dash = true; return I;
+  }
+  /* vitesse vue de chaque monstre, pour viser devant lui */
+  suivre(M, dt) { for (const m of M.mo) { const v = this.vit.get(m.id); if (!v) this.vit.set(m.id, { x: m.x, y: m.y, vx: 0, vy: 0, T: M.T }); else { const k = 1 - Math.exp(-dt * 10); v.vx += ((m.x - v.x) / dt - v.vx) * k; v.vy += ((m.y - v.y) / dt - v.vy) * k; v.x = m.x; v.y = m.y; v.T = M.T; } } if (this.vit.size > 90) for (const [k, v] of this.vit) if (v.T < M.T - 1) this.vit.delete(k); }
+  cibler(M, p) {
+    let b = null, bn = 1e9; const L = M.L; for (const q of M.mo) { if (q.k === 'veilleur' || q.k === 'mimic' && q.dort || q.nt && q.k !== 'duelliste') continue; const d = dist(q.x, q.y, p.x, p.y); if (d > (q.k === 'sonneur' || q.k === 'mortier' ? 560 : 470) || q.dort && d > 330 || !L.vue(p.x, p.y, q.x, q.y)) continue; const n = d - (PRIO[q.k] || 0) * this.niv - (1 - q.pv / q.pvm) * 70 - (q === this.cib ? 45 : 0) + (q.dort ? 120 : 0) - (q.eto > 0 || q.s === 'rec' ? 50 : 0) + (q.k === 'duelliste' && q.nt ? 200 : 0); if (n < bn) { bn = n; b = q; } }
+    this.cib = b; if (b) { this.dm = dist(b.x, b.y, p.x, p.y); this.vm = true; } return b;
+  }
+  viser(M, p, m, I, garde) {
+    const v = this.vit.get(m.id) || { vx: 0, vy: 0 }, VT = { arc: 1340, ricochet: 760, boomerang: 640, toupie: 420, tromblon: 1050 }, d = this.dm; let t = 0; for (const a of p.armes) if (a && VT[a.k]) t = Math.max(t, d / VT[a.k]); if (p.armes.some(a => a && a.k === 'bombes')) t = Math.max(t, .42); t *= borne(this.niv, 0, 1);
+    const x = m.x + v.vx * t, y = m.y + v.vy * t, A = Math.atan2(y - p.y, x - p.x); I.a = A + (this.hz.n() - .5) * .3 * (1 - this.niv); I.vise = dist(x, y, p.x, p.y); if (garde && this.niv > .5) return; const l = p.armes.filter(Boolean).length, frappe = m.fr > 0 || m.s === 'prep';
+    p.armes.forEach((a, i) => { if (!a || d > portee(a.k) + m.r + (a.k === 'arc' || a.k === 'marteau' || a.k === 'katana' ? 90 : 25)) return; const h = p.h[i], W = ARMES[a.k]; let f = true;
+      if (a.k === 'katana') f = h.ch < 1 || d > W.portee + 20 || frappe && this.niv > .8 && p.dashs < 1; else if (W.charge) f = h.ch < 1 || d > portee(a.k) + m.r + 30; else if (a.k === 'bouclier') f = frappe ? true : h.s < 1 && M.T * 4 % 1 < .5; else if (a.k === 'lentille') f = h.ch < .92; else if (a.k === 'griffes') f = p.pv > 35 || m.pv < 60; else if (a.k === 'faux') f = d > 84 - m.r * .4 && d < 152 + m.r; else if (a.k === 'mines') f = (l < 2 || d < 260) && M.objets.filter(o => o.k === 'mine' && o.p === p.id).length < 4; else if (a.k === 'bombes') f = d > 60;
+      if (f) I[i ? 'tir2' : 'tir'] = true; if (a.k === 'fleau') I.a = A + Math.sin(M.T * 9) * 1.1; });
+  }
+  /* tout ce qui va blesser dans la prochaine seconde : [moment du début, moment de fin, forme, dégâts, long] */
+  menaces(M, p) {
+    const l = [], T = M.T, rt = .03 + .32 * (1 - this.niv), neuf = k => { const v = this.vus.get(k); if (v === undefined) { this.vus.set(k, T); return rt < .05; } return T - v >= rt; }, R = R_J + 5;
+    if (this.vus.size > 300) for (const [k, t] of this.vus) if (t < T - 8) this.vus.delete(k);
+    for (const h of M.dangers) if (!h.ami && h.t < .95 && Math.abs(h.x - p.x) < 900 && Math.abs(h.y - p.y) < 900 && !p.vusH.has(h.id) && neuf(h.id) && (h.libre || M.L.vue(h.x, h.y, p.x, p.y))) l.push([Math.max(0, h.t), h.t + h.d, (t, x, y) => toucheZone(h, x, y, R), h.dmg, 0]);
+    for (const b of M.tirs) { if (b.ami && b.soi !== p.id || p.vusH.has('b' + b.id)) continue; const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy), v = Math.hypot(b.vx, b.vy) || 1; if (d > v * .8 + 190 || !neuf('b' + b.id)) continue; const f = b.reb > 0 ? 9 : M.L.rayon(b.x, b.y, b.vx / v, b.vy / v, v * .9).d / v; l.push([0, f, (t, x, y) => (b.x + b.vx * t - x) ** 2 + (b.y + b.vy * t - y) ** 2 < (b.r + R + 2) ** 2, b.ami ? 9 : b.dmg, 0]); }
+    for (const m of M.mo) { const d = dist(m.x, m.y, p.x, p.y); if (d > 760 || m.dort) continue; const Z = (m.r + R + 3) ** 2;
+      if (m.fr > 0 && !p.vusH.has('m' + m.id + ':' + (m.nf || 0))) { const v = this.vit.get(m.id) || { vx: 0, vy: 0 }, fin = m.s === 'fr' ? Math.max(.05, m.t) : .8; l.push([0, fin, (t, x, y) => (m.x + v.vx * t - x) ** 2 + (m.y + v.vy * t - y) ** 2 < Z, m.fr, m.k === 'veilleur' || m.k === 'statue' ? 1 : 0]); }
+      else if (m.s === 'prep' && (BONDS[m.k] || m.typ === 1) && neuf('p' + m.id + ':' + (m.nf || 0))) { const g = m.typ === 1 ? 620 : BONDS[m.k], w = m.typ === 1 ? 700 : 560, c = Math.cos(m.a), s = Math.sin(m.a), t0 = Math.max(0, m.t); if (t0 < .8) l.push([t0, t0 + g / w, (t, x, y) => { const u = Math.min(g, (t - t0) * w); return (m.x + c * u - x) ** 2 + (m.y + s * u - y) ** 2 < Z; }, m.typ === 1 ? 32 : 18, 0]); } }
+    for (const q of M.pieges) { const mx = q.x + (q.dx || Math.cos(q.a || 0)) * q.l / 2 || q.x, my = q.y + (q.dy || Math.sin(q.a || 0)) * q.l / 2 || q.y; if (Math.abs(mx - p.x) > 260 + (q.l || 0) / 2 || Math.abs(my - p.y) > 260 + (q.l || 0) / 2) continue; const F = {}; l.push([0, .95, (t, x, y) => { const k = Math.round(t * 60), f = F[k] || (F[k] = formePiege(q, T + t)); return f.on && toucheZone(f, x, y, R - 1); }, q.dmg, 1]); }
+    return l;
+  }
+  /* premier coup reçu en marchant dans une direction : [moment, coût] */
+  risque(l, x, y, ux, uy, v, max, deb = 0) { let t1 = 9, c = 0; for (const [a, b, f, d, long] of l) for (let t = Math.max(a, deb); t <= Math.min(b, .95); t += .04) { const s = Math.min(max, v * Math.max(0, t - deb)); if (f(t, x + ux * s, y + uy * s)) { if (t < t1) t1 = t; c += d * (30 - t * 16) * (long ? 1.3 : 1); break; } } return [t1, c]; }
+  bouger(M, p, I, g, combat, m, dt) {
+    const L = M.L, l = this.menaces(M, p), N = 16, v = V_J * (p.eau ? .75 : 1) * (p.colle ? .5 : 1) * (p.sang ? .62 : 1), autres = M.mo.filter(q => !q.dort && !q.nt && q !== m && q.k !== 'veilleur' && dist(q.x, q.y, p.x, p.y) < 190), pf = this.niv > .85 && p.dashs === 2;
+    const q = g ? Math.hypot(g.dx, g.dy) || 1 : 1, gx = g ? g.dx / q : 0, gy = g ? g.dy / q : 0, force = this.bloc > 2.5 ? .25 : 1;
+    const envie = (x, y, ux, uy) => { let c = 0; if (g) c -= (ux * gx + uy * gy) * 110; if (combat) { const e = dist(x, y, m.x, m.y); c += Math.abs(e - combat.r) * (e < combat.r ? 1.1 : .9); if (m.k === 'sentinelle' && !(m.eto > 0) && m.s !== 'rec') c += Math.max(0, 1.5 - Math.abs(angDiff(m.a, Math.atan2(y - m.y, x - m.x)))) * 90; if (!L.vue(x, y, m.x, m.y)) c += 90; }
+      for (const o of autres) { const e = dist(x, y, o.x, o.y) - o.r; if (e < 105) c += (105 - e) * .9; } if (this.ancre) c += Math.max(0, dist(x, y, this.ancre.x, this.ancre.y) - this.ancre.r) * 6; for (const t of M.toiles) if (dist(x, y, t.x, t.y) < t.r + 8) c += 45; return c; };
+    let best = null; const essai = (ux, uy) => { const max = ux || uy ? Math.max(0, L.rayon(p.x, p.y, ux, uy, 330).d - R_J - 1) : 0, s = Math.min(max, 85), [t1, c] = this.risque(l, p.x, p.y, ux, uy, ux || uy ? v : 0, max); let n = envie(p.x + ux * s, p.y + uy * s, ux, uy) + c * force * (pf ? .3 : 1) + (max < 14 && (ux || uy) ? 50 : 0); if (this.dir && (ux || uy)) n -= (ux * this.dir[0] + uy * this.dir[1]) * 14; if (!best || n < best.n) best = { n, ux, uy, t1, c }; };
+    essai(0, 0); if (g) essai(gx, gy); for (let i = 0; i < N; i++) essai(Math.cos(i * TAU / N), Math.sin(i * TAU / N));
+    this.dir = [best.ux, best.uy]; I.dx = best.ux; I.dy = best.uy; const immob = g && !combat && Math.hypot(p.x - (this.ox ?? p.x), p.y - (this.oy ?? p.y)) < 40; if (!immob) { this.ox = p.x; this.oy = p.y; this.bloc = 0; } else if (!this.ancre) { this.bloc += dt; if (this.bloc > 4) { this.bloc = 0; this.ox = undefined; } }
+    /* coup impossible à éviter en marchant : esquive au tout dernier moment, vers l'endroit le plus sûr */
+    if (best.t1 <= .07 && p.dashs > 0 && p.dashT <= 0 && p.inv <= .02 && this.hz.n() < .25 + this.niv) { let b = null; for (let i = 0; i < N; i++) { const ux = Math.cos(i * TAU / N), uy = Math.sin(i * TAU / N), s = Math.min(163, Math.max(0, L.rayon(p.x, p.y, ux, uy, 200).d - R_J)), [, c] = this.risque(l, p.x + ux * s, p.y + uy * s, 0, 0, 0, 0, .21), n = c + envie(p.x + ux * s, p.y + uy * s, ux, uy) * .5; if (!b || n < b.n) b = { n, ux, uy }; } I.dash = true; I.dx = b.ux; I.dy = b.uy; }
+    else if (g && !combat && !l.length && p.dashs === 2 && this.niv > .85 && this.presse(M, p)) { I.dash = true; I.dx = gx; I.dy = gy; }
+  }
+  presse(M, p) { return M.mode === 'fuite' || this.but && this.but.ami; }
+  /* but : relever, sceau commencé, rester avec les joueurs humains, porte ouverte, objets utiles, puis l'inconnu */
+  choisir(M, p) {
+    if (this.t > 0 && this.but && !(this.but.ob && !M.objets.includes(this.but.ob)) && !(this.but.ami && !this.but.ami.tombe)) return this.but; this.t = .3; const L = M.L, D = M.fluxDe(p), dd = o => D[L.id(Math.min(L.n - 1, caseDe(o.x)), Math.min(L.m - 1, caseDe(o.y)))];
+    const connu = o => M.vu[L.id(caseDe(o.x), caseDe(o.y))], but = (o, x) => this.but = { x: o.x, y: o.y, ...x }, hum = M.j.filter(q => !q.robot && !q.tombe).sort((a, b) => dd(a) - dd(b))[0], rang = M.j.filter(q => q.robot).indexOf(p);
+    /* relais allumé qui rapproche beaucoup d'un point */
+    const saut = o => { if (p.tpCd > 0 || dd(o) < 9 || this.cib && !o.tombe) return 0; const E = M.fluxDe(o); let b = 0, bn = dd(o) - 5; for (const r of M.objets) if (estRelais(r)) { const v = E[L.id(caseDe(r.x), caseDe(r.y))]; if (v < bn) { bn = v; b = r.id; } } return b; };
+    /* relever : le plus pressé d'abord. Tous les robots y vont, sauf si quelqu'un s'en occupe déjà au calme */
+    const ko = M.j.filter(q => q.tombe && q !== p && dd(q) < 9999).sort((a, b) => dd(a) - (15 - (a.autoT || 0)) - dd(b) + (15 - (b.autoT || 0)))[0]; if (ko && !M.j.some(q => q !== p && q.robot && !q.tombe && !M.mo.some(m => !m.dort && dist(m.x, m.y, ko.x, ko.y) < 160) && dist(q.x, q.y, ko.x, ko.y) < 60)) return but(ko, { ami: ko, tp: saut(ko) });
+    const sc = M.objets.find(o => o.k === 'sceau' && o.act && !o.on && dd(o) < 14); if (sc) return but(sc, { r: sc.ty === 1 ? 92 : 170 });
+    if (M.mode === 'veillee') { let b = null, bn = 5; for (const o of M.objets) if (['huile', 'coeur', 'arme'].includes(o.k) && dd(o) < bn && (o.k !== 'coeur' || p.pv < 70) && (o.k !== 'arme' || this.veutArme(M, p, o))) { bn = dd(o); b = o; } return b ? but(b, { ob: b, e: b.k === 'arme' }) : but({ x: M.lant.x + Math.cos(M.j.indexOf(p) * 1.6) * 90, y: M.lant.y + Math.sin(M.j.indexOf(p) * 1.6) * 90 }, { r: 60 }); }
+    if (p.pv < 60) { const c = M.objets.filter(o => o.k === 'coeur' && connu(o) && dd(o) < 9 && !(hum && hum.pv < 55)).sort((a, b) => dd(a) - dd(b))[0]; if (c) return but(c, { ob: c }); }
+    if (hum && dd(hum) > 5) return but(hum, { r: 130, tp: saut(hum) });
+    const libre = !M.ferme && !M.objets.some(o => o.k === 'sceau' && !o.on);
+    if (M.mode === 'pillage' && (p.or > 220 || p.or > 0 && M.T > 340)) { const l = [M.lant, ...M.objets.filter(estRelais)].sort((a, b) => dd(a) - dd(b))[0]; return but(l); }
+    const boss = M.mo.find(q => MONSTRES[q.k].boss); if (boss && dd(boss) < 9999 && M.tEt > (hum ? 90 : 45)) return but(boss);
+    const portes = M.objets.filter(o => o.k === 'porte' && connu(o)).sort((a, b) => dd(a) - dd(b)); if (libre && portes.length) { /* c'est l'humain qui choisit la porte : le robot n'ouvre que celle où il est déjà */ const q = hum ? portes.find(o => dist(hum.x, hum.y, o.x, o.y) < 260 || M.nVag >= 4) : portes[0]; if (q) return but(q); if (hum) return but(hum, { r: 130 }); }
+    let b = null, bn = 1e9; const autres = M.j.filter(q => q !== p);
+    for (const o of M.objets) { if (!connu(o) || o.k === 'porte' || o.k === 'mine' || (o.k === 'balise' && (o.on || dd(o) > 3)) || (o.k === 'sceau' && o.on) || (o.k === 'coeur' && p.pv > 70) || o.k === 'arme' && !this.veutArme(M, p, o)) continue; if (hum && dist(o.x, o.y, hum.x, hum.y) > 7 * PAS) continue; const d = dd(o) - (o.k === 'sceau' ? 4 : 2); if (d < bn) { bn = d; b = o; } }
+    if (b) return but(b, { ob: b, e: b.k === 'arme' || b.k === 'sceau' });
+    /* inconnu : chacun préfère l'endroit loin des autres, sans quitter les humains */
+    let c = -1; bn = 1e9; for (let i = 0; i < D.length; i++) if (!M.vu[i] && D[i] < 9999) { const x = centre(i % L.n), y = centre(Math.floor(i / L.n)); let v = D[i]; for (const q of autres) v += 5 / (1 + dist(q.x, q.y, x, y) / 300); if (hum) v += dist(hum.x, hum.y, x, y) / PAS * 1.2; if (v < bn) { bn = v; c = i; } }
+    if (c >= 0) return but({ x: centre(c % L.n), y: centre(Math.floor(c / L.n)) }); if (portes.length) return but(portes[0]); return but(M.lant, { r: 90 });
+  }
+  /* jamais voler une arme à un humain : on ne la prend que si elle n'améliore aucun d'eux */
+  veutArme(M, p, o) { const mieux = q => !q.armes[1] || q.armes.some(a => a && a.k === o.a) || valArme(o) > Math.min(...q.armes.map(valArme)) * 1.05; return mieux(p) && !M.j.some(q => !q.robot && mieux(q)); }
+  aller(M, p, o, I) { const f = { x: p.x, y: p.y, a: 0, r: R_J }; M.aller(f, o.x, o.y, 100, .1); const dx = f.x - p.x, dy = f.y - p.y, d = Math.hypot(dx, dy) || 1; I.dx = dx / d; I.dy = dy / d; }
+}
