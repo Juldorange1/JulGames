@@ -18,7 +18,7 @@ const Musique = {
     return this.combat || this.LIEU[M.lieu] || 'e1';
   },
   maj(dt) {
-    Son.ambiance(dt); if (!this.pret) return; const k = this.on = this.choisir(dt), v = Son.mus * .9; if (v > 0) this.piste(k); const cache = document.hidden && !Reseau.role, cb = cache ? 0 : Jeu.etat === 'jeu' ? Son.bas ?? 1 : .8; this.bas += borne(cb - this.bas, -dt / 1.5, dt / 1.5);
+    Son.ambiance(dt); if (!this.pret) return; const k = this.on = this.choisir(dt), v = this.vs = (this.vs ?? 0) + borne(Son.mus * .9 - (this.vs ?? 0), -dt / .8, dt / .8); if (v > 0) this.piste(k); const cache = document.hidden && !Reseau.role, cb = cache ? 0 : Jeu.etat === 'jeu' ? Son.bas ?? 1 : .8; this.bas += borne(cb - this.bas, -dt / 1.5, dt / 1.5);
     for (const q of Object.values(this.l)) {
       q.x = borne(q.x + (q.k === k ? 1 : -1) * dt / this.FONDU, 0, 1); const c = q.L[q.i], d = c.a.duration;
       if (d > 8 && c.a.currentTime > d - this.FONDU - .3) { q.i = 1 - q.i; q.L[q.i].a.currentTime = 0; }

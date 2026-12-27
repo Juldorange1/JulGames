@@ -189,9 +189,9 @@ function recevoirJoueur(M, p, e, act) {
   else if (e.t === 'fusee') p.fusees = Math.min(4, p.fusees + e.v);
   else if (e.t === 'prends') {
     /* même arme : elles fusionnent (+1 niveau). Sinon elle va dans la main choisie, et l'ancienne tombe au sol */
-    const N = { k: e.k, n: e.n, r: e.r || 0, w: e.w || [], p: p.perf && p.perf[e.k] || 0 }, ici = p.armes.findIndex(a => a && a.k === e.k); let s = mainRemplacee(p);
+    const N = { k: e.k, n: e.n, r: e.r || 0, w: e.w || [], p: 0 }, ici = p.armes.findIndex(a => a && a.k === e.k); let s = mainRemplacee(p);
     if (ici >= 0) { const v = p.armes[ici]; s = ici; if (v.r > N.r) { N.r = v.r; N.w = v.w; } N.n = Math.max(v.n, N.n) + 1; act({ t: 'fx', k: 'fusion', x: p.x, y: p.y, v: N.r }); }
-    const v = p.armes[s]; p.choixM = 0; p.armes[s] = N; p.h[s] = mainNeuve(); p.maxRar = Math.max(p.maxRar || 0, N.r); if (v && ici < 0) act({ t: 'jette', a: v.k, n: v.n, r: v.r, w: v.w });
+    const v = p.armes[s]; p.choixM = 0; N.p = v && v.p || 0; p.armes[s] = N; p.h[s] = mainNeuve(); p.maxRar = Math.max(p.maxRar || 0, N.r); if (v && ici < 0) act({ t: 'jette', a: v.k, n: v.n, r: v.r, w: v.w });
   } else if (e.t === 'forge') { for (const a of p.armes) if (a) a.n += e.v; p.forgeT = p.tps;
   } else if (e.t === 'place') { const g = { pv: p.pv, tombe: p.tombe }; p.neuf(); p.x = e.x; p.y = e.y; p.inv = 1.5; p.pv = e.debut ? p.pvm : Math.min(p.pvm, (g.tombe ? p.pvm * .3 : g.pv) + p.pvm * .12); p.tpSur = 0; if (!e.debut) p.fusees = Math.min(4, p.fusees + 1); }
 }

@@ -20,6 +20,8 @@ const Son = {
   },
   /* chaque fichier est mesuré : tous jouent au même niveau, quel que soit l'enregistrement */
   async charger() { await Promise.all(this.FICHIERS.map(async f => { try { const a = await this.c.decodeAudioData(await (await fetch('sfx/' + f)).arrayBuffer()), d = a.getChannelData(0), H = Math.floor(a.sampleRate * .05); let m = .001; for (let i = 0; i < d.length; i += H) { let s = 0, k = Math.min(d.length, i + H); for (let j = i; j < k; j++) s += d[j] * d[j]; m = Math.max(m, Math.sqrt(s / (k - i))); } this.buf[f.split('.')[0]] = { a, g: Math.min(5, .3 / m) }; } catch (e) { } })); },
+  /* volumes des réglages, ou zéro si le son est coupé ; la musique s'efface en douceur et reprend où elle en était */
+  applique() { const r = Save.d.reg; this.vol = r.muet ? 0 : r.son / 100; this.mus = r.muet ? 0 : r.mus / 100; this.regler(); },
   regler() { if (!this.c) return; const t = this.c.currentTime; this.gs.gain.setTargetAtTime(this.vol * .5, t, .1); },
   baisser(f) { this.bas = f; },
   sortie(pan, sec) { const c = this.c, g = c.createGain(); let d = g; if (c.createStereoPanner && Math.abs(pan) > .04) { d = c.createStereoPanner(); d.pan.value = borne(pan, -.8, .8); g.connect(d); } d.connect(this.gs); if (!sec && this.env && !(Jeu.R && Jeu.R.pal > 1)) d.connect(this.env); return g; },

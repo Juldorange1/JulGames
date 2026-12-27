@@ -2,15 +2,15 @@
    Plus un sort est long à ouvrir, plus sa jauge est courte et son effet fort, mais plus il est dur à réussir. */
 'use strict';
 const CLASSES = {
-  rempart: { nom: 'Rempart', ico: 'c_rempart', c: '#7fb0ff', k: { ar: .92 }, but: 'Protéger, bloquer, étourdir', tal: 'Tu encaisses 8 % de dégâts en moins.' },
-  furie: { nom: 'Furie', ico: 'c_furie', c: '#ff7a5a', k: { fo: 1.06 }, but: 'Faire très mal, tout casser', tal: 'Tes armes font 6 % de dégâts en plus.' },
-  eclair: { nom: 'Éclair', ico: 'c_eclair', c: '#ffe45c', k: { vit: 1.05 }, but: 'Aller vite, foudroyer, se téléporter', tal: 'Tu cours 5 % plus vite.' },
-  soigneur: { nom: 'Soigneur', ico: 'c_soigneur', c: '#7dffa8', k: { rel: 1.8, soi: 1.12 }, but: 'Soigner, relever, empoisonner', tal: 'Les soins te rendent 12 % de vie en plus, et tu relèves plus vite.' },
-  temps: { nom: 'Mystique', ico: 'c_temps', c: '#c0a0ff', k: { cad: .95 }, but: 'Le temps, les illusions, les malédictions', tal: 'Tes armes frappent 5 % plus souvent.' },
+  rempart: { nom: 'Rempart', ico: 'c_rempart', c: '#7fb0ff', k: { ar: .92 }, arm: ['boomerang', 'tromblon'], but: 'Protéger, bloquer, étourdir', tal: 'Tu encaisses 8 % de dégâts en moins.' },
+  furie: { nom: 'Furie', ico: 'c_furie', c: '#ff7a5a', k: { fo: 1.06 }, arm: ['flammes', 'bombes'], but: 'Faire très mal, tout casser', tal: 'Tes armes font 6 % de dégâts en plus.' },
+  eclair: { nom: 'Éclair', ico: 'c_eclair', c: '#ffe45c', k: { vit: 1.05 }, arm: ['foudre', 'ricochet'], but: 'Aller vite, foudroyer, se téléporter', tal: 'Tu cours 5 % plus vite.' },
+  heraut: { nom: 'Héraut', ico: 'c_heraut', c: '#7dffa8', k: { rel: 1.5 }, arm: ['lucioles', 'givre'], but: 'Rendre toute l’équipe plus forte, toi compris', tal: 'Toi et tes amis proches faites 5 % de dégâts en plus. Seul, tes chants durent un tiers de temps en plus.' },
+  temps: { nom: 'Mystique', ico: 'c_temps', c: '#c0a0ff', k: { cad: .95 }, arm: ['arc', 'fronde'], but: 'Le temps, les illusions, les malédictions', tal: 'Tes armes frappent 5 % plus souvent.' },
 };
 Object.assign(ICO, {
   c_rempart: 'M3 19a9 9 0 0 1 18 0zM12 10v9M7.500 11.800L9 19M16.500 11.800L15 19M2 21.500h20', c_furie: 'M3 12h12M10 6l7 6-7 6M20 3v5M20 16v5M22 9l-3 3 3 3', c_eclair: 'M14 2L7 13h5l-2 9 8-12h-5zM2 7h4M1 12h4M2 17h4',
-  c_soigneur: 'M12 21C6 16 4 13 4 9.500 4 7 6 5.500 8 5.500c1.800 0 3 1 4 2.500 1-1.500 2.200-2.500 4-2.500 2 0 4 1.500 4 4 0 3.500-2 6.500-8 11.500zM12 10v6M9 13h6', c_sapeur: 'M2 5h8v5H2zM2 10h5v5H2zM2 15h8v5H2zM15 9l1-4M17 12l5-2M15 15l5 4M13 12h1',
+  c_heraut: 'M5 22V2M5 3h14l-4 4.500 4 4.500H5M9 7.500h4M2 22h6', s_hymne: 'M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 18V5l12-2v12M9 9l12-2', s_cor: 'M3 9v6h4l9 5V4L7 9zM19 9a4 4 0 0 1 0 6M8 15l1 6h3l-1-4', s_marche: 'M4 20l5-8-5-8M11 20l5-8-5-8M18 20l3-8-3-8', s_echos: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z', s_etendard: 'M12 22V2M12 3h9l-3 3.500L21 10h-9M12 3H7M4 22a8.500 3 0 0 1 16 0', s_vis: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 1v6M12 17v6M1 12h6M17 12h6', c_sapeur: 'M2 5h8v5H2zM2 10h5v5H2zM2 15h8v5H2zM15 9l1-4M17 12l5-2M15 15l5 4M13 12h1',
   c_temps: 'M6 2h12M6 22h12M7 2c0 6 5 7 5 10S7 16 7 22M17 2c0 6-5 7-5 10s5 4 5 10M9.500 19h5', c_passeur: 'M12 3c4 0 6 4 6 9s-2 9-6 9-6-4-6-9 2-9 6-9zM12 8v8M9 13l3 3 3-3M2 12h2M20 12h2', c_illusion: 'M9 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM3 20c0-5 2-8 6-8s6 3 6 8M16 4a3 3 0 0 1 0 6M17 12c3 1 4 4 4 8',
   c_artificier: 'M5 21l4-8h6l4 8zM8 13V9h8v4M12 9V6M12 6l8-3M10 4a2 2 0 1 0 4 0', c_meneur: 'M4 10v4h3l7 5V5l-7 5zM17 9c2 2 2 4 0 6M19.500 6.500c4 3.500 4 7.500 0 11M7 14v5h3',
   sablier: 'M6 2h12M6 22h12M7 2c0 6 5 7 5 10S7 16 7 22M17 2c0 6-5 7-5 10s5 4 5 10M9.500 19h5', tresor: 'M3 11c0-4 3-6 5-6h8c2 0 5 2 5 6zM3 11v8h18v-8M10 11v4h4v-4M12 1v2M5 2l1 1.500M19 2l-1 1.500',
@@ -26,7 +26,7 @@ const RANGS = [{ nom: 'Simple', c: '#cfc8e0', jau: 1, ok: 1, rate: 1, marge: 0 }
 const rangSort = i => i < 7 ? 0 : i < 14 ? 1 : 2;
 const actif = (M, p, b) => !!(p.buf && p.buf[b] > M.T);
 const dansDome = (M, x, y) => (M.zones || []).some(z => z.k === 'dome' && dist(z.x, z.y, x, y) < z.r);
-const forceEq = (M, p) => p.k.fo * (actif(M, p, 'chant') ? 1.35 : 1) * (actif(M, p, 'pacte') ? 1.8 : 1) * (actif(M, p, 'sur') ? 2 : 1);
+const forceEq = (M, p) => p.k.fo * (actif(M, p, 'chant') ? 1.35 : 1) * (actif(M, p, 'pacte') ? 1.8 : 1) * (actif(M, p, 'sur') ? 2 : 1) * (M.j.some(q => q.cl === 'heraut' && !q.tombe && (q === p || dist(q.x, q.y, p.x, p.y) < 320)) ? 1.05 : 1);
 /* les zones qu'on dirait vivantes : les monstres les attaquent */
 /* dégâts à faire pour remplir la jauge */
 const JAUGE = 2300;
@@ -63,7 +63,7 @@ Object.assign(Monde.prototype, {
         if (z.c <= 0) { const b = this.voisin(z, 460); z.c = !b ? .12 : { tourelle: .34, echo: .34, esprit: .5, arbre: .5 }[z.k]; if (b) { z.a = Math.atan2(b.y - z.y, b.x - z.x); this.tir({ ami: 1, p: z.p, k: 'luciole', x: z.x + Math.cos(z.a) * 20, y: z.y + Math.sin(z.a) * 20, vx: Math.cos(z.a) * 520, vy: Math.sin(z.a) * 520, r: 7, dmg: z.d, vie: 1.2, cher: 5, pou: 1 }); this.fx('tourelle', z.x, z.y, { a: z.a }); } }
         z.s = (z.s || 1) - dt; if (z.s <= 0) { z.s = 1; if (z.k === 'esprit' && P(z)) this.soigne(P(z), 2); if (z.k === 'arbre') for (const q of this.j) if (!q.tombe && dist(q.x, q.y, z.x, z.y) < z.r) this.soigne(q, z.soin); }
       } else if (z.k === 'lent') { for (const m of mo) if (dist(m.x, m.y, z.x, z.y) < z.r + m.r) m.gel = Math.max(m.gel || 0, .25); }
-      else if (z.k === 'sanctuaire') { for (const m of mo) if (!MONSTRES[m.k].boss && dist(m.x, m.y, z.x, z.y) < z.r + m.r) { m.gel = Math.max(m.gel || 0, .25); this.pousserM(m, z.x, z.y, 26); } if (z.c <= 0) { z.c = 1; for (const q of this.j) if (dist(q.x, q.y, z.x, z.y) < z.r) { if (q.tombe) z.leve(q); else this.soigne(q, 6); } } }
+      else if (z.k === 'sanctuaire') { for (const m of mo) if (!MONSTRES[m.k].boss && dist(m.x, m.y, z.x, z.y) < z.r + m.r) { m.gel = Math.max(m.gel || 0, .25); this.pousserM(m, z.x, z.y, 26); } if (z.c <= 0) { z.c = 1; for (const q of this.j) if (dist(q.x, q.y, z.x, z.y) < z.r) { if (q.tombe) z.leve(q); else { this.soigne(q, 4); this.buffer(q, 'chant', 1.4); } } } }
       else if (z.k === 'leurre') { if (z.vx || z.vy) this.avancerZone(z, dt); if (z.t <= 0 && z.d) this.danger({ ami: 1, x: z.x, y: z.y, r: 150, t: .05, d: .05, k: 'bombe', mo: z.d, pj: z.p, pou: 1, libre: 1 }); }
       else if (z.k === 'aire') {
         const dedans = m => dist(m.x, m.y, z.x, z.y) < z.r + m.r && L.vue(z.x, z.y, m.x, m.y), tic = z.c <= 0; if (tic) z.c = .4; z.s = (z.s || .5) - dt;

@@ -66,7 +66,8 @@ const ICO = {
   flamme: 'M12 21c-4 0-6-2.500-6-6 0-4 4-6 4-11 5 3 8 7 8 11 0 3.500-2 6-6 6z',
   esquive: 'M3 8h10M3 12h7M3 16h10M14 5l7 7-7 7',
   chrono: 'M12 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 10v4l3 2M10 2.500h4',
-  secours: 'M12 2.500c3.500 4 5.500 6.500 5.500 10a5.500 5.500 0 0 1-11 0c0-3.500 2-6 5.500-10zM12 10v5M9.500 12.500h5M7 21.500h10',
+  clavier: 'M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M9.500 14h5M18 14h.01', son: 'M3 9v6h4l5 4V5L7 9zM16 9a4 4 0 0 1 0 6M18.500 6a8 8 0 0 1 0 12', muet: 'M3 9v6h4l5 4V5L7 9zM16 9l6 6M22 9l-6 6',
+  secours: 'M12 21C6 16 3 13 3 9c0-2.500 2-4.500 4.500-4.500 2 0 3.500 1 4.500 2.800 1-1.800 2.500-2.800 4.500-2.800C19 4.500 21 6.500 21 9c0 4-3 7-9 12zM12 9v6M9 12h6',
   profondeur: 'M12 3v17M6 14l6 6 6-6M4 5h4M16 5h4',
   carte: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
   succes: 'M7 4h10v5a5 5 0 0 1-10 0zM7 5H4c0 4 1.500 5 3 5M17 5h3c0 4-1.500 5-3 5M12 14v4M8 21h8M9 18h6',
@@ -200,7 +201,7 @@ const MODES = {
   fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Monter fait gagner du temps', regle: 'Le temps qui reste est gardé d’un étage à l’autre, et chaque étage atteint en rajoute, de moins en moins. À zéro, vous perdez de la vie chaque seconde.', unite: 'étage' },
   veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'La grande lanterne est au centre. Elle a 100 points de vie, affichés en haut de l’écran. Seuls les monstres qui la frappent lui en enlèvent. À 0, elle s’éteint et la partie est perdue.', unite: 's' },
   maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, prends son arme, trouve la porte et passe au suivant.', unite: 'maître' },
-  infini: { nom: 'Infini', ico: 'infini', c: '#ff9ae0', court: 'Un personnage qui grandit pour toujours', regle: 'Ton personnage garde ses niveaux, ses armes et ses reliques d’une partie à l’autre. Il se joue seul. Tomber ne fait rien perdre. Tous les dix étages, tes deux armes changent au hasard.', unite: 'étage' },
+  infini: { nom: 'Infini', ico: 'infini', c: '#ff9ae0', court: 'Un personnage qui grandit pour toujours', regle: 'Ton personnage garde ses niveaux, ses armes et ses reliques d’une partie à l’autre. Il se joue seul. Tomber ne fait rien perdre. Toutes les dix salles, tes deux armes changent au hasard.', unite: 'étage' },
   jour: { nom: 'Défi du jour', ico: 'jour', c: '#9be28a', court: 'Le même défi pour tous', regle: 'L’équipe, les armes, la difficulté et les labyrinthes sont fixés pour la journée. Chacun a exactement la même partie.', unite: 'étage' },
 };
 const DIFFS = {

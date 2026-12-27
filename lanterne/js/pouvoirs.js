@@ -5,7 +5,7 @@ Object.assign(VOIX, {
   pou_rempart({ N, B, E, h }) { E('parade', .3, .7, { d: .8 }); N(196 * h, .7, .2, 'triangle', { f2: 262 * h }); B(.4, .14, 500, { f2: 1600, q: 1 }); },
   pou_furie({ N, B, E, h }) { E('cri2', .22, .8, { d: .8 }) || B(.4, .2, 400); E('explo_petite', .3, .85, { d: .6 }); N(98 * h, .5, .3, 'sawtooth', { f2: 55 }); },
   pou_eclair({ N, B, h }) { B(.22, .28, 5200, { f2: 900, q: 1.2 }); N(740 * h, .3, .08, 'sawtooth', { f2: 1480 * h }); N(110, .3, .2, 'sine', { f2: 60 }); },
-  pou_soigneur({ N, h, t }) { [523, 659, 784, 1047].forEach((f, i) => N(f * h, .5, .08, 'sine', { t: t + i * .07 })); },
+  pou_heraut({ N, h, t }) { [523, 659, 784, 1047].forEach((f, i) => N(f * h, .5, .08, 'sine', { t: t + i * .07 })); },
   pou_temps({ N, B, h, t }) { for (let i = 0; i < 4; i++) B(.03, .2, 2600 - i * 420, { q: 5, t: t + i * .11 }); N(660 * h, .9, .1, 'sine', { f2: 165 * h }); },
 });
 

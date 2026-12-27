@@ -117,3 +117,15 @@ table{border-spacing:18px 6px;font-size:17px;font-variant-numeric:tabular-nums}.
 .rang{font:inherit;font-size:17px;padding:2px 12px;margin-left:8px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);cursor:pointer;vertical-align:middle}
 #ui .g-tal,.grille.g-tal{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media (max-width:560px){#ui .g-tal,.grille.g-tal{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{font-size:16px;padding:6px 10px;gap:6px;max-width:100%}}
+
+/* version 13 : bouton du son, choix au clavier, armes de classe */
+#bson{position:fixed;right:18px;top:14px;z-index:31;width:46px;height:46px;display:grid;place-items:center;border-radius:13px;background:rgba(20,21,34,.72);border:1.5px solid var(--trait)}#bson:hover{border-color:var(--huile)}#bson.coupe{border-color:#ff8f7a}[data-ecran=jeu] #bson{right:auto;left:14px;top:10px;width:40px;height:40px}[data-ecran=jeu] #hg{left:66px}
+.clav :focus{outline:3px solid #ffe08a!important;outline-offset:3px;box-shadow:0 0 0 7px rgba(255,180,87,.28)}
+.armC{display:inline-flex;gap:6px;margin-left:4px;padding-left:10px;border-left:1.5px solid color-mix(in srgb,var(--c) 40%,transparent)}.armD .puce{display:flex;align-items:center;gap:8px;padding:4px 13px;color:var(--texte)}
+.deux{display:grid;grid-template-columns:repeat(2,minmax(0,320px));justify-content:center;gap:16px;width:100%}.deux .pou{gap:12px;padding:18px 14px}.pouB{display:flex;flex-direction:column;align-items:center;gap:6px}.deux p{display:block}
+#hsec{align-items:center;gap:5px;font-size:19px;white-space:nowrap}
+@media (max-width:760px),(max-height:560px){.armC{display:none}#bson{right:12px;top:10px}#haut{padding-right:54px}}@media (max-height:480px){#detail:has(.hero) .ligne:has(.cls){top:auto;bottom:-6px}.deux .pou{padding:8px 12px;gap:6px}}
+@media (max-width:560px){#detail:has(.hero) p{display:none}.regl label{flex-wrap:wrap;gap:8px}.regl{width:100%;min-width:0}.regl label .puce{padding:6px 10px}.regl input{width:150px}.deux{gap:8px}.deux .pou{padding:12px 6px}.deux .b1{white-space:normal;padding:8px 6px;font-size:16px;line-height:1.2}}
+#hud:has(#chute:not([hidden])) #note{visibility:hidden}
+@media (max-height:480px){.gros{padding:6px 22px}#detail{gap:4px}.pouB{flex-flow:row wrap;justify-content:center;gap:2px 10px}.pouB .lab,.deux~p{display:none}.deux .pou .ic{width:30px!important;height:30px!important}}
+@media (max-width:560px){.regl .choix{gap:5px}.regl label .puce{padding:6px 8px}}

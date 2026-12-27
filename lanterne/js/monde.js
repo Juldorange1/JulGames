@@ -162,7 +162,7 @@ class Monde {
     /* soin au calme, relever, fin */
     let deb = 0; for (const p of this.j) {
       if (!p.tombe) { deb++; p.relT = 0; p.perT = 0; if (p.soinT > 4 && p.pv < p.pvm && this.huile > 0 && (this.mode !== 'veillee' || dist(p.x, p.y, this.lant.x, this.lant.y) < 150)) { p.sA = (p.sA || 0) + dt; if (p.sA >= 2.5) { p.sA = 0; this.soigne(p, 4); } } continue; }
-      p.relT = p.relT || 0; let k = 0; for (const q of viv) if (q !== p && (p.robot || !q.robot) && dist(p.x, p.y, q.x, q.y) < 75) { k += q.k.rel; p.relP = q; }
+      p.relT = p.relT || 0; let k = 0; for (const q of viv) if (q !== p && (p.robot || !q.robot) && dist(p.x, p.y, q.x, q.y) < REL_R) { k += q.k.rel; p.relP = q; }
       p.relT = Math.max(0, p.relT + dt * (k ? k / 1.5 : -.3)); if (p.relT >= 1) { this.st.releves++; if (p.relP) p.relP.relN = (p.relP.relN || 0) + 1; this.relever(p, 45, null, 'ami', p.relP && p.relP.id); continue; }
       /* le compte à rebours s'arrête pendant qu'on relève */
       const attente = this.attente; if (this.seulH === p) p.autoT = undefined; else if (this.limite) { if (!k) p.perT = (p.perT || 0) + dt; p.autoT = attente - p.perT; if (p.perT > attente) return this.fin('oubli', p.id); }
@@ -171,7 +171,9 @@ class Monde {
     if (this.seulH && this.nb > 1 && this.seulH.tombe && this.mode !== 'tuto') { const p = this.seulH; if (this.secours > 0) { if (p.tTombe > 1.6) this.flammeSecours(p); } else if (p.tTombe > 1.6) this.fin('mort'); return; }
     if (!deb && this.j.length) { if (this.mode === 'tuto') { for (const p of this.j) if (p.tTombe > 1.5) this.relever(p, 100, this.dep); } else if (this.nb === 1 && this.secours > 0) { const p = this.j[0]; if (p.tTombe > 1.6) this.flammeSecours(p); } else if (this.j.every(p => p.tTombe > 1.2)) this.fin('mort'); }
   }
-  /* avec des robots, personne ne peut relever le seul humain : il a plus de vie, et la flamme de secours */
+  /* quelqu'un peut-il venir relever ce joueur ? (un robot ne relève pas un humain) */
+  releve(p) { return this.mode !== 'tuto' && this.j.some(q => q !== p && (p.robot || !q.robot)); }
+  /* avec des robots, personne ne peut relever le seul humain : il a plus de vie, et des vies en réserve */
   get seulH() { const l = this.j.filter(p => !p.robot); return l.length === 1 ? l[0] : null; }
   flammeSecours(p) { this.secours--; this.relever(p, 70, null, 'secours'); this.fx('secours', p.x, p.y); for (const m of this.mo) if (dist(m.x, m.y, p.x, p.y) < 260) { this.pousserM(m, p.x, p.y, 500); m.eto = 1.6; } this.dangers = []; }
   relever(p, v, ou, c, par) { v = Math.round(v / 100 * p.pvm); if (c) this.tous({ t: 'msg', k: 'releve', c, p: p.id, par, n: this.secours }); p.relT = 0; if (p.tombe) { p.tombe = false; p.pv = v; p.tTombe = 0; } this.ev(p.id, { t: 'releve', v, ...(ou ? { x: ou.x + 20, y: ou.y + 20 } : {}) }); this.fx('releve', ou ? ou.x : p.x, ou ? ou.y : p.y); }

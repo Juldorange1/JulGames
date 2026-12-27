@@ -1,6 +1,6 @@
 /* Mode Infini : un personnage gardé pour toujours, sans niveau maximum. Ici, seulement les règles (aucun accès à l'écran). */
 'use strict';
-const PV_J = 150;
+const PV_J = 150, REL_R = 75, SALLES_ARMES = 10;
 /* force des monstres selon l'étage du mode Infini : monte doucement, sans jamais s'arrêter */
 const pvInf = P => (1 + .085 * (P - 1)) * (1 + .012 * (P - 1)), dgInf = P => 1 + .05 * (P - 1);
 const ST0 = { fo: 1, pvm: PV_J, ar: 1, cad: 1, das: 1, vit: 1, crit: 0, croc: 0, mir: 0, inv: 1, rage: 0, ecl: 1, xp: 1, ch: 1 };
@@ -30,7 +30,7 @@ const ALTER = {
   verre: { nom: 'Verre', ico: 'cristal', c: '#9fe8ff', desc: 'Tout le monde frappe une fois et demie plus fort, toi comme les monstres.' }, portails: { nom: 'Carrefour', ico: 'balise', c: '#62e0ff', desc: 'Six téléporteurs dans l’étage.' },
 };
 const BENED = { f: { nom: 'Force', c: '#ffb457', desc: '+10 % de dégâts' }, r: { nom: 'Vie', c: '#ff7f9a', desc: '+10 % de vie' }, s: { nom: 'Vitesse', c: '#aef0c0', desc: '+4 % de vitesse' } };
-const infNeuf = () => ({ niv: 1, xp: 0, ecl: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0 });
+const infNeuf = () => ({ niv: 1, xp: 0, ecl: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0, salles: 0 });
 const valEtage = P => 100 * (1 + .1 * (P - 1));
 /* expérience pour passer au niveau suivant : toujours un peu plus, jamais de fin */
 const besoinInf = L => Math.round(valEtage(L) * (.9 + L / 13));
@@ -48,8 +48,10 @@ function repartirInf(d) { const P = { force: 3, vigueur: 3, vivacite: .7, souffl
 function gainInf(d, x, e, s) { const n = d.niv; d.xp += x * s.xp; d.ecl += e * s.ecl; while (d.xp >= besoinInf(d.niv)) { d.xp -= besoinInf(d.niv); d.niv++; } return d.niv - n; }
 const coutArme = p => Math.round(18 * (1 + p) ** 1.55), gainArme = .06;
 const armeInf = (d, k, n) => { const a = d.arme[k] || {}; return { k, n, r: a.r || 0, w: a.w || [], p: a.p || 0 }; };
-/* une arme trouvée est gardée pour toujours si elle est plus belle que celle qu'on avait */
-function garderArme(d, a) { const v = d.arme[a.k] = d.arme[a.k] || { r: 0, w: [], p: 0 }; if ((a.r || 0) > v.r) { v.r = a.r; v.w = a.w || []; return true; } return false; }
+/* on garde d'une partie à l'autre les deux armes qu'on a en main. L'amélioration appartient à la main : elle reste quand l'arme change */
+function garderArmes(d, l) { const p = d.main.map(k => (d.arme[k] || {}).p || 0); d.main = l.map(a => a.k); d.arme = Object.fromEntries(l.map((a, i) => [a.k, { r: a.r || 0, w: a.w || [], p: p[i] || 0 }])); }
+/* tant qu'on n'a jamais joué en Infini, les armes sont celles de la classe */
+function armesClasse(d, cl) { if (d.max <= 1 && d.niv <= 1 && CLASSES[cl]) garderArmes(d, CLASSES[cl].arm.map(k => ({ k }))); }
 
 /* défi du jour : tout est fixé par la date, pareil pour tout le monde */
 function defiJour(cle) {
@@ -61,8 +63,8 @@ function defiJour(cle) {
 Object.assign(Monde.prototype, {
   gagne(x, e) { if (this.mode !== 'infini') return; this.gx = (this.gx || 0) + x; this.ge = (this.ge || 0) + e; /* versé souvent : quitter ou perdre la connexion ne fait presque rien perdre */ if (this.T - (this.tGain || 0) > 10) { this.tGain = this.T; this.verser(); } },
   verser() { if (this.gx > 0 || this.ge > 0) this.tous({ t: 'gain', x: Math.round(this.gx || 0), e: Math.round((this.ge || 0) * 10) / 10 }); this.gx = this.ge = 0; },
-  /* tous les dix étages, les deux armes changent au hasard ; niveau, rareté et pouvoirs restent */
-  brasser(prem) { if (this.mode !== 'infini' || prem || this.prof % 10 !== 1) return; for (const p of this.j) { const l = this.hz.melange(LISTE_ARMES.filter(k => !p.armes.some(a => a && a.k === k))).slice(0, 2); this.ev(p.id, { t: 'brasse', l }); } this.tous({ t: 'msg', k: 'brasse' }); },
+  /* toutes les dix salles finies, même en plusieurs parties, les deux armes changent au hasard ; rareté, pouvoirs et améliorations restent */
+  brasser(prem) { if (this.mode !== 'infini' || prem) return; this.salles = (this.salles || 0) + 1; if (this.salles < SALLES_ARMES) return; this.salles = 0; for (const p of this.j) { const l = this.hz.melange(LISTE_ARMES.filter(k => !p.armes.some(a => a && a.k === k))).slice(0, 2); this.ev(p.id, { t: 'brasse', l }); } this.tous({ t: 'msg', k: 'brasse' }); },
   /* les nouveautés arrivent petit à petit, jusqu'à l'étage 50 */
   sallesInf(prend, pose, r) {
     const P = this.prof, l = [], loin = q => q.d + (q.s === 1 ? 5 : 0) + r.n() * 6; if (r.chance(.55)) l.push('coffre'); if (P >= 2 && r.chance(.4)) l.push('autel'); if (P >= 3 && r.chance(.4)) l.push('stele'); if (this.a('tresor')) l.push('coffre');
