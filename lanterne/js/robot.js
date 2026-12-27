@@ -3,7 +3,7 @@
    niv = 1 : compagnon presque parfait. Plus bas : il réagit plus tard et vise moins bien. */
 'use strict';
 const PRIO = { sonneur: 260, chaman: 230, oeuf: 120, mortier: 70, cracheur: 70, oeil: 80, sangsue: 90, boutefeu: 60, nuee: 20, ombre: -40, statue: -30 };
-const PORT = { arc: 270, ricochet: 260, boomerang: 230, bombes: 230, foudre: 260, lentille: 300, toupie: 230, tromblon: 130, mines: 60, tambour: 100, aiguille: 420, disque: 210, lamevol: 230, rapiere: 88, flammes: 130, marteau: 84, faux: 128, fleau: 125, katana: 190 };
+const PORT = { arc: 270, ricochet: 260, boomerang: 230, bombes: 230, foudre: 260, lentille: 300, toupie: 230, tromblon: 130, mines: 60, tambour: 100, aiguille: 420, disque: 210, lamevol: 230, rapiere: 88, fouet: 270, javelot: 300, fronde: 290, fil: 150, revolver: 280, aimant: 135, lucioles: 290, givre: 280, flammes: 130, marteau: 84, faux: 128, fleau: 125, katana: 190 };
 const portee = k => PORT[k] || (ARMES[k].portee || 90) * .86;
 class Robot {
   constructor(niv = .7) { this.niv = niv; this.I = { dx: 0, dy: 0, a: 0, vise: 200 }; this.t = 0; this.hz = new Hasard(Math.floor(Math.random() * 1e9)); this.vus = new Map(); this.vit = new Map(); this.dir = null; this.bloc = 0; }
@@ -27,7 +27,7 @@ class Robot {
     this.cib = b; if (b) { this.dm = dist(b.x, b.y, p.x, p.y); this.vm = true; } return b;
   }
   viser(M, p, m, I, garde) {
-    const v = this.vit.get(m.id) || { vx: 0, vy: 0 }, VT = { arc: 1340, ricochet: 760, boomerang: 640, toupie: 420, tromblon: 1050, disque: 600, lamevol: 900 }, d = this.dm; let t = 0; for (const a of p.armes) if (a && VT[a.k]) t = Math.max(t, d / VT[a.k]); if (p.armes.some(a => a && a.k === 'bombes')) t = Math.max(t, .42); t *= borne(this.niv, 0, 1);
+    const v = this.vit.get(m.id) || { vx: 0, vy: 0 }, VT = { arc: 1340, ricochet: 760, boomerang: 640, toupie: 420, tromblon: 1050, disque: 600, lamevol: 900, javelot: 1050, fronde: 1100, revolver: 1250, givre: 640 }, d = this.dm; let t = 0; for (const a of p.armes) if (a && VT[a.k]) t = Math.max(t, d / VT[a.k]); if (p.armes.some(a => a && a.k === 'bombes')) t = Math.max(t, .42); t *= borne(this.niv, 0, 1);
     const x = m.x + v.vx * t, y = m.y + v.vy * t, A = Math.atan2(y - p.y, x - p.x); I.a = A + (this.hz.n() - .5) * .3 * (1 - this.niv); I.vise = dist(x, y, p.x, p.y); if (garde && this.niv > .5) return; const l = p.armes.filter(Boolean).length, frappe = m.fr > 0 || m.s === 'prep';
     p.armes.forEach((a, i) => { if (!a || d > portee(a.k) + m.r + (a.k === 'arc' || a.k === 'marteau' || a.k === 'katana' ? 90 : 25)) return; const h = p.h[i], W = ARMES[a.k]; let f = true;
       if (a.k === 'katana') f = h.ch < 1 || d > W.portee + 20 || frappe && this.niv > .8 && p.dashs < 1; else if (W.charge) f = h.ch < 1 || d > portee(a.k) + m.r + 30; else if (a.k === 'bouclier') f = frappe ? true : h.s < 1 && M.T * 4 % 1 < .5; else if (a.k === 'lentille') f = h.ch < .92; else if (a.k === 'griffes') f = p.pv > p.pvm * .3 || m.pv < 60; else if (a.k === 'faux') f = d > 84 - m.r * .4 && d < 152 + m.r; else if (a.k === 'mines') f = (l < 2 || d < 260) && M.objets.filter(o => o.k === 'mine' && o.p === p.id).length < 4; else if (a.k === 'bombes') f = d > 60;
@@ -35,6 +35,11 @@ class Robot {
       if (a.k === 'tambour') { const u = p.tps - (h.bt ?? -9); if (u > 1) f = !h.av; else { if (h.err === undefined || h.der !== h.bt) { h.der = h.bt; h.err = (this.hz.n() - .5) * (.34 - .2 * this.niv); } f = !h.av && u >= BATTEMENT + h.err; } }
       else if (a.k === 'lamevol') f = !h.av && (!h.vol || h.vol.t > .16 && (d < 110 || h.vol.t * 900 > d - 20) && p.pv > p.pvm * .3);
       else if (a.k === 'rapiere') f = !h.av && (frappe ? m.fr > 0 && d < m.r + 70 || m.s === 'prep' && m.t < .1 : d < 95 + m.r);
+      else if (a.k === 'fouet') f = d > 60;
+      else if (a.k === 'fronde') { if (h.ph === undefined) { f = h.cd <= 0; h.err = (this.hz.n() - .5) * 1.5 * (1 - this.niv); h.but = 1 + Math.floor(this.hz.n() * 3); } else f = !(h.ph >= TAU * h.but - .12 + h.err && Math.cos(h.ph - h.err) > .93); }
+      else if (a.k === 'revolver') { if (h.rec > 0) { if (h.ch < .06) h.err = (this.hz.n() - .5) * .5 * (1 - this.niv); f = !h.av && !h.rate && h.ch > .6 + (h.err || 0); } }
+      else if (a.k === 'fil') { const b = M.tirs.find(q => q.k === 'ancre' && q.p === p.id); f = !h.av && (!b ? d < 230 : M.surFil(m, p.x, p.y, b.x, b.y, 10) !== null && p.tps % 1 < .1 || dist(b.x, b.y, p.x, p.y) > 330); }
+      else if (a.k === 'aimant') f = !(h.ch >= 1 && (d < 150 + m.r || h.s > 1) || frappe && h.ch > .3 && d < 120);
       if (f) I[i ? 'tir2' : 'tir'] = true; if (a.k === 'fleau') I.a = A + Math.sin(M.T * 9) * 1.1; });
   }
   /* tout ce qui va blesser dans la prochaine seconde : [moment du début, moment de fin, forme, dégâts, long] */
@@ -54,8 +59,9 @@ class Robot {
   bouger(M, p, I, g, combat, m, dt) {
     const L = M.L, l = this.menaces(M, p), N = 16, v = V_J * (p.eau ? .75 : 1) * (p.colle ? .5 : 1) * (p.sang ? .62 : 1), autres = M.mo.filter(q => !q.dort && !q.nt && q !== m && q.k !== 'veilleur' && dist(q.x, q.y, p.x, p.y) < 190), pf = this.niv > .85 && p.dashs === 2;
     const q = g ? Math.hypot(g.dx, g.dy) || 1 : 1, gx = g ? g.dx / q : 0, gy = g ? g.dy / q : 0, force = this.bloc > 2.5 ? .25 : 1;
+    const jav = M.tirs.filter(b => b.k === 'javelot' && b.p === p.id && Math.abs(b.vx) + Math.abs(b.vy) < 1);
     const envie = (x, y, ux, uy) => { let c = 0; if (g) c -= (ux * gx + uy * gy) * 110; if (combat) { const e = dist(x, y, m.x, m.y); c += Math.abs(e - combat.r) * (e < combat.r ? 1.1 : .9); if (m.k === 'sentinelle' && !(m.eto > 0) && m.s !== 'rec') c += Math.max(0, 1.5 - Math.abs(angDiff(m.a, Math.atan2(y - m.y, x - m.x)))) * 90; if (!L.vue(x, y, m.x, m.y)) c += 90; }
-      for (const o of autres) { const e = dist(x, y, o.x, o.y) - o.r; if (e < 105) c += (105 - e) * .9; } if (this.ancre) c += Math.max(0, dist(x, y, this.ancre.x, this.ancre.y) - this.ancre.r) * 6; for (const t of M.toiles) if (dist(x, y, t.x, t.y) < t.r + 8) c += 45; return c; };
+      for (const o of autres) { const e = dist(x, y, o.x, o.y) - o.r; if (e < 105) c += (105 - e) * .9; } for (const b of jav) c += Math.min(260, dist(x, y, b.x, b.y)) * .6; if (this.ancre) c += Math.max(0, dist(x, y, this.ancre.x, this.ancre.y) - this.ancre.r) * 6; for (const t of M.toiles) if (dist(x, y, t.x, t.y) < t.r + 8) c += 45; return c; };
     let best = null; const essai = (ux, uy) => { const max = ux || uy ? Math.max(0, L.rayon(p.x, p.y, ux, uy, 330).d - R_J - 1) : 0, s = Math.min(max, 85), [t1, c] = this.risque(l, p.x, p.y, ux, uy, ux || uy ? v : 0, max); let n = envie(p.x + ux * s, p.y + uy * s, ux, uy) + c * force * (pf ? .3 : 1) + (max < 14 && (ux || uy) ? 50 : 0); if (this.dir && (ux || uy)) n -= (ux * this.dir[0] + uy * this.dir[1]) * 14; if (!best || n < best.n) best = { n, ux, uy, t1, c }; };
     essai(0, 0); if (g) essai(gx, gy); for (let i = 0; i < N; i++) essai(Math.cos(i * TAU / N), Math.sin(i * TAU / N));
     this.dir = [best.ux, best.uy]; I.dx = best.ux; I.dy = best.uy; const immob = g && !combat && Math.hypot(p.x - (this.ox ?? p.x), p.y - (this.oy ?? p.y)) < 40; if (!immob) { this.ox = p.x; this.oy = p.y; this.bloc = 0; } else if (!this.ancre) { this.bloc += dt; if (this.bloc > 4) { this.bloc = 0; this.ox = undefined; } }

@@ -24,7 +24,7 @@ function majJoueur(M, p, I, dt, act) {
   p.a = I.a; p.vise = I.vise || 200;
   const tirs = [!!I.tir, !!I.tir2];
   let v = V_J * (1 + Math.min(.16, p.serie * .008)) * p.s.vit * (1 + .04 * p.ben.s);
-  p.h.forEach((h, i) => { const A = p.armes[i]; if (!A) return; if (h.ch > 0 && ARMES[A.k].charge) v *= A.k === 'marteau' ? .7 : A.k === 'aiguille' ? .5 : .85; if (h.g) v *= .7; if (tirs[i] && (A.k === 'flammes' || A.k === 'lentille')) v *= .85; }); if (p.tp > 0) v *= .6; if (p.sang) v *= .62;
+  p.h.forEach((h, i) => { const A = p.armes[i]; if (!A) return; if (h.ch > 0 && ARMES[A.k].charge) v *= A.k === 'marteau' ? .7 : A.k === 'aiguille' ? .5 : .85; if (h.g) v *= .7; if (A.k === 'aimant' && h.t) v *= .85; if (tirs[i] && (A.k === 'flammes' || A.k === 'lentille')) v *= .85; }); if (p.tp > 0) v *= .6; if (p.sang) v *= .62;
   const L = M.L, eau = L.eau[L.id(caseDe(p.x), caseDe(p.y))]; p.eau = !!eau; if (eau) v *= .75;
   p.colle = false; for (const t of M.toiles) if (dist(p.x, p.y, t.x, t.y) < t.r + 4) { v *= .5; p.colle = true; break; }
   let mx = I.dx, my = I.dy; const q = Math.hypot(mx, my); if (q > 1) { mx /= q; my /= q; }
@@ -65,6 +65,31 @@ function attaquer(M, p, i, feu, dt, act) {
   if (k === 'fleau') { h.t = feu ? 1 : 0; return; }
   /* tambour : un appui par battement. Un coup juste compte seulement s'il touche quelqu'un */
   if (k === 'tambour') { const d = p.tps - (h.bt ?? -9); if (d > BATTEMENT + .13 && h.s) h.s = 0; if (!neuf || h.cd > 0) return; if (Math.abs(d - BATTEMENT) > .1) h.s = 0; else if (M.mo.some(m => !m.nt && dist(m.x, m.y, p.x, p.y) < W.portee + m.r)) h.s++; h.bt = p.tps; h.cd = W.cd; return tire({ s: h.s }); }
+  /* fil : le crochet et le fil vivent chez l'hôte ; un appui plante, le suivant referme */
+  if (k === 'fil') { const b = M.tirs.find(q => q.k === 'ancre' && q.p === p.id); h.t = b ? 1 : 0; if (neuf && h.cd <= 0) { h.cd = (b ? W.cd : .12) * cad; tire(b ? { ph: 1 } : {}); } return; }
+  /* javelot : planté quelque part, il faut aller le chercher */
+  if (k === 'javelot') {
+    if (h.out > 0) { h.out -= dt; const b = M.tirs.find(q => q.k === 'javelot' && q.p === p.id); if (b && h.out < 2.6 && Math.abs(b.vx) + Math.abs(b.vy) < 1 && dist(b.x, b.y, p.x, p.y) < 38) { h.out = h.t = 0; h.s++; h.cd = .08; act({ t: 'prend', k, v: h.s }); } else if (h.out <= 0) { h.t = 0; h.s = 0; h.cd = .5; act({ t: 'prend', k, v: 0 }); } return; }
+    if (feu && h.cd <= 0) { h.out = 2.8; h.t = 1; tire({ s: h.s }); } return;
+  }
+  /* fronde : la pierre passe devant à chaque tour, de plus en plus vite */
+  if (k === 'fronde') {
+    if (feu && h.cd <= 0) { h.ph = h.ph === undefined ? Math.PI : h.ph + dt * TAU / Math.max(.34, .66 - .075 * (h.s || 0)); if (h.ph >= TAU * ((h.s || 0) + 1.5)) h.s++; h.t = Math.round(h.ph % TAU * 100) / 100; h.ch = Math.max(.02, Math.cos(h.ph)); }
+    else if (h.ph !== undefined) { const c = Math.max(0, Math.cos(h.ph)), pf = c > .87, s = Math.min(5, Math.max(0, Math.round(h.ph / TAU) - 1)); h.ph = undefined; h.ch = h.t = 0; h.s = 0; h.cd = W.cd * cad; tire({ ch: c, pf, s }); }
+    return;
+  }
+  /* revolver : la recharge se gagne au bon moment */
+  if (k === 'revolver') {
+    if (h.mun === undefined || h.mun === 2 && !h.cha) { h.mun = 6; h.cha = 1; }
+    if (h.rec > 0) { h.rec -= dt; h.ch = 1 - Math.max(0, h.rec) / h.rec0; if (neuf && !h.rate) { if (h.ch > ZREC[0] && h.ch < ZREC[1]) { h.rec = h.ch = 0; h.mun = 6; h.s = 1; h.cd = .1; act({ t: 'fx', k: 'recharge', x: p.x, y: p.y, v: 1 }); return; } h.rate = 1; h.rec += .8; h.rec0 = h.rec / (1 - h.ch); act({ t: 'fx', k: 'recharge', x: p.x, y: p.y, v: 0 }); } if (h.rec <= 0) { h.mun = 6; h.ch = 0; h.s = 0; } return; }
+    if (feu && h.cd <= 0) { h.cd = W.cd * cad; h.mun--; tire({ s: h.s }); if (h.mun <= 0) { h.rec = h.rec0 = 1.25 * cad; h.rate = 0; } } return;
+  }
+  /* gant magnétique : avale les tirs, puis les relâche */
+  if (k === 'aimant') {
+    if (feu && h.cd <= 0) { h.t = 1; h.ch = Math.min(1, (h.ch || 0) + dt / .7); for (const b of M.tirs) if (!b.ami && !b.pris && dist(b.x, b.y, p.x, p.y) < 74 && Math.abs(angDiff(p.a, Math.atan2(b.y - p.y, b.x - p.x))) < 1.25) { b.pris = 1; p.vusH.set('b' + b.id, p.tps); if (h.s < 8) h.s++; act({ t: 'mange', id: b.id }); act({ t: 'fx', k: 'capte', x: b.x, y: b.y }); } }
+    else if (h.t) { const ch = h.ch, s = h.s; h.t = h.ch = h.s = 0; h.cd = W.cd * cad; tire({ ch, s }); }
+    return;
+  }
   /* disque : il faut le rattraper au vol */
   if (k === 'disque') {
     if (h.out > 0) { h.out -= dt; const b = M.tirs.find(q => q.k === 'disque' && q.p === p.id); if (b && h.out < 2.85 && dist(b.x, b.y, p.x, p.y) < b.r + R_J + 8) { h.out = h.t = 0; h.s++; h.cd = W.cd; act({ t: 'prend', v: h.s }); } else if (h.out <= 0) { h.t = 0; h.s = 0; h.cd = 1.2; } return; }
@@ -99,10 +124,11 @@ function attaquer(M, p, i, feu, dt, act) {
   if (k === 'tromblon') { h.mun--; if (h.mun <= 0) { h.mun = 2; h.cd = 1.15 * cad; } p.kx -= Math.cos(p.a) * 560; p.ky -= Math.sin(p.a) * 560; }
   if (k === 'chaine') { const dx = Math.cos(p.a), dy = Math.sin(p.a), r = M.L.rayon(p.x, p.y, dx, dy, W.portee); let pris = false; for (const m of M.mo) { const l = (m.x - p.x) * dx + (m.y - p.y) * dy; if (!m.nt && l > 0 && l < r.d && Math.abs((m.x - p.x) * dy - (m.y - p.y) * dx) < m.r + 14) pris = true; }
     if (!pris && r.f && r.d > 60) { p.tire = { x: p.x + dx * (r.d - R_J), y: p.y + dy * (r.d - R_J), dx, dy, t: r.d / 980 + .15 }; } tire({ v: r.d }); return; }
+  if (k === 'fouet') return tire({ v: Math.min(borne(p.vise, 70, W.portee), M.L.rayon(p.x, p.y, Math.cos(p.a), Math.sin(p.a), W.portee).d) });
   tire({ v: borne(p.vise, 60, 290) });
 }
 
-const BATTEMENT = .56;
+const BATTEMENT = .56, ZREC = [.52, .7];
 /* forme d'un danger contre le cercle du joueur */
 function toucheZone(h, x, y, r) {
   const dx = x - h.x, dy = y - h.y;
@@ -120,7 +146,7 @@ function verifDegats(M, p, act) {
 function blesser(M, p, dmg, x, y, act, id, tir) {
   if (p.tombe) return false;
   if (p.inv > 0) {
-    if (p.dashD !== undefined && p.tps - p.dashD < .14 && p.dernParf !== p.dashD) { /* esquive parfaite : l'esquive est rendue et le prochain coup est doublé */
+    if (p.dashD !== undefined && p.tps - p.dashD < .12 && p.dernParf !== p.dashD) { /* esquive parfaite : l'esquive est rendue et le prochain coup est doublé */
       p.dernParf = p.dashD; p.dashs = Math.min(2, p.dashs + 1); p.boost = 1.6; act({ t: 'parfait', x: p.x, y: p.y }); return true;
     }
     return false;

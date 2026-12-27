@@ -14,19 +14,19 @@ vec3 S(vec2 q){return texture2D(L,q).rgb;}
 float al(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
  vec3 w=texture2D(W,v).rgb;vec3 fl=(texture2D(W,v+vec2(px.x*1.3,0.)).rgb+texture2D(W,v-vec2(px.x*1.3,0.)).rgb+texture2D(W,v+vec2(0.,px.y*1.3)).rgb+texture2D(W,v-vec2(0.,px.y*1.3)).rgb)*.25;w=clamp(w+(w-fl)*.85,0.,1.);
- vec3 l=S(v)*.28;for(int i=0;i<6;i++){float a=float(i)*1.0472;l+=S(v+vec2(cos(a),sin(a))*lp*1.7)*.12;}l*=5.2;l/=1.+.9*max(l.r,max(l.g,l.b));l*=1.12;
+ vec3 l=S(v)*.28;for(int i=0;i<6;i++){float a=float(i)*1.0472;l+=S(v+vec2(cos(a),sin(a))*lp*1.7)*.12;}l*=5.2;l/=1.+1.02*max(l.r,max(l.g,l.b));l*=1.14;
  float e=dot(l,vec3(.333));
  vec2 q=lp*5.;vec2 g=vec2(dot(S(v+vec2(q.x,0.))-S(v-vec2(q.x,0.)),vec3(.333)),dot(S(v+vec2(0.,q.y))-S(v-vec2(0.,q.y)),vec3(.333)));
  float gl=length(g);vec2 dir=gl>.0008?g/gl*smoothstep(0.,.055,gl):vec2(0.);
  vec2 o=px*1.25;vec2 n=vec2(H(v-vec2(o.x,0.))-H(v+vec2(o.x,0.)),H(v-vec2(0.,o.y))-H(v+vec2(0.,o.y)));
  vec2 o2=px*3.;n+=vec2(H(v-vec2(o2.x,0.))-H(v+vec2(o2.x,0.)),H(v-vec2(0.,o2.y))-H(v+vec2(0.,o2.y)))*.6;
  float r=dot(n,dir);
- float dif=clamp(1.+r*2.3,.5,1.75);
+ float dif=clamp(1.+r*2.3,.5,1.55);
  float sp=pow(clamp(r*2.4+.12,0.,1.),2.2)*poli*smoothstep(.12,.6,e);
  float m=max(w.r,max(w.g,w.b));
  vec3 c=w*l*dif+l*sp*.55+w*w*smoothstep(.72,1.,m)*min(e,1.)*.35;
  c+=l*l*.022+froid*.007;
- c+=texture2D(B,v).rgb*.44;
+ c+=texture2D(B,v).rgb*.36;
  float s=dot(c,vec3(.3,.59,.11));
  c=mix(c*mix(vec3(1.),froid*1.3+.4,.3),c,smoothstep(.0,.32,s));
  c=mix(c,c*chaud,smoothstep(.25,.9,s)*.3);

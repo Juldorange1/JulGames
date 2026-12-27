@@ -32,7 +32,7 @@ Object.assign(Monde.prototype, {
   },
   /* corps à corps par élan : prépare, bondit, souffle. Seul l'élan blesse. */
   elan(m, dt, o, { porte, prep, v, dur, dmg, repos }) {
-    if (m.s === 'prep') { m.t -= dt; if (m.t > .16) m.a += borne(angDiff(m.a, o.A), -dt * 8, dt * 8); if (m.t <= 0) { m.s = 'fr'; m.t = dur; m.fr = this.dg(m, dmg); m.nf++; } return true; }
+    if (m.s === 'prep') { m.t -= dt; if (m.t > .16) m.a += borne(angDiff(m.a, o.A), -dt * 8, dt * 8); if (m.t <= 0) { /* feinte : il retient son coup, vise de nouveau, puis frappe */ if (!m.fei && (m.el === 6 || this.hz.chance(borne((this.force - 2) * .045, 0, .32) * this.D.nb))) { m.fei = 1; m.t = m.t0 = .3; m.a = o.A; this.fx('feinte', m.x, m.y, { r: m.r }); return true; } m.fei = 0; m.s = 'fr'; m.t = dur; m.fr = this.dg(m, dmg); m.nf++; } return true; }
     if (m.s === 'fr') { m.t -= dt; m.x += Math.cos(m.a) * v * dt; m.y += Math.sin(m.a) * v * dt; if (o.c.lantC && dist(m.x, m.y, o.c.x, o.c.y) < m.r + 24 && !m.mordu) { m.mordu = 1; this.mord(m); } if (m.t <= 0) { m.s = 'rec'; m.t = repos; m.fr = 0; m.mordu = 0; m.cd = repos + .3; } return true; }
     if (m.s === 'rec') { m.t -= dt; if (m.t <= 0) m.s = 'va'; return true; }
     if (o.vue && o.d < porte && m.cd <= 0) { m.a = o.A; o.prep(prep); return true; } return false;
@@ -89,6 +89,8 @@ Object.assign(Monde.prototype, {
   /* ───── maîtres ───── enchaînement fixe, qui s'apprend ; plus rapide sous la moitié de la vie */
   boss(m, dt, o, suite) {
     const rage = m.pv < m.pvm / 2; if (rage && !m.rage) { m.rage = 1; this.fx('rage', m.x, m.y); this.tous({ t: 'msg', k: 'rage' }); }
+    /* enragé : le sol explose aussi sous les pieds, impossible de rester sur place */
+    if (m.rage && this.D.nb >= 1 && !(m.eto > 0) && (m.tP = (m.tP ?? 2) - dt) <= 0) { m.tP = 3.6; for (const p of this.vivants()) this.danger({ x: p.x + (p.vx || 0) * .3, y: p.y + (p.vy || 0) * .3, r: 54, t: .85, dmg: this.dg(m, 18), k: 'ombre', m: m.id, libre: 1 }); }
     if (m.att) { m.t -= dt; if (m.att.p) m.att.p(dt); if (m.t <= 0) { const f = m.att.f; m.att = null; m.cd = rage ? .55 : .95; m.fr = 0; m.s = 'va'; if (f) f(); } return; }
     if (m.cd <= 0 && (o.vue || m.cd < -3)) { m.pas = ((m.pas ?? -1) + 1) % suite.length; suite[m.pas](rage); return; }
     if (o.d > 120) this.aller(m, o.c.x, o.c.y, o.v, dt); else m.a += borne(angDiff(m.a, o.A), -dt * 6, dt * 6);

@@ -23,6 +23,14 @@ const ICO = {
   lentille: 'M3 12h5M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM18 12h4M12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',
   mines: 'M5 16a7 7 0 0 1 14 0zM3 19h18M12 9V6M12 3.500v.01M7 10L5 8M17 10l2-2',
   fleau: 'M3 21l7-7M10 14l2-3 1.500 1 1-2.500M17 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM17 1.500V4M21 8h2M20 5l1.500-1.500M20 11l1.500 1.500',
+  fouet: 'M3 20l5-5M8 15c5-5 0-9 5-11s8 3 4 6-6 1-4 5 8 2 8-1M20 16l1-3M20 16l-3 1',
+  javelot: 'M3 21L16 8M14 6l7-3-3 7-4-0zM5 16l3 3M8 13l3 3',
+  fronde: 'M4 21c0-8 4-12 9-14M7 21c1-7 5-10 9-11M16 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM3 21h5',
+  fil: 'M5 3a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM19 16a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM7 7l10 10M4 14l3-1M13 6l1-3M17 11l3-1M9 18l-1 3',
+  revolver: 'M3 7h17v4h-8c0 3-2 3-3 3l-1 6H3l1.500-8L3 11zM12 11c0 1 .5 2 2 2M16 7V5M9.500 8.500v1',
+  aimant: 'M5 3h5v9a2 2 0 0 0 4 0V3h5v9a7 7 0 0 1-14 0zM5 7h5M14 7h5M3 20l2-2M21 20l-2-2M12 23v-2',
+  lucioles: 'M7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 2v1M3 7h1M10 7h1M17 6v1M21 11h1M14 11h-1M5 17h1M12 17h1M9 21v1',
+  givre: 'M4 21L13 12M16 2v14M9 9h14M11 4l10 10M21 4L11 14M16 5l-2-2M16 5l2-2M19 9l2-2M19 9l2 2',
   tambour: 'M4 8c0-3 16-3 16 0v8c0 4-16 4-16 0zM4 8c0 3 16 3 16 0M7 10.500l3 7M17 10.500l-3 7M3 3l5 4M21 3l-5 4',
   aiguille: 'M2 15l15-6 5-2-4 4L6 17zM8 12l1-4 5-2M6 17l-3 4M12 11l1 3',
   disque: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3c3 1 4 3 4 5M21 12c-1 3-3 4-5 4M12 21c-3-1-4-3-4-5M3 12c1-3 3-4 5-4',
@@ -105,6 +113,14 @@ Object.assign(ARMES, {
   aiguille: { nom: 'Long fusil', c: '#9fe0ff', dmg: 150, cd: .25, charge: .95, portee: 640, larg: 10, dif: 3, desc: 'Maintiens pour viser, relâche pour tirer un trait très fin. Plus le monstre est loin, plus il fait mal ; de près, presque rien.', art: 'Relâche pile à la fin de la charge : dégâts ×1,35.' },
   disque: { nom: 'Disque', c: '#5fe8c8', dmg: 68, cd: .12, dif: 3, desc: 'Un seul disque, qui rebondit partout. Rattrape-le au vol : +25 % de dégâts à chaque fois, sans limite. Raté : il met du temps à revenir et tout est perdu.', art: 'Lance-le de biais et cours là où il va revenir.' },
   lamevol: { nom: 'Lame fantôme', c: '#c89bff', dmg: 52, cd: .7, portee: 520, dif: 3, desc: 'Lance la lame, puis appuie encore : tu apparais là où elle est et tu tranches tout autour. Plus tu viens de loin, plus tu fais mal.', art: 'Lance-la derrière les monstres, puis repars avec une esquive.' },
+  fouet: { nom: 'Fouet', c: '#f0a878', dmg: 30, cd: .5, portee: 300, dif: 3, desc: 'Seul le bout du fouet claque : il frappe à l’endroit exact que tu vises et fait trois fois plus mal. Le reste de la lanière effleure à peine.', art: 'Pose le petit cercle pile sur le monstre, pas devant ni derrière.' },
+  javelot: { nom: 'Javelot', c: '#ffcf6a', dmg: 190, cd: .2, dif: 3, desc: 'Un seul javelot, qui transperce tout et se plante. Va le ramasser : chaque lancer de suite fait +20 % de dégâts, sans limite. Si tu l’oublies, il revient seul et tout est perdu.', art: 'Lance-le là où tu voulais aller, pas derrière toi.' },
+  fronde: { nom: 'Fronde', c: '#d8c4a0', dmg: 62, cd: .18, dif: 3, desc: 'Maintiens : la pierre tourne de plus en plus vite. Relâche quand elle passe devant toi : tir parfait. Au mauvais moment, elle part sans force.', art: 'Chaque tour ajoute 30 % de dégâts, jusqu’à 5 tours, mais devient plus dur à relâcher.' },
+  fil: { nom: 'Fil tranchant', c: '#e6ecff', dmg: 92, cd: .3, portee: 380, dif: 3, desc: 'Plante un crochet : un fil te relie à lui et coupe les monstres quand il les balaie. Plus tu bouges vite en travers, plus il coupe. Appuie encore : il se referme d’un coup.', art: 'Une esquive de côté fait passer le fil à toute vitesse.' },
+  revolver: { nom: 'Revolver', c: '#ffb070', dmg: 31, cd: .2, dif: 3, desc: 'Six balles, puis il recharge. Pendant la recharge, appuie quand l’aiguille passe dans la zone claire : c’est instantané et les six suivantes font +60 %. Raté : la recharge dure plus longtemps.', art: 'Ne maintiens pas la touche en fin de chargeur : prépare ton appui.' },
+  aimant: { nom: 'Gant magnétique', c: '#ff7aa8', dmg: 50, cd: .35, portee: 160, arc: 1.5, dif: 3, desc: 'Maintiens : tu avales les tirs ennemis devant toi et tu attires les petits monstres. Relâche : tout repart, et chaque tir avalé devient une lame.', art: 'Ne te protège de rien d’autre que des tirs : relâche avant qu’un monstre bondisse.' },
+  lucioles: { nom: 'Lucioles', c: '#d8ff78', dmg: 17, cd: .5, dif: 1, desc: 'Trois lucioles qui cherchent toutes seules le monstre le plus proche.', art: 'Tire puis occupe-toi d’esquiver : elles font le reste.' },
+  givre: { nom: 'Sceptre de givre', c: '#9fecff', dmg: 24, cd: .3, dif: 1, desc: 'Ralentit. Au quatrième éclat sur le même monstre, la glace explose et l’immobilise.', art: 'Finis toujours tes quatre éclats sur la même cible.' },
   rapiere: { nom: 'Rapière', c: '#ffe9ef', dmg: 46, cd: .62, portee: 100, arc: .8, dif: 3, desc: 'Appuie juste avant d’être touché, face au coup : tu le pares et tu ripostes sept fois plus fort. Trop tôt ou trop tard, rien ne te protège.', art: 'Chaque riposte de suite ajoute 15 % de dégâts, sans limite.' },
 });
 for (const k of ['dagues', 'chaine', 'bouclier', 'boomerang', 'marteau', 'arc', 'ricochet', 'bombes']) ARMES[k].dif = 2; for (const k in ARMES) ARMES[k].dif = ARMES[k].dif || 1;
@@ -121,7 +137,7 @@ const POUVOIRS = {
 const valArme = a => a ? (1 + .15 * (a.n - 1)) * RARETES[a.r || 0].m * (1 + .06 * (a.p || 0)) : 0;
 /* tirage d'une arme : la chance d'une belle rareté monte avec la profondeur */
 function tirerArme(hz, n, min = 0, ch = 1) {
-  const f = (1 + n * .09) * ch, r = Math.max(min, +hz.poids({ 0: 56, 1: 27 * f, 2: 11 * f, 3: 3.2 * f * f, 4: .7 * f * f })), a = hz.choix(LISTE_ARMES), l = hz.melange(Object.keys(POUVOIRS).filter(k => !(k === 'vif' && ['fleau', 'tambour', 'disque'].includes(a))));
+  const f = (1 + n * .09) * ch, r = Math.max(min, +hz.poids({ 0: 56, 1: 27 * f, 2: 11 * f, 3: 3.2 * f * f, 4: .7 * f * f })), a = hz.choix(LISTE_ARMES), l = hz.melange(Object.keys(POUVOIRS).filter(k => !(k === 'vif' && ['fleau', 'tambour', 'disque', 'fil', 'javelot'].includes(a))));
   return { a, n: Math.max(1, n), r, w: l.slice(0, RARETES[r].w) };
 }
 const LISTE_ARMES = Object.keys(ARMES);
@@ -158,7 +174,7 @@ const MONSTRES = {
 };
 const BOSS = ['minotaure', 'matriarche', 'eteigneur', 'horloger'];
 /* ───── ÉLITES ───── un monstre au contour coloré : plus dur, mais il lâche parfois une belle arme */
-const ELITES = [null, { nom: 'Rapide', c: '#ffe14a', desc: 'Bouge et attaque bien plus vite.' }, { nom: 'Colossal', c: '#ff7a5a', desc: 'Plus gros, beaucoup plus de vie, frappe plus fort.' }, { nom: 'Explosif', c: '#ff9a2a', desc: 'Explose en mourant : recule.' }, { nom: 'Immortel', c: '#7dffa8', desc: 'Se soigne si on arrête de le frapper.' }, { nom: 'Appelant', c: '#c08aff', desc: 'Appelle du renfort à la moitié de sa vie.' }];
+const ELITES = [null, { nom: 'Rapide', c: '#ffe14a', desc: 'Bouge et attaque bien plus vite.' }, { nom: 'Colossal', c: '#ff7a5a', desc: 'Plus gros, beaucoup plus de vie, frappe plus fort.' }, { nom: 'Explosif', c: '#ff9a2a', desc: 'Explose en mourant : recule.' }, { nom: 'Immortel', c: '#7dffa8', desc: 'Se soigne si on arrête de le frapper.' }, { nom: 'Appelant', c: '#c08aff', desc: 'Appelle du renfort à la moitié de sa vie.' }, { nom: 'Rusé', c: '#ff8ae0', desc: 'Fait toujours semblant de frapper avant de frapper vraiment. N’esquive pas trop tôt.' }];
 /* ───── LIEUX ───── chaque étage en a un ; la porte choisie décide du suivant */
 const LIEUX = {
   crypte: { nom: 'Crypte', ico: 'voute', sol: [66, 60, 88], mur: [116, 104, 146], c: '#c9b8e0', amb: [17, 15, 27], desc: 'Un labyrinthe normal.', p: { rampant: 5, nuee: 2, cracheur: 3, ombre: 2, brute: 2, statue: 2, oeil: 2, voleur: 1, chaman: 2, mimic: 1, boutefeu: 2, sentinelle: 3, gelee: 2, jumeau: 2, fantome: 2, sonneur: 2, taupe: 1, sangsue: 1, mortier: 1, duelliste: 2 } },
@@ -201,11 +217,12 @@ const SUCCES = [
   ['pas1', 'Premier pas', 'Atteindre l’étage 3', 'descente', s => s.maxProf >= 3], ['pas2', 'Dans le noir', 'Atteindre l’étage 6', 'descente', s => s.maxProf >= 6],
   ['pas3', 'Très bas', 'Atteindre l’étage 11', 'descente', s => s.maxProf >= 11], ['pas4', 'Au-delà', 'Atteindre l’étage 16', 'descente', s => s.maxProf >= 16],
   ['mait', 'Chasseur de maîtres', 'Vaincre un maître', 'cornes', s => s.boss >= 1], ['mait3', 'Quatre couronnes', 'Vaincre quatre maîtres différents', 'cornes', s => Object.keys(s.bossVus || {}).length >= 4],
-  ['par10', 'Danseur', '10 esquives parfaites dans une partie', 'esquive', s => s.maxParf >= 10], ['par40', 'Insaisissable', '40 esquives parfaites dans une partie', 'esquive', s => s.maxParf >= 40],
+  ['par10', 'Danseur', '10 esquives parfaites dans une partie', 'esquive', s => s.maxParf >= 10], ['par40', 'Virtuose', '40 esquives parfaites dans une partie', 'esquive', s => s.maxParf >= 40],
   ['ser20', 'Intouchable', 'Série de 20 sans être touché', 'flamme', s => s.maxSerie >= 20], ['ser60', 'Légende', 'Série de 60 sans être touché', 'flamme', s => s.maxSerie >= 60],
   ['am', 'Bon ami', 'Relever 5 compagnons', 'coeur', s => s.releves >= 5], ['or', 'Voleur', 'Rapporter 1 500 d’or en Pillage', 'pillage', s => s.maxOr >= 1500],
   ['fui', 'Souffle court', 'Atteindre l’étage 6 en Fuite', 'fuite', s => s.maxFuite >= 6], ['vei', 'Gardien', 'Tenir 5 minutes en Veillée', 'veillee', s => s.maxVeillee >= 300],
-  ['arm', 'Collectionneur', 'Utiliser les 26 armes', 'epee', s => Object.keys(s.armes || {}).length >= 26], ['qua', 'Tous ensemble', 'Jouer une partie à 4', 'joueur', s => s.a4 >= 1],
+  ['arm', 'Collectionneur', 'Utiliser les 34 armes', 'epee', s => Object.keys(s.armes || {}).length >= 34], ['qua', 'Tous ensemble', 'Jouer une partie à 4', 'joueur', s => s.a4 >= 1],
   ['inf10', 'Habitant des profondeurs', 'Atteindre l’étage 10 en Infini', 'infini', s => s.maxInf >= 10], ['inf50', 'Sans retour', 'Atteindre l’étage 50 en Infini', 'infini', s => s.maxInf >= 50],
   ['leg', 'Trésor', 'Ramasser une arme légendaire', 'succes', s => s.maxRar >= 3], ['myt', 'Mythe', 'Ramasser une arme mythique', 'succes', s => s.maxRar >= 4],
+  ['san', 'Insaisissable', 'Finir 5 étages de suite sans être touché', 'esquive', s => s.maxSf >= 5], ['pft', 'Perfection', 'Obtenir 10 fois la note Parfait', 'flamme', s => s.nParf >= 10],
 ];

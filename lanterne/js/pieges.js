@@ -15,6 +15,9 @@ const PIEGES = {
   helice: { nom: 'Hélice', ico: 'helice', c: '#7affe0', desc: 'Trois rayons tournent ensemble, s’éteignent, puis reviennent.', parade: 'Tourne avec eux entre deux rayons, ou traverse pendant qu’ils sont éteints.' },
   pluie: { nom: 'Éboulement', ico: 'pluie', c: '#e8b890', desc: 'Des blocs tombent du plafond, jamais deux fois au même endroit.', parade: 'Regarde les ombres au sol et reste toujours en mouvement.' },
 };
+PIEGES.rideau = { nom: 'Rideau de lumière', ico: 'porte', c: '#ffe07a', desc: 'Un mur de lumière balaie toute la salle. Il n’a qu’une seule ouverture, jamais au même endroit.', parade: 'Repère l’ouverture et va à sa rencontre, ou traverse d’une esquive.' };
+PIEGES.girouette = { nom: 'Girouette', ico: 'faux', c: '#ff9ad0', desc: 'Une longue lame tourne au milieu d’un carrefour.', parade: 'Suis la lame par derrière et sors par le couloir suivant.' };
+PIEGES.ronde = { nom: 'Ronde', ico: 'roue', c: '#b8f0ff', desc: 'Des scies font le tour de la salle le long des murs.', parade: 'Reste loin des murs, et traverse juste après leur passage.' };
 /* forme exacte à l'instant T : on = blesse, pre = annonce (0 à 1) */
 function formePiege(q, T) {
   const t = T + q.ph;
@@ -27,6 +30,9 @@ function formePiege(q, T) {
   if (q.k === 'vapeur') { const c = t % q.per, d = q.per - .9; return { on: c > d ? 1 : 0, pre: c > d - .7 && c <= d ? (c - d + .7) / .7 : 0, f: 'c', x: q.x, y: q.y, r: q.r }; }
   if (q.k === 'presse') { const u = t * q.v / q.l % 2, s = u < 1 ? u : 2 - u, e = s * s * (3 - 2 * s) * .5 + s * .5, x = q.x + q.dx * q.l * e, y = q.y + q.dy * q.l * e; return { on: 1, pre: 0, f: 'r', x: x + q.dy * CEL / 2, y: y + q.dx * -CEL / 2, a: Math.atan2(q.dx, -q.dy), l: CEL, w: 36, cx: x, cy: y, sens: u < 1 ? 1 : -1 }; }
   if (q.k === 'helice') { const a = t * q.v + q.a0, c = t % q.per; return { on: c > .8 && c < q.per - .9 ? 1 : 0, pre: c <= .8 ? c / .8 : 0, f: 'r', x: q.x, y: q.y, a, l: q.l, w: 18 }; }
+  if (q.k === 'rideau') { const u = t * q.v / (q.l * 2), n = Math.floor(u), s = (u - n) * q.l * 2 - q.l, pre = u - n < .1 ? (u - n) / .1 : 0, h = (Math.imul(n * 13 + q.g + 5, 2654435761) >>> 0) % 1000 / 1000, tr = (h - .5) * (q.l * 2 - 150), a = tr - 56, b = tr + 56, y0 = q.a0 ? b : -q.l, y1 = q.a0 ? q.l : a, e = n % 2 ? -s : s; return q.dx ? { on: pre ? 0 : 1, pre, f: 'r', x: q.x + e, y: q.y + y0, a: Math.PI / 2, l: Math.max(1, y1 - y0), w: 16 } : { on: pre ? 0 : 1, pre, f: 'r', x: q.x + y0, y: q.y + e, a: 0, l: Math.max(1, y1 - y0), w: 16 }; }
+  if (q.k === 'girouette') return { on: 1, pre: 0, f: 'r', x: q.x, y: q.y, a: t * q.v, l: q.l, w: 14 };
+  if (q.k === 'ronde') { const c = q.l * 2, u = (((t * q.v + q.a0 * c * 4) % (c * 4)) + c * 4) % (c * 4), k = Math.floor(u / c), s = u - k * c - q.l; return { on: 1, pre: 0, f: 'c', x: q.x + [s, q.l, -s, -q.l][k], y: q.y + [-q.l, s, q.l, -s][k], r: q.r }; }
   if (q.k === 'pluie') { const n = Math.floor(t / q.per), c = t - n * q.per, d = q.per - .24, h = Math.imul(n * 7 + q.a0 + 11, 2654435761) >>> 0, a = (h % 997) / 997 * TAU, R = Math.sqrt((h >>> 10) % 991 / 991) * q.l; return { on: c > d ? 1 : 0, pre: c > d - .95 && c <= d ? (c - d + .95) / .95 : 0, f: 'c', x: q.x + Math.cos(a) * R, y: q.y + Math.sin(a) * R, r: q.r }; }
   const c = t % q.per, act = q.k === 'dard' ? .2 : .7, av = q.k === 'dard' ? .6 : .65, d = q.per - act; const f = { on: c > d ? 1 : 0, pre: c > d - av && c <= d ? (c - d + av) / av : 0, f: 'r' };
   return q.k === 'dard' ? Object.assign(f, { x: q.x, y: q.y, a: q.a, l: q.l, w: 26 }) : Object.assign(f, { x: q.x - q.w / 2, y: q.y, a: 0, l: q.w, w: q.w });
@@ -35,15 +41,18 @@ function formePiege(q, T) {
 function creerPieges(M, cases, r, nb) {
   const L = M.L, l = [], occ = new Set(M.objets.filter(o => o.k !== 'arme').map(o => L.id(caseDe(o.x), caseDe(o.y)))), D = M.Dd, P = M.pN, F = LIEUX[M.lieu], pris = new Set(M.objets.filter(o => o.k === 'sceau' || o.k === 'porte').map(o => L.id(caseDe(o.x), caseDe(o.y)))), garde = s => M.objets.some(o => o.k === 'sceau' && caseDe(o.x) >= s.c && caseDe(o.x) < s.c + s.w && caseDe(o.y) >= s.l && caseDe(o.y) < s.l + s.h), libre = (c, k) => L.dedans(c, k) && D[L.id(c, k)] >= 2 && D[L.id(c, k)] < 9999 && !pris.has(L.id(c, k));
   const dmg = () => Math.round(M.dg(null, 20)), aj = o => l.push({ id: 'g' + l.length, ph: r.n() * 9, dmg: dmg(), ...o });
-  if (M.mode !== 'maitres') for (const s of L.salles) if (l.length < nb && r.chance(.75) && !(M.ferme && s === L.salles[0]) && libre(s.c, s.l) && s.w > 1 && s.h > 1 && !garde(s)) { const w = Math.min(s.w, s.h) * PAS - MUR; const x = (s.c + s.w / 2) * PAS + MUR / 2, y = (s.l + s.h / 2) * PAS + MUR / 2, se = r.chance(.5) ? 1 : -1, k = r.poids({ barre: 4, orbe: P > 1 ? 3 : 0, croix: P > 1 ? 3 : 0, onde: P > 2 ? 3 : 0, helice: P > 2 ? 3 : 0, pluie: 3 });
+  if (M.mode !== 'maitres') for (const s of L.salles) if (l.length < nb && r.chance(.75) && !(M.ferme && s === L.salles[0]) && libre(s.c, s.l) && s.w > 1 && s.h > 1 && !garde(s)) { const w = Math.min(s.w, s.h) * PAS - MUR; const x = (s.c + s.w / 2) * PAS + MUR / 2, y = (s.l + s.h / 2) * PAS + MUR / 2, se = r.chance(.5) ? 1 : -1, k = r.poids({ barre: 4, orbe: P > 1 ? 3 : 0, croix: P > 1 ? 3 : 0, onde: P > 2 ? 3 : 0, helice: P > 2 ? 3 : 0, pluie: 3, rideau: P > 3 ? 3 : 0, ronde: P > 1 ? 3 : 0 });
     if (k === 'barre') aj({ k, x, y, l: w / 2 - 34, v: se * (1 + Math.min(.8, P * .06)) }); else if (k === 'onde') aj({ k, x, y, l: w / 2 - 6, per: Math.max(2.4, 3.4 - P * .06) }); else if (k === 'croix') aj({ k, x, y, l: w / 2 - 4, per: Math.max(1.7, 2.5 - P * .05) });
     else if (k === 'helice') { const ph = r.n() * 9, v = se * (.75 + Math.min(.45, P * .035)); for (let i = 0; i < 3; i++) aj({ k, x, y, l: w / 2 - 14, v, a0: i * TAU / 3, ph, per: 4.4 }); nb += 2; }
+    else if (k === 'rideau') { const ph = r.n() * 9, v = 150 + Math.min(110, P * 7), g = r.ent(0, 900), dx = r.chance(.5) ? 1 : 0; for (let i = 0; i < 2; i++) aj({ k, x, y, l: w / 2 - 2, v, a0: i, ph, g, dx }); nb++; }
+    else if (k === 'ronde') { const ph = r.n() * 9, v = se * (170 + Math.min(130, P * 9)), n = P > 6 ? 3 : 2; for (let i = 0; i < n; i++) aj({ k, x, y, l: w / 2 - 34, v, a0: i / n, r: 26, ph }); nb += n - 1; }
     else if (k === 'pluie') { const per = Math.max(1.35, 2 - P * .05), ph = r.n() * 9; for (let i = 0; i < 3; i++) aj({ k, x, y, l: w / 2 - 56, r: 50, a0: i * 101, ph: ph + i * per / 3, per }); nb += 2; }
     else { const ph = r.n() * 9, v = se * (1.1 + Math.min(.7, P * .05)); for (let i = 0; i < 3; i++) aj({ k, x, y, l: w / 2 - 26, r: 20, v, a0: i * TAU / 3, ph }); nb += 2; } }
   const li = r.melange(cases.filter(q => libre(q.c, q.l) && !L.dansSalle(2 * q.c + 1, 2 * q.l + 1)));
   for (const q of li) {
-    if (l.length >= nb) break; if (pris.has(q.i)) continue; const k = r.poids({ presse: P > 1 && M.mode !== 'fuite' ? 2 : 0, scie: 4, piques: 3, dard: 3, balancier: 3, vapeur: F.vapeur ? 9 : 2 });
+    if (l.length >= nb) break; if (pris.has(q.i)) continue; const k = r.poids({ presse: P > 1 && M.mode !== 'fuite' ? 2 : 0, scie: 4, piques: 3, dard: 3, balancier: 3, girouette: P > 2 ? 3 : 0, vapeur: F.vapeur ? 9 : 2 });
     if (k === 'vapeur') { if (occ.has(q.i)) continue; pris.add(q.i); aj({ k, x: centre(q.c), y: centre(q.l), r: 58, per: Math.max(2.1, 3 - P * .06) }); continue; }
+    if (k === 'girouette') { let n = 0; for (let i = 0; i < 4; i++) n += L.ouvert(q.c, q.l, i) ? 1 : 0; if (n < 3 || occ.has(q.i)) continue; pris.add(q.i); aj({ k, x: centre(q.c), y: centre(q.l), l: CEL / 2 - 3, v: (r.chance(.5) ? 1 : -1) * (1.9 + Math.min(1.1, P * .07)) }); continue; }
     if (k === 'balancier') { const h = L.ouvert(q.c, q.l, 0) && L.ouvert(q.c, q.l, 2), v = L.ouvert(q.c, q.l, 1) && L.ouvert(q.c, q.l, 3); if (h === v || occ.has(q.i)) continue; pris.add(q.i); aj({ k, x: centre(q.c), y: centre(q.l), dx: h ? 0 : 1, dy: h ? 1 : 0, l: CEL / 2 - 26, r: 25, v: 2 + Math.min(1.2, P * .1) }); continue; }
     if (k === 'piques') { if (occ.has(q.i)) continue; pris.add(q.i); aj({ k, x: centre(q.c), y: centre(q.l), w: 116, per: Math.max(1.9, 2.9 - P * .06) }); continue; }
     /* couloir droit le plus long passant par cette case */

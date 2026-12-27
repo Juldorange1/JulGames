@@ -103,14 +103,14 @@ class Monde {
     this.traque = 0; this.nVag = 0; this.tVag = prem ? 30 : Math.max(15, 26 - Pn * .6); this.visT = {};
     this.tErr = this.mode === 'veillee' ? 5 : 16; this.tFeu = 4; this.tGr = 6; this.tObj = 14; this.veille = this.mode === 'fuite' ? Math.max(4, 11 - Pn * .45) : 0;
     this.tous({ t: 'etage', ...this.photo() });
-    for (const p of this.j) this.placer(p, this.dep.x, this.dep.y, prem); this.forger();
+    for (const p of this.j) { p.nt0 = { r: p.recu || 0, f: p.parfT || 0 }; this.placer(p, this.dep.x, this.dep.y, prem); } this.forger();
   }
   forger() { const n = this.nivA, v = n - (this.nivF ?? n); this.nivF = n; if (v > 0) for (const p of this.j) this.ev(p.id, { t: 'forge', v }); }
   photo() { const L = this.L; return { mode: this.mode, diff: this.diff, prof: this.prof, lieu: this.lieu, muts: this.muts, n: L.n, m: L.m, tu: Array.from(L.t).join(''), eau: Object.keys(L.eau).map(Number), salles: L.salles, objets: this.objets, dep: this.dep, sceaux: this.sceaux, pieges: this.pieges, ferme: this.ferme, lant: this.lant, vu: Array.from(this.vu).join(''), pts: this.pts, T: this.T }; }
   groupe(q, budget, r) {
     const F = LIEUX[this.lieu], ok = {}; for (const k in F.p) if (MONSTRES[k].prof <= this.app && k !== 'mimic') ok[k] = F.p[k]; if (!Object.keys(ok).length) ok.rampant = 1;
     let g = 0; while (budget > .4 && g < 9) { let k = r.poids(ok); let c = MONSTRES[k].pts / 10; if (c > budget + 1) { k = 'rampant'; c = 1; if (!ok.rampant && g) break; } let nb = k === 'nuee' ? 4 : 1; if (k === 'nuee') c = 1.6; if (k === 'jumeau') { const u = this.creer(k, centre(q.c) - 34, centre(q.l), { dort: 1 }), v = this.creer(k, centre(q.c) + 34, centre(q.l), { dort: 1 }); u.lien = v.id; v.lien = u.id; budget -= c * 1.7; g++; continue; } if (k === 'sangsue') nb = 2;
-      const el = nb === 1 && this.hz.chance(Math.min(.3, .02 + .014 * this.force) * this.D.nb + (this.a('elites') ? .45 : 0)) ? this.hz.ent(1, 5) : 0; if (el) c *= 1.6; for (let i = 0; i < nb; i++) { const a = r.n() * TAU, d = r.entre(10, 58); this.creer(k, centre(q.c) + Math.cos(a) * d, centre(q.l) + Math.sin(a) * d, { dort: 1, el }); } budget -= c; g++; }
+      const el = nb === 1 && this.hz.chance(Math.min(.3, .02 + .014 * this.force) * this.D.nb + (this.a('elites') ? .45 : 0)) ? this.hz.ent(1, 6) : 0; if (el) c *= 1.6; for (let i = 0; i < nb; i++) { const a = r.n() * TAU, d = r.entre(10, 58); this.creer(k, centre(q.c) + Math.cos(a) * d, centre(q.l) + Math.sin(a) * d, { dort: 1, el }); } budget -= c; g++; }
   }
   creer(k, x, y, o = {}) {
     const B = MONSTRES[k], f = Math.max(1, this.force), pv = k === 'veilleur' ? 1e9 : Math.round(B.pv * (B.boss ? 2.4 : 1.75) * this.kPv * this.D.pv * (B.boss ? 1 : (this.a('geants') ? 2.2 : 1) * (this.a('rapides') ? .7 : 1)));
@@ -152,7 +152,7 @@ class Monde {
     /* zones de danger */
     for (const h of this.dangers) { const av = h.t; h.t -= dt; if (av > 0 && h.t <= 0) { this.fx('zone', h.x, h.y, { h: h.k, r: h.r || h.w, f: h.f, a: h.a, l: h.l }); if (h.casse) this.casser(h.x, h.y, h.r); if (h.mo) for (const m of this.mo.slice()) if (m.id !== h.m && toucheZone(h, m.x, m.y, m.r) && L.vue(h.x, h.y, m.x, m.y)) this.frapper(m, h.mo, h.pj ? this.j.find(q => q.id === h.pj) : null, { x: h.x, y: h.y, kb: 200, k: h.pj ? h.arme || 'bombes' : undefined, w: h.pw, zone: 1 }); } }
     this.dangers = this.dangers.filter(h => h.t > -h.d); this.toiles = this.toiles.filter(t => (t.t -= dt) > 0); this.fus = this.fus.filter(f => { f.t -= dt; if (f.vx) { f.x += f.vx * dt; f.y += f.vy * dt; const k = Math.exp(-dt * 2.4); f.vx *= k; f.vy *= k; if (L.pousse(f, 6)) { f.vx *= .3; f.vy *= .3; } } return f.t > 0; });
-    this.majPieges(dt); this.majFleaux(dt); this.majTirs(dt); for (const m of this.mo.slice()) if (m.pv > 0) this.majMonstre(m, dt);
+    this.majPieges(dt); this.majFleaux(dt); this.majFils(dt); this.majTirs(dt); for (const m of this.mo.slice()) if (m.pv > 0) this.majMonstre(m, dt);
     /* monstres qui se poussent */
     const mo = this.mo; for (let i = 0; i < mo.length; i++) for (let k = i + 1; k < mo.length; k++) { const a = mo[i], b = mo[k], dx = b.x - a.x, dy = b.y - a.y, q = a.r + b.r; if (a.nt || b.nt) continue; if (Math.abs(dx) > q || Math.abs(dy) > q) continue; const d = Math.hypot(dx, dy) || 1; if (d < q) { const f = (q - d) / 2 * .5, u = dx / d, v = dy / d, pa = a.r / (a.r + b.r); a.x -= u * f * (1 - pa) * 2; a.y -= v * f * (1 - pa) * 2; b.x += u * f * pa * 2; b.y += v * f * pa * 2; } }
     this.plus = this.plus.filter(z => { z.t -= dt; if (z.t <= 0) { z.f(); return false; } return true; });
@@ -172,7 +172,7 @@ class Monde {
     if (!deb && this.j.length && this.mode !== 'pillage') { if (this.mode === 'tuto') { for (const p of this.j) if (p.tTombe > 1.5) this.relever(p, 100, this.dep); } else if (this.nb === 1 && this.secours > 0) { const p = this.j[0]; if (p.tTombe > 1.6) { this.secours--; this.relever(p, 70, null, 'secours'); this.fx('secours', p.x, p.y); for (const m of this.mo) if (dist(m.x, m.y, p.x, p.y) < 260) { this.pousserM(m, p.x, p.y, 500); m.eto = 1.6; } this.dangers = []; } } else if (this.j.every(p => p.tTombe > 1.2)) this.fin('mort'); }
   }
   relever(p, v, ou, c, par) { v = Math.round(v / 100 * p.pvm); if (c) this.tous({ t: 'msg', k: 'releve', c, p: p.id, par, n: this.secours, h: this.mode !== 'pillage' }); p.relT = 0; if (p.tombe) { p.tombe = false; p.pv = v; p.tTombe = 0; } this.ev(p.id, { t: 'releve', v, ...(ou ? { x: ou.x + 20, y: ou.y + 20 } : {}) }); this.fx('releve', ou ? ou.x : p.x, ou ? ou.y : p.y); }
-  fin(c, qui) { this.fini = c; this.verser(); if (this.mode !== 'tuto') this.st.or = this.or; this.tous({ t: 'fin', c, qui, prof: this.prof, T: this.T / VIT, pts: Math.round(this.pts), or: this.or, st: this.st, js: this.j.map(p => ({ id: p.id, nom: p.nom, coul: p.coul, robot: !!p.robot, tues: p.tues || 0, dmg: Math.round(p.dmgT || 0), parf: p.parfT || 0, serie: p.maxS || 0, rel: p.relN || 0, recu: p.recu || 0, bal: p.balN || 0 })) }); }
+  fin(c, qui) { this.fini = c; this.verser(); if (this.mode !== 'tuto') this.st.or = this.or; this.tous({ t: 'fin', c, qui, prof: this.prof, T: this.T / VIT, pts: Math.round(this.pts), or: this.or, st: this.st, js: this.j.map(p => ({ id: p.id, nom: p.nom, coul: p.coul, robot: !!p.robot, tues: p.tues || 0, dmg: Math.round(p.dmgT || 0), parf: p.parfT || 0, serie: p.maxS || 0, rel: p.relN || 0, recu: p.recu || 0, sf: p.maxSf || 0, np: p.nParf || 0, bal: p.balN || 0 })) }); }
   fx(k, x, y, o) { this.tous({ t: 'fx', k, x: Math.round(x), y: Math.round(y), ...o }); }
   score() { return this.mode === 'pillage' ? this.or : this.mode === 'veillee' ? Math.floor(this.T / VIT) : this.prof; }
 
@@ -204,7 +204,9 @@ class Monde {
     }
     if (this.mode === 'pillage') for (const p of this.j) if (!p.tombe && p.or > 0 && (dist(p.x, p.y, lp.x, lp.y) < 95 || this.objets.some(o => estRelais(o) && dist(p.x, p.y, o.x, o.y) < 70))) { this.or += p.or; this.pts = this.or; this.tous({ t: 'depot', p: p.id, v: p.or }); p.or = 0; this.fx('depot', p.x, p.y); }
   }
-  descendre(o) { this.gagne(valEtage(this.prof) * .55, 10 * (1 + .07 * (this.prof - 1))); this.verser(); this.pts += 500 * this.prof + Math.round(Math.max(0, 120 - this.tEt)) * 3; if (this.mode === 'tuto') return this.fin('tuto'); if (this.prof % 3 === 0) this.secours = Math.min(this.D.sans ? 1 : 2, this.secours + 1); this.lieu = o.lieu; this.etage(); }
+  /* note de chacun pour l'étage : 0 = C, 1 = B, 2 = A, 3 = S (pas touché), 4 = S+ (et rapide), 5 = parfait (et trois esquives ou parades parfaites) */
+  noter() { const L = this.L, vite = this.tEt < (28 + L.n * L.m * .55), l = []; for (const p of this.j) { const N = p.nt0 || { r: 0, f: 0 }, d = ((p.recu || 0) - N.r) / p.pvm, f = (p.parfT || 0) - N.f; const n = d > .6 || p.tombe ? 0 : d > .25 ? 1 : d > 0 ? 2 : !vite ? 3 : f < 3 ? 4 : 5; p.sf = n >= 3 ? (p.sf || 0) + 1 : 0; p.maxSf = Math.max(p.maxSf || 0, p.sf); p.nParf = (p.nParf || 0) + (n === 5 ? 1 : 0); this.pts += n * n * 12 * this.prof / this.nb; l.push([p.id, n, p.sf]); } this.tous({ t: 'note', l }); }
+  descendre(o) { if (this.mode !== 'tuto') this.noter(); this.gagne(valEtage(this.prof) * .55, 10 * (1 + .07 * (this.prof - 1))); this.verser(); this.pts += 500 * this.prof + Math.round(Math.max(0, 120 - this.tEt)) * 3; if (this.mode === 'tuto') return this.fin('tuto'); if (this.prof % 3 === 0) this.secours = Math.min(this.D.sans ? 1 : 2, this.secours + 1); this.lieu = o.lieu; this.etage(); }
   ote(o, p) { this.objets.splice(this.objets.indexOf(o), 1); this.tous({ t: 'ote', id: o.id }); if (p) this.fx('pris', o.x, o.y, { o: o.k, r: o.r, p: p.id }); }
   maj(o) { this.tous({ t: 'maj', o: { id: o.id, on: o.on, act: o.act } }); }
   ajoute(o) { o.id = this.nid++; this.L.pousse(o, 22); this.objets.push(o); this.tous({ t: 'plus', o }); }
@@ -231,7 +233,7 @@ class Monde {
     if (!this.vivants().length) return; const F = LIEUX[this.lieu]; this.tVag -= dt; if (this.tVag > 0) return; const P = this.mode === 'pillage' ? 2 + this.T / 45 : this.pN, n = ++this.nVag; if (n === (this.D.traque || 5) && !this.ferme && (this.desc)) this.traque = 1;
     this.tVag = Math.max(15, 30 - P * .7 - n * .8) / (F.vagues || 1) / (this.a('vagues') ? 1.7 : 1) / Math.sqrt(this.D.nb) * (this.ferme ? 1.6 : 1) * (this.mode === 'fuite' ? 1.3 : 1);
     if (this.mo.filter(m => !m.dort).length > 8 + 5 * this.nb) return; this.tous({ t: 'msg', k: 'vague', n });
-    let b = (1.8 + P * .46) * (1 + .3 * (n - 1)) * this.nbF * this.D.nb * (this.ferme || this.mode === 'fuite' ? .5 : 1); const k = Math.min(3, 1 + Math.floor(n / 2) + (this.nb > 1 ? 1 : 0)); for (let i = 0; i < k; i++) this.failleVers(this.hz.choix(this.vivants()), b / k, i === 0 && n >= 4 ? this.hz.ent(1, 5) : 0);
+    let b = (1.8 + P * .46) * (1 + .3 * (n - 1)) * this.nbF * this.D.nb * (this.ferme || this.mode === 'fuite' ? .5 : 1); const k = Math.min(3, 1 + Math.floor(n / 2) + (this.nb > 1 ? 1 : 0)); for (let i = 0; i < k; i++) this.failleVers(this.hz.choix(this.vivants()), b / k, i === 0 && n >= 4 ? this.hz.ent(1, 6) : 0);
   }
   /* revenir dans un couloir déjà vidé n'est jamais gratuit */
   embuscades() {
@@ -261,6 +263,18 @@ class Monde {
       const D = ARMES.fleau.dmg * valArme(A) * forceJ(p); if (v > 260) for (const m of this.mo.slice()) if ((b.tM.get(m.id) || 0) < this.T && dist(b.x, b.y, m.x, m.y) < b.r + m.r) { b.tM.set(m.id, this.T + .24); if (b.tM.size > 80) b.tM.clear(); this.frapper(m, D * v / 520, p, { k: 'fleau', w: A.w, x: b.x - b.vx * .03, y: b.y - b.vy * .03, kb: v * .25, crit: v > 900 }); }
     }
   }
+  /* point du fil le plus proche d'un monstre : sa place entre 0 et 1, ou rien s'il ne touche pas */
+  surFil(m, x, y, X, Y, e) { const dx = X - x, dy = Y - y, l = dx * dx + dy * dy || 1, u = borne(((m.x - x) * dx + (m.y - y) * dy) / l, 0, 1); return dist(x + dx * u, y + dy * u, m.x, m.y) < m.r + e ? u : null; }
+  /* fil tranchant (balayage) et gant magnétique (attraction) */
+  majFils(dt) {
+    for (const b of this.tirs) if (b.k === 'ancre') {
+      const p = this.j.find(q => q.id === b.p), A = p && p.armes.find(a => a && a.k === 'fil'); if (!A || p.tombe || dist(p.x, p.y, b.x, b.y) > ARMES.fil.portee) { b.vie = 0; continue; }
+      const F = b.F = b.F || { x: p.x, y: p.y, t: 0, vx: 0, vy: 0, tM: new Map() }; F.t += dt; if (F.t > .066) { F.vx = (p.x - F.x) / F.t; F.vy = (p.y - F.y) / F.t; F.x = p.x; F.y = p.y; F.t = 0; } if (!this.L.vue(p.x, p.y, b.x, b.y)) continue;
+      const l = dist(p.x, p.y, b.x, b.y) || 1, nx = -(b.y - p.y) / l, ny = (b.x - p.x) / l, v = Math.abs(F.vx * nx + F.vy * ny), D = ARMES.fil.dmg * valArme(A) * forceJ(p); if (l < 30) continue;
+      for (const m of this.mo.slice()) { if (m.nt || (F.tM.get(m.id) || 0) > this.T) continue; const u = this.surFil(m, p.x, p.y, b.x, b.y, 4); if (u === null) continue; const w = v * (1 - u * .7) + Math.abs((m.vx || 0) * nx + (m.vy || 0) * ny) * .3; F.tM.set(m.id, this.T + .26); this.frapper(m, D * (.45 + Math.min(3.4, w / 210)), p, { k: 'fil', w: A.w, x: m.x - nx * 30, y: m.y - ny * 30, crit: w > 480, kb: 20 }); }
+    }
+    for (const p of this.j) if (!p.tombe) p.armes.forEach((A, i) => { if (!A || A.k !== 'aimant' || !p.h[i].t) return; for (const m of this.mo) { const d = dist(m.x, m.y, p.x, p.y); if (m.r < 23 && !m.nt && !m.dort && d < 270 && d > 80 && Math.abs(angDiff(p.a, Math.atan2(m.y - p.y, m.x - p.x))) < .85 && this.L.vue(p.x, p.y, m.x, m.y)) { m.vx -= (m.x - p.x) / d * 900 * dt; m.vy -= (m.y - p.y) / d * 900 * dt; } } for (const b of this.tirs) if (!b.ami && dist(b.x, b.y, p.x, p.y) < 230 && Math.abs(angDiff(p.a, Math.atan2(b.y - p.y, b.x - p.x))) < 1.25) { const a = Math.atan2(b.vy, b.vx), v = Math.hypot(b.vx, b.vy), n = a + borne(angDiff(a, Math.atan2(p.y - b.y, p.x - b.x)), -6 * dt, 6 * dt); b.vx = Math.cos(n) * v; b.vy = Math.sin(n) * v; } });
+  }
   mortSpeciale(m) {
     if (m.k === 'gelee') for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + m.a; const q = this.creer('geleton', m.x + Math.cos(a) * 16, m.y + Math.sin(a) * 16, { chasse: 1, cd: .5 }); this.pousserM(q, m.x, m.y, 260); }
     if (m.k === 'jumeau') { const q = this.mo.find(q => q.id === m.lien); if (q && !(q.deuil > 0)) q.deuil = 4; }
@@ -279,7 +293,7 @@ class Monde {
   /* ───── actions des joueurs ───── */
   action(p, a) {
     if (a.t === 'fx' && a.k === 'mal') { p.recu = (p.recu || 0) + a.v; p.cb = 0; }
-    if (a.t === 'prend') { const b = this.tirs.find(q => q.k === 'disque' && q.p === p.id); if (b) b.vie = 0; this.fx('attrape', p.x, p.y, { v: a.v, de: p.id }); return; }
+    if (a.t === 'prend') { const k = a.k || 'disque', b = this.tirs.find(q => q.k === k && q.p === p.id); if (b) b.vie = 0; if (a.v) this.fx('attrape', p.x, p.y, { v: a.v, de: p.id, o: k }); return; }
     if (a.t === 'fx') this.tous({ t: 'fx', de: p.id, k: a.k, x: a.x, y: a.y, a: a.a, v: a.v });
     else if (a.t === 'att') { this.tous({ t: 'coup', de: p.id, i: a.i, k: a.k, x: a.x, y: a.y, a: a.a, ch: a.ch, v: a.v, b: a.b, pf: a.pf, s: a.s, rip: a.rip, ph: a.ph }); this.attaque(p, a); }
     else if (a.t === 'fusee') { this.fus.push({ id: this.nid++, x: a.x, y: a.y, vx: Math.cos(a.a) * 720, vy: Math.sin(a.a) * 720, t: 14, c: p.coul }); this.tous({ t: 'fx', k: 'fusee', x: a.x, y: a.y }); }
@@ -317,6 +331,14 @@ class Monde {
       case 'disque': T0({ k: 'disque', vx: dx * 600, vy: dy * 600, r: 16, dmg: D * (1 + .25 * a.s), perce: true, reb: 99, vie: 3.1, crit: a.s >= 4 }); break;
       case 'lamevol': if (!a.ph) { const v = 900, t = a.v / v; T0({ k: 'lamevol', vx: dx * v, vy: dy * v, r: 12, dmg: D * .5, perce: true, vie: 1.55, colle: t }); break; } for (const b of this.tirs) if (b.k === 'lamevol' && b.p === p.id) b.vie = 0; arc(102, TAU, m => this.frapper(m, D * (1 + a.v / 210), p, { ...a, crit: a.v > 320, kb: 150 })); break;
       case 'rapiere': if (a.rip) { arc(165, 1.7, m => this.frapper(m, D * 7 * (1 + .15 * a.s), p, { ...a, crit: 1, kb: 240, eto: .6 })); renv(165, 1.7); } else arc(W.portee, W.arc, m => this.frapper(m, D, p, { ...a, kb: 60 })); break;
+      case 'fouet': { const l = a.v, x = a.x + dx * l, y = a.y + dy * l; for (const m of this.mo.slice()) { if (dist(x, y, m.x, m.y) < 30 + m.r && voit(m)) { this.frapper(m, D * 3, p, { ...a, crit: 1, kb: 120, eto: .25 }); continue; } const u = (m.x - a.x) * dx + (m.y - a.y) * dy; if (u > 0 && u < l && Math.abs((m.x - a.x) * dy - (m.y - a.y) * dx) < 9 + m.r && voit(m)) this.frapper(m, D * .6, p, { ...a, kb: 40 }); } renv(l, .3); break; }
+      case 'javelot': for (const b of this.tirs) if (b.k === 'javelot' && b.p === p.id) b.vie = 0; T0({ k: 'javelot', vx: dx * 1050, vy: dy * 1050, r: 9, dmg: D * (1 + .2 * a.s), perce: true, vie: 5.1, colle: .46, crit: a.s >= 3 }); break;
+      case 'fronde': T0({ k: 'pierre', vx: dx * (560 + 560 * a.ch), vy: dy * (560 + 560 * a.ch), r: 9, dmg: D * (a.pf ? 1.7 * (1 + .3 * a.s) : .25 + .6 * a.ch), perce: a.pf, crit: a.pf, vie: 1 }); break;
+      case 'fil': { const b = this.tirs.find(q => q.k === 'ancre' && q.p === p.id); if (!b) { T0({ k: 'ancre', vx: 0, vy: 0, r: 9, dmg: 0, vie: 9, colle: 0 }); break; } if (a.ph) { b.vie = 0; if (L.vue(a.x, a.y, b.x, b.y)) { for (const m of this.mo.slice()) if (this.surFil(m, a.x, a.y, b.x, b.y, 14) !== null) this.frapper(m, D * 2.4, p, { ...a, crit: 1, kb: 90, eto: .3 }); this.fx('fil', a.x, a.y, { l: Math.round(dist(a.x, a.y, b.x, b.y)), a: Math.atan2(b.y - a.y, b.x - a.x) }); } } break; }
+      case 'revolver': T0({ k: 'balle', vx: dx * 1250, vy: dy * 1250, r: 5, dmg: D * (a.s ? 1.6 : 1), crit: !!a.s, vie: .55 }); break;
+      case 'aimant': arc(W.portee, W.arc, m => this.frapper(m, D * (.35 + .85 * a.ch), p, { ...a, crit: a.s > 2, kb: 180 + 260 * a.ch, eto: a.ch >= 1 ? .4 : 0 })); for (let i = 0; i < a.s; i++) { const g = a.a + (i - (a.s - 1) / 2) * .13; T0({ k: 'eclat', vx: Math.cos(g) * 900, vy: Math.sin(g) * 900, r: 8, dmg: D * 1.5, perce: true, crit: 1, vie: 1.1 }); } break;
+      case 'lucioles': for (let i = 0; i < 3; i++) { const g = a.a + (i - 1) * .7; T0({ k: 'luciole', vx: Math.cos(g) * 330, vy: Math.sin(g) * 330, r: 7, dmg: D, vie: 1.9, cher: 7 }); } break;
+      case 'givre': T0({ k: 'givre', vx: dx * 640, vy: dy * 640, r: 9, dmg: D, vie: .8, froid: D }); break;
       case 'griffes': arc(W.portee, W.arc, m => this.frapper(m, D, p, { ...a, kb: 40 })); break;
       case 'poings': arc(W.portee, W.arc, m => { if (this.T - (p.cbT ?? -9) > 1) p.cb = 0; p.cb = (p.cb || 0) + 1; p.cbT = this.T; this.frapper(m, D * (1 + .08 * p.cb), p, { ...a, crit: p.cb >= 10, kb: 25 }); }); break;
       case 'toupie': T0({ k: 'toupie', vx: dx * 420, vy: dy * 420, r: 15, dmg: D, perce: true, reb: 14, vie: 7 }); break;
@@ -368,19 +390,22 @@ class Monde {
       if (b.k === 'boule') continue; b.vie -= dt;
       if (b.k === 'boomerang') { b.al -= dt; const p = this.j.find(q => q.id === b.p); if (b.al < 0) { if (!b.ret) { b.ret = 1; b.touches = null; } if (!p) { b.vie = 0; continue; } const d = Math.max(1, dist(p.x, p.y, b.x, b.y)); const f = 1 - Math.exp(-dt * 9); b.vx += ((p.x - b.x) / d * 760 - b.vx) * f; b.vy += ((p.y - b.y) / d * 760 - b.vy) * f; if (d < 34) { b.vie = 0; continue; } } }
       if (b.suit) { const p = this.proche(b); if (p) { const a = Math.atan2(b.vy, b.vx), v = Math.hypot(b.vx, b.vy), n = a + borne(angDiff(a, Math.atan2(p.y - b.y, p.x - b.x)), -b.suit * dt, b.suit * dt); b.vx = Math.cos(n) * v; b.vy = Math.sin(n) * v; } }
+      if (b.cher) { let q = null, qd = 340; for (const m of this.mo) if (!m.nt && !(m.dort && m.k === 'mimic') && m.k !== 'veilleur') { const d = dist(m.x, m.y, b.x, b.y); if (d < qd && this.L.vue(b.x, b.y, m.x, m.y)) { qd = d; q = m; } } if (q) { const a = Math.atan2(b.vy, b.vx), v = Math.min(560, Math.hypot(b.vx, b.vy) + 300 * dt), n = a + borne(angDiff(a, Math.atan2(q.y - b.y, q.x - b.x)), -b.cher * dt, b.cher * dt); b.vx = Math.cos(n) * v; b.vy = Math.sin(n) * v; } }
       if (b.colle !== undefined && (b.colle -= dt) <= 0) { b.vx = b.vy = 0; continue; }
       const v = Math.hypot(b.vx, b.vy), n = Math.max(1, Math.ceil(v * dt / 14));
       for (let k = 0; k < n && b.vie > 0; k++) {
         const x = b.x + b.vx * dt / n, y = b.y + b.vy * dt / n, sx = L.solide(tuile(x), tuile(b.y)), sy = L.solide(tuile(b.x), tuile(y)), sd = L.solide(tuile(x), tuile(y));
         if ((sx || sy || sd) && !(b.k === 'boomerang' && b.ret)) {
           if (b.reb > 0) { b.reb--; if (sx || !sy) b.vx *= -1; if (sy || !sx) b.vy *= -1; if (b.bonus) b.dmg *= b.bonus; if (b.k === 'toupie') { b.soi = b.p; b.dmg *= 1.12; b.vx *= 1.09; b.vy *= 1.09; b.vie = Math.max(b.vie, .5); } if (b.touches) b.touches = null; this.fx('rebond', b.x, b.y); continue; }
-          if (b.k === 'boomerang') { b.al = 0; break; } b.vie = 0; this.fx('tirmur', b.x, b.y, { o: b.k }); break;
+          if (b.k === 'boomerang') { b.al = 0; break; } if (b.k === 'javelot') { b.colle = 0; b.vx = b.vy = 0; b.reb = 0; this.fx('tirmur', b.x, b.y, { o: b.k }); break; } b.vie = 0; this.fx('tirmur', b.x, b.y, { o: b.k }); break;
         }
         b.x = x; b.y = y;
-        if (b.ami) for (const m of this.mo.slice()) { if (m.nt && m.k !== 'duelliste') continue; if (b.touches && b.touches.has(m.id)) continue; if (dist(b.x, b.y, m.x, m.y) < b.r + m.r) { /* le Reflet renvoie les projectiles */ if (m.k === 'miroir' && m.s !== 'rec' && !m.dort && !(m.eto > 0)) { m.chasse = 1; b.ami = 0; b.soi = 0; b.p = 0; b.vx *= -.8; b.vy *= -.8; b.dmg = this.dg(m, 16); b.vie = Math.min(b.vie, 1.6); b.reb = 0; b.bonus = 0; b.k = 'crachat'; b.r = 8; b.touches = null; this.fx('bloc', m.x, m.y, { a: m.a }); break; } (b.touches = b.touches || new Set()).add(m.id); this.frapper(m, b.dmg, this.j.find(q => q.id === b.p), { x: b.x - b.vx * .02, y: b.y - b.vy * .02, kb: 110, crit: b.crit || (b.bonus && b.reb < 4), w: b.w, k: { fleche: 'arc', carreau: 'ricochet', boomerang: 'boomerang', toupie: 'toupie', disque: 'disque', lamevol: 'lamevol', plomb: 'tromblon' }[b.k] || 'renvoi' }); if (!b.perce) { b.vie = 0; break; } } }
+        if (b.ami) for (const m of this.mo.slice()) { if (m.nt && m.k !== 'duelliste') continue; if (b.touches && b.touches.has(m.id)) continue; if (dist(b.x, b.y, m.x, m.y) < b.r + m.r) { /* le Reflet renvoie les projectiles */ if (m.k === 'miroir' && m.s !== 'rec' && !m.dort && !(m.eto > 0)) { m.chasse = 1; b.ami = 0; b.soi = 0; b.p = 0; b.vx *= -.8; b.vy *= -.8; b.dmg = this.dg(m, 16); b.vie = Math.min(b.vie, 1.6); b.reb = 0; b.bonus = 0; b.k = 'crachat'; b.r = 8; b.touches = null; this.fx('bloc', m.x, m.y, { a: m.a }); break; } (b.touches = b.touches || new Set()).add(m.id); this.frapper(m, b.dmg, this.j.find(q => q.id === b.p), { x: b.x - b.vx * .02, y: b.y - b.vy * .02, kb: 110, crit: b.crit || (b.bonus && b.reb < 4), w: b.w, k: { fleche: 'arc', carreau: 'ricochet', boomerang: 'boomerang', toupie: 'toupie', disque: 'disque', lamevol: 'lamevol', plomb: 'tromblon', javelot: 'javelot', pierre: 'fronde', balle: 'revolver', eclat: 'aimant', luciole: 'lucioles', givre: 'givre' }[b.k] || 'renvoi' }); if (b.froid) this.geler(m, b); if (!b.perce) { b.vie = 0; break; } } }
       }
     }
     this.tirs = this.tirs.filter(b => b.vie > 0);
   }
+  /* sceptre de givre : quatre éclats, et la glace explose */
+  geler(m, b) { if (m.pv <= 0) return; m.gel = Math.max(m.gel || 0, 1.1); m.froid = this.T - (m.froT ?? -9) > 3 ? 1 : (m.froid || 0) + 1; m.froT = this.T; if (m.froid < 4) return; m.froid = 0; const p = this.j.find(q => q.id === b.p); this.fx('glace', m.x, m.y, { r: 86 }); for (const q of this.mo.slice()) if (dist(q.x, q.y, m.x, m.y) < 86 + q.r && this.L.vue(m.x, m.y, q.x, q.y)) this.frapper(q, b.froid * (q === m ? 3.2 : 1.3), p, { k: 'givre', w: b.w, x: b.x, y: b.y, crit: q === m, eto: q === m ? .8 : .2, kb: 60, zone: 1 }); }
   proche(m, max = 1e9) { let b = null, bd = max; for (const p of this.j) if (!p.tombe) { const d = dist(p.x, p.y, m.x, m.y); if (d < bd) { bd = d; b = p; } } return b; }
 }
