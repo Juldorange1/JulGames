@@ -20,7 +20,7 @@ class Monde {
   /* altération en cours à cet étage ? */
   a(k) { return this.muts.includes(k); }
   /* dans le mode Infini, le nombre de choses par étage cesse de grandir : ce sont leur force et leur nature qui changent */
-  get pN() { return this.mode === 'infini' ? Math.min(this.prof, 7 + this.prof * .06, 12) : this.prof; }
+  get pN() { return this.mode === 'infini' ? Math.min(1 + (this.prof - 1) * .4, 12) : this.prof; }
   get app() { return this.mode === 'infini' ? Math.ceil(this.prof / 1.9) + 1 : Math.ceil(this.force); }
   get kPv() { const f = Math.max(1, this.force); return this.mode === 'infini' ? pvInf(this.prof) : 1 + .22 * (f - 1) + .034 * (f - 1) ** 2; }
   get kDg() { return this.mode === 'infini' ? dgInf(this.prof) : 1 + .11 * (Math.max(1, this.force) - 1); }
@@ -29,7 +29,9 @@ class Monde {
   get chance() { return this.mode === 'infini' ? Math.max(...this.j.map(p => p.s.ch), 1) * (1 + .03 * this.prof) : 1; }
   soigne(p, v) { this.ev(p.id, { t: 'soin', v: Math.round(v * p.pvm / PV_J * (p.k.soi || 1)) }); }
   choixLieu(r, P, tout) { return r.melange(Object.keys(LIEUX).filter(k => k !== 'antre' && (tout || k !== this.lieu) && (LIEUX[k].min || 0) * (this.mode === 'infini' ? 1.9 : 1) <= P)); }
-  get force() { return this.mode === 'infini' ? 1 + (this.pN - 1) * 1.1 : this.mode === 'veillee' ? 1 + this.T / 38 : this.mode === 'fuite' ? this.prof : this.mode === 'maitres' ? 1.5 + (this.prof - 1) * 1.7 : 1 + (this.prof - 1) * 1.8; }
+  /* Veillée : les difficultés élevées commencent comme si la nuit durait déjà depuis un moment */
+  get avV() { return this.D.av || 0; }
+  get force() { return this.mode === 'infini' ? 1 + (this.pN - 1) * 1.1 : this.mode === 'veillee' ? 1 + (this.T + this.avV) / 38 : this.mode === 'fuite' ? this.prof : this.mode === 'maitres' ? 1.5 + (this.prof - 1) * 1.7 : 1 + (this.prof - 1) * 1.8; }
   /* niveau des armes à cet endroit : celles qu'on porte montent toutes seules, celles qu'on trouve ont ce niveau et sont au moins « rares » */
   get nivA() { return this.mode === 'infini' ? 1 : this.mode === 'fuite' ? this.prof : this.mode === 'veillee' ? Math.floor(this.force) : Math.max(1, 2 * this.prof - 1); }
   get attente() { return 15 * VIT; }
@@ -93,13 +95,13 @@ class Monde {
     }
     if (antre) { const nB = this.mode === 'infini' && P >= 80 ? 2 : 1, i0 = this.mode === 'maitres' ? P - 1 : Math.floor(P / 5) - 1; for (let i = 0; i < nB; i++) { const b = this.creer(BOSS[(i0 + i * 3) % BOSS.length], centre(n >> 1) + i * 90, centre(m >> 1), { dort: 1, el: this.mode === 'infini' && P >= 45 ? r.choix([1, 3, 5]) : 0 }); b.pv = b.pvm = Math.round(b.pvm * (1 + .75 * duo) / (nB > 1 ? 1.6 : 1)); } this.ferme = true; }
     /* la veillée commence tout de suite, mais avec très peu de monstres dans les difficultés fortes */
-    if (this.mode === 'veillee') { const li = r.melange(cases.filter(q => q.d >= 2 && q.d <= 4)), n = Math.round((this.D.nb > 1 ? 3 + 1.5 * duo : 5 + 2.2 * duo) * Math.min(1, 1 / this.D.nb ** 2)); for (let i = 0; i < n; i++) { const q = li[i % li.length], m = this.creer(i % 3 === 2 ? 'cracheur' : 'rampant', centre(q.c) + r.entre(-40, 40), centre(q.l) + r.entre(-40, 40), { chasse: 1 }); m.cd = 1; } }
+    if (this.mode === 'veillee') { const li = r.melange(cases.filter(q => q.d >= 2 && q.d <= 4)), n = Math.round((5 + 2.2 * duo) * (this.D.nb > 1 ? 1.1 : 1)); for (let i = 0; i < n; i++) { const q = li[i % li.length], m = this.creer(i % 3 === 2 ? 'cracheur' : 'rampant', centre(q.c) + r.entre(-40, 40), centre(q.l) + r.entre(-40, 40), { chasse: 1 }); m.cd = 1; } }
     /* chacun porte sa lanterne. La grande, posée au sol, n'existe qu'en Veillée (à défendre) et en Pillage (où rapporter l'or) */
     this.lant = { x: this.dep.x, y: this.dep.y + (this.mode === 'veillee' ? 30 : 0), g: this.mode === 'veillee' ? 1 : 0 };
     if (this.desc) { if (P > 1) this.huile = Math.min(HUILE_MAX, this.huile + 45); }
     if (this.mode !== 'veillee' && this.mode !== 'tuto') this.pieges = creerPieges(this, cases, r, Math.round((n * m / 8.1 + Pn * .95) * (F.pieges || 1) * (this.a('pieges') ? 2 : 1) * (this.mode === 'fuite' ? .8 : 1)));
     this.traque = 0; this.nVag = 0; this.tVag = prem ? 30 : Math.max(15, 26 - Pn * .6); this.visT = {};
-    this.tErr = this.mode === 'veillee' ? (this.D.nb > 1 ? 5 : 2.6) : 16; this.tFeu = 4; this.tGr = 6; this.tObj = 14; /* le temps qui reste est gardé : seul un nouvel étage en rajoute */ this.tLim = Math.max(0, prem ? 0 : this.tLim || 0) + this.tempsMax(dmax); this.tTr = this.mode === 'fuite' ? 9 : 28;
+    this.tErr = this.mode === 'veillee' ? 2.6 : 16; this.tFeu = 4; this.tGr = 6; this.tObj = 14; /* le temps qui reste est gardé : seul un nouvel étage en rajoute */ this.tLim = Math.max(0, prem ? 0 : this.tLim || 0) + this.tempsMax(dmax); this.tTr = this.mode === 'fuite' ? 9 : 28;
     if (this.mode === 'veillee') { this.huile = 100; this.vl = 100; }
     L.meubler(creerMeubles(this, r)); for (const q of this.mo) L.pousse(q, q.r); for (const p of this.j) p.hist = [];
     this.tous({ t: 'etage', ...this.photo() });
@@ -286,7 +288,7 @@ class Monde {
   }
 
   vagues(dt) {
-    this.tErr -= dt; if (this.tErr <= 0 && this.mo.length < 14 + 9 * this.nb) { this.tErr = Math.max(1.4, 5.6 - this.T / 75 - (this.D.nb > 1 ? 0 : 1.5 * Math.exp(-this.T / 30))) / (this.nbF * .85 * this.D.nb) * (1 + Math.max(0, this.D.nb * 1.3 - 1) * Math.exp(-this.T / 45)); const L = this.L, D = this.fluxDe(this.lant), l = []; for (let i = 0; i < D.length; i++) if (D[i] >= 4 && D[i] < 9999) l.push(i); const i = this.hz.choix(l), av = this.mo.length; this.groupe({ c: i % L.n, l: Math.floor(i / L.n) }, .9 + this.T / 100, this.hz); for (const m of this.mo.slice(av)) { m.dort = 0; m.chasse = 1; m.flamme = this.hz.chance(.5) && m.k !== 'ombre' && m.k !== 'voleur'; } }
+    this.tErr -= dt; if (this.tErr <= 0 && this.mo.length < 14 + 9 * this.nb) { this.tErr = Math.max(1.4, 5.6 - (this.T + this.avV) / 75 - 1.5 * Math.exp(-this.T / 30)) / (this.nbF * .85 * this.D.nb); const L = this.L, D = this.fluxDe(this.lant), l = []; for (let i = 0; i < D.length; i++) if (D[i] >= 4 && D[i] < 9999) l.push(i); const i = this.hz.choix(l), av = this.mo.length; this.groupe({ c: i % L.n, l: Math.floor(i / L.n) }, .9 + (this.T + this.avV) / 100, this.hz); for (const m of this.mo.slice(av)) { m.dort = 0; m.chasse = 1; m.flamme = this.hz.chance(.5) && m.k !== 'ombre' && m.k !== 'voleur'; } }
     if (this.T > 75 && !this.b1 || this.T > 75 + 90 * (this.b1 || 0)) { this.b1 = (this.b1 || 0) + 1; const L = this.L, b = this.creer(BOSS[(this.b1 - 1) % BOSS.length], centre(0), centre(0)); b.pv = b.pvm = Math.round(b.pvm * .5 * (1 + .6 * (this.nb - 1))); this.tous({ t: 'msg', k: 'maitre' }); }
     this.tObj -= dt; if (this.tObj <= 0) { this.tObj = 14 / (1 + .3 * (this.nb - 1)); this.nObj = (this.nObj || 0) + 1; if (this.objets.length < 9) { const L = this.L, k = this.nObj % 9 === 4 ? 'arme' : this.nObj % 4 !== 2 ? 'huile' : 'coeur', x = centre(this.hz.ent(0, L.n - 1)), y = centre(this.hz.ent(0, L.m - 1)); this.ajoute({ k, x, y, ...(k === 'arme' ? tirerArme(this.hz, this.nivA, 1, 1.5) : {}) }); } }
   }

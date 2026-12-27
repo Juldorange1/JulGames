@@ -1,5 +1,5 @@
-/* Classes : cinq, toutes de même force. Chacune a un petit talent et vingt sorts (voir sorts.js), dont on n'emporte qu'un.
-   Débloquer un sort donne un choix de plus, pas de la puissance. */
+/* Classes : cinq, de même force. Chacune a un petit talent et vingt sorts (voir sorts.js), dont on n'emporte qu'un.
+   Plus un sort est long à ouvrir, plus sa jauge est courte et son effet fort, mais plus il est dur à réussir. */
 'use strict';
 const CLASSES = {
   rempart: { nom: 'Rempart', ico: 'c_rempart', c: '#7fb0ff', k: { ar: .92 }, but: 'Protéger, bloquer, étourdir', tal: 'Tu encaisses 8 % de dégâts en moins.' },
@@ -19,8 +19,11 @@ const LISTE_CLASSES = Object.keys(CLASSES);
 /* talent d'une classe : 1 partout sauf ce qu'elle change */
 const K0 = { fo: 1, ar: 1, vit: 1, das: 1, cad: 1, rel: 1, soi: 1, crit: 0 };
 const classer = (p, k, so) => { p.cl = CLASSES[k] ? k : 'furie'; p.k = { ...K0, ...CLASSES[p.cl].k }; p.so = so >= 0 && so < 20 ? Math.floor(so) : 0; return p; };
-/* expérience à gagner avec une classe pour ouvrir le sort suivant : de plus en plus long (n = sorts déjà ouverts) */
-const coutSort = n => 600 + 150 * (n - 1);
+/* expérience à gagner avec une classe pour ouvrir un sort : de plus en plus long (i = place du sort) */
+const coutSort = i => 480 + 170 * i;
+/* trois rangs : jauge (plus courte), force d'un sort réussi ou raté, durée du cercle qui se referme, marge pour appuyer */
+const RANGS = [{ nom: 'Simple', c: '#cfc8e0', jau: 1, ok: 1, rate: 1, marge: 0 }, { nom: 'Exigeant', c: '#8fd0ff', jau: .85, ok: 1.2, rate: .75, d: [.8, .8], marge: .1 }, { nom: 'Expert', c: '#ffd84f', jau: .7, ok: 1.4, rate: .65, d: [.5, .95], marge: .07 }];
+const rangSort = i => i < 7 ? 0 : i < 14 ? 1 : 2;
 const actif = (M, p, b) => !!(p.buf && p.buf[b] > M.T);
 const dansDome = (M, x, y) => (M.zones || []).some(z => z.k === 'dome' && dist(z.x, z.y, x, y) < z.r);
 const forceEq = (M, p) => p.k.fo * (actif(M, p, 'chant') ? 1.35 : 1) * (actif(M, p, 'pacte') ? 1.8 : 1) * (actif(M, p, 'sur') ? 2 : 1);
@@ -34,7 +37,7 @@ const LEURRES = { leurre: 1, golem: 1, appel: 1 };
 Object.assign(Monde.prototype, {
   zone(o) { const z = { id: this.nid++, t: 6, r: 0, a: 0, ...o }; z.t0 = z.t; this.zones.push(z); return z; },
   /* les dégâts des armes remplissent la jauge, d'après la vie des monstres de l'étage : même rythme à toute profondeur */
-  charger(p, m, d) { if (!p.k || p.chg >= 1) return; const n = JAUGE * this.kPv * this.D.pv; p.chg = Math.min(1, (p.chg || 0) + Math.min(d, m.pv) / n * (MONSTRES[m.k].boss ? .6 : 1)); if (p.chg >= 1) this.fx('pret', p.x, p.y, { de: p.id, v: 2 }); },
+  charger(p, m, d) { if (!p.k || p.chg >= 1) return; const n = JAUGE * RANGS[rangSort(p.so)].jau * this.kPv * this.D.pv; p.chg = Math.min(1, (p.chg || 0) + Math.min(d, m.pv) / n * (MONSTRES[m.k].boss ? .6 : 1)); if (p.chg >= 1) this.fx('pret', p.x, p.y, { de: p.id, v: 2 }); },
   /* détruit les murs intérieurs ; le tour du labyrinthe, lui, tient toujours */
   percer(x, y, r) {
     const L = this.L; let n = 0; for (let j = Math.max(1, tuile(y - r)); j <= Math.min(L.H - 2, tuile(y + r)); j++) for (let i = Math.max(1, tuile(x - r)); i <= Math.min(L.W - 2, tuile(x + r)); i++) {

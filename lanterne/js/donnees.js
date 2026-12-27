@@ -205,8 +205,8 @@ const MODES = {
 };
 const DIFFS = {
   tranquille: { nom: 'Tranquille', dmg: .62, pv: .85, nb: .75, huile: .8, vit: .92, prep: 1.1, pts: .6, c: '#8fd68a' },
-  difficile: { nom: 'Difficile', dmg: 1, pv: 1, nb: 1, huile: 1, vit: 1.1, prep: .88, pts: 1, c: '#ffb457' },
-  cauchemar: { nom: 'Cauchemar', dmg: 1.3, pv: 1.25, nb: 1.15, huile: 1.1, vit: 1.17, prep: .8, pts: 1.7, c: '#ff5f6e' },
-  enfer: { nom: 'Enfer', dmg: 1.75, pv: 1.5, nb: 1.35, huile: 1.25, vit: 1.27, prep: .68, pts: 3, traque: 4, sans: 1, c: '#c86bff' },
+  difficile: { nom: 'Difficile', dmg: 1, pv: 1, nb: 1, huile: 1, av: 6, vit: 1.1, prep: .88, pts: 1, c: '#ffb457' },
+  cauchemar: { nom: 'Cauchemar', dmg: 1.3, pv: 1.25, nb: 1.15, huile: 1.1, av: 22, vit: 1.17, prep: .8, pts: 1.7, c: '#ff5f6e' },
+  enfer: { nom: 'Enfer', dmg: 1.75, pv: 1.5, nb: 1.35, huile: 1.25, av: 26, vit: 1.27, prep: .68, pts: 3, traque: 4, sans: 1, c: '#c86bff' },
 };
 const COULEURS = ['#ffb457', '#62c8ff', '#8be27a', '#ff7fb6'];

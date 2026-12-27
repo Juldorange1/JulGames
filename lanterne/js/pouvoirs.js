@@ -86,8 +86,15 @@ Object.assign(Rendu.prototype, {
   remplace(c, M, p) {
     const o = armeSol(M, p); if (!o || M.demo) return; const a = p.armes[mainRemplacee(p)], x = o.x, y = o.y - 66; c.save(); c.fillStyle = 'rgba(10,8,18,.9)'; c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x - 69, y - 19, 138, 38, 11); c.fill(); c.stroke(); this.icone(c, a.k, x + 48, y, 28, ARMES[a.k].c, 2.2); c.strokeStyle = '#ff6a5a'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 35, y + 12); c.lineTo(x + 61, y - 12); c.stroke(); c.textAlign = 'center'; this.texte(c, 'Remplace', x - 18, y + 6, '#ffd8c8', 18); c.restore();
   },
+  /* sort exigeant : le cercle se referme sur l'anneau doré, dont l'épaisseur est la vraie marge */
+  incante(c, p) {
+    const I = p.inc; if (!I) return; const G = RANGS[rangSort(p.so)], v = 62 / I.d, R = 40, r = Math.max(4, R + (I.d - I.t) * v), l = G.marge * v, bon = Math.abs(I.t - I.d) <= G.marge, C = CLASSES[p.cl].c; c.save(); c.translate(p.x, p.y);
+    c.strokeStyle = 'rgba(8,6,14,.7)'; c.lineWidth = l * 2 + 5; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke(); c.strokeStyle = bon ? '#fff6c8' : '#ffd84f'; c.lineWidth = l * 2; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(8,6,14,.8)'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); c.strokeStyle = bon ? '#ffffff' : C; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); c.restore();
+    if (!p.robot && !((Save.d.st.inc || 0) > 5)) this.texte(c, 'Appuie quand il touche l’anneau doré', p.x, p.y - 112, '#ffe9a0', 20);
+  },
   effetPouvoir(e, moi) {
-    const C = CLASSES[e.k], q = SORTS[e.k][e.n], x = e.x, y = e.y; if (dist(x, y, this.cam.x, this.cam.y) > 1600) return; this.txt.push({ x, y: y - 46, dx: 0, v: q[0], c: C.c, s: 25, t: 0, d: 1.5 }); if (e.p === moi.id) this.sec = Math.max(this.sec, 6);
+    const C = CLASSES[e.k], q = SORTS[e.k][e.n], x = e.x, y = e.y; if (dist(x, y, this.cam.x, this.cam.y) > 1600) return; this.txt.push({ x, y: y - 46, dx: 0, v: q[0], c: C.c, s: 25, t: 0, d: 1.5 }); if (e.q !== undefined && e.p === moi.id) { if (!moi.robot && e.q) Save.d.st.inc = (Save.d.st.inc || 0) + 1; this.txt.push({ x, y: y - 76, dx: 0, v: e.q ? 'Réussi !' : 'Raté', c: e.q ? '#ffe45c' : '#b8b0c8', s: 23, t: 0, d: 1.2 }); if (e.q) this.cercle(x, y, 60, '#ffe45c', .4, 200, 6); } if (e.p === moi.id) this.sec = Math.max(this.sec, 6);
     this.runes(x, y, 78, 'cercle3', C.c, .8); this.eclats(x, y, 14, C.c, 260, .6);
   },
   /* la vraie forme d'un coup de sort : rond, éventail, trait ou trace. On voit exactement ce qui a touché */

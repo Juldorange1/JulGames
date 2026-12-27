@@ -18,7 +18,7 @@ class Robot {
     const ux = V ? (V.x - p.x) / (dV || 1) : 0, uy = V ? (V.y - p.y) / (dV || 1) : 0, derriere = V && dV < 260 && g && g.dx * ux + g.dy * uy > .25;
     if (derriere && p.dashs > 0 && p.dashT <= 0 && !m && M.L.rayon(p.x, p.y, ux, uy, 230).d > 180) { if (dV < V.r + R_J + 32) { I.dx = ux; I.dy = uy; I.dash = true; return I; } g = { dx: ux * .4, dy: uy * .4 }; I.dx = ux; I.dy = uy; return I; }
     if (dV < 260 && g && !derriere && dV > V.r + 60) g = { dx: g.dx * 1.6 - ux * .5, dy: g.dy * 1.6 - uy * .5 }; else if (dV < 260) g = { dx: (p.x - V.x) / dV * 1.4 + (g ? g.dx * .8 : 0), dy: (p.y - V.y) / dV * 1.4 + (g ? g.dy * .8 : 0) };
-    this.bouger(M, p, I, g, combat, m, dt); if (p.sang && p.dashs) I.dash = true; if (p.chg >= 1 && (this.tPo = (this.tPo ?? .3) - dt) <= 0) { this.tPo = .3; if (this.veutPouvoir(M, p, m)) I.pouvoir = true; } if (p.chg < 1) this.plein = 0; return I;
+    this.bouger(M, p, I, g, combat, m, dt); if (p.sang && p.dashs) I.dash = true; if (p.inc) { /* le robot aussi doit appuyer au bon moment, et se trompe parfois */ if (p.inc.v === undefined) p.inc.v = this.hz.n() < .45 + .4 * this.niv ? p.inc.d - .02 : p.inc.d - .25; if (p.inc.t >= p.inc.v) I.pouvoir = true; } else if (p.chg >= 1 && (this.tPo = (this.tPo ?? .3) - dt) <= 0) { this.tPo = .3; if (this.veutPouvoir(M, p, m)) I.pouvoir = true; } if (p.chg < 1) this.plein = 0; return I;
   }
   /* quand lancer son pouvoir : comme un joueur attentif, quand il sert vraiment */
   veutPouvoir(M, p, m) {
