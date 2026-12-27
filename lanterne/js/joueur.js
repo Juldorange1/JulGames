@@ -4,8 +4,8 @@
 const R_J = 15, V_J = 284;
 const mainNeuve = () => ({ cd: 0, ch: 0, chT: 0, g: 0, s: 0, t: 0, att: 9, mun: 2, lock: 0 });
 class Joueur {
-  constructor(id, nom, coul) { Object.assign(this, { id, nom, coul, x: 0, y: 0, a: 0, vx: 0, vy: 0, pv: PV_J, pvm: PV_J, s: { ...ST0 }, ben: { f: 0, r: 0, s: 0 }, armes: [{ k: 'dagues', n: 1, r: 0 }, null], fusees: 2, or: 0, serie: 0, tps: 0 }); this.neuf(); }
-  neuf() { Object.assign(this, { dashs: 2, dashR: 0, dashT: 0, dashA: 0, inv: 0, h: [mainNeuve(), mainNeuve()], boost: 0, tombe: false, tTombe: 0, tp: 0, tpCd: 0, tire: null, vusH: new Map(), kx: 0, ky: 0, soinT: 0, sang: 0, sangT: 0, derT: -9 }); }
+  constructor(id, nom, coul) { Object.assign(this, { id, nom, coul, x: 0, y: 0, a: 0, vx: 0, vy: 0, pv: PV_J, pvm: PV_J, s: { ...ST0 }, ben: { f: 0, r: 0, s: 0 }, armes: [{ k: 'lucioles', n: 1, r: 0 }, null], fusees: 2, or: 0, serie: 0, tps: 0, chg: 0, buf: {}, rg: 0 }); classer(this, 'furie'); this.neuf(); }
+  neuf() { Object.assign(this, { dashs: 2, dashR: 0, dashT: 0, dashA: 0, inv: 0, h: [mainNeuve(), mainNeuve()], boost: 0, tombe: false, tTombe: 0, tp: 0, tpCd: 0, tire: null, buf: {}, choixM: 0, vusH: new Map(), kx: 0, ky: 0, soinT: 0, sang: 0, sangT: 0, derT: -9 }); }
   get arme() { return this.armes[0]; }
   /* les deux mains servent en même temps : la charge et la garde sont propres à chacune */
   get ch() { return Math.max(this.h[0].ch, this.h[1].ch); }
@@ -19,11 +19,11 @@ const pouvoir = (a, k) => !!(a && a.w && a.w.includes(k));
 function majJoueur(M, p, I, dt, act) {
   p.inv -= dt; p.boost -= dt; p.tpCd -= dt; p.soinT += dt; p.tps += dt; for (const h of p.h) { h.cd -= dt; h.att += dt; }
   if (p.vusH.size > 60) for (const [k, t] of p.vusH) if (t < p.tps - 4) p.vusH.delete(k);
-  if (p.dashs < 2) { p.dashR += dt; if (p.dashR > 1.15 / p.s.das) { p.dashR = 0; p.dashs++; } }
+  if (p.dashs < 2) { p.dashR += dt * (actif(M, p, 'elan') ? 2 : 1); if (p.dashR > 1.15 / p.s.das / p.k.das) { p.dashR = 0; p.dashs++; } }
   if (p.tombe) { p.tTombe += dt; p.sang = 0; for (const h of p.h) { h.ch = h.g = h.t = h.out = 0; h.vol = null; } p.tp = 0; M.L.pousse(p, R_J); return; }
   p.a = I.a; p.vise = I.vise || 200;
   const tirs = [!!I.tir, !!I.tir2];
-  let v = V_J * (1 + Math.min(.16, p.serie * .008)) * p.s.vit * (1 + .04 * p.ben.s);
+  let v = V_J * (1 + Math.min(.16, p.serie * .008)) * p.s.vit * p.k.vit * (1 + .04 * p.ben.s) * (actif(M, p, 'elan') ? 1.33 : 1);
   p.h.forEach((h, i) => { const A = p.armes[i]; if (!A) return; if (h.ch > 0 && ARMES[A.k].charge) v *= A.k === 'marteau' ? .7 : A.k === 'aiguille' ? .5 : .85; if (h.g) v *= .7; if (A.k === 'aimant' && h.t) v *= .85; if (tirs[i] && (A.k === 'flammes' || A.k === 'lentille')) v *= .85; }); if (p.tp > 0) v *= .6; if (p.sang) v *= .62;
   const L = M.L, eau = L.eau[L.id(caseDe(p.x), caseDe(p.y))]; p.eau = !!eau; if (eau) v *= .75;
   p.colle = false; for (const t of M.toiles) if (dist(p.x, p.y, t.x, t.y) < t.r + 4) { v *= .5; p.colle = true; break; }
@@ -39,6 +39,9 @@ function majJoueur(M, p, I, dt, act) {
   if (L.pousse(p, R_J) && p.tire && (p.tire.v || p.tire.t < .5)) p.tire = null;
   if (p.tp <= 0) for (let i = 0; i < 2; i++) if (p.armes[i]) attaquer(M, p, i, tirs[i], dt, act);
   if (I.fusee && p.fusees > 0) { p.fusees--; act({ t: 'fusee', x: p.x, y: p.y, a: p.a }); }
+  /* près d'une arme au sol, la touche du pouvoir choisit laquelle des deux on lui laisse */
+  if (I.pouvoir) { const o = armeSol(M, p); if (o && !p.robot && calme(M, p)) p.choixM ^= 1; else if (cran(p)) { p.chg = Math.max(0, p.chg - cran(p) / 3); p.tPouv = M.T; act({ t: 'pouv', x: p.x, y: p.y, a: p.a, v: p.vise }); } }
+  if (p.choixM && !armeSol(M, p)) p.choixM = 0;
   if (I.ping) act({ t: 'ping', x: I.ping.x ?? p.x, y: I.ping.y ?? p.y });
   /* marcher sur un téléporteur allumé mène au suivant ; il faut en descendre avant de repartir */
   if (!p.robot) { let b = null; for (const o of M.objets) if (o.k === 'balise' && dist(o.x, o.y, p.x, p.y) < 74) b = o; if (!b) p.tpSur = 0; else if (!b.on) p.tpSur = b.id; else if (p.tpSur !== b.id && p.tp <= 0 && p.tpCd <= 0 && dist(b.x, b.y, p.x, p.y) < 42) { const l = M.objets.filter(estRelais), q = l[(l.indexOf(b) + 1) % l.length]; if (q !== b) { p.tp = .3; p.tpB = q.id; p.tpM = 1; p.tpSur = b.id; act({ t: 'fx', k: 'tpdeb', x: p.x, y: p.y }); } } }
@@ -48,7 +51,10 @@ function majJoueur(M, p, I, dt, act) {
   verifDegats(M, p, act);
 }
 /* une arme trouvée remplace la moins bonne des deux ; à égalité, celle qu'on n'utilise pas */
-function mainRemplacee(p) { if (!p.armes[1]) return 1; const a = valArme(p.armes[0]), b = valArme(p.armes[1]); return Math.abs(a - b) < .02 * a ? (p.derM === 0 ? 1 : 0) : a < b ? 0 : 1; }
+const calme = (M, p) => !M.mo.some(m => !m.dort && !m.nt && dist(m.x, m.y, p.x, p.y) < 280);
+const armeSol = (M, p) => { let b = null, bd = 150; for (const o of M.objets) if (o.k === 'arme' && o.de !== p.id) { const d = dist(o.x, o.y, p.x, p.y); if (d < bd) { bd = d; b = o; } } return b && !p.armes.some(a => a && a.k === b.a) && p.armes[1] ? b : null; };
+function mainRemplacee(p) { const m = mainPire(p); return p.choixM && p.armes[1] ? 1 - m : m; }
+function mainPire(p) { if (!p.armes[1]) return 1; const a = valArme(p.armes[0]), b = valArme(p.armes[1]); return Math.abs(a - b) < .02 * a ? (p.derM === 0 ? 1 : 0) : a < b ? 0 : 1; }
 /* on se téléporte vers un téléporteur allumé, d'où que l'on soit */
 const estRelais = o => o.k === 'balise' && !!o.on;
 function cibleTp(M, p, id) { const l = M.objets.filter(estRelais); if (id) { const b = l.find(o => o.id === id); if (b) return b; } let m = null; for (const b of l) if (dist(b.x, b.y, p.x, p.y) > 200 && (!m || b.on > m.on)) m = b; return m; }
@@ -56,10 +62,10 @@ function cibleTp(M, p, id) { const l = M.objets.filter(estRelais); if (id) { con
 function perdre(p, n, act) { p.pv -= n; p.soinT = 0; if (p.pv <= 0) { p.pv = 0; p.tombe = true; p.tTombe = 0; p.tire = null; act({ t: 'tombe' }); } }
 
 function attaquer(M, p, i, feu, dt, act) {
-  const A = p.armes[i], h = p.h[i], k = A.k, W = ARMES[k], cont = k === 'flammes' || k === 'lentille', cad = (pouvoir(A, 'vif') ? .78 : 1) * p.s.cad;
+  const A = p.armes[i], h = p.h[i], k = A.k, W = ARMES[k], cont = k === 'flammes' || k === 'lentille', cad = (pouvoir(A, 'vif') ? .78 : 1) * p.s.cad * p.k.cad / (actif(M, p, 'elan') ? 1.33 : 1);
   const tire = (o = {}) => {
     let b = 1; if (!cont) { if (p.boost > 0) { b = 2.2 + p.s.mir; p.boost = 0; } /* enchaînement : alterner les deux armes */ if (p.derM !== i && p.tps - p.derT < .8) { b *= 1.25; o.en = 1; } p.derM = i; p.derT = p.tps; }
-    h.att = 0; act({ t: 'att', k, i, n: A.n, r: A.r || 0, w: A.w, x: p.x, y: p.y, a: p.a, b, f: (forceJ(p) * (1 + .06 * (A.p || 0)) * (p.s.crit && Math.random() < p.s.crit ? 2 : 1)), ...o });
+    h.att = 0; act({ t: 'att', k, i, n: A.n, r: A.r || 0, w: A.w, x: p.x, y: p.y, a: p.a, b, f: (forceJ(p) * (1 + .06 * (A.p || 0)) * forceEq(M, p) * (p.s.crit + p.k.crit && Math.random() < p.s.crit + p.k.crit ? 2 : 1)), ...o });
   };
   const neuf = feu && !h.av; h.av = feu;
   if (k === 'fleau') { h.t = feu ? 1 : 0; return; }
@@ -138,7 +144,7 @@ function toucheZone(h, x, y, r) {
 }
 function verifDegats(M, p, act) {
   for (const h of M.dangers) if (!h.ami && h.t <= 0 && !p.vusH.has(h.id) && toucheZone(h, p.x, p.y, R_J) && (h.libre || M.L.vue(h.x, h.y, p.x, p.y))) { if (blesser(M, p, h.dmg, h.x, h.y, act, h.id)) p.vusH.set(h.id, p.tps); }
-  for (const q of M.pieges || []) { const f = formePiege(q, M.T); if (f.on && p.inv <= 0 && toucheZone(f, p.x, p.y, R_J)) blesser(M, p, q.dmg, f.f === 'c' ? f.x : q.x, f.f === 'c' ? f.y : q.y, act, 'p' + q.id); }
+  for (const q of M.pieges || []) { const f = formePiege(q, M.T); if (f.on && p.inv <= 0 && toucheZone(f, p.x, p.y, R_J)) blesser(M, p, q.dmg * p.k.pie, f.f === 'c' ? f.x : q.x, f.f === 'c' ? f.y : q.y, act, 'p' + q.id); }
   for (const b of M.tirs) if ((!b.ami || b.soi === p.id) && !p.vusH.has('b' + b.id) && dist(b.x, b.y, p.x, p.y) < b.r + R_J) { const id = 'b' + b.id; if (blesser(M, p, b.ami ? 9 : b.dmg, b.x - b.vx * .1, b.y - b.vy * .1, act, id, b)) { p.vusH.set(id, p.tps); } }
   for (const m of M.mo) if (m.fr > 0 && dist(m.x, m.y, p.x, p.y) < m.r + R_J) { const id = 'm' + m.id + ':' + (m.nf || 0); const av = p.pv; if (!p.vusH.has(id) && blesser(M, p, m.fr, m.x, m.y, act, id)) { p.vusH.set(id, p.tps); act({ t: 'contact', m: m.id, ok: p.pv < av ? 1 : 0 }); } }
 }
@@ -153,7 +159,7 @@ function blesser(M, p, dmg, x, y, act, id, tir) {
   }
   for (let i = 0; i < 2; i++) { const h = p.h[i], A = p.armes[i], v = Math.atan2(y - p.y, x - p.x); if (A && A.k === 'rapiere' && h.par > 0 && Math.abs(angDiff(p.a, v)) < 1.4) { h.par = 0; h.rip = v; p.inv = Math.max(p.inv, .4); if (tir) act({ t: 'renvoi', id: tir.id, a: v }); act({ t: 'fx', k: 'riposte', x: p.x + Math.cos(v) * 20, y: p.y + Math.sin(v) * 20, a: v, v: h.s + 1 }); return true; } }
   if (p.garde && Math.abs(angDiff(p.a, Math.atan2(y - p.y, x - p.x))) < 1.15) { for (const h of p.h) if (h.g) h.s++; p.inv = .12; if (tir) act({ t: 'renvoi', id: tir.id, a: p.a }); act({ t: 'fx', k: 'bloc', x: p.x + Math.cos(p.a) * 20, y: p.y + Math.sin(p.a) * 20, a: p.a }); return true; }
-  dmg = Math.max(1, Math.round(dmg * p.s.ar / (1 + .1 * p.ben.r))); p.pv -= dmg; p.inv = .55 * p.s.inv; p.serie = 0; p.soinT = 0; p.degT = p.tps; p.h.forEach((h, i) => { const A = p.armes[i]; if (A && (A.k === 'tambour' || A.k === 'rapiere')) h.s = 0; }); 
+  dmg = Math.max(1, Math.round(dmg * p.s.ar * p.k.ar * (dansDome(M, p.x, p.y) || actif(M, p, 'garde') ? .35 : 1) / (1 + .1 * p.ben.r))); p.pv -= dmg; p.inv = .55 * p.s.inv; p.serie = 0; p.soinT = 0; p.degT = p.tps; p.h.forEach((h, i) => { const A = p.armes[i]; if (A && (A.k === 'tambour' || A.k === 'rapiere')) h.s = 0; }); 
   const d = Math.max(1, dist(x, y, p.x, p.y)); p.kx = (p.x - x) / d * 260; p.ky = (p.y - y) / d * 260;
   if (tir) act({ t: 'mange', id: tir.id });
   act({ t: 'fx', k: 'mal', x: p.x, y: p.y, v: dmg });
@@ -167,12 +173,16 @@ function recevoirJoueur(M, p, e, act) {
   else if (e.t === 'tue') { p.serie++; p.dashR += .3; if (p.s.croc && !p.tombe) p.pv = Math.min(p.pvm, p.pv + p.pvm * p.s.croc); p.h.forEach((h, i) => { if (p.armes[i] && p.armes[i].k === 'katana') h.cd = 0; }); p.maxSerie = Math.max(p.maxSerie || 0, p.serie); }
   else if (e.t === 'sang') p.sang = Math.min(3, p.sang + 1);
   else if (e.t === 'ben') p.ben[e.k]++;
+  else if (e.t === 'buf') p.buf[e.k] = M.T + e.v;
+  else if (e.t === 'classe') classer(p, e.k, (p.rgs || {})[e.k] || 0);
+  else if (e.t === 'vient') { p.x = e.x; p.y = e.y; p.vx = p.vy = p.kx = p.ky = 0; p.tire = null; p.inv = Math.max(p.inv, 1.2); }
+  else if (e.t === 'elance') { p.inv = Math.max(p.inv, e.l / 1500 + .35); if (e.das) p.dashs = 2; if (e.l > 20) p.tire = { x: p.x + e.ux * e.l, y: p.y + e.uy * e.l, dx: e.ux, dy: e.uy, v: 1500, t: e.l / 1500 + .05 }; }
   else if (e.t === 'fusee') p.fusees = Math.min(4, p.fusees + e.v);
   else if (e.t === 'prends') {
     /* même arme : elles fusionnent (+1 niveau). Sinon elle va dans la main choisie, et l'ancienne tombe au sol */
     const N = { k: e.k, n: e.n, r: e.r || 0, w: e.w || [], p: p.perf && p.perf[e.k] || 0 }, ici = p.armes.findIndex(a => a && a.k === e.k); let s = mainRemplacee(p);
     if (ici >= 0) { const v = p.armes[ici]; s = ici; if (v.r > N.r) { N.r = v.r; N.w = v.w; } N.n = Math.max(v.n, N.n) + 1; act({ t: 'fx', k: 'fusion', x: p.x, y: p.y, v: N.r }); }
-    const v = p.armes[s]; p.armes[s] = N; p.h[s] = mainNeuve(); p.maxRar = Math.max(p.maxRar || 0, N.r); if (v && ici < 0) act({ t: 'jette', a: v.k, n: v.n, r: v.r, w: v.w });
+    const v = p.armes[s]; p.choixM = 0; p.armes[s] = N; p.h[s] = mainNeuve(); p.maxRar = Math.max(p.maxRar || 0, N.r); if (v && ici < 0) act({ t: 'jette', a: v.k, n: v.n, r: v.r, w: v.w });
   } else if (e.t === 'forge') { for (const a of p.armes) if (a) a.n += e.v; p.forgeT = p.tps;
   } else if (e.t === 'place') { const g = { pv: p.pv, tombe: p.tombe }; p.neuf(); p.x = e.x; p.y = e.y; p.inv = 1.5; p.pv = e.debut ? p.pvm : Math.min(p.pvm, (g.tombe ? p.pvm * .3 : g.pv) + p.pvm * .12); p.tpSur = 0; if (!e.debut) p.fusees = Math.min(4, p.fusees + 1); }
 }

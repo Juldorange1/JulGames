@@ -3,7 +3,7 @@
    à nous : on ne peut pas empêcher la triche, mais tout ce qu'on lit est nettoyé. */
 'use strict';
 const Mondial = {
-  URL: 'https://textdb.dev/api/data/lanterne-jour-v2-', muet: /[?&]muet\b/.test(location.search), cache: {}, envoi: false,
+  URL: 'https://textdb.dev/api/data/lanterne-jour-v3-', muet: /[?&]muet\b/.test(location.search), cache: {}, envoi: false,
   id() { if (!Save.d.idJ) { Save.d.idJ = Array.from(crypto.getRandomValues(new Uint8Array(6)), v => (v % 36).toString(36)).join(''); Save.ecrire(); } return Save.d.idJ; },
   propre: s => String(s || '').replace(/[<>&"'`\u0000-\u001f]/g, '').trim().slice(0, 14),
   nom() { return this.propre(Save.d.pseudo) || 'Joueur ' + this.id().slice(0, 3); },

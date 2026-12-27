@@ -15,14 +15,16 @@ Object.assign(Monde.prototype, {
     if (m.dort) { if (m.k === 'mimic' ? d < 82 : (d < 360 && vue) || d < 120) { m.dort = 0; m.chasse = 1; m.cd = Math.max(m.cd, .45); this.fx('eveil', m.x, m.y - m.r); } else return; }
     if (!vue && d > 1100 && !m.chasse && !B.boss) return;
     m.cd -= dt; const A = Math.atan2(c.y - m.y, c.x - m.x); let v = m.v; if (L.eau[L.id(Math.min(L.n - 1, caseDe(m.x)), Math.min(L.m - 1, caseDe(m.y)))]) v *= .75; if (m.brul > 0) v *= .85; if (m.gel > 0) { v *= .55; m.cd += dt * .5; } if (m.el === 1) m.cd -= dt * .6;
+    if (vue && d > 250 && PRESSES[m.k] && !c.lantC) v *= 1.3; if (this.poursuite(m, dt, { c, d, vue, A }, touche)) return;
     this['ia_' + m.k](m, dt, { c, d, vue, A, v, touche, prep: (t, x = {}) => { m.s = 'prep'; m.t = m.t0 = t * this.D.prep; Object.assign(m, x); } });
     if (touche() && m.surMur) { const f = m.surMur; m.surMur = null; f(); }
   },
   tuerSec(m) { const i = this.mo.indexOf(m); if (i >= 0) this.mo.splice(i, 1); m.pv = 0; },
   cible(m) {
     if (m.flamme) return this.lantCible = Object.assign(this.lantCible || { lantC: 1 }, { x: this.lant.x, y: this.lant.y });
+    if (this.zones.length && !MONSTRES[m.k].boss) { const z = this.leurreDe(m); if (z) return z; }
     let b = null, bd = 1e9; const L = this.L, i = L.id(Math.min(L.n - 1, caseDe(m.x)), Math.min(L.m - 1, caseDe(m.y)));
-    for (const p of this.j) if (!p.tombe) { const d = this.fluxDe(p)[i] * PAS + dist(p.x, p.y, m.x, m.y) * .3; if (d < bd) { bd = d; b = p; } } return b;
+    for (const p of this.j) if (!p.tombe) { const d = this.fluxDe(p)[i] * PAS + dist(p.x, p.y, m.x, m.y) * .3 + (this.cache(p) ? 1e6 : 0); if (d < bd) { bd = d; b = p; } } return b;
   },
   /* aller vers un point par le chemin le plus court */
   aller(m, x, y, v, dt) {
@@ -82,9 +84,7 @@ Object.assign(Monde.prototype, {
     if (o.vue) { m.a = o.A; if (m.cd <= 0 && o.d < 520) return o.prep(.5); if (o.d < 270) { m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 420) this.aller(m, o.c.x, o.c.y, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
   ia_veilleur(m, dt, o) { m.vT = (m.vT || 0) + dt; m.fr = 34 * this.D.dmg * (this.mode === 'infini' ? this.kDg : 1); m.cn = (m.cn || 0) + dt; if (m.cn > 1.1) { m.cn = 0; m.nf++; }
-    /* Fuite : quand il te voit au loin, il s'arrête, montre une ligne rouge, puis fonce tout droit */
-    if (this.mode === 'fuite') { if (m.s === 'prep') { m.t -= dt; if (m.t > .25) m.a += borne(angDiff(m.a, o.A), -dt * 5, dt * 5); if (m.t <= 0) { m.s = 'fr'; m.t = .55; m.nf++; this.fx('ruee', m.x, m.y, { a: Math.round(m.a * 100) / 100 }); } return; } if (m.s === 'fr') { m.t -= dt; m.x += Math.cos(m.a) * 660 * dt; m.y += Math.sin(m.a) * 660 * dt; if (this.L.pousse(m, m.r) || m.t <= 0) { m.s = 'va'; m.cdB = 6.5; } return; } m.cdB -= dt; if (m.cdB <= 0 && o.vue && o.d > 170 && o.d < 460) { m.s = 'prep'; m.typ = 1; m.t = m.t0 = .75; return; } }
-    this.aller(m, o.c.x, o.c.y, Math.min(o.v + m.vT * (this.mode === 'fuite' ? 2 : 3.5), 335), dt); },
+    this.aller(m, o.c.x, o.c.y, Math.min(o.v + m.vT * 3.5, 335), dt); },
 
   /* ───── maîtres ───── enchaînement fixe, qui s'apprend ; plus rapide sous la moitié de la vie */
   boss(m, dt, o, suite) {

@@ -31,7 +31,7 @@ const ALTER = {
   verre: { nom: 'Verre', ico: 'cristal', c: '#9fe8ff', desc: 'Tout le monde frappe une fois et demie plus fort, toi comme les monstres.' }, portails: { nom: 'Carrefour', ico: 'balise', c: '#62e0ff', desc: 'Six téléporteurs dans l’étage.' },
 };
 const BENED = { f: { nom: 'Force', c: '#ffb457', desc: '+10 % de dégâts' }, r: { nom: 'Résistance', c: '#7fb0ff', desc: '+10 % de résistance' }, s: { nom: 'Vitesse', c: '#aef0c0', desc: '+4 % de vitesse' } };
-const infNeuf = () => ({ niv: 1, xp: 0, ecl: 0, tal: {}, rel: {}, arme: {}, main: ['dagues', 'epee'], camp: 1, dep: 1, max: 0, boss: 0, T: 0 });
+const infNeuf = () => ({ niv: 1, xp: 0, ecl: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0 });
 const valEtage = P => 100 * (1 + .1 * (P - 1));
 /* expérience pour passer au niveau suivant : toujours un peu plus, jamais de fin */
 const besoinInf = L => Math.round(valEtage(L) * (.9 + L / 13));
@@ -55,7 +55,7 @@ function garderArme(d, a) { const v = d.arme[a.k] = d.arme[a.k] || { r: 0, w: []
 /* défi du jour : tout est fixé par la date, pareil pour tout le monde */
 function defiJour(cle) {
   const h = new Hasard('defi:' + cle), a = h.melange(LISTE_ARMES.slice());
-  return { rob: h.ent(0, 3), diff: h.poids({ difficile: 5, cauchemar: 3, tranquille: 1 }), armes: [a[0], a[1]], mut: h.choix(Object.keys(ALTER)), lieu: h.choix(['crypte', 'racines', 'inonde', 'forge', 'cristal', 'horloge', 'nuit', 'arsenal']) };
+  return { rob: h.ent(0, 1), diff: h.poids({ difficile: 5, cauchemar: 3, tranquille: 1 }), armes: [a[0], a[1]], cl: h.choix(LISTE_CLASSES), mut: h.choix(Object.keys(ALTER)), lieu: h.choix(['crypte', 'racines', 'inonde', 'forge', 'cristal', 'horloge', 'nuit', 'arsenal']) };
 }
 
 /* ───── salles spéciales du mode Infini ───── coffre, autel, stèle : tout se fait en restant à côté */
