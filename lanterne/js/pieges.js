@@ -11,6 +11,9 @@ const PIEGES = {
   croix: { nom: 'Croix de feu', ico: 'flamme', c: '#ff8a4a', desc: 'Une ligne de feu coupe la salle, une fois en long, une fois en large.', parade: 'Reste dans un coin de la salle, ou change de côté entre deux lignes.' },
   onde: { nom: 'Onde', ico: 'sceau', c: '#8fd0ff', desc: 'Un anneau s’élargit depuis le centre de la salle.', parade: 'Traverse l’anneau d’une esquive.' },
   dard: { nom: 'Lance-dards', ico: 'lance', c: '#ffd27a', desc: 'Tire dans tout le couloir à intervalles réguliers.', parade: 'La ligne prévient : quitte-la avant qu’elle devienne blanche.' },
+  presse: { nom: 'Rouleau', ico: 'presse', c: '#d8c0a0', desc: 'Un cylindre à pointes qui occupe toute la largeur du couloir et va et vient.', parade: 'Impossible de le contourner : traverse-le d’une esquive.' },
+  helice: { nom: 'Hélice', ico: 'helice', c: '#7affe0', desc: 'Trois rayons tournent ensemble, s’éteignent, puis reviennent.', parade: 'Tourne avec eux entre deux rayons, ou traverse pendant qu’ils sont éteints.' },
+  pluie: { nom: 'Éboulement', ico: 'pluie', c: '#e8b890', desc: 'Des blocs tombent du plafond, jamais deux fois au même endroit.', parade: 'Regarde les ombres au sol et reste toujours en mouvement.' },
 };
 /* forme exacte à l'instant T : on = blesse, pre = annonce (0 à 1) */
 function formePiege(q, T) {
@@ -22,6 +25,9 @@ function formePiege(q, T) {
   if (q.k === 'onde') { const u = t % q.per / q.per, d = .24; return { on: u > d ? 1 : 0, pre: u <= d ? u / d : 0, f: 'c', x: q.x, y: q.y, r: 26 + Math.max(0, u - d) / (1 - d) * (q.l - 26), r0: Math.max(0, 4 + Math.max(0, u - d) / (1 - d) * (q.l - 26)) }; }
   if (q.k === 'croix') { const k = Math.floor(t / q.per) % 2, c = t % q.per, d = q.per - .5, a = k ? Math.PI / 2 : 0; return { on: c > d ? 1 : 0, pre: c > d - .8 && c <= d ? (c - d + .8) / .8 : 0, f: 'r', x: q.x - (k ? 0 : q.l), y: q.y - (k ? q.l : 0), a, l: q.l * 2, w: 44 }; }
   if (q.k === 'vapeur') { const c = t % q.per, d = q.per - .9; return { on: c > d ? 1 : 0, pre: c > d - .7 && c <= d ? (c - d + .7) / .7 : 0, f: 'c', x: q.x, y: q.y, r: q.r }; }
+  if (q.k === 'presse') { const u = t * q.v / q.l % 2, s = u < 1 ? u : 2 - u, e = s * s * (3 - 2 * s) * .5 + s * .5, x = q.x + q.dx * q.l * e, y = q.y + q.dy * q.l * e; return { on: 1, pre: 0, f: 'r', x: x + q.dy * CEL / 2, y: y + q.dx * -CEL / 2, a: Math.atan2(q.dx, -q.dy), l: CEL, w: 36, cx: x, cy: y, sens: u < 1 ? 1 : -1 }; }
+  if (q.k === 'helice') { const a = t * q.v + q.a0, c = t % q.per; return { on: c > .8 && c < q.per - .9 ? 1 : 0, pre: c <= .8 ? c / .8 : 0, f: 'r', x: q.x, y: q.y, a, l: q.l, w: 18 }; }
+  if (q.k === 'pluie') { const n = Math.floor(t / q.per), c = t - n * q.per, d = q.per - .24, h = Math.imul(n * 7 + q.a0 + 11, 2654435761) >>> 0, a = (h % 997) / 997 * TAU, R = Math.sqrt((h >>> 10) % 991 / 991) * q.l; return { on: c > d ? 1 : 0, pre: c > d - .95 && c <= d ? (c - d + .95) / .95 : 0, f: 'c', x: q.x + Math.cos(a) * R, y: q.y + Math.sin(a) * R, r: q.r }; }
   const c = t % q.per, act = q.k === 'dard' ? .2 : .7, av = q.k === 'dard' ? .6 : .65, d = q.per - act; const f = { on: c > d ? 1 : 0, pre: c > d - av && c <= d ? (c - d + av) / av : 0, f: 'r' };
   return q.k === 'dard' ? Object.assign(f, { x: q.x, y: q.y, a: q.a, l: q.l, w: 26 }) : Object.assign(f, { x: q.x - q.w / 2, y: q.y, a: 0, l: q.w, w: q.w });
 }
@@ -29,19 +35,22 @@ function formePiege(q, T) {
 function creerPieges(M, cases, r, nb) {
   const L = M.L, l = [], occ = new Set(M.objets.filter(o => o.k !== 'arme').map(o => L.id(caseDe(o.x), caseDe(o.y)))), D = M.Dd, P = M.pN, F = LIEUX[M.lieu], pris = new Set(M.objets.filter(o => o.k === 'sceau' || o.k === 'porte').map(o => L.id(caseDe(o.x), caseDe(o.y)))), garde = s => M.objets.some(o => o.k === 'sceau' && caseDe(o.x) >= s.c && caseDe(o.x) < s.c + s.w && caseDe(o.y) >= s.l && caseDe(o.y) < s.l + s.h), libre = (c, k) => L.dedans(c, k) && D[L.id(c, k)] >= 2 && D[L.id(c, k)] < 9999 && !pris.has(L.id(c, k));
   const dmg = () => Math.round(M.dg(null, 20)), aj = o => l.push({ id: 'g' + l.length, ph: r.n() * 9, dmg: dmg(), ...o });
-  if (M.mode !== 'maitres') for (const s of L.salles) if (l.length < nb && r.chance(.75) && !(M.ferme && s === L.salles[0]) && libre(s.c, s.l) && s.w > 1 && s.h > 1 && !garde(s)) { const w = Math.min(s.w, s.h) * PAS - MUR; const x = (s.c + s.w / 2) * PAS + MUR / 2, y = (s.l + s.h / 2) * PAS + MUR / 2, se = r.chance(.5) ? 1 : -1, k = r.poids({ barre: 4, orbe: P > 1 ? 3 : 0, croix: P > 1 ? 3 : 0, onde: P > 2 ? 3 : 0 });
+  if (M.mode !== 'maitres') for (const s of L.salles) if (l.length < nb && r.chance(.75) && !(M.ferme && s === L.salles[0]) && libre(s.c, s.l) && s.w > 1 && s.h > 1 && !garde(s)) { const w = Math.min(s.w, s.h) * PAS - MUR; const x = (s.c + s.w / 2) * PAS + MUR / 2, y = (s.l + s.h / 2) * PAS + MUR / 2, se = r.chance(.5) ? 1 : -1, k = r.poids({ barre: 4, orbe: P > 1 ? 3 : 0, croix: P > 1 ? 3 : 0, onde: P > 2 ? 3 : 0, helice: P > 2 ? 3 : 0, pluie: 3 });
     if (k === 'barre') aj({ k, x, y, l: w / 2 - 34, v: se * (1 + Math.min(.8, P * .06)) }); else if (k === 'onde') aj({ k, x, y, l: w / 2 - 6, per: Math.max(2.4, 3.4 - P * .06) }); else if (k === 'croix') aj({ k, x, y, l: w / 2 - 4, per: Math.max(1.7, 2.5 - P * .05) });
+    else if (k === 'helice') { const ph = r.n() * 9, v = se * (.75 + Math.min(.45, P * .035)); for (let i = 0; i < 3; i++) aj({ k, x, y, l: w / 2 - 14, v, a0: i * TAU / 3, ph, per: 4.4 }); nb += 2; }
+    else if (k === 'pluie') { const per = Math.max(1.35, 2 - P * .05), ph = r.n() * 9; for (let i = 0; i < 3; i++) aj({ k, x, y, l: w / 2 - 56, r: 50, a0: i * 101, ph: ph + i * per / 3, per }); nb += 2; }
     else { const ph = r.n() * 9, v = se * (1.1 + Math.min(.7, P * .05)); for (let i = 0; i < 3; i++) aj({ k, x, y, l: w / 2 - 26, r: 20, v, a0: i * TAU / 3, ph }); nb += 2; } }
   const li = r.melange(cases.filter(q => libre(q.c, q.l) && !L.dansSalle(2 * q.c + 1, 2 * q.l + 1)));
   for (const q of li) {
-    if (l.length >= nb) break; if (pris.has(q.i)) continue; const k = r.poids({ scie: 4, piques: 3, dard: 3, balancier: 3, vapeur: F.vapeur ? 9 : 2 });
+    if (l.length >= nb) break; if (pris.has(q.i)) continue; const k = r.poids({ presse: P > 1 && M.mode !== 'fuite' ? 2 : 0, scie: 4, piques: 3, dard: 3, balancier: 3, vapeur: F.vapeur ? 9 : 2 });
     if (k === 'vapeur') { if (occ.has(q.i)) continue; pris.add(q.i); aj({ k, x: centre(q.c), y: centre(q.l), r: 58, per: Math.max(2.1, 3 - P * .06) }); continue; }
     if (k === 'balancier') { const h = L.ouvert(q.c, q.l, 0) && L.ouvert(q.c, q.l, 2), v = L.ouvert(q.c, q.l, 1) && L.ouvert(q.c, q.l, 3); if (h === v || occ.has(q.i)) continue; pris.add(q.i); aj({ k, x: centre(q.c), y: centre(q.l), dx: h ? 0 : 1, dy: h ? 1 : 0, l: CEL / 2 - 26, r: 25, v: 2 + Math.min(1.2, P * .1) }); continue; }
     if (k === 'piques') { if (occ.has(q.i)) continue; pris.add(q.i); aj({ k, x: centre(q.c), y: centre(q.l), w: 116, per: Math.max(1.9, 2.9 - P * .06) }); continue; }
     /* couloir droit le plus long passant par cette case */
     let best = null; for (const [d, e] of [[0, 2], [1, 3]]) { let a = [q.c, q.l], b = [q.c, q.l], n = 0; while (n < 3 && L.ouvert(a[0], a[1], e) && libre(a[0] + DIRS[e][0], a[1] + DIRS[e][1])) { a = [a[0] + DIRS[e][0], a[1] + DIRS[e][1]]; n++; } while (n < 4 && L.ouvert(b[0], b[1], d) && libre(b[0] + DIRS[d][0], b[1] + DIRS[d][1])) { b = [b[0] + DIRS[d][0], b[1] + DIRS[d][1]]; n++; } if (n && (!best || n > best.n)) best = { a, b, n, d }; }
     if (!best) continue; const { a, b, n, d } = best; for (let i = 0; i <= n; i++) pris.add(L.id(a[0] + DIRS[d][0] * i, a[1] + DIRS[d][1] * i));
-    if (k === 'scie') aj({ k, x: centre(a[0]), y: centre(a[1]), dx: DIRS[d][0], dy: DIRS[d][1], l: n * PAS, r: 30, v: 190 + Math.min(150, P * 14) });
+    if (k === 'presse') aj({ k, x: centre(a[0]), y: centre(a[1]), dx: DIRS[d][0], dy: DIRS[d][1], l: n * PAS, v: 130 + Math.min(90, P * 9) });
+    else if (k === 'scie') aj({ k, x: centre(a[0]), y: centre(a[1]), dx: DIRS[d][0], dy: DIRS[d][1], l: n * PAS, r: 30, v: 190 + Math.min(150, P * 14) });
     else aj({ k, x: centre(a[0]) - DIRS[d][0] * CEL / 2, y: centre(a[1]) - DIRS[d][1] * CEL / 2, a: Math.atan2(DIRS[d][1], DIRS[d][0]), l: n * PAS + CEL, per: Math.max(1.7, 2.8 - P * .07) });
   }
   return l;

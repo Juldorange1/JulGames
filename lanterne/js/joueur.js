@@ -20,11 +20,11 @@ function majJoueur(M, p, I, dt, act) {
   p.inv -= dt; p.boost -= dt; p.tpCd -= dt; p.soinT += dt; p.tps += dt; for (const h of p.h) { h.cd -= dt; h.att += dt; }
   if (p.vusH.size > 60) for (const [k, t] of p.vusH) if (t < p.tps - 4) p.vusH.delete(k);
   if (p.dashs < 2) { p.dashR += dt; if (p.dashR > 1.15 / p.s.das) { p.dashR = 0; p.dashs++; } }
-  if (p.tombe) { p.tTombe += dt; p.sang = 0; for (const h of p.h) h.ch = h.g = h.t = 0; p.tp = 0; M.L.pousse(p, R_J); return; }
+  if (p.tombe) { p.tTombe += dt; p.sang = 0; for (const h of p.h) { h.ch = h.g = h.t = h.out = 0; h.vol = null; } p.tp = 0; M.L.pousse(p, R_J); return; }
   p.a = I.a; p.vise = I.vise || 200;
   const tirs = [!!I.tir, !!I.tir2];
   let v = V_J * (1 + Math.min(.16, p.serie * .008)) * p.s.vit * (1 + .04 * p.ben.s);
-  p.h.forEach((h, i) => { const A = p.armes[i]; if (!A) return; if (h.ch > 0 && ARMES[A.k].charge) v *= A.k === 'marteau' ? .7 : .85; if (h.g) v *= .7; if (tirs[i] && (A.k === 'flammes' || A.k === 'lentille')) v *= .85; }); if (p.tp > 0) v *= .6; if (p.sang) v *= .62;
+  p.h.forEach((h, i) => { const A = p.armes[i]; if (!A) return; if (h.ch > 0 && ARMES[A.k].charge) v *= A.k === 'marteau' ? .7 : A.k === 'aiguille' ? .5 : .85; if (h.g) v *= .7; if (tirs[i] && (A.k === 'flammes' || A.k === 'lentille')) v *= .85; }); if (p.tp > 0) v *= .6; if (p.sang) v *= .62;
   const L = M.L, eau = L.eau[L.id(caseDe(p.x), caseDe(p.y))]; p.eau = !!eau; if (eau) v *= .75;
   p.colle = false; for (const t of M.toiles) if (dist(p.x, p.y, t.x, t.y) < t.r + 4) { v *= .5; p.colle = true; break; }
   let mx = I.dx, my = I.dy; const q = Math.hypot(mx, my); if (q > 1) { mx /= q; my /= q; }
@@ -61,7 +61,22 @@ function attaquer(M, p, i, feu, dt, act) {
     let b = 1; if (!cont) { if (p.boost > 0) { b = 2.2 + p.s.mir; p.boost = 0; } /* enchaînement : alterner les deux armes */ if (p.derM !== i && p.tps - p.derT < .8) { b *= 1.25; o.en = 1; } p.derM = i; p.derT = p.tps; }
     h.att = 0; act({ t: 'att', k, i, n: A.n, r: A.r || 0, w: A.w, x: p.x, y: p.y, a: p.a, b, f: (forceJ(p) * (1 + .06 * (A.p || 0)) * (p.s.crit && Math.random() < p.s.crit ? 2 : 1)), ...o });
   };
+  const neuf = feu && !h.av; h.av = feu;
   if (k === 'fleau') { h.t = feu ? 1 : 0; return; }
+  /* tambour : un appui par battement. Un coup juste compte seulement s'il touche quelqu'un */
+  if (k === 'tambour') { const d = p.tps - (h.bt ?? -9); if (d > BATTEMENT + .13 && h.s) h.s = 0; if (!neuf || h.cd > 0) return; if (Math.abs(d - BATTEMENT) > .1) h.s = 0; else if (M.mo.some(m => !m.nt && dist(m.x, m.y, p.x, p.y) < W.portee + m.r)) h.s++; h.bt = p.tps; h.cd = W.cd; return tire({ s: h.s }); }
+  /* disque : il faut le rattraper au vol */
+  if (k === 'disque') {
+    if (h.out > 0) { h.out -= dt; const b = M.tirs.find(q => q.k === 'disque' && q.p === p.id); if (b && h.out < 2.85 && dist(b.x, b.y, p.x, p.y) < b.r + R_J + 8) { h.out = h.t = 0; h.s++; h.cd = W.cd; act({ t: 'prend', v: h.s }); } else if (h.out <= 0) { h.t = 0; h.s = 0; h.cd = 1.2; } return; }
+    if (feu && h.cd <= 0) { h.out = 3.1; h.t = 1; tire({ s: h.s }); } return;
+  }
+  /* lame fantôme : le deuxième appui emmène le joueur jusqu'à elle */
+  if (k === 'lamevol') {
+    if (h.vol) { const V = h.vol; V.t += dt; if (neuf && V.t > .1 && p.dashT <= 0) { const d = Math.min(V.d, V.t * 900), x0 = p.x, y0 = p.y; act({ t: 'fx', k: 'fantome', x: x0, y: y0 }); p.x = V.x + V.dx * d; p.y = V.y + V.dy * d; p.vx = p.vy = p.kx = p.ky = 0; p.tire = null; M.L.pousse(p, R_J); p.inv = Math.max(p.inv, .14); h.vol = null; h.t = 0; h.cd = W.cd * cad; tire({ ph: 1, v: dist(x0, y0, p.x, p.y) }); } else if (V.t > 1.5) { h.vol = null; h.t = 0; h.cd = .5 * cad; } return; }
+    if (neuf && h.cd <= 0) { const dx = Math.cos(p.a), dy = Math.sin(p.a), d = Math.max(0, M.L.rayon(p.x, p.y, dx, dy, W.portee).d - R_J - 2); h.vol = { x: p.x, y: p.y, dx, dy, d, t: 0 }; h.t = 1; tire({ v: d }); } return;
+  }
+  /* rapière : une parade très courte, puis la riposte */
+  if (k === 'rapiere') { h.par = Math.max(0, (h.par || 0) - dt); h.g = 0; if (h.rip !== undefined) { const a = h.rip; h.rip = undefined; h.cd = .08; tire({ rip: 1, a, s: h.s }); h.s++; return; } if (neuf && h.cd <= 0) { h.par = .2; h.cd = W.cd * cad; tire({ s: 0 }); } return; }
   if (k === 'bouclier') {
     if (feu && h.cd <= 0) h.g = 1; else if (h.g) { h.g = 0; h.cd = W.cd * cad; tire({ s: h.s }); h.s = 0; }
     return;
@@ -73,7 +88,7 @@ function attaquer(M, p, i, feu, dt, act) {
   if (W.charge) {
     if (feu && h.cd <= 0) { if (h.ch < 1) { h.ch = Math.min(1, h.ch + dt / W.charge / cad); h.chT = 0; } else h.chT += dt; }
     else if (h.ch > 0) {
-      const c = h.ch, pf = c >= 1 && h.chT < .14; h.ch = 0; h.cd = W.cd * cad; if (k !== 'katana') return tire({ ch: c, pf });
+      const c = h.ch, pf = c >= 1 && h.chT < .14; h.ch = 0; h.cd = W.cd * cad; if (k !== 'katana') return tire({ ch: c, pf, v: k === 'aiguille' ? M.L.rayon(p.x, p.y, Math.cos(p.a), Math.sin(p.a), W.portee).d : 0 });
       const dx = Math.cos(p.a), dy = Math.sin(p.a), l = Math.max(0, M.L.rayon(p.x, p.y, dx, dy, W.portee * (.35 + .65 * c)).d - R_J); tire({ ch: c, v: l }); if (l > 30) p.tire = { x: p.x + dx * l, y: p.y + dy * l, dx, dy, v: 1500, t: l / 1500 + .05 };
     }
     return;
@@ -87,6 +102,7 @@ function attaquer(M, p, i, feu, dt, act) {
   tire({ v: borne(p.vise, 60, 290) });
 }
 
+const BATTEMENT = .56;
 /* forme d'un danger contre le cercle du joueur */
 function toucheZone(h, x, y, r) {
   const dx = x - h.x, dy = y - h.y;
@@ -109,8 +125,9 @@ function blesser(M, p, dmg, x, y, act, id, tir) {
     }
     return false;
   }
+  for (let i = 0; i < 2; i++) { const h = p.h[i], A = p.armes[i], v = Math.atan2(y - p.y, x - p.x); if (A && A.k === 'rapiere' && h.par > 0 && Math.abs(angDiff(p.a, v)) < 1.4) { h.par = 0; h.rip = v; p.inv = Math.max(p.inv, .4); if (tir) act({ t: 'renvoi', id: tir.id, a: v }); act({ t: 'fx', k: 'riposte', x: p.x + Math.cos(v) * 20, y: p.y + Math.sin(v) * 20, a: v, v: h.s + 1 }); return true; } }
   if (p.garde && Math.abs(angDiff(p.a, Math.atan2(y - p.y, x - p.x))) < 1.15) { for (const h of p.h) if (h.g) h.s++; p.inv = .12; if (tir) act({ t: 'renvoi', id: tir.id, a: p.a }); act({ t: 'fx', k: 'bloc', x: p.x + Math.cos(p.a) * 20, y: p.y + Math.sin(p.a) * 20, a: p.a }); return true; }
-  dmg = Math.max(1, Math.round(dmg * p.s.ar / (1 + .1 * p.ben.r))); p.pv -= dmg; p.inv = .55 * p.s.inv; p.serie = 0; p.soinT = 0; p.degT = p.tps; 
+  dmg = Math.max(1, Math.round(dmg * p.s.ar / (1 + .1 * p.ben.r))); p.pv -= dmg; p.inv = .55 * p.s.inv; p.serie = 0; p.soinT = 0; p.degT = p.tps; p.h.forEach((h, i) => { const A = p.armes[i]; if (A && (A.k === 'tambour' || A.k === 'rapiere')) h.s = 0; }); 
   const d = Math.max(1, dist(x, y, p.x, p.y)); p.kx = (p.x - x) / d * 260; p.ky = (p.y - y) / d * 260;
   if (tir) act({ t: 'mange', id: tir.id });
   act({ t: 'fx', k: 'mal', x: p.x, y: p.y, v: dmg });

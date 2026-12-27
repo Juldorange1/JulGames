@@ -42,7 +42,7 @@ class Monde {
   etage() {
     const prem = !this.L; this.prof++; this.vide(); this.tEt = 0; this.souffle = 0; const P = this.prof, Pn = this.pN, r = new Hasard(this.graine + ':' + P), duo = this.nb - 1; this.r = r; if (this.mode === 'infini') this.muts = P < 3 || P % 5 === 0 || r.chance(.35) ? [] : r.melange(Object.keys(ALTER)).slice(0, Math.min(4, 1 + Math.floor(P / 35)));
     const antre = this.desc ? P % 5 === 0 : this.mode === 'maitres'; if (antre) this.lieu = 'antre';
-    if (this.mode === 'fuite' && P === 1) this.lieu = 'crypte';
+    if (this.mode === 'fuite' && P === 1 && !this.demo) this.lieu = 'crypte';
     const F = LIEUX[this.lieu], o = { fissures: F.fissures, eau: F.eau, grilles: F.grilles };
     let n = Math.min(17, Math.round(6 + Pn * .36 + duo * .6)), m = Math.min(13, Math.round(4.6 + Pn * .27 + duo * .45));
     if (this.mode === 'fuite') { n = Math.min(19, Math.round(8 + P * .7)); m = Math.min(13, Math.round(5 + P * .4)); o.boucles = .5; o.salles = 1; }
@@ -99,7 +99,7 @@ class Monde {
     /* chacun porte sa lanterne. La grande, posée au sol, n'existe qu'en Veillée (à défendre) et en Pillage (où rapporter l'or) */
     this.lant = { x: this.dep.x, y: this.dep.y + (this.mode === 'veillee' ? 30 : 0), g: this.mode === 'veillee' || this.mode === 'pillage' ? 1 : 0 };
     if (this.desc) { if (P > 1) this.huile = Math.min(HUILE_MAX, this.huile + 45); }
-    if (this.mode !== 'veillee' && this.mode !== 'tuto') this.pieges = creerPieges(this, cases, r, Math.round((n * m / 9.8 + Pn * .75) * (F.pieges || 1) * (this.a('pieges') ? 2 : 1) * (this.mode === 'fuite' ? .8 : 1)));
+    if (this.mode !== 'veillee' && this.mode !== 'tuto') this.pieges = creerPieges(this, cases, r, Math.round((n * m / 8.1 + Pn * .95) * (F.pieges || 1) * (this.a('pieges') ? 2 : 1) * (this.mode === 'fuite' ? .8 : 1)));
     this.traque = 0; this.nVag = 0; this.tVag = prem ? 30 : Math.max(15, 26 - Pn * .6); this.visT = {};
     this.tErr = this.mode === 'veillee' ? 5 : 16; this.tFeu = 4; this.tGr = 6; this.tObj = 14; this.veille = this.mode === 'fuite' ? Math.max(4, 11 - Pn * .45) : 0;
     this.tous({ t: 'etage', ...this.photo() });
@@ -279,8 +279,9 @@ class Monde {
   /* ───── actions des joueurs ───── */
   action(p, a) {
     if (a.t === 'fx' && a.k === 'mal') { p.recu = (p.recu || 0) + a.v; p.cb = 0; }
+    if (a.t === 'prend') { const b = this.tirs.find(q => q.k === 'disque' && q.p === p.id); if (b) b.vie = 0; this.fx('attrape', p.x, p.y, { v: a.v, de: p.id }); return; }
     if (a.t === 'fx') this.tous({ t: 'fx', de: p.id, k: a.k, x: a.x, y: a.y, a: a.a, v: a.v });
-    else if (a.t === 'att') { this.tous({ t: 'coup', de: p.id, i: a.i, k: a.k, x: a.x, y: a.y, a: a.a, ch: a.ch, v: a.v, b: a.b, pf: a.pf }); this.attaque(p, a); }
+    else if (a.t === 'att') { this.tous({ t: 'coup', de: p.id, i: a.i, k: a.k, x: a.x, y: a.y, a: a.a, ch: a.ch, v: a.v, b: a.b, pf: a.pf, s: a.s, rip: a.rip, ph: a.ph }); this.attaque(p, a); }
     else if (a.t === 'fusee') { this.fus.push({ id: this.nid++, x: a.x, y: a.y, vx: Math.cos(a.a) * 720, vy: Math.sin(a.a) * 720, t: 14, c: p.coul }); this.tous({ t: 'fx', k: 'fusee', x: a.x, y: a.y }); }
     else if (a.t === 'ping') this.tous({ t: 'ping', p: p.id, x: a.x, y: a.y });
     else if (a.t === 'parfait') { this.st.parf++; p.parfT = (p.parfT || 0) + 1; this.pts += 5 * this.prof; this.tous({ t: 'fx', k: 'parfait', x: a.x, y: a.y, de: p.id }); }
@@ -311,6 +312,11 @@ class Monde {
       case 'chaine': { let b = null, bu = 1e9; for (const m of this.mo) { const u = (m.x - a.x) * dx + (m.y - a.y) * dy; if (u > 0 && u < a.v && u < bu && Math.abs((m.x - a.x) * dy - (m.y - a.y) * dx) < m.r + 14) { bu = u; b = m; } } if (b) { this.frapper(b, D, p, { ...a, eto: .45 }); if (b.pv > 0 && b.r < 26) { b.tire = { x: a.x + dx * (b.r + 34), y: a.y + dy * (b.r + 34), t: .35 }; } } break; }
       case 'faux': for (const m of this.mo.slice()) { const d = dist(a.x, a.y, m.x, m.y); if (d < W.portee + m.r && d > W.r0 - m.r * .4 && voit(m)) this.frapper(m, D, p, { ...a, crit: d > 118, kb: 60 }); } break;
       case 'katana': { const l = a.v + R_J * 2, c = .4 + .6 * a.ch; for (const m of this.mo.slice()) { const u = (m.x - a.x) * dx + (m.y - a.y) * dy, v = Math.abs((m.x - a.x) * dy - (m.y - a.y) * dx); if (u > -m.r && u < l + m.r && v < W.larg / 2 + m.r && voit(m)) this.frapper(m, D * c * (a.pf ? 1.4 : 1), p, { ...a, crit: a.pf, x: m.x - dx * 30, y: m.y - dy * 30, kb: 40 }); } break; }
+      case 'tambour': arc(W.portee, TAU, m => this.frapper(m, D * (.7 + .15 * a.s), p, { ...a, crit: a.s >= 6, kb: 70 + Math.min(120, a.s * 8) })); break;
+      case 'aiguille': { const l = a.v; for (const m of this.mo.slice()) { if (m.nt && m.k !== 'duelliste') continue; const u = (m.x - a.x) * dx + (m.y - a.y) * dy, v = Math.abs((m.x - a.x) * dy - (m.y - a.y) * dx); if (u > 0 && u < l + m.r && v < W.larg / 2 + m.r) this.frapper(m, D * (a.ch < 1 ? .3 : 1) * (.35 + u / 620 * 2.4) * (a.pf ? 1.35 : 1), p, { ...a, crit: a.pf || u > 420, kb: 200 }); } break; }
+      case 'disque': T0({ k: 'disque', vx: dx * 600, vy: dy * 600, r: 16, dmg: D * (1 + .25 * a.s), perce: true, reb: 99, vie: 3.1, crit: a.s >= 4 }); break;
+      case 'lamevol': if (!a.ph) { const v = 900, t = a.v / v; T0({ k: 'lamevol', vx: dx * v, vy: dy * v, r: 12, dmg: D * .5, perce: true, vie: 1.55, colle: t }); break; } for (const b of this.tirs) if (b.k === 'lamevol' && b.p === p.id) b.vie = 0; arc(102, TAU, m => this.frapper(m, D * (1 + a.v / 210), p, { ...a, crit: a.v > 320, kb: 150 })); break;
+      case 'rapiere': if (a.rip) { arc(165, 1.7, m => this.frapper(m, D * 7 * (1 + .15 * a.s), p, { ...a, crit: 1, kb: 240, eto: .6 })); renv(165, 1.7); } else arc(W.portee, W.arc, m => this.frapper(m, D, p, { ...a, kb: 60 })); break;
       case 'griffes': arc(W.portee, W.arc, m => this.frapper(m, D, p, { ...a, kb: 40 })); break;
       case 'poings': arc(W.portee, W.arc, m => { if (this.T - (p.cbT ?? -9) > 1) p.cb = 0; p.cb = (p.cb || 0) + 1; p.cbT = this.T; this.frapper(m, D * (1 + .08 * p.cb), p, { ...a, crit: p.cb >= 10, kb: 25 }); }); break;
       case 'toupie': T0({ k: 'toupie', vx: dx * 420, vy: dy * 420, r: 15, dmg: D, perce: true, reb: 14, vie: 7 }); break;
@@ -362,6 +368,7 @@ class Monde {
       if (b.k === 'boule') continue; b.vie -= dt;
       if (b.k === 'boomerang') { b.al -= dt; const p = this.j.find(q => q.id === b.p); if (b.al < 0) { if (!b.ret) { b.ret = 1; b.touches = null; } if (!p) { b.vie = 0; continue; } const d = Math.max(1, dist(p.x, p.y, b.x, b.y)); const f = 1 - Math.exp(-dt * 9); b.vx += ((p.x - b.x) / d * 760 - b.vx) * f; b.vy += ((p.y - b.y) / d * 760 - b.vy) * f; if (d < 34) { b.vie = 0; continue; } } }
       if (b.suit) { const p = this.proche(b); if (p) { const a = Math.atan2(b.vy, b.vx), v = Math.hypot(b.vx, b.vy), n = a + borne(angDiff(a, Math.atan2(p.y - b.y, p.x - b.x)), -b.suit * dt, b.suit * dt); b.vx = Math.cos(n) * v; b.vy = Math.sin(n) * v; } }
+      if (b.colle !== undefined && (b.colle -= dt) <= 0) { b.vx = b.vy = 0; continue; }
       const v = Math.hypot(b.vx, b.vy), n = Math.max(1, Math.ceil(v * dt / 14));
       for (let k = 0; k < n && b.vie > 0; k++) {
         const x = b.x + b.vx * dt / n, y = b.y + b.vy * dt / n, sx = L.solide(tuile(x), tuile(b.y)), sy = L.solide(tuile(b.x), tuile(y)), sd = L.solide(tuile(x), tuile(y));
@@ -370,7 +377,7 @@ class Monde {
           if (b.k === 'boomerang') { b.al = 0; break; } b.vie = 0; this.fx('tirmur', b.x, b.y, { o: b.k }); break;
         }
         b.x = x; b.y = y;
-        if (b.ami) for (const m of this.mo.slice()) { if (m.nt && m.k !== 'duelliste') continue; if (b.touches && b.touches.has(m.id)) continue; if (dist(b.x, b.y, m.x, m.y) < b.r + m.r) { /* le Reflet renvoie les projectiles */ if (m.k === 'miroir' && m.s !== 'rec' && !m.dort && !(m.eto > 0)) { m.chasse = 1; b.ami = 0; b.soi = 0; b.p = 0; b.vx *= -.8; b.vy *= -.8; b.dmg = this.dg(m, 16); b.vie = Math.min(b.vie, 1.6); b.reb = 0; b.bonus = 0; b.k = 'crachat'; b.r = 8; b.touches = null; this.fx('bloc', m.x, m.y, { a: m.a }); break; } (b.touches = b.touches || new Set()).add(m.id); this.frapper(m, b.dmg, this.j.find(q => q.id === b.p), { x: b.x - b.vx * .02, y: b.y - b.vy * .02, kb: 110, crit: b.crit || (b.bonus && b.reb < 4), w: b.w, k: { fleche: 'arc', carreau: 'ricochet', boomerang: 'boomerang', toupie: 'toupie', plomb: 'tromblon' }[b.k] || 'renvoi' }); if (!b.perce) { b.vie = 0; break; } } }
+        if (b.ami) for (const m of this.mo.slice()) { if (m.nt && m.k !== 'duelliste') continue; if (b.touches && b.touches.has(m.id)) continue; if (dist(b.x, b.y, m.x, m.y) < b.r + m.r) { /* le Reflet renvoie les projectiles */ if (m.k === 'miroir' && m.s !== 'rec' && !m.dort && !(m.eto > 0)) { m.chasse = 1; b.ami = 0; b.soi = 0; b.p = 0; b.vx *= -.8; b.vy *= -.8; b.dmg = this.dg(m, 16); b.vie = Math.min(b.vie, 1.6); b.reb = 0; b.bonus = 0; b.k = 'crachat'; b.r = 8; b.touches = null; this.fx('bloc', m.x, m.y, { a: m.a }); break; } (b.touches = b.touches || new Set()).add(m.id); this.frapper(m, b.dmg, this.j.find(q => q.id === b.p), { x: b.x - b.vx * .02, y: b.y - b.vy * .02, kb: 110, crit: b.crit || (b.bonus && b.reb < 4), w: b.w, k: { fleche: 'arc', carreau: 'ricochet', boomerang: 'boomerang', toupie: 'toupie', disque: 'disque', lamevol: 'lamevol', plomb: 'tromblon' }[b.k] || 'renvoi' }); if (!b.perce) { b.vie = 0; break; } } }
       }
     }
     this.tirs = this.tirs.filter(b => b.vie > 0);
