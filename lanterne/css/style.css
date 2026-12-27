@@ -100,3 +100,7 @@ table{border-spacing:18px 6px;font-size:17px;font-variant-numeric:tabular-nums}.
 @media (min-width:1100px){.onglets{gap:5px;flex-wrap:nowrap}.onglets .puce{padding-left:11px;padding-right:11px;white-space:nowrap}.g-classes{grid-template-columns:repeat(8,1fr)}}
 #hud:has(#hboss:not([hidden])) #msgs{top:132px}#hud:has(#hboss:not([hidden])):has(#hevt:not(:empty)) #msgs{top:172px}
 @media (max-height:480px){#detail{position:relative}#detail .ligne:has(.cls){position:absolute;right:0;top:34px;flex-wrap:nowrap}#detail .ligne:has(.cls) .cls{padding:4px 12px}#detail .ligne:has(.cls):has([data-a=dep]){flex-direction:column;align-items:flex-end;top:28px}}
+/* menu de pause : tout sur la partie en cours */
+#pause .boite{max-width:880px;gap:12px;padding:18px 26px}#pinfo{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}.equip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}.equip .pou{color:var(--texte);padding:10px 12px;gap:4px;font-size:17px}.equip .pou p{display:block}#pinfo .puce{display:inline-flex;align-items:center;gap:7px}#pinfo .lab{display:inline-flex;align-items:center;gap:6px;font-size:18px}#pinfo .stats td{padding:4px 13px}
+@media (max-width:760px){#pause .boite{padding:10px;width:96vw}.equip{gap:6px}#pinfo .stats td{padding:3px 5px}#pinfo .stats .tete span{display:none}}@media (max-height:480px){#pause .note{display:none}}
+@media (max-width:560px){#haide{white-space:normal;width:max-content;max-width:94vw}#htues{display:none}}

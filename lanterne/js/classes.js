@@ -100,7 +100,8 @@ Object.assign(Monde.prototype, {
   /* ───── moments pressés ───── un trésor qui disparaît, un labyrinthe qui s'écroule */
   majPresse(dt) {
     if (this.zones.some(z => z.tout)) return;
-    if (this.tLim > 0 && (this.tLim -= dt) <= 0) return this.fin('temps');
+    /* Fuite : après zéro, tout le monde perd de la vie chaque seconde, de plus en plus */
+    if (this.mode === 'fuite') { const av = this.tLim; this.tLim -= dt; if (av > 0 && this.tLim <= 0) { this.tPer = 0; this.tous({ t: 'msg', k: 'tempsF' }); } if (this.tLim <= 0) { this.tPer = (this.tPer || 0) - dt; if (this.tPer <= 0) { this.tPer += VIT; for (const p of this.vivants()) this.ev(p.id, { t: 'perd', v: perteF(this.tLim, p.pvm) }); } } }
     if (this.mode === 'tuto' || this.mode === 'maitres') return; const E = this.evt, viv = this.vivants(), L = this.L;
     if (E) {
       E.t -= dt; if (E.k === 'tresor') { if (!this.objets.some(o => o.id === E.id)) this.evt = null; else if (E.t <= 0) { const o = this.objets.find(o => o.id === E.id); this.ote(o); this.fx('dispar', o.x, o.y); this.tous({ t: 'msg', k: 'tresorP' }); this.evt = null; } return; }
@@ -113,7 +114,7 @@ Object.assign(Monde.prototype, {
     const i = this.hz.choix(l), t = (8.5 + D[i] * 1.75) * VIT, o = { k: 'tresor', x: centre(i % L.n), y: centre(Math.floor(i / L.n)) }; this.ajoute(o); this.evt = { k: 'tresor', t, t0: t, id: o.id, x: o.x, y: o.y }; if (!this.vu[i]) { this.vu[i] = 1; this.tous({ t: 'vu', l: [i] }); } this.tous({ t: 'msg', k: 'tresor' });
   },
   ouvreTresor(o, p) {
-    this.ote(o, p); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'tresorG', p: p.id }); this.evt = null; for (const q of this.j) q.chg = 1; if (this.tLim > 0) this.tLim += 10 * VIT; this.pts += 80 * this.prof; this.gagne(valEtage(this.prof) * .2, 10 * (1 + .07 * (this.prof - 1)));
+    this.ote(o, p); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'tresorG', p: p.id }); this.evt = null; for (const q of this.j) q.chg = 1; if (this.mode === 'fuite') this.tLim = Math.max(0, this.tLim) + 10 * VIT; this.pts += 80 * this.prof; this.gagne(valEtage(this.prof) * .2, 10 * (1 + .07 * (this.prof - 1)));
     if (this.mode === 'pillage') { this.ajoute({ k: 'or', x: o.x, y: o.y, v: Math.round(150 + this.T * .5) }); return; } this.huile = Math.min(HUILE_MAX, this.huile + 25);
     if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x - 30, y: o.y }); if (this.hz.chance(.5)) this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y });
   },
@@ -135,4 +136,8 @@ Object.assign(Monde.prototype, {
     m.ru = { p: 0 }; m.s = 'prep'; m.typ = 1; m.a = o.A; m.t = m.t0 = .56 * this.D.prep; return true;
   },
 });
+/* vie perdue par seconde quand le chrono de Fuite est à zéro : 4 %, puis jusqu'à 8 % de la vie maximale */
+const perteF = (t, pvm) => Math.max(1, Math.round(pvm * Math.min(.08, .04 - t / VIT * .008)));
+/* en plein combat : un monstre éveillé est tout près, ou nous voit d'un peu plus loin */
+const enCombat = (M, p) => M.mo.some(m => { if (m.dort || m.nt || m.k === 'oeuf') return false; const d = dist(m.x, m.y, p.x, p.y); return m.k !== 'veilleur' && MONSTRES[m.k].boss || d < 300 || d < 560 && M.L.vue(m.x, m.y, p.x, p.y); });
 const RUEURS = { rampant: 1, sangsue: 1, gelee: 1, jumeau: 1, duelliste: 1, mimic: 1, assassin: 1, lancier: 1 }, AGILES = { nuee: 1, assassin: 1, duelliste: 1, lancier: 1, voleur: 1, chaman: 1, necro: 1, jumeau: 1, sonneur: 1 }, PRESSES = { ...RUEURS, geleton: 1, brute: 1, golem: 1, voleur: 1, nuee: 1, sentinelle: 1 };

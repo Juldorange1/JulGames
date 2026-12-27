@@ -78,10 +78,10 @@ function attaquer(M, p, i, feu, dt, act) {
     if (h.out > 0) { h.out -= dt; const b = M.tirs.find(q => q.k === 'javelot' && q.p === p.id); if (b && h.out < 2.6 && Math.abs(b.vx) + Math.abs(b.vy) < 1 && dist(b.x, b.y, p.x, p.y) < 38) { h.out = h.t = 0; h.s++; h.cd = .08; act({ t: 'prend', k, v: h.s }); } else if (h.out <= 0) { h.t = 0; h.s = 0; h.cd = .5; act({ t: 'prend', k, v: 0 }); } return; }
     if (feu && h.cd <= 0) { h.out = 2.8; h.t = 1; tire({ s: h.s }); } return;
   }
-  /* fronde : la pierre passe devant à chaque tour, de plus en plus vite */
+  /* fronde : la pierre tourne toujours à la même vitesse ; un tiers du tour est bon pour lâcher */
   if (k === 'fronde') {
-    if (feu && h.cd <= 0) { h.ph = h.ph === undefined ? Math.PI : h.ph + dt * TAU / Math.max(.34, .66 - .075 * (h.s || 0)); if (h.ph >= TAU * ((h.s || 0) + 1.5)) h.s++; h.t = Math.round(h.ph % TAU * 100) / 100; h.ch = Math.max(.02, Math.cos(h.ph)); }
-    else if (h.ph !== undefined) { const c = Math.max(0, Math.cos(h.ph)), pf = c > .87, s = Math.min(5, Math.max(0, Math.round(h.ph / TAU) - 1)); h.ph = undefined; h.ch = h.t = 0; h.s = 0; h.cd = W.cd * cad; tire({ ch: c, pf, s }); }
+    if (feu && h.cd <= 0) { h.ph = h.ph === undefined ? Math.PI : h.ph + dt * TAU / .72; if (h.ph >= TAU * ((h.s || 0) + 1.5)) h.s++; h.t = Math.round(h.ph % TAU * 100) / 100; h.ch = Math.max(.02, Math.cos(h.ph)); }
+    else if (h.ph !== undefined) { const c = Math.max(0, Math.cos(h.ph)), pf = c > .5, s = Math.min(5, Math.max(0, Math.round(h.ph / TAU) - 1)); h.ph = undefined; h.ch = h.t = 0; h.s = 0; h.cd = W.cd * cad; tire({ ch: c, pf, s }); }
     return;
   }
   /* revolver : la recharge se gagne au bon moment */
@@ -169,6 +169,7 @@ function blesser(M, p, dmg, x, y, act, id, tir) {
 /* messages de l'hôte pour un joueur */
 function recevoirJoueur(M, p, e, act) {
   if (e.t === 'soin') { if (!p.tombe) p.pv = Math.min(p.pvm, p.pv + e.v); }
+  else if (e.t === 'perd') { if (!p.tombe) { p.pv -= e.v; p.soinT = 0; act({ t: 'fx', k: 'mal', x: p.x, y: p.y, v: e.v }); if (p.pv <= 0) { p.pv = 0; p.tombe = true; p.tTombe = 0; p.tire = null; act({ t: 'tombe' }); } } }
   else if (e.t === 'releve') { p.tombe = false; p.pv = e.v; p.inv = 2; if (e.x !== undefined) { p.x = e.x; p.y = e.y; } }
   else if (e.t === 'tue') { p.serie++; p.dashR += .3; if (p.s.croc && !p.tombe) p.pv = Math.min(p.pvm, p.pv + p.pvm * p.s.croc); p.h.forEach((h, i) => { if (p.armes[i] && p.armes[i].k === 'katana') h.cd = 0; }); p.maxSerie = Math.max(p.maxSerie || 0, p.serie); }
   else if (e.t === 'sang') p.sang = Math.min(3, p.sang + 1);
