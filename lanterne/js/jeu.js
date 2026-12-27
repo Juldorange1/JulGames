@@ -1,7 +1,7 @@
 /* Boucle, commandes, événements : relie le monde, l'écran, le son et le réseau */
 'use strict';
 const $ = s => document.querySelector(s);
-const Save = { d: null, lire() { let d = {}; try { d = JSON.parse(localStorage.getItem('lanterne_v1') || '{}'); } catch (e) { } this.d = Object.assign({ pseudo: '', flamme: 0, xp: 0, rec: {}, jour: {}, succes: {}, st: {}, reg: {}, mode: 'descente', diff: 'difficile', rob: 0, tuto: 0, cl: 'furie', cls: {} }, d); if (this.d.rob > 1) this.d.rob = 1; this.d.reg = Object.assign({ son: 50, mus: 45, calme: 0 }, this.d.reg); this.d.inf = Object.assign(infNeuf(), this.d.inf); }, ecrire() { try { localStorage.setItem('lanterne_v1', JSON.stringify(this.d)); } catch (e) { } } };
+const Save = { d: null, lire() { let d = {}; try { d = JSON.parse(localStorage.getItem('lanterne_v1') || '{}'); } catch (e) { } this.d = Object.assign({ pseudo: '', flamme: 0, xp: 0, rec: {}, jour: {}, succes: {}, st: {}, reg: {}, mode: 'descente', diff: 'difficile', rob: 0, tuto: 0, cl: 'furie', cls: {} }, d); if (this.d.rob > 1) this.d.rob = 1; this.d.reg = Object.assign({ son: 50, mus: 45, calme: 0 }, this.d.reg); this.d.inf = Object.assign(infNeuf(), this.d.inf); { const I = this.d.inf; /* personnage jamais renforcé : ses armes de départ deviennent des armes à distance */ if (I.niv < 3 && !Object.values(I.arme).some(a => a.p) && I.main.every(k => k === 'dagues' || k === 'epee')) I.main = infNeuf().main; } }, ecrire() { try { localStorage.setItem('lanterne_v1', JSON.stringify(this.d)); } catch (e) { } } };
 Save.lire();
 const niveauXp = x => 1 + Math.floor((x / 70) ** .62), xpNiveau = n => 70 * (n - 1) ** (1 / .62);
 /* armes de départ : il faut l'avoir déjà vue ET avoir le niveau (une de plus tous les deux niveaux) */
