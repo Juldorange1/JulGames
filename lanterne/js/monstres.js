@@ -39,7 +39,8 @@ Object.assign(Monde.prototype, {
     if (m.s === 'rec') { m.t -= dt; if (m.t <= 0) m.s = 'va'; return true; }
     if (o.vue && o.d < porte && m.cd <= 0) { m.a = o.A; o.prep(prep); return true; } return false;
   },
-  mord(m) { this.huile = Math.max(0, this.huile - 2.7 * this.D.dmg); this.fx('mord', this.lant.x, this.lant.y); },
+  /* seule façon de perdre la grande lanterne : un monstre la frappe */
+  mord(m) { const v = MORSURE * (MONSTRES[m.k].boss ? 2 : 1) * this.D.dmg; this.vl = Math.max(0, this.vl - v); this.fx('mord', this.lant.x, this.lant.y, { v: Math.round(v * 10) / 10 }); if (this.T - (this.tMo || -99) > 9) { this.tMo = this.T; this.tous({ t: 'msg', k: 'mord' }); } },
   ia_rampant(m, dt, o) { if (!this.elan(m, dt, o, { porte: 165, prep: .46, v: 540, dur: .3, dmg: 16, repos: .6 })) { const s = Math.sin(m.ph * 2.3) * 40; this.aller(m, o.c.x + (o.vue ? Math.cos(o.A + 1.57) * s : 0), o.c.y + (o.vue ? Math.sin(o.A + 1.57) * s : 0), o.v, dt); } },
   ia_mimic(m, dt, o) { if (!this.elan(m, dt, o, { porte: 175, prep: .38, v: 640, dur: .3, dmg: 30, repos: .5 })) this.aller(m, o.c.x, o.c.y, o.v, dt); },
   ia_nuee(m, dt, o) { if (!this.elan(m, dt, o, { porte: 190, prep: .34, v: 470, dur: .42, dmg: 8, repos: .3 })) { if (o.vue && o.d < 210) { const a = o.A + Math.PI + Math.sin(m.ph * 3) * 1.4 + m.id % 6; this.aller(m, o.c.x + Math.cos(a) * 140, o.c.y + Math.sin(a) * 140, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt); } },

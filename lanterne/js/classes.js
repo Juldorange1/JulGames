@@ -1,16 +1,12 @@
-/* Classes : chacun joue avec les armes qu'il veut ; la classe ne change que le talent et le pouvoir.
-   Toutes ont la même force : en débloquer une donne un choix de plus. Chacune a un talent et trois pouvoirs, sur une seule touche :
-   la jauge se remplit en faisant des dégâts, et on lance le pouvoir du cran atteint. */
+/* Classes : cinq, toutes de même force. Chacune a un petit talent et vingt sorts (voir sorts.js), dont on n'emporte qu'un.
+   Débloquer un sort donne un choix de plus, pas de la puissance. */
 'use strict';
 const CLASSES = {
-  rempart: { nom: 'Rempart', ico: 'c_rempart', c: '#7fb0ff', nv: 1, k: { ar: .92 }, tal: 'Tu encaisses 8 % de dégâts en moins.', p: [{ nom: 'Coup d’écu', ico: 'bouclier', desc: 'Repousse et étourdit tout ce qui est devant toi, et renvoie les tirs.' }, { nom: 'Dôme', ico: 'c_rempart', desc: 'Un dôme pendant 6 secondes : les tirs s’y écrasent, et ceux qui sont dedans encaissent trois fois moins.' }, { nom: 'Forteresse', ico: 'porte', desc: 'Pendant 7 secondes, toute l’équipe encaisse trois fois moins, où qu’elle soit. Un choc étourdit les monstres autour de toi.' }] },
-  furie: { nom: 'Furie', ico: 'c_furie', c: '#ff7a5a', nv: 1, k: { fo: 1.06 }, tal: 'Tes armes font 6 % de dégâts en plus.', p: [{ nom: 'Tourbillon', ico: 'toupie', desc: 'Frappe tout autour de toi.' }, { nom: 'Percée', ico: 'c_furie', desc: 'Tu fonces tout droit en frappant tout, et tu traverses les murs : le trou reste ouvert pour les autres.' }, { nom: 'Cri de guerre', ico: 'c_meneur', desc: 'Un grand choc autour de toi, puis toute l’équipe fait 35 % de dégâts en plus pendant 8 secondes.' }] },
-  eclair: { nom: 'Éclair', ico: 'c_eclair', c: '#ffe45c', nv: 1, k: { vit: 1.05 }, tal: 'Tu cours 5 % plus vite.', p: [{ nom: 'Bond', ico: 'ricochet', desc: 'Tu files dans la direction visée en frappant au passage, et tes esquives reviennent.' }, { nom: 'Élan', ico: 'c_eclair', desc: 'Pendant 6 secondes, toi et les amis proches courez et frappez un tiers plus vite.' }, { nom: 'Orage', ico: 'foudre', desc: 'La foudre tombe trois fois sur tous les monstres autour de toi, même derrière les murs.' }] },
-  soigneur: { nom: 'Soigneur', ico: 'c_soigneur', c: '#7dffa8', nv: 3, k: { rel: 1.8 }, tal: 'Tu relèves presque deux fois plus vite.', p: [{ nom: 'Pansement', ico: 'coeur', desc: 'Rend un peu de vie à toi et à l’ami proche le plus blessé.' }, { nom: 'Souffle de vie', ico: 'c_soigneur', desc: 'Rend beaucoup de vie à toute l’équipe autour de toi et relève ceux qui sont à terre.' }, { nom: 'Sanctuaire', ico: 'lanterne', desc: 'Un cercle pendant 8 secondes : il soigne sans arrêt, relève les amis à terre et repousse les monstres.' }] },
-  sapeur: { nom: 'Sapeur', ico: 'c_sapeur', c: '#ffb457', nv: 5, k: { pie: .7 }, tal: 'Les pièges te font 30 % de mal en moins.', p: [{ nom: 'Brèche', ico: 'c_sapeur', desc: 'Fait sauter le mur devant toi, et blesse ce qui est derrière.' }, { nom: 'Tourelle', ico: 'c_artificier', desc: 'Pose une tourelle qui éclaire et tire toute seule pendant 9 secondes.' }, { nom: 'Grosse charge', ico: 'bombes', desc: 'Pose une énorme bombe. Une seconde plus tard, elle détruit tous les murs autour, et presque tous les monstres.' }] },
-  temps: { nom: 'Temporel', ico: 'c_temps', c: '#c0a0ff', nv: 8, k: { cad: .95 }, tal: 'Tes armes frappent 5 % plus souvent.', p: [{ nom: 'Ralenti', ico: 'chrono', desc: 'Un cercle pendant 5 secondes où tous les monstres sont très lents.' }, { nom: 'Arrêt', ico: 'c_temps', desc: 'Fige tous les monstres autour pendant 3 secondes, même le Veilleur, et efface leurs tirs.' }, { nom: 'Heure arrêtée', ico: 'jour', desc: 'Fige tout l’étage pendant 5 secondes, et même le compte à rebours.' }] },
-  passeur: { nom: 'Passeur', ico: 'c_passeur', c: '#62e0ff', nv: 11, k: { das: 1.12 }, tal: 'Tes esquives reviennent 12 % plus vite.', p: [{ nom: 'Saut', ico: 'balise', desc: 'Tu apparais là où tu vises, même derrière un mur.' }, { nom: 'Rappel', ico: 'c_passeur', desc: 'Tu sautes là où tu vises, et toute l’équipe arrive avec toi, même un ami à terre.' }, { nom: 'Grand passage', ico: 'descente', desc: 'Emmène toute l’équipe près du sceau ou de la porte la plus proche.' }] },
-  illusion: { nom: 'Illusionniste', ico: 'c_illusion', c: '#ff9ae0', nv: 15, k: { crit: .05 }, tal: 'Un coup sur vingt fait le double.', p: [{ nom: 'Voile', ico: 'oeil', desc: 'Pendant 3 secondes, aucun monstre ne te voit.' }, { nom: 'Double', ico: 'c_illusion', desc: 'Laisse un double de toi. Les monstres l’attaquent pendant 6 secondes, puis il explose.' }, { nom: 'Mirage', ico: 'joueur', desc: 'Trois doubles à la fois, et toute l’équipe devient invisible pendant 3 secondes.' }] },
+  rempart: { nom: 'Rempart', ico: 'c_rempart', c: '#7fb0ff', k: { ar: .92 }, but: 'Protéger, bloquer, étourdir', tal: 'Tu encaisses 8 % de dégâts en moins.' },
+  furie: { nom: 'Furie', ico: 'c_furie', c: '#ff7a5a', k: { fo: 1.06 }, but: 'Faire très mal, tout casser', tal: 'Tes armes font 6 % de dégâts en plus.' },
+  eclair: { nom: 'Éclair', ico: 'c_eclair', c: '#ffe45c', k: { vit: 1.05 }, but: 'Aller vite, foudroyer, se téléporter', tal: 'Tu cours 5 % plus vite.' },
+  soigneur: { nom: 'Soigneur', ico: 'c_soigneur', c: '#7dffa8', k: { rel: 1.8, soi: 1.12 }, but: 'Soigner, relever, empoisonner', tal: 'Les soins te rendent 12 % de vie en plus, et tu relèves plus vite.' },
+  temps: { nom: 'Mystique', ico: 'c_temps', c: '#c0a0ff', k: { cad: .95 }, but: 'Le temps, les illusions, les malédictions', tal: 'Tes armes frappent 5 % plus souvent.' },
 };
 Object.assign(ICO, {
   c_rempart: 'M3 19a9 9 0 0 1 18 0zM12 10v9M7.500 11.800L9 19M16.500 11.800L15 19M2 21.500h20', c_furie: 'M3 12h12M10 6l7 6-7 6M20 3v5M20 16v5M22 9l-3 3 3 3', c_eclair: 'M14 2L7 13h5l-2 9 8-12h-5zM2 7h4M1 12h4M2 17h4',
@@ -21,20 +17,24 @@ Object.assign(ICO, {
 });
 const LISTE_CLASSES = Object.keys(CLASSES);
 /* talent d'une classe : 1 partout sauf ce qu'elle change */
-const K0 = { fo: 1, ar: 1, vit: 1, das: 1, cad: 1, rel: 1, pie: 1, crit: 0 };
-const classer = (p, k, rg) => { p.cl = CLASSES[k] ? k : 'furie'; p.k = { ...K0, ...CLASSES[p.cl].k }; if (rg !== undefined) p.rg = rg; return p; };
-/* jouer une classe l'améliore un tout petit peu : cinq rangs, +2 % de pouvoir à chaque fois */
-const RANGS = [0, 30, 100, 250, 600], rangDe = n => { let r = 0; while (r < 4 && n >= RANGS[r + 1]) r++; return r; };
+const K0 = { fo: 1, ar: 1, vit: 1, das: 1, cad: 1, rel: 1, soi: 1, crit: 0 };
+const classer = (p, k, so) => { p.cl = CLASSES[k] ? k : 'furie'; p.k = { ...K0, ...CLASSES[p.cl].k }; p.so = so >= 0 && so < 20 ? Math.floor(so) : 0; return p; };
+/* expérience à gagner avec une classe pour ouvrir le sort suivant : de plus en plus long (n = sorts déjà ouverts) */
+const coutSort = n => 600 + 150 * (n - 1);
 const actif = (M, p, b) => !!(p.buf && p.buf[b] > M.T);
 const dansDome = (M, x, y) => (M.zones || []).some(z => z.k === 'dome' && dist(z.x, z.y, x, y) < z.r);
-/* la jauge a trois crans : chaque pouvoir lancé en dépense autant que son rang */
-const cran = p => Math.floor((p.chg || 0) * 3 + .001);
-const forceEq = (M, p) => p.k.fo * (actif(M, p, 'chant') ? 1.35 : 1);
+const forceEq = (M, p) => p.k.fo * (actif(M, p, 'chant') ? 1.35 : 1) * (actif(M, p, 'pacte') ? 1.8 : 1) * (actif(M, p, 'sur') ? 2 : 1);
+/* les zones qu'on dirait vivantes : les monstres les attaquent */
+/* dégâts à faire pour remplir la jauge */
+const JAUGE = 2300;
+/* les deux aiguilles du Cadran : angle et longueur */
+const AIGUILLES = z => [[z.a, z.r], [z.a * -.62 + 1, z.r * .66]];
+const LEURRES = { leurre: 1, golem: 1, appel: 1 };
 
 Object.assign(Monde.prototype, {
-  zone(o) { const z = { id: this.nid++, t: 6, r: 0, ...o }; z.t0 = z.t; this.zones.push(z); return z; },
-  /* les dégâts chargent le pouvoir, d'après la vie des monstres de l'étage : même rythme à toute profondeur */
-  charger(p, m, d) { if (!p.k || p.chg >= 1) return; const n = 70 * this.kPv * this.D.pv * 22, c = cran(p); p.chg = Math.min(1, (p.chg || 0) + Math.min(d, m.pv) / n * (MONSTRES[m.k].boss ? .6 : 1)); if (cran(p) > c) this.fx('pret', p.x, p.y, { de: p.id, v: cran(p) }); },
+  zone(o) { const z = { id: this.nid++, t: 6, r: 0, a: 0, ...o }; z.t0 = z.t; this.zones.push(z); return z; },
+  /* les dégâts des armes remplissent la jauge, d'après la vie des monstres de l'étage : même rythme à toute profondeur */
+  charger(p, m, d) { if (!p.k || p.chg >= 1) return; const n = JAUGE * this.kPv * this.D.pv; p.chg = Math.min(1, (p.chg || 0) + Math.min(d, m.pv) / n * (MONSTRES[m.k].boss ? .6 : 1)); if (p.chg >= 1) this.fx('pret', p.x, p.y, { de: p.id, v: 2 }); },
   /* détruit les murs intérieurs ; le tour du labyrinthe, lui, tient toujours */
   percer(x, y, r) {
     const L = this.L; let n = 0; for (let j = Math.max(1, tuile(y - r)); j <= Math.min(L.H - 2, tuile(y + r)); j++) for (let i = Math.max(1, tuile(x - r)); i <= Math.min(L.W - 2, tuile(x + r)); i++) {
@@ -43,59 +43,58 @@ Object.assign(Monde.prototype, {
     } return n;
   },
   buffer(p, k, d) { p.buf = p.buf || {}; p.buf[k] = this.T + d; this.ev(p.id, { t: 'buf', k, v: d }); },
-  pouvoir(p, a) {
-    const N = cran(p); if (N < 1 || p.tombe) return; p.chg = Math.max(0, p.chg - N / 3); p.nPou = (p.nPou || 0) + 1; const L = this.L, f = 1 + .02 * (p.rg || 0), D = Math.max(...p.armes.map(valArme)) * forceJ(p) * p.k.fo * f, x = p.x, y = p.y, A = a.a, ux = Math.cos(A), uy = Math.sin(A);
-    const cogne = (X, Y, R, d, o = {}) => { for (const m of this.mo.slice()) if (dist(X, Y, m.x, m.y) < R + m.r && (o.mur || L.vue(X, Y, m.x, m.y))) this.frapper(m, d, p, { x: X, y: Y, pou: 1, zone: 1, crit: 1, kb: 260, ...o }); };
-    const trait = (l, larg, d, o) => { for (const m of this.mo.slice()) { const u = (m.x - x) * ux + (m.y - y) * uy, v = Math.abs((m.x - x) * uy - (m.y - y) * ux); if (u > -30 && u < l + 60 && v < larg + m.r && L.vue(x + ux * borne(u, 0, l), y + uy * borne(u, 0, l), m.x, m.y)) this.frapper(m, d, p, { x: m.x - ux * 20, y: m.y - uy * 20, pou: 1, zone: 1, crit: 1, kb: 320, ...o }); } };
-    const amis = R => this.j.filter(q => q === p || dist(q.x, q.y, x, y) < R), soin = (q, v) => { this.soigne(q, v); this.fx('soin', q.x, q.y, { v: Math.round(v * q.pvm / PV_J) }); };
-    const leve = q => { if (!p.robot || q.robot) { this.st.releves++; p.relN = (p.relN || 0) + 1; this.relever(q, 45, null, 'ami', p.id); } };
-    const point = v => { const q = { x: borne(x + ux * v, MUR + 40, L.n * PAS - 40), y: borne(y + uy * v, MUR + 40, L.m * PAS - 40) }; if (L.solide(tuile(q.x), tuile(q.y))) { q.x = centre(Math.min(L.n - 1, caseDe(q.x))); q.y = centre(Math.min(L.m - 1, caseDe(q.y))); } L.pousse(q, R_J); return q; };
-    const mene = (q, l) => { l.forEach((o, i) => { const g = i * TAU / 4, s = o === p ? 0 : 34, e = { x: q.x + Math.cos(g) * s, y: q.y + Math.sin(g) * s }; L.pousse(e, R_J); this.fx('tp', o.x, o.y); o.x = e.x; o.y = e.y; this.ev(o.id, { t: 'vient', x: e.x, y: e.y }); }); this.fx('tp', q.x, q.y); };
-    const double = (X, Y, d) => this.zone({ k: 'leurre', x: X, y: Y, a: A, t: 6 * f, p: p.id, d, r: 16 });
-    this.tous({ t: 'pouv', p: p.id, k: p.cl, n: N, x: Math.round(x), y: Math.round(y), a: A });
-    /* l'élan se partage : un pouvoir lancé près d'un ami charge un peu le sien */
-    for (const q of this.j) if (q !== p && !q.tombe && dist(q.x, q.y, x, y) < 420) q.chg = Math.min(1, (q.chg || 0) + .05 * N);
-    switch (p.cl + N) {
-      case 'rempart1': for (const m of this.mo.slice()) if (dist(m.x, m.y, x, y) < 150 + m.r && Math.abs(angDiff(A, Math.atan2(m.y - y, m.x - x))) < 1 && L.vue(x, y, m.x, m.y)) this.frapper(m, D * 45, p, { x, y, pou: 1, zone: 1, crit: 1, kb: 520, eto: 1.2 }); for (const b of this.tirs) if (!b.ami && dist(b.x, b.y, x, y) < 170) this.renvoyer(b, Math.atan2(b.y - y, b.x - x), p); break;
-      case 'rempart2': this.zone({ k: 'dome', x, y, r: 135, t: 6 * f, p: p.id }); cogne(x, y, 135, D * 40, { kb: 420 }); break;
-      case 'rempart3': for (const q of this.j) if (!q.tombe) this.buffer(q, 'garde', 7 * f); cogne(x, y, 260, D * 90, { kb: 480, eto: 1.6 }); break;
-      case 'furie1': cogne(x, y, 128, D * 62); break;
-      case 'furie2': { let l = 0; for (; l < 360; l += 14) { const X = x + ux * l, Y = y + uy * l; if (X < MUR + 30 || Y < MUR + 30 || X > L.n * PAS - 30 || Y > L.m * PAS - 30) break; this.percer(X, Y, 34); } l = Math.max(0, L.rayon(x, y, ux, uy, l).d - R_J); trait(l, 58, D * 150, { eto: .8 }); this.ev(p.id, { t: 'elance', ux, uy, l }); break; }
-      case 'furie3': for (const q of this.j) if (!q.tombe) this.buffer(q, 'chant', 8 * f); cogne(x, y, 230, D * 120, { kb: 380, eto: .6 }); break;
-      case 'eclair1': { const l = Math.max(0, L.rayon(x, y, ux, uy, 300).d - R_J); trait(l, 40, D * 55, {}); this.ev(p.id, { t: 'elance', ux, uy, l, das: 1 }); break; }
-      case 'eclair2': for (const q of amis(420)) if (!q.tombe) this.buffer(q, 'elan', 6 * f); break;
-      case 'eclair3': for (let i = 0; i < 3; i++) this.plus.push({ t: .05 + i * .45, f: () => { if (this.L !== L) return; const l = this.mo.filter(m => !m.nt && dist(m.x, m.y, p.x, p.y) < 460); for (const m of l) { this.tous({ t: 'eclair', l: [[Math.round(m.x + 30), Math.round(m.y - 260)], [Math.round(m.x), Math.round(m.y)]] }); this.frapper(m, D * 78, p, { x: m.x, y: m.y - 20, pou: 1, zone: 1, crit: 1, eto: .4, kb: 40 }); } } }); break;
-      case 'soigneur1': { soin(p, 16 * f); const q = amis(420).filter(q => q !== p && !q.tombe).sort((a, b) => a.pv / a.pvm - b.pv / b.pvm)[0]; if (q) soin(q, 24 * f); break; }
-      case 'soigneur2': for (const q of amis(420)) if (q.tombe) leve(q); else soin(q, 36 * f); break;
-      case 'soigneur3': this.zone({ k: 'sanctuaire', x, y, r: 170, t: 8 * f, p: p.id, leve }); cogne(x, y, 170, D * 40, { kb: 420 }); break;
-      case 'sapeur1': { const h = L.rayon(x, y, ux, uy, 200), X = x + ux * Math.min(200, h.d + 10), Y = y + uy * Math.min(200, h.d + 10); this.percer(X, Y, 46); this.fx('zone', X, Y, { h: 'bombe', r: 105 }); cogne(X, Y, 105, D * 60, { mur: 1 }); break; }
-      case 'sapeur2': this.zone({ k: 'tourelle', x, y, a: A, t: 9 * f, p: p.id, d: D * 15, r: 18, w: (p.armes[0] || {}).w }); break;
-      case 'sapeur3': this.danger({ ami: 1, x, y, r: 205, t: 1, d: .05, k: 'bombe', casse: 2, mo: D * 250, pj: p.id, pou: 1, fixe: 1, libre: 1 }); break;
-      case 'temps1': this.zone({ k: 'lent', x, y, r: 190, t: 5 * f }); break;
-      case 'temps2': this.fige(x, y, 480, 3.2 * f); break;
-      case 'temps3': this.fige(x, y, 1e5, 5 * f); break;
-      case 'passeur1': mene(point(Math.min(380, a.v || 300)), [p]); cogne(p.x, p.y, 95, D * 45, { eto: .5 }); break;
-      case 'passeur2': mene(point(Math.min(430, a.v || 300)), [p, ...this.j.filter(o => o !== p && (o.tombe || dist(o.x, o.y, x, y) < 1300))]); cogne(p.x, p.y, 130, D * 80, { eto: .8 }); break;
-      case 'passeur3': { const F = this.fluxDe(p), but = [...this.objets.filter(o => o.k === 'sceau' && !o.on || o.k === 'porte' && !this.objets.some(q => q.k === 'sceau' && !q.on)), ...(this.lant.g ? [this.lant] : [])].filter(o => dist(o.x, o.y, x, y) > 200).sort((a, b) => F[L.id(caseDe(a.x), caseDe(a.y))] - F[L.id(caseDe(b.x), caseDe(b.y))])[0]; const q = but ? { x: but.x, y: but.y + 80 } : point(Math.min(430, a.v || 300)); L.pousse(q, R_J); mene(q, [p, ...this.j.filter(o => o !== p)]); cogne(p.x, p.y, 200, D * 120, { eto: 1.4 }); break; }
-      case 'illusion1': this.buffer(p, 'voile', 3 * f); break;
-      case 'illusion2': double(x, y, D * 115); break;
-      case 'illusion3': for (let i = 0; i < 3; i++) { const q = { x: x + Math.cos(A + i * TAU / 3) * 60, y: y + Math.sin(A + i * TAU / 3) * 60 }; L.pousse(q, 16); double(q.x, q.y, D * 85); } for (const q of this.j) if (!q.tombe) this.buffer(q, 'voile', 3 * f); break;
-    }
-  },
   fige(x, y, R, t) { this.zone({ k: 'arret', x, y, r: Math.min(R, 900), t, tout: R > 9000 ? 1 : 0 }); for (const m of this.mo) if (dist(m.x, m.y, x, y) < R) m.eto = Math.max(m.eto, MONSTRES[m.k].boss ? t * .4 : t); for (const b of this.tirs) if (!b.ami && dist(b.x, b.y, x, y) < R) b.vie = 0; },
+  /* une zone mobile avance et s'arrête (ou rebondit) contre les murs ; vrai si elle a touché */
+  avancerZone(z, dt) { let t = 0; for (const [q, v] of [['x', 'vx'], ['y', 'vy']]) { const e = { x: z.x, y: z.y }; e[q] += z[v] * dt; if (!z.fant && this.L.pousse(e, z.r)) { t = 1; if (z.reb) z[v] *= -1; else z[v] = 0; } else z[q] = e[q]; } return t; },
+  voisin(z, R, vue = 1) { let b = null, bd = R; for (const m of this.mo) if (!m.nt && m.k !== 'veilleur' && !m.dort) { const d = dist(m.x, m.y, z.x, z.y); if (d < bd && (!vue || this.L.vue(z.x, z.y, m.x, m.y))) { bd = d; b = m; } } return b; },
   majZones(dt) {
+    const T = this.T, L = this.L, P = z => this.j.find(q => q.id === z.p), cogne = (z, m, d, o = {}) => { if (m.pv > 0) this.frapper(m, d, P(z), { x: z.x, y: z.y, pou: 1, zone: 1, crit: 1, kb: 60, ...o }); };
+    /* un même monstre n'est touché qu'une fois par intervalle */
+    const attend = (z, m, d) => { z.tM = z.tM || new Map(); if ((z.tM.get(m.id) || 0) > T) return true; z.tM.set(m.id, T + d); return false; };
+    const seg = (m, x, y, X, Y) => { const dx = X - x, dy = Y - y, u = borne(((m.x - x) * dx + (m.y - y) * dy) / (dx * dx + dy * dy || 1), 0, 1); return dist(m.x, m.y, x + dx * u, y + dy * u); };
     for (const z of this.zones) {
-      z.t -= dt;
-      if (z.k === 'dome') { for (const b of this.tirs) if (!b.ami && b.vie > 0 && dist(b.x, b.y, z.x, z.y) < z.r + b.r) { b.vie = 0; this.fx('bloc', b.x, b.y, { a: Math.atan2(b.y - z.y, b.x - z.x) }); } for (const m of this.mo) if (!MONSTRES[m.k].boss && dist(m.x, m.y, z.x, z.y) < z.r + m.r) m.gel = Math.max(m.gel || 0, .3); }
-      else if (z.k === 'tourelle') { z.c = (z.c || 0) - dt; if (z.c <= 0) { let b = null, bd = 460; for (const m of this.mo) if (!m.nt && m.k !== 'veilleur' && !m.dort) { const d = dist(m.x, m.y, z.x, z.y); if (d < bd && this.L.vue(z.x, z.y, m.x, m.y)) { bd = d; b = m; } } if (b) { z.c = .34; z.a = Math.atan2(b.y - z.y, b.x - z.x); this.tir({ ami: 1, p: z.p, k: 'luciole', x: z.x + Math.cos(z.a) * 20, y: z.y + Math.sin(z.a) * 20, vx: Math.cos(z.a) * 520, vy: Math.sin(z.a) * 520, r: 7, dmg: z.d, vie: 1.2, cher: 5, w: z.w, pou: 1 }); this.fx('tourelle', z.x, z.y, { a: z.a }); } else z.c = .12; } }
-      else if (z.k === 'lent') { for (const m of this.mo) if (dist(m.x, m.y, z.x, z.y) < z.r + m.r) m.gel = Math.max(m.gel || 0, .25); }
-      else if (z.k === 'sanctuaire') { for (const m of this.mo) if (!MONSTRES[m.k].boss && dist(m.x, m.y, z.x, z.y) < z.r + m.r) { m.gel = Math.max(m.gel || 0, .25); this.pousserM(m, z.x, z.y, 26); } z.c = (z.c || 0) - dt; if (z.c <= 0) { z.c = 1; for (const q of this.j) if (dist(q.x, q.y, z.x, z.y) < z.r) { if (q.tombe) z.leve(q); else this.soigne(q, 6); } } }
-      else if (z.k === 'leurre' && z.t <= 0) this.danger({ ami: 1, x: z.x, y: z.y, r: 140, t: .05, d: .05, k: 'bombe', mo: z.d, pj: z.p, pou: 1 });
+      z.t -= dt; if (z.suit) { const p = this.j.find(q => q.id === z.suit); if (!p || p.tombe) { z.t = 0; continue; } if (z.k !== 'esprit') { z.x = p.x; z.y = p.y; } else { const a = T * 1.3, k = 1 - Math.exp(-dt * 6); z.x += (p.x + Math.cos(a) * 42 - z.x) * k; z.y += (p.y + Math.sin(a) * 42 - z.y) * k; } }
+      z.c = (z.c || 0) - dt; const mo = this.mo.slice();
+      if (z.k === 'dome') { for (const b of this.tirs) if (!b.ami && b.vie > 0 && dist(b.x, b.y, z.x, z.y) < z.r + b.r) { b.vie = 0; this.fx('bloc', b.x, b.y, { a: Math.atan2(b.y - z.y, b.x - z.x) }); } for (const m of mo) if (!MONSTRES[m.k].boss && dist(m.x, m.y, z.x, z.y) < z.r + m.r) m.gel = Math.max(m.gel || 0, .3); }
+      else if (z.k === 'tourelle' || z.k === 'echo' || z.k === 'esprit' || z.k === 'arbre') {
+        if (z.c <= 0) { const b = this.voisin(z, 460); z.c = !b ? .12 : { tourelle: .34, echo: .34, esprit: .5, arbre: .5 }[z.k]; if (b) { z.a = Math.atan2(b.y - z.y, b.x - z.x); this.tir({ ami: 1, p: z.p, k: 'luciole', x: z.x + Math.cos(z.a) * 20, y: z.y + Math.sin(z.a) * 20, vx: Math.cos(z.a) * 520, vy: Math.sin(z.a) * 520, r: 7, dmg: z.d, vie: 1.2, cher: 5, pou: 1 }); this.fx('tourelle', z.x, z.y, { a: z.a }); } }
+        z.s = (z.s || 1) - dt; if (z.s <= 0) { z.s = 1; if (z.k === 'esprit' && P(z)) this.soigne(P(z), 2); if (z.k === 'arbre') for (const q of this.j) if (!q.tombe && dist(q.x, q.y, z.x, z.y) < z.r) this.soigne(q, z.soin); }
+      } else if (z.k === 'lent') { for (const m of mo) if (dist(m.x, m.y, z.x, z.y) < z.r + m.r) m.gel = Math.max(m.gel || 0, .25); }
+      else if (z.k === 'sanctuaire') { for (const m of mo) if (!MONSTRES[m.k].boss && dist(m.x, m.y, z.x, z.y) < z.r + m.r) { m.gel = Math.max(m.gel || 0, .25); this.pousserM(m, z.x, z.y, 26); } if (z.c <= 0) { z.c = 1; for (const q of this.j) if (dist(q.x, q.y, z.x, z.y) < z.r) { if (q.tombe) z.leve(q); else this.soigne(q, 6); } } }
+      else if (z.k === 'leurre') { if (z.vx || z.vy) this.avancerZone(z, dt); if (z.t <= 0 && z.d) this.danger({ ami: 1, x: z.x, y: z.y, r: 150, t: .05, d: .05, k: 'bombe', mo: z.d, pj: z.p, pou: 1, libre: 1 }); }
+      else if (z.k === 'aire') {
+        const dedans = m => dist(m.x, m.y, z.x, z.y) < z.r + m.r && L.vue(z.x, z.y, m.x, m.y), tic = z.c <= 0; if (tic) z.c = .4; z.s = (z.s || .5) - dt;
+        if (z.cage && !z.pris) z.pris = new Set(mo.filter(m => !MONSTRES[m.k].boss && m.k !== 'veilleur' && dedans(m)).map(m => m.id));
+        for (const m of mo) { const gros = MONSTRES[m.k].boss || m.k === 'veilleur';
+          if (z.pris && z.pris.has(m.id)) { const d = dist(m.x, m.y, z.x, z.y), R = Math.max(4, z.r - m.r); if (d > R) { m.x = z.x + (m.x - z.x) / d * R; m.y = z.y + (m.y - z.y) / d * R; } }
+          if (m.nt || !dedans(m)) continue; if (z.tire && !gros) { const d = Math.max(1, dist(m.x, m.y, z.x, z.y)), v = Math.min(d, z.tire * dt); m.x -= (m.x - z.x) / d * v; m.y -= (m.y - z.y) / d * v; L.pousse(m, m.r); } if (z.gel) m.gel = Math.max(m.gel || 0, .3); if (!tic) continue;
+          if (z.pousse) this.pousserM(m, z.x, z.y, z.pousse); if (z.dps) cogne(z, m, z.dps * (z.D || (z.D = Math.max(...P(z).armes.map(valArme)) * forceJ(P(z)) * P(z).k.fo)) * .4, { kb: 0, crit: 0, w: z.v === 'feu' ? ['feu'] : null }); if (z.vieil && m.k !== 'veilleur') cogne(z, m, m.pvm * (gros ? .008 : z.vieil) * .4, { kb: 0, crit: 0 }); }
+        if (z.renv) for (const b of this.tirs) if (!b.ami && b.vie > 0 && dist(b.x, b.y, z.x, z.y) < z.r + b.r && P(z)) this.renvoyer(b, Math.atan2(b.y - z.y, b.x - z.x), P(z));
+        if (z.soin && z.s <= 0) for (const q of this.j) if (!q.tombe && dist(q.x, q.y, z.x, z.y) < z.r) this.soigne(q, z.soin); if (z.s <= 0) z.s = 1;
+      } else if (z.k === 'roule') {
+        const t = this.avancerZone(z, dt); z.a += dt * (z.v === 'scie' ? 14 : 5); if (t && !z.reb && !z.fant) { z.t = 0; this.fx('choc', z.x, z.y); }
+        for (const m of mo) if (!m.nt && dist(m.x, m.y, z.x, z.y) < z.r + m.r) { if (z.une && !attend(z, m, 99)) cogne(z, m, z.une, { kb: 420, eto: .8 }); if (z.d && !attend(z, m, .32)) cogne(z, m, z.d, { kb: 40 }); if (z.dps && !attend(z, m, .4)) { cogne(z, m, z.dps * (z.D || (z.D = Math.max(...P(z).armes.map(valArme)) * forceJ(P(z)))) * .4, { kb: 0, crit: 0 }); m.gel = Math.max(m.gel || 0, .4); } }
+        if (z.zap) this.zapper(z, cogne, 2);
+      } else if (z.k === 'pylone') this.zapper(z, cogne, z.zn);
+      else if (z.k === 'golem') { const b = this.voisin(z, 620, 0) || P(z); if (b) { const d = dist(b.x, b.y, z.x, z.y), po = z.r + (b.r || R_J) + 12; if (d > po) this.aller(z, b.x, b.y, 215, dt); else { z.a = Math.atan2(b.y - z.y, b.x - z.x); if (b.pv > 0 && b.k && z.c <= 0) { z.c = .75; this.tous({ t: 'forme', f: 'rond', c: 'rempart', x: Math.round(z.x), y: Math.round(z.y), r: 70 }); for (const m of mo) if (!m.nt && dist(m.x, m.y, z.x, z.y) < 70 + m.r) cogne(z, m, z.d, { kb: 240, eto: .3 }); } } L.pousse(z, z.r); } }
+      else if (z.k === 'nuage') { const b = this.voisin(z, 520, 0); if (b) { const d = dist(b.x, b.y, z.x, z.y); if (d > 8) { z.x += (b.x - z.x) / d * 165 * dt; z.y += (b.y - z.y) / d * 165 * dt; } } if (z.c <= 0) { z.c = .6; for (const m of mo) if (!m.nt && dist(m.x, m.y, z.x, z.y) < z.r + m.r) { this.tous({ t: 'eclair', l: [[Math.round(z.x), Math.round(z.y - 30)], [Math.round(m.x), Math.round(m.y)]] }); cogne(z, m, z.d, { kb: 0, eto: .2 }); } } }
+      else if (z.k === 'lames') { z.a += dt * 3.4; for (let i = 0; i < z.n; i++) { const a = z.a + i * TAU / z.n, q = { x: z.x + Math.cos(a) * z.r, y: z.y + Math.sin(a) * z.r }; for (const m of mo) if (!m.nt && dist(m.x, m.y, q.x, q.y) < 18 + m.r && !attend(z, m, .4)) cogne(z, m, z.d); } }
+      else if (z.k === 'cadran') { z.a += dt * 1.7; for (const [a, l] of AIGUILLES(z)) for (const m of mo) if (!m.nt && seg(m, z.x, z.y, z.x + Math.cos(a) * l, z.y + Math.sin(a) * l) < 9 + m.r && !attend(z, m, .45)) cogne(z, m, z.d, { kb: 30 }); }
+      else if (z.k === 'mur') { const u = Math.cos(z.a), v = Math.sin(z.a), pousse = (e, r) => { const s = (e.x - z.x) * u + (e.y - z.y) * v, n = -(e.x - z.x) * v + (e.y - z.y) * u, h = borne(s, -z.l / 2, z.l / 2), dx = s - h, d = Math.hypot(dx, n), m = z.r + r; if (d >= m) return 0; const g = d || 1, X = d ? dx / g : 0, Y = d ? n / g : 1; e.x += (X * u - Y * v) * (m - d); e.y += (X * v + Y * u) * (m - d); return 1; };
+        for (const m of mo) if (!m.nt && m.k !== 'veilleur' && pousse(m, m.r)) L.pousse(m, m.r); for (const b of this.tirs) if (!b.ami && b.vie > 0 && pousse(b, b.r)) { b.vie = 0; this.fx('bloc', b.x, b.y, { a: z.a + Math.PI / 2 }); } }
+      else if (z.k === 'trainee') { z.l2 = (z.l2 || []).filter(q => q[2] > T); const q = z.l2[z.l2.length - 1]; if (!q || dist(q[0], q[1], z.x, z.y) > 34) { z.l2.push([z.x, z.y, T + 2.4]); this.tous({ t: 'forme', f: 'trace', c: 'eclair', x: Math.round(z.x), y: Math.round(z.y), r: z.r }); } for (const m of mo) if (!m.nt && z.l2.some(q => dist(q[0], q[1], m.x, m.y) < z.r + m.r) && !attend(z, m, .4)) cogne(z, m, z.d, { kb: 0, eto: .15 }); }
     }
     this.zones = this.zones.filter(z => z.t > 0);
+    /* sorts posés sur les monstres : la peur et la discorde */
+    for (const m of this.mo.slice()) {
+      if (m.peurT > T && !MONSTRES[m.k].boss) { m.eto = Math.max(m.eto, .1); m.fr = 0; const p = this.proche(m); if (p) { const a = Math.atan2(m.y - p.y, m.x - p.x); m.a = a; m.x += Math.cos(a) * m.v * 1.25 * dt; m.y += Math.sin(a) * m.v * 1.25 * dt; L.pousse(m, m.r); } }
+      if (m.conT > T) { m.conC = (m.conC || 0) - dt; if (m.conC <= 0) { m.conC = .55; for (const q of this.mo.slice()) if (q !== m && !q.nt && q.k !== 'veilleur' && dist(q.x, q.y, m.x, m.y) < q.r + m.r + 34) { this.frapper(q, m.conD, this.j.find(p => p.id === m.conP), { x: m.x, y: m.y, pou: 1, zone: 1, kb: 90 }); break; } } }
+    }
+    for (const p of this.j) if (T - (p.hisT || -9) > .5 && !p.tombe) { p.hisT = T; (p.hist = p.hist || []).push([p.x, p.y, p.pv]); if (p.hist.length > 10) p.hist.shift(); }
   },
+  zapper(z, cogne, n) { if (z.c > 0) return; z.c = .12; const l = this.mo.filter(m => !m.nt && !m.dort && m.k !== 'veilleur' && dist(m.x, m.y, z.x, z.y) < z.zr + m.r && this.L.vue(z.x, z.y, m.x, m.y)).sort((a, b) => dist(a.x, a.y, z.x, z.y) - dist(b.x, b.y, z.x, z.y)).slice(0, n); if (l.length) z.c = z.zc; for (const m of l) { this.tous({ t: 'eclair', l: [[Math.round(z.x), Math.round(z.y)], [Math.round(m.x), Math.round(m.y)]] }); cogne(z, m, z.zap, { kb: 0, eto: .12 }); } },
   cache(p) { return !!(p.buf && p.buf.voile > this.T); },
-  leurreDe(m) { let b = null, bd = 720; for (const z of this.zones) if (z.k === 'leurre') { const d = dist(z.x, z.y, m.x, m.y); if (d < bd) { bd = d; b = z; } } return b; },
+  leurreDe(m) { let b = null, bd = 720; for (const z of this.zones) if (LEURRES[z.k]) { const d = dist(z.x, z.y, m.x, m.y); if (d < bd) { bd = d; b = z; } } return b && b.k === 'appel' ? this.j.find(q => q.id === b.suit) || null : b; },
 
   /* ───── moments pressés ───── un trésor qui disparaît, un labyrinthe qui s'écroule */
   majPresse(dt) {
@@ -114,12 +113,12 @@ Object.assign(Monde.prototype, {
     const i = this.hz.choix(l), t = (8.5 + D[i] * 1.75) * VIT, o = { k: 'tresor', x: centre(i % L.n), y: centre(Math.floor(i / L.n)) }; this.ajoute(o); this.evt = { k: 'tresor', t, t0: t, id: o.id, x: o.x, y: o.y }; if (!this.vu[i]) { this.vu[i] = 1; this.tous({ t: 'vu', l: [i] }); } this.tous({ t: 'msg', k: 'tresor' });
   },
   ouvreTresor(o, p) {
-    this.ote(o, p); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'tresorG', p: p.id }); this.evt = null; for (const q of this.j) q.chg = 1; if (this.mode === 'fuite') this.tLim = Math.max(0, this.tLim) + 10 * VIT; this.pts += 80 * this.prof; this.gagne(valEtage(this.prof) * .2, 10 * (1 + .07 * (this.prof - 1)));
-    if (this.mode === 'pillage') { this.ajoute({ k: 'or', x: o.x, y: o.y, v: Math.round(150 + this.T * .5) }); return; } this.huile = Math.min(HUILE_MAX, this.huile + 25);
+    this.ote(o, p); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'tresorG', p: p.id }); this.evt = null; for (const q of this.j) q.chg = Math.min(1, (q.chg || 0) + .5); if (this.mode === 'fuite') this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y }); this.pts += 80 * this.prof; this.gagne(valEtage(this.prof) * .2, 10 * (1 + .07 * (this.prof - 1)));
+    this.huile = Math.min(HUILE_MAX, this.huile + 25);
     if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x - 30, y: o.y }); if (this.hz.chance(.5)) this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y });
   },
-  /* Fuite : un temps maximum par étage, d'après la longueur du chemin ; de plus en plus serré */
-  tempsMax(dmax) { return this.mode === 'fuite' ? (9 + dmax * (1.5 + 1.6 * Math.exp(-(this.prof - 1) / 9))) * VIT / Math.sqrt(this.D.nb) : 0; },
+  /* Fuite : le temps qu'un nouvel étage rajoute, d'après la longueur du chemin ; de plus en plus serré */
+  tempsMax(dmax) { return this.mode === 'fuite' ? (5 + dmax * (.5 + .9 * Math.exp(-(this.prof - 1) / 8))) * VIT / Math.sqrt(this.D.nb) : 0; },
   /* les portes s'ouvrent : un étage sur deux, il faut sortir vite */
   ecroule() { if (!this.desc || this.prof < 2 || this.prof % 5 === 0 || !new Hasard(this.graine + ':chute:' + this.prof).chance(.55)) return; const E = this.evt; if (E) { const o = this.objets.find(q => q.id === E.id); if (o) this.ote(o); } let d = 0; for (const p of this.vivants()) { const D = this.fluxDe(p); let b = 99; for (const o of this.objets) if (o.k === 'porte') b = Math.min(b, D[this.L.id(caseDe(o.x), caseDe(o.y))]); if (b < 99) d = Math.max(d, b); } const t = (11 + d * 1.7) * VIT; this.evt = { k: 'chute', t, t0: t }; this.tous({ t: 'msg', k: 'chute' }); },
 
@@ -138,6 +137,4 @@ Object.assign(Monde.prototype, {
 });
 /* vie perdue par seconde quand le chrono de Fuite est à zéro : 4 %, puis jusqu'à 8 % de la vie maximale */
 const perteF = (t, pvm) => Math.max(1, Math.round(pvm * Math.min(.08, .04 - t / VIT * .008)));
-/* en plein combat : un monstre éveillé est tout près, ou nous voit d'un peu plus loin */
-const enCombat = (M, p) => M.mo.some(m => { if (m.dort || m.nt || m.k === 'oeuf') return false; const d = dist(m.x, m.y, p.x, p.y); return m.k !== 'veilleur' && MONSTRES[m.k].boss || d < 300 || d < 560 && M.L.vue(m.x, m.y, p.x, p.y); });
 const RUEURS = { rampant: 1, sangsue: 1, gelee: 1, jumeau: 1, duelliste: 1, mimic: 1, assassin: 1, lancier: 1 }, AGILES = { nuee: 1, assassin: 1, duelliste: 1, lancier: 1, voleur: 1, chaman: 1, necro: 1, jumeau: 1, sonneur: 1 }, PRESSES = { ...RUEURS, geleton: 1, brute: 1, golem: 1, voleur: 1, nuee: 1, sentinelle: 1 };

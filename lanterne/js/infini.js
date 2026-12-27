@@ -55,13 +55,15 @@ function garderArme(d, a) { const v = d.arme[a.k] = d.arme[a.k] || { r: 0, w: []
 /* défi du jour : tout est fixé par la date, pareil pour tout le monde */
 function defiJour(cle) {
   const h = new Hasard('defi:' + cle), a = h.melange(LISTE_ARMES.slice());
-  return { rob: h.ent(0, 1), diff: h.poids({ difficile: 5, cauchemar: 3, tranquille: 1 }), armes: [a[0], a[1]], cl: h.choix(LISTE_CLASSES), mut: h.choix(Object.keys(ALTER)), lieu: h.choix(['crypte', 'racines', 'inonde', 'forge', 'cristal', 'horloge', 'nuit', 'arsenal']) };
+  return { rob: h.ent(0, 1), diff: h.poids({ difficile: 5, cauchemar: 3, tranquille: 1 }), armes: [a[0], a[1]], cl: h.choix(LISTE_CLASSES), so: h.ent(0, 19), mut: h.choix(Object.keys(ALTER)), lieu: h.choix(['crypte', 'racines', 'inonde', 'forge', 'cristal', 'horloge', 'nuit', 'arsenal']) };
 }
 
 /* ───── salles spéciales du mode Infini ───── coffre, autel, stèle : tout se fait en restant à côté */
 Object.assign(Monde.prototype, {
   gagne(x, e) { if (this.mode !== 'infini') return; this.gx = (this.gx || 0) + x; this.ge = (this.ge || 0) + e; /* versé souvent : quitter ou perdre la connexion ne fait presque rien perdre */ if (this.T - (this.tGain || 0) > 10) { this.tGain = this.T; this.verser(); } },
   verser() { if (this.gx > 0 || this.ge > 0) this.tous({ t: 'gain', x: Math.round(this.gx || 0), e: Math.round((this.ge || 0) * 10) / 10 }); this.gx = this.ge = 0; },
+  /* tous les dix étages, les deux armes changent au hasard ; niveau, rareté et pouvoirs restent */
+  brasser(prem) { if (this.mode !== 'infini' || prem || this.prof % 10 !== 1) return; for (const p of this.j) { const l = this.hz.melange(LISTE_ARMES.filter(k => !p.armes.some(a => a && a.k === k))).slice(0, 2); this.ev(p.id, { t: 'brasse', l }); } this.tous({ t: 'msg', k: 'brasse' }); },
   /* les nouveautés arrivent petit à petit, jusqu'à l'étage 50 */
   sallesInf(prend, pose, r) {
     const P = this.prof, l = [], loin = q => q.d + (q.s === 1 ? 5 : 0) + r.n() * 6; if (r.chance(.55)) l.push('coffre'); if (P >= 2 && r.chance(.4)) l.push('autel'); if (P >= 3 && r.chance(.4)) l.push('stele'); if (this.a('tresor')) l.push('coffre');

@@ -197,11 +197,10 @@ const LIEUX = {
 /* ───── MODES ───── */
 const MODES = {
   descente: { nom: 'Descente', ico: 'descente', c: '#ffb457', court: 'Le plus profond possible', regle: 'Allume les sceaux, puis passe la porte. Plus tu traînes, plus les vagues sont fortes. Si l’huile est vide, le Veilleur arrive. Un maître tous les 5 étages.', unite: 'étage' },
-  fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Un temps maximum par étage', regle: 'Chaque étage a un compte à rebours. Après zéro, vous perdez de la vie chaque seconde, de plus en plus, jusqu’à la porte. Les étages sont de plus en plus grands et le temps de plus en plus serré. Un coffre pressé rend 10 secondes.', unite: 'étage' },
-  pillage: { nom: 'Pillage', ico: 'pillage', c: '#ffd84f', court: '5 minutes pour tout voler', regle: 'Un seul labyrinthe géant. Ramasse l’or et rapporte-le à la grande lanterne ou à un téléporteur allumé. Si tu tombes, tu perds la moitié de ton sac.', unite: 'or' },
-  veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'La grande lanterne est posée au centre. Les monstres viennent l’éteindre, sans pause. Tenez le plus longtemps possible.', unite: 's' },
+  fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Monter fait gagner du temps', regle: 'Le temps qui reste est gardé d’un étage à l’autre, et chaque étage atteint en rajoute, de moins en moins. À zéro, vous perdez de la vie chaque seconde.', unite: 'étage' },
+  veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'La grande lanterne est au centre. Elle a 100 points de vie, affichés en haut de l’écran. Seuls les monstres qui la frappent lui en enlèvent. À 0, elle s’éteint et la partie est perdue.', unite: 's' },
   maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, prends son arme, trouve la porte et passe au suivant.', unite: 'maître' },
-  infini: { nom: 'Infini', ico: 'infini', c: '#ff9ae0', court: 'Un personnage qui grandit pour toujours', regle: 'Ton personnage garde ses niveaux, ses armes et ses reliques d’une partie à l’autre. Il se joue seul. Tomber ne fait rien perdre. Plus bas, il y a de nouveaux lieux, monstres, maîtres et pièges.', unite: 'étage' },
+  infini: { nom: 'Infini', ico: 'infini', c: '#ff9ae0', court: 'Un personnage qui grandit pour toujours', regle: 'Ton personnage garde ses niveaux, ses armes et ses reliques d’une partie à l’autre. Il se joue seul. Tomber ne fait rien perdre. Tous les dix étages, tes deux armes changent au hasard.', unite: 'étage' },
   jour: { nom: 'Défi du jour', ico: 'jour', c: '#9be28a', court: 'Le même défi pour tous', regle: 'L’équipe, les armes, la difficulté et les labyrinthes sont fixés pour la journée. Chacun a exactement la même partie.', unite: 'étage' },
 };
 const DIFFS = {
@@ -211,18 +210,3 @@ const DIFFS = {
   enfer: { nom: 'Enfer', dmg: 1.75, pv: 1.5, nb: 1.35, huile: 1.25, vit: 1.27, prep: .68, pts: 3, traque: 4, sans: 1, c: '#c86bff' },
 };
 const COULEURS = ['#ffb457', '#62c8ff', '#8be27a', '#ff7fb6'];
-/* flammes à débloquer : seulement l'apparence, jamais la puissance */
-const FLAMMES = [['Braise', '#ffb457', 1], ['Azur', '#62c8ff', 1], ['Mousse', '#8be27a', 1], ['Rose', '#ff7fb6', 1], ['Rubis', '#ff5a5a', 3], ['Améthyste', '#b48bff', 5], ['Glace', '#c8f4ff', 8], ['Or', '#ffe14a', 11], ['Émeraude', '#2fe0a0', 15], ['Lune', '#f4f1ff', 20], ['Sang', '#d0304a', 26], ['Abysse', '#5a74ff', 33]];
-const SUCCES = [
-  ['pas1', 'Premier pas', 'Atteindre l’étage 3', 'descente', s => s.maxProf >= 3], ['pas2', 'Dans le noir', 'Atteindre l’étage 6', 'descente', s => s.maxProf >= 6],
-  ['pas3', 'Très bas', 'Atteindre l’étage 11', 'descente', s => s.maxProf >= 11], ['pas4', 'Au-delà', 'Atteindre l’étage 16', 'descente', s => s.maxProf >= 16],
-  ['mait', 'Chasseur de maîtres', 'Vaincre un maître', 'cornes', s => s.boss >= 1], ['mait3', 'Quatre couronnes', 'Vaincre quatre maîtres différents', 'cornes', s => Object.keys(s.bossVus || {}).length >= 4],
-  ['par10', 'Danseur', '10 esquives parfaites dans une partie', 'esquive', s => s.maxParf >= 10], ['par40', 'Virtuose', '40 esquives parfaites dans une partie', 'esquive', s => s.maxParf >= 40],
-  ['ser20', 'Intouchable', 'Série de 20 sans être touché', 'flamme', s => s.maxSerie >= 20], ['ser60', 'Légende', 'Série de 60 sans être touché', 'flamme', s => s.maxSerie >= 60],
-  ['am', 'Bon ami', 'Relever 5 compagnons', 'coeur', s => s.releves >= 5], ['or', 'Voleur', 'Rapporter 1 500 d’or en Pillage', 'pillage', s => s.maxOr >= 1500],
-  ['fui', 'Souffle court', 'Atteindre l’étage 6 en Fuite', 'fuite', s => s.maxFuite >= 6], ['vei', 'Gardien', 'Tenir 5 minutes en Veillée', 'veillee', s => s.maxVeillee >= 300],
-  ['arm', 'Collectionneur', 'Utiliser les 34 armes', 'epee', s => Object.keys(s.armes || {}).length >= 34], ['qua', 'Tous ensemble', 'Jouer une partie à 4', 'joueur', s => s.a4 >= 1],
-  ['inf10', 'Habitant des profondeurs', 'Atteindre l’étage 10 en Infini', 'infini', s => s.maxInf >= 10], ['inf50', 'Sans retour', 'Atteindre l’étage 50 en Infini', 'infini', s => s.maxInf >= 50],
-  ['leg', 'Trésor', 'Ramasser une arme légendaire', 'succes', s => s.maxRar >= 3], ['myt', 'Mythe', 'Ramasser une arme mythique', 'succes', s => s.maxRar >= 4],
-  ['san', 'Insaisissable', 'Finir 5 étages de suite sans être touché', 'esquive', s => s.maxSf >= 5], ['pft', 'Perfection', 'Obtenir 10 fois la note Parfait', 'flamme', s => s.nParf >= 10],
-];
