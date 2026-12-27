@@ -11,11 +11,14 @@ Object.assign(Rendu.prototype, {
   lumLoc(x, y, a, M) { const l = M && M.lant ? M.lampe(x, y) : { x: x - 30, y: y - 40 }; if (dist(l.x, l.y, x, y) < 3) return -.9; return Math.atan2(l.y - y, l.x - x) - a; },
 
   /* ───── joueurs ───── */
+  /* sous lui, dans la lumière : son ombre et un fond sombre, pour qu'il ressorte même sur un sol chargé */
+  sousJoueur(c, p, M) { if (p.tombe) return; this.ombre(c, p.ax, p.ay, 14, M); this.tampon(c, 'lueur', '#000000', p.ax, p.ay, 74, 0, .6); },
+  /* dessin de secours : si le beau dessin échoue, on voit quand même son personnage et où il regarde */
+  joueurSimple(c, p) { c.save(); c.translate(p.ax, p.ay); c.rotate(p.a || 0); c.fillStyle = p.coul; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 14, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(13, 0); c.lineTo(1, -7); c.lineTo(1, 7); c.fill(); c.restore(); },
   joueur(c, p, M, moi, dt) {
     const x = p.ax, y = p.ay, col = hexR(p.coul), t = this.t, fl = (CLASSES[p.cl] || CLASSES.furie).c, S = (f, a = 1) => rgb(col.map(q => Math.min(255, q * f)), a), an = this.pas(p, dt);
     if (p.tombe) { const l = this.anim.get('k' + p.id); this.ombre(c, x, y, 13, M); c.save(); c.translate(x, y); c.rotate(p.a); c.fillStyle = S(.34); c.beginPath(); c.ellipse(-1, 0, 14.5, 11, .2, 0, TAU); c.fill(); c.fillStyle = S(.5); c.beginPath(); c.ellipse(-4, 1, 9, 8, .5, 0, TAU); c.fill(); c.fillStyle = '#0c0a12'; c.beginPath(); c.arc(7, 2, 5.6, 0, TAU); c.fill(); c.restore(); const f = 6 + Math.sin(t * 6) * 1.6, g = c.createRadialGradient(x, y - 4, 0, x, y - 4, 30); g.addColorStop(0, hexA(fl, .5)); g.addColorStop(1, hexA(fl, 0)); c.fillStyle = g; c.fillRect(x - 30, y - 34, 60, 60); this.feu(c, x, y - 2, f, fl); return; }
     const s = p.serie || 0; if (s >= 5 && Math.random() < Math.min(.9, s * .03)) this.part.push({ x: x + (Math.random() - .5) * 18, y: y + (Math.random() - .5) * 18, vx: (Math.random() - .5) * 30, vy: -30 - Math.random() * 40, t: 0, d: .6, r: 2 + Math.random() * 2.5, col: fl });
-    this.ombre(c, x, y, 14, M); /* fond sombre : il ressort même sur un sol chargé */ this.tampon(c, 'lueur', '#000000', x, y, 74, 0, .6);
     if (p.dashT > 0) for (let i = 1; i < 6; i++) { c.globalAlpha = .3 - i * .05; c.fillStyle = i < 3 ? fl : S(.8); c.beginPath(); c.arc(x - Math.cos(p.dashA || 0) * i * 15, y - Math.sin(p.dashA || 0) * i * 15, 14.5 - i * 1.4, 0, TAU); c.fill(); } c.globalAlpha = 1;
     c.save(); c.translate(x, y); const marche = Math.min(1, an.v / 160), ph = an.d / 15, mA = Math.atan2(an.vy, an.vx);
     /* bottes, dans le sens de la marche */

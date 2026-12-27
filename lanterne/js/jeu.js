@@ -52,20 +52,23 @@ const Jeu = {
   etat: 'menu', M: null, moi: null, R: null, robots: {}, hote: true, pause: false, acc: 0, envT: 0,
   init() {
     this.R = new Rendu($('#cv')); Img.charger(() => { if (this.M && this.M.L) this.R.etage(this.M); }); this.R.reduit = !!Save.d.reg.calme; addEventListener('resize', () => this.R.taille()); Entree.init(); Son.applique(); UI.init(); this.demo(); Musique.init(); let av = performance.now();
-    const tic = t => { const dt = Math.min(.1, (t - av) / 1000); av = t; this.image(dt, true); requestAnimationFrame(tic); }; requestAnimationFrame(tic);
+    const tic = t => { const dt = Math.min(.1, (t - av) / 1000); av = t; requestAnimationFrame(tic); try { this.image(dt, true); } catch (e) { this.R.panne('image', e); } }; requestAnimationFrame(tic);
     /* onglet caché : l'hôte continue pour ses amis */
     try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)']))); w.onmessage = () => { if (document.hidden && Reseau.role && this.etat === 'jeu') { const t = performance.now(), dt = Math.min(.1, (t - av) / 1000); av = t; this.image(dt, false); } }; } catch (e) { }
     const s = new URLSearchParams(location.search).get('salle'); if (s) UI.rejoindre(s);
   },
   profil() { return { nom: Save.d.pseudo || '', cl: classeDep(), so: livre(classeDep()).on, inf: (({ niv, tal, rel, arme, main, camp }) => ({ niv, tal, rel, arme: { [main[0]]: arme[main[0]], [main[1]]: arme[main[1]] }, main, camp }))(Save.d.inf) }; },
   /* derrière le menu, des robots jouent au mode choisi, avec les vraies règles de ce mode */
-  demo() {
+  demo() { this.pause = false; this.reprise = 0;
     const m = Save.d.mode, jour = m === 'jour' ? defiJour('jour' + cleJour()) : null, H = new Hasard(Math.floor(Math.random() * 1e9)), M = this.M = new Monde({ mode: m, diff: 'tranquille', graine: jour ? 'jour' + cleJour() : 'menu' + Math.random(), dep1: m === 'infini' ? H.ent(1, 4) : 1 }); this.hote = true; this.robots = {}; M.demo = true;
     if (m === 'maitres') M.prof = H.ent(0, 3); else if (!jour) M.lieu = H.choix(Object.keys(LIEUX).filter(k => !['antre', 'nuit', 'abysse'].includes(k) && (LIEUX[k].min || 0) < 10));
     for (let i = 0, n = m === 'infini' ? 1 : jour ? jour.rob + 1 : 3; i < n; i++) { const p = classer(new Joueur('d' + i, '', COULEURS[i]), H.choix(LISTE_CLASSES), H.ent(0, 19)); p.robot = 1; p.armes = jour ? jour.armes.map(k => ({ k, n: 1, r: 0, w: [] })) : [0, 1].map(() => { const a = tirerArme(H, 2 + M.prof * 2, 1); return { ...a, k: a.a }; }); M.j.push(p); this.robots[p.id] = new Robot(.9); }
     this.moi = M.j[0]; M.etage(); this.vider();
   },
   nbPlaces() { return 1 + Reseau.amis.length + (this.etat === 'jeu' ? Object.keys(this.robots).length : 0); },
+  /* à plusieurs, la pause arrête le jeu pour tout le monde ; n'importe qui peut reprendre, après trois secondes de compte à rebours */
+  pauser(v, de) { if (this.etat !== 'jeu' || this.fini) return; if (Reseau.role === 'ami' && !de) { Reseau.aHote({ t: 'pause', v: v ? 1 : 0 }); return; } const nom = de || this.moi.nom; if (Reseau.role === 'hote') Reseau.aTous({ t: 'pause', v: v ? 1 : 0, nom }); this.pauseRecue(v, nom); },
+  pauseRecue(v, nom) { if (this.pause === !!v) return; this.pausePar = nom; this.reprise = !v && this.enLigne() ? 3 : 0; UI.pause(!!v); },
   enLigne() { return !!Reseau.role; },
   creerJoueur(id, nom, i, robot) { const p = new Joueur(id, nom || NOMSJ[i], COULEURS[i]); p.robot = robot; p.armes = [{ k: 'lucioles', n: 1, r: 0, w: [] }, null]; return p; },
   classe(p, q) { classer(p, q.cl, q.so); },
@@ -99,14 +102,14 @@ const Jeu = {
     this.commencer(); if (Reseau.role === 'hote') Reseau.aTous(this.annonce()); M.etage(); this.vider(); if (o.mode === 'tuto') Tuto.lancer();
   },
   annonce() { const M = this.M; return { t: 'lancer', mode: M.mode, diff: M.diff, muts: M.muts, mentor: this.mentor, js: M.j.map(p => ({ id: p.id, nom: p.nom, coul: p.coul, robot: p.robot, armes: p.armes, s: p.s, pvm: p.pvm, nivI: p.nivI, cl: p.cl, so: p.so })) }; },
-  commencer() { this.etat = 'jeu'; this.pause = false; this.fini = false; this.M.pings = []; UI.jeu(); Son.lancer(); Son.baisser(1); },
-  menu() { if (this.hote && this.etat === 'jeu' && this.M.mode === 'infini' && !this.M.fini) { this.M.verser(); this.vider(); } if (Reseau.role === 'hote' && Reseau.amis.length) { Reseau.aTous({ t: 'salon' }); this.etat = 'menu'; this.demo(); UI.menu(); UI.salon(); return; } this.quitter(); },
+  commencer() { this.etat = 'jeu'; if (this.pause) UI.pause(false); this.pause = false; this.reprise = 0; this.fini = false; this.M.pings = []; UI.jeu(); Son.lancer(); Son.baisser(1); },
+  menu() { if (this.pause) UI.pause(false); if (this.hote && this.etat === 'jeu' && this.M.mode === 'infini' && !this.M.fini) { this.M.verser(); this.vider(); } if (Reseau.role === 'hote' && Reseau.amis.length) { Reseau.aTous({ t: 'salon' }); this.etat = 'menu'; this.demo(); UI.menu(); UI.salon(); return; } this.quitter(); },
   quitter() { Reseau.fermer(); this.etat = 'menu'; this.demo(); UI.menu(); Son.lieu = 'menu'; },
 
 
   /* ───── une image ───── */
   image(dt, dessine) {
-    const M = this.M; if (!M || !M.L) return; const arret = this.pause && !this.enLigne() || (this.etat === 'jeu' && this.fini);
+    const M = this.M; if (!M || !M.L) return; if (this.reprise > 0 && !this.pause) this.reprise -= dt; const arret = this.pause || this.reprise > 0 || (this.etat === 'jeu' && this.fini);
     if (!arret) { /* ralenti très bref, seulement quand on joue sans autre humain */ if (this.lent > 0) this.lent -= dt; this.acc += dt * VIT * (M.demo ? .8 : this.lent > 0 && !this.enLigne() ? .3 : 1); let n = 0; while (this.acc >= 1 / 60 && n++ < 16) { this.acc -= 1 / 60; this.pas(1 / 60); if (this.M !== M) return; } if (n >= 16) this.acc = 0; }
     if (!arret && !M.demo && this.etat === 'jeu' && Son.c) sonsPieges(M, this.moi, (k, x, y) => Son.jouer(k, borne(.95 - dist(x, y, this.moi.x, this.moi.y) / 560, 0, 1), (x - this.moi.x) / 620));
     if (this.enLigne() && this.etat === 'jeu') { this.envT += dt; if (this.envT > (this.hote ? .05 : .033)) { this.envT %= .03; if (this.hote) for (const a of Reseau.amis) Reseau.photo(M, a); else this.envoyerMoi(); } }
@@ -134,27 +137,28 @@ const Jeu = {
   },
   /* messages d'un ami (chez l'hôte) */
   deAmi(a, d) {
-    if (this.etat !== 'jeu') return; const M = this.M, p = M.j.find(q => q.id === a.id); if (!p) return;
+    if (this.etat !== 'jeu') return; const M = this.M, p = M.j.find(q => q.id === a.id); if (!p) return; if (d.t === 'pause') return this.pauser(d.v, p.nom);
     if (d.t === 'm') { if (d.pr !== M.prof) return; const lib = !(p.relA > M.T - .6); if (lib) { p.tombe = !!d.tb; p.x = d.x; p.y = d.y; } Object.assign(p, { a: d.a, pv: d.pv, tTombe: d.tt, sang: d.sg, armes: d.ar, serie: d.se, dashT: d.dt, dashA: d.da, vx: d.vx, vy: d.vy, soinT: d.so, tp: d.tp, vueL: d.vu }); d.h.forEach((h, i) => { [p.h[i].ch, p.h[i].g, p.h[i].s, p.h[i].t] = h; }); }
     else if (d.t === 'a' && d.pr === M.prof) { if (d.o.t === 'tombe') { p.tombe = true; p.tTombe = 0; } M.action(p, d.o); }
   },
-  arrivee(a) { if (this.etat === 'jeu') { const M = this.M, i = [0, 1, 2, 3].find(k => !M.j.some(p => p.coul === COULEURS[k])) ?? 3, p = this.creerJoueur(a.id, a.nom, i); if (this.moi.pvm > PV_J && M.mode !== 'infini') { this.moi.pvm = PV_J; this.moi.pv = Math.min(this.moi.pv, PV_J); } this.classe(p, a); if (M.defi) classer(p, M.defi.cl, M.defi.so); this.equiper(p, M.nivA, M.defi ? M.defi.armes : undefined); if (M.mode === 'infini' && a.inf) { p.s = statsInf(a.inf, this.mentor || this.moi.s); p.pvm = p.pv = p.s.pvm; p.nivI = a.inf.niv; p.armes = a.inf.main.map(k => armeInf(a.inf, k, 1)); } M.ajouter(p); Reseau.aTous(this.annonce()); Reseau.a(a.id, { t: 'e', l: [JSON.parse(JSON.stringify({ t: 'etage', ...M.photo() }))] }); this.vider(); UI.message(p.nom + ' arrive', COULEURS[i]); } else UI.salon(); },
+  arrivee(a) { if (this.etat === 'jeu') { const M = this.M, i = [0, 1, 2, 3].find(k => !M.j.some(p => p.coul === COULEURS[k])) ?? 3, p = this.creerJoueur(a.id, a.nom, i); if (this.moi.pvm > PV_J && M.mode !== 'infini') { this.moi.pvm = PV_J; this.moi.pv = Math.min(this.moi.pv, PV_J); } this.classe(p, a); if (M.defi) classer(p, M.defi.cl, M.defi.so); this.equiper(p, M.nivA, M.defi ? M.defi.armes : undefined); if (M.mode === 'infini' && a.inf) { p.s = statsInf(a.inf, this.mentor || this.moi.s); p.pvm = p.pv = p.s.pvm; p.nivI = a.inf.niv; p.armes = a.inf.main.map(k => armeInf(a.inf, k, 1)); } M.ajouter(p); Reseau.aTous(this.annonce()); Reseau.a(a.id, { t: 'e', l: [JSON.parse(JSON.stringify({ t: 'etage', ...M.photo() }))] }); this.vider(); if (this.pause) Reseau.a(a.id, { t: 'pause', v: 1, nom: this.pausePar }); UI.message(p.nom + ' arrive', COULEURS[i]); } else UI.salon(); },
   depart(a) { if (this.etat === 'jeu') { this.M.retirer(a.id); Reseau.aTous(this.annonce()); UI.message((a.nom || 'Un joueur') + ' est parti', '#bbb'); } else UI.salon(); },
   /* messages de l'hôte (chez un ami) */
   deHote(d) {
     if (d.t === 'plein') { UI.erreur('Cette salle est déjà complète.'); Reseau.fermer(); UI.menu(); }
     else if (d.t === 'salle') { this.salle = d; if (this.etat !== 'jeu') UI.salon(); }
-    else if (d.t === 'salon') { this.etat = 'menu'; this.demo(); UI.menu(); UI.salon(); }
+    else if (d.t === 'salon') { if (this.pause) UI.pause(false); this.etat = 'menu'; this.demo(); UI.menu(); UI.salon(); }
     else if (d.t === 'lancer') {
       const deja = this.etat === 'jeu' && !this.hote && !this.fini && this.M.mode === d.mode; const anc = deja ? this.M.j : []; if (!deja) { this.hote = false; this.robots = {}; this.M = Object.create(Monde.prototype); Object.assign(this.M, { j: [], sortie: [], st: {}, prof: -1, T: 0, tEt: 0, secours: 0 }); this.M.vide(); this.M.muts = []; this.der = null; this.mentor = d.mentor; this.gI = { x: 0, e: 0, n: 0, r: [], a: [] }; }
       const M = this.M; M.mode = d.mode; M.diff = d.diff; M.D = DIFFS[d.diff]; M.j = d.js.map(q => { const v = anc.find(p => p.id === q.id); if (v) return v; const p = new Joueur(q.id, q.nom, q.coul); p.robot = q.robot; p.armes = q.armes; if (q.s) p.s = q.s; p.pvm = p.pv = q.pvm || PV_J; p.nivI = q.nivI; classer(p, q.cl, q.so); return p; }); this.moi = M.j.find(p => p.id === Reseau.monId); if (!deja) this.commencer();
     }
     else if (this.etat !== 'jeu' || this.hote) return;
+    else if (d.t === 'pause') this.pauseRecue(d.v, d.nom);
     else if (d.t === 'e') { for (const e of d.l) { if ((e.t === 'coup' || e.t === 'fx' && e.k !== 'parfait') && e.de === this.moi.id) continue; this.appliquer(e); } }
     else if (d.t === 'p') recevoirJoueur(this.M, this.moi, d.e, a => this.agir(a));
     else if (d.t === 's' && this.M.L) Reseau.lire(this.M, d, this.moi);
   },
-  hoteParti() { if (Reseau.role !== 'ami') return; Reseau.fermer(); this.etat = 'menu'; this.demo(); UI.menu(); UI.erreur('L’hôte a fermé la partie.'); },
+  hoteParti() { if (Reseau.role !== 'ami') return; Reseau.fermer(); if (this.pause) UI.pause(false); this.etat = 'menu'; this.demo(); UI.menu(); UI.erreur('L’hôte a fermé la partie.'); },
 
   /* ───── événements du monde → écran, son, et copie chez l'ami ───── */
   appliquer(e) {

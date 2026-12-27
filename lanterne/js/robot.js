@@ -48,6 +48,8 @@ class Robot {
       else if (a.k === 'fil') { const b = M.tirs.find(q => q.k === 'ancre' && q.p === p.id); f = !h.av && (!b ? d < 230 : M.surFil(m, p.x, p.y, b.x, b.y, 10) !== null && p.tps % 1 < .1 || dist(b.x, b.y, p.x, p.y) > 330); }
       else if (a.k === 'aimant') f = !(h.ch >= 1 && (d < 150 + m.r || h.s > 1) || frappe && h.ch > .3 && d < 120);
       if (f) I[i ? 'tir2' : 'tir'] = true; if (a.k === 'fleau') I.a = A + Math.sin(M.T * 9) * 1.1; });
+    /* une seule arme à la fois : il garde celle qu'il charge, sinon il prend l'autre dès que la première recharge */
+    if (I.tir && I.tir2) { const q = p.h.map((h, i) => { const k = p.armes[i].k; return h.ch > 0 && ARMES[k].charge || h.ph !== undefined || h.g ? -9 : Math.max(0, h.cd) + (p.derM === i ? .06 : 0); }); if (q[0] <= q[1]) I.tir2 = false; else I.tir = false; }
   }
   /* tout ce qui va blesser dans la prochaine seconde : [moment du début, moment de fin, forme, dégâts, long] */
   menaces(M, p) {

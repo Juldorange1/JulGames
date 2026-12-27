@@ -94,7 +94,7 @@ Object.assign(Rendu.prototype, {
     if (!p.robot && !((Save.d.st.inc || 0) > 5)) this.texte(c, 'Appuie quand il touche l’anneau doré', p.x, p.y - 112, '#ffe9a0', 20);
   },
   effetPouvoir(e, moi) {
-    const C = CLASSES[e.k], q = SORTS[e.k][e.n], x = e.x, y = e.y; if (dist(x, y, this.cam.x, this.cam.y) > 1600) return; this.txt.push({ x, y: y - 46, dx: 0, v: q[0], c: C.c, s: 25, t: 0, d: 1.5 }); if (e.q !== undefined && e.p === moi.id) { if (!moi.robot && e.q) Save.d.st.inc = (Save.d.st.inc || 0) + 1; this.txt.push({ x, y: y - 76, dx: 0, v: e.q ? 'Réussi !' : 'Raté', c: e.q ? '#ffe45c' : '#b8b0c8', s: 23, t: 0, d: 1.2 }); if (e.q) this.cercle(x, y, 60, '#ffe45c', .4, 200, 6); } if (e.p === moi.id) this.sec = Math.max(this.sec, 6);
+    const C = CLASSES[e.k], q = SORTS[e.k][e.n], x = e.x, y = e.y; if (dist(x, y, this.cam.x, this.cam.y) > 1600) return; if (e.p === moi.id) this.txt.push({ x, y: y - 46, dx: 0, v: q[0], c: C.c, s: 22, t: 0, d: 1 }); if (e.q !== undefined && e.p === moi.id) { if (!moi.robot && e.q) Save.d.st.inc = (Save.d.st.inc || 0) + 1; this.txt.push({ x, y: y - 76, dx: 0, v: e.q ? 'Réussi !' : 'Raté', c: e.q ? '#ffe45c' : '#b8b0c8', s: 23, t: 0, d: 1.2 }); if (e.q) this.cercle(x, y, 60, '#ffe45c', .4, 200, 6); } if (e.p === moi.id) this.sec = Math.max(this.sec, 6);
     this.runes(x, y, 78, 'cercle3', C.c, .8); this.eclats(x, y, 14, C.c, 260, .6);
   },
   /* la vraie forme d'un coup de sort : rond, éventail, trait ou trace. On voit exactement ce qui a touché */
@@ -106,8 +106,11 @@ Object.assign(Rendu.prototype, {
     this.ajout({ x: x + Math.cos(e.a) * e.l / 2, y: y + Math.sin(e.a) * e.l / 2, d: .4, lum: 260, col, des: (c, k) => { const w = e.w; c.translate(x, y); c.rotate(e.a); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(0, -w, 0, w); g.addColorStop(0, hexA(col, .75 * (1 - k))); g.addColorStop(.5, hexA('#ffffff', .8 * (1 - k))); g.addColorStop(1, hexA(col, .75 * (1 - k))); c.fillStyle = g; c.beginPath(); c.arc(0, 0, w, Math.PI / 2, -Math.PI / 2); c.lineTo(e.l, -w); c.arc(e.l, 0, w, -Math.PI / 2, Math.PI / 2); c.closePath(); c.fill(); } });
   },
   /* Veillée : la grande lanterne sur son socle, avec sa vie écrite dessus */
+  socleLanterne(c, M) { c.save(); c.translate(M.lant.x, M.lant.y); this.socle(c, 46); c.restore(); },
+  /* sa flamme ne change que pour deux raisons : elle baisse avec sa vie, et elle vire au rouge un instant quand on la frappe */
+  verreLanterne(c, v, touche) { const t = this.t; c.save(); c.scale(2.1, 2.1); c.fillStyle = touche ? 'rgba(120,20,14,.92)' : 'rgba(34,24,30,.92)'; c.beginPath(); c.moveTo(-8, -9); c.lineTo(8, -9); c.lineTo(11, 11); c.lineTo(-11, 11); c.fill(); const f = 2.4 + 3.6 * v + Math.sin(t * 5) * .12; this.feu(c, 0, 9 - f, f, touche ? '#ff4436' : '#ffb84a'); c.strokeStyle = '#d2a24c'; c.lineWidth = 1.6; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-8, -9); c.lineTo(-11, 11); c.moveTo(8, -9); c.lineTo(11, 11); c.stroke(); c.fillStyle = '#e0b25e'; c.fillRect(-12.5, 10, 25, 4); c.beginPath(); c.moveTo(-11, -8); c.lineTo(11, -8); c.lineTo(5, -14); c.lineTo(-5, -14); c.fill(); c.lineWidth = 2; c.beginPath(); c.arc(0, -15, 5, Math.PI, 0); c.stroke(); c.restore(); },
   grandeLanterne(c, M) {
-    const { x, y } = M.lant, v = (M.vl ?? 100) / 100, col = v > .5 ? '#7dffa8' : v > .25 ? '#ffd84f' : '#ff5a4a', dx = this.tremL > 0 ? Math.sin(this.t * 70) * 5 * (this.tremL -= .016) / .3 : 0; c.save(); c.translate(x, y); this.lueur9(c, v > .25 ? '#ffb457' : '#ff5a4a', 120); this.socle(c, 46); c.restore(); this.lanterne(c, x + dx, y - 4, 2.1, M);
+    const { x, y } = M.lant, v = (M.vl ?? 100) / 100, col = v > .5 ? '#7dffa8' : v > .25 ? '#ffd84f' : '#ff5a4a', dx = this.tremL > 0 ? Math.sin(this.t * 70) * 5 * (this.tremL -= .016) / .3 : 0; const tou = this.touL > 0; if (tou) this.touL -= .016; c.save(); c.translate(x + dx, y - 4); this.verreLanterne(c, v, tou); c.restore();
     c.save(); c.translate(x, y); c.strokeStyle = 'rgba(8,6,14,.85)'; c.lineWidth = 11; c.beginPath(); c.arc(0, 0, 53, 0, TAU); c.stroke(); c.strokeStyle = col; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 53, -Math.PI / 2, -Math.PI / 2 + TAU * v); c.stroke(); c.restore(); if (!M.demo) this.etiq.push([`${Math.max(0, Math.ceil(v * 100))} / 100`, x, y - 66, col, 24]);
   },
   /* petits effets nouveaux ; vrai = c'est fait */

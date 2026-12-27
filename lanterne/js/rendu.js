@@ -7,21 +7,33 @@ const melange = (a, b, k) => { const p = hexR(a), q = hexR(b); return '#' + p.ma
 const CHEMINS = {}; const chemin = k => CHEMINS[k] || (CHEMINS[k] = new Path2D(ICO[k]));
 const VUE_L = 1190, VUE_H = 670, MARGE = 60;
 class Rendu {
-  constructor(cv) { this.cv = cv; this.c = cv.getContext('2d'); this.mon = document.createElement('canvas'); this.wc = this.mon.getContext('2d', { alpha: false }); { const r = Save.d.reg; this.pal = r.img === 1 ? 0 : r.img > 1 ? r.img : r.pal ?? ((navigator.hardwareConcurrency || 8) <= 4 ? 1 : 0); } if (!Save.d.reg.sgl) Lumiere.init(document.getElementById('gl')); this.tem = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); this.tem.canvas.width = this.tem.canvas.height = 4; this.om = document.createElement('canvas'); this.o = this.om.getContext('2d'); this.fx = []; this.fums = []; this.part = []; this.txt = []; this.corps = []; this.yn = []; this.bougies = []; this.coupZ = 0; this.dx = this.dy = 0; this.cam = { x: 0, y: 0 }; this.sec = 0; this.t = 0; this.anim = new Map(); this.taille(); }
-  taille() { const d = Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(2.6e6 / (innerWidth * innerHeight))) * [1, .8, .62, .7][this.pal]; this.gl = Lumiere.ok && this.pal < 3; if (Lumiere.cv) Lumiere.cv.style.display = this.gl ? '' : 'none'; this.d = d; this.w = innerWidth; this.h = innerHeight; this.cv.width = this.w * d; this.cv.height = this.h * d; this.mon.width = this.gl ? this.cv.width : 1; this.mon.height = this.gl ? this.cv.height : 1; if (this.gl) Lumiere.taille(this.cv.width, this.cv.height); this.z = Math.max(this.w / VUE_L, this.h / VUE_H) * d; const q = this.gl ? 3 : 2; this.om.width = Math.ceil(this.cv.width / q); this.om.height = Math.ceil(this.cv.height / q); }
+  constructor(cv) { this.cv = cv; this.c = cv.getContext('2d'); this.mon = document.createElement('canvas'); this.wc = this.mon.getContext('2d', { alpha: false }); { const r = Save.d.reg; this.pal = r.img === 1 ? 0 : r.img > 1 ? r.img : r.pal ?? ((navigator.hardwareConcurrency || 8) <= 4 ? 1 : 0); } if (!Save.d.reg.sgl) Lumiere.init(document.getElementById('gl')); this.tem = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); this.tem.canvas.width = this.tem.canvas.height = 4; this.om = document.createElement('canvas'); this.o = this.om.getContext('2d'); this.fx = []; this.fums = []; this.part = []; this.txt = []; this.corps = []; this.yn = []; this.bougies = []; this.coupZ = 0; this.dx = this.dy = 0; this.cam = { x: 0, y: 0 }; this.sec = 0; this.t = 0; this.anim = new Map(); this.pannes = {}; this.taille(); if (Save.d.reg.cpu) this.secours(); }
+  taille() { const d = Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(2.6e6 / (innerWidth * innerHeight))) * [1, .8, .62, .7][this.pal]; this.gl = Lumiere.ok && this.pal < 3 && !this.cpu; if (Lumiere.cv) Lumiere.cv.style.display = this.gl ? '' : 'none'; this.d = d; this.w = innerWidth; this.h = innerHeight; this.cv.width = this.w * d; this.cv.height = this.h * d; this.mon.width = this.gl ? this.cv.width : 1; this.mon.height = this.gl ? this.cv.height : 1; if (this.gl) Lumiere.taille(this.cv.width, this.cv.height); this.z = Math.max(this.w / VUE_L, this.h / VUE_H) * d; const q = this.gl ? 3 : 2; this.om.width = Math.ceil(this.cv.width / q); this.om.height = Math.ceil(this.cv.height / q); }
   /* appareil trop lent (moins de 42 images par seconde pendant 2,5 s) : image plus petite, moins de fumée, puis dessin simple.
      Le niveau trouvé est gardé pour les parties suivantes. Dans les réglages, on peut aussi le choisir soi-même. */
-  qualite(i) { const r = Save.d.reg; r.img = i; delete r.pal; delete r.sgl; delete r.px; this.pxMax = 0; Save.ecrire(); this.pal = i > 1 ? i : 0; this.lentT = this.noir = 0; if (this.pal < 3 && !Lumiere.ok) Lumiere.init(document.getElementById('gl')); this.taille(); if (Jeu.M && Jeu.M.L) this.etage(Jeu.M); }
+  qualite(i) { const r = Save.d.reg; r.img = i; delete r.pal; delete r.sgl; delete r.px; delete r.cpu; if (this.cpu) { this.cv.remove(); this.cv = this.cv0; this.c = this.c0; this.cpu = this.opt = null; this.om = document.createElement('canvas'); this.o = this.om.getContext('2d'); this.reflets = this.brume = null; } this.pxMax = 0; Save.ecrire(); this.pal = i > 1 ? i : 0; this.lentT = this.noir = 0; if (this.pal < 3 && !Lumiere.ok) Lumiere.init(document.getElementById('gl')); this.taille(); if (Jeu.M && Jeu.M.L) this.etage(Jeu.M); }
   /* la carte graphique n'affiche rien (ou se trompe) : on passe au dessin simple, qui marche partout, et on s'en souvient */
   sansCarte() { Lumiere.ok = false; Save.d.reg.sgl = 1; Save.ecrire(); this.taille(); }
+  /* dernier recours : tout dessiner sans la carte graphique, sur une toile neuve. Plus lent, mais marche même quand la carte graphique perd les dessins */
+  secours() {
+    if (this.cpu) return; const r = Save.d.reg; r.cpu = 1; r.sgl = 1; Save.ecrire(); this.cpu = true; this.opt = { willReadFrequently: true }; this.cv0 = this.cv; this.c0 = this.c; this.cv0.width = 1; const n = document.createElement('canvas'); n.id = 'cv2'; this.cv0.after(n); this.cv = n; this.c = n.getContext('2d', this.opt); this.om = document.createElement('canvas'); this.o = this.om.getContext('2d', this.opt); this.reflets = this.brume = null;
+    this.pal = 3; this.pxMax = 4e6; this.taille(); if (window.Jeu && Jeu.M && Jeu.M.L || typeof Jeu !== 'undefined' && Jeu.M && Jeu.M.L) this.etage(Jeu.M);
+  }
+  /* un dessin qui échoue ne doit jamais empêcher les autres : on le note et on continue */
+  panne(n, e) { if (!this.pannes[n]) console.warn('Dessin « ' + n + ' » :', e); this.pannes[n] = String(e && e.message || e).slice(0, 90); }
+  sur(c, n, f, g) { try { f(); } catch (e) { this.panne(n, e); for (let i = 0; i < 9; i++) c.restore(); const [z, X, Y] = this.vueT; c.setTransform(z, 0, 0, z, -X * z, -Y * z); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; c.setLineDash([]); if (g) try { g(); } catch (e) { } } }
+  /* résumé à montrer si un ordinateur a un souci d'image */
+  etat() { let g = 'aucune'; try { const x = Lumiere.gl && Lumiere.gl.getExtension('WEBGL_debug_renderer_info'); g = Lumiere.gl ? x ? Lumiere.gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'cachée' : 'aucune'; } catch (e) { } const v = (navigator.userAgent.match(/(Edg|OPR|Firefox|Chrome|Version)\/[\d]+/g) || ['?']).pop(); return { nav: v, carte: String(g).replace(/^ANGLE \(|\)$/g, '').slice(0, 70), mode: this.cpu ? 'secours' : this.gl ? 'éclairage complet' : 'éclairage simple', pannes: Object.entries(this.pannes) }; }
   /* une grande image a-t-elle été perdue par un ordinateur qui manque de mémoire ? Son coin haut gauche est toujours plein */
   vide(cv) { const c = this.tem; c.clearRect(0, 0, 4, 4); try { c.drawImage(cv, 6, 6, 4, 4, 0, 0, 4, 4); } catch (e) { return true; } const d = c.getImageData(0, 0, 4, 4).data; let s = 0; for (let i = 3; i < 64; i += 4) s += d[i]; return s < 400; }
   /* vérifie de temps en temps que sol, murs et personnage sont vraiment à l'écran ; sinon, répare tout seul */
   verifie(M, moi) {
-    const n = this.nIm = (this.nIm || 0) + 1; if (!(n < 200 ? n % 25 === 0 : n % 240 === 0) && !(this.noir && n % 6 === 0)) return;
-    if ((this.nRep || 0) < 4 && (this.vide(this.fond) || this.vide(this.murs))) { this.nRep = (this.nRep || 0) + 1; this.pxMax = Save.d.reg.px = Math.max(1.5e6, this.pxMax / 2); Save.ecrire(); this.etage(M); return; }
-    if (!this.gl || !moi || moi.tombe || moi.ax === undefined || M.huile <= 0) return; const u = this.z, x = (moi.ax - this.X) * u, y = (moi.ay - this.Y) * u; if (x < 20 || y < 20 || x > this.cv.width - 20 || y > this.cv.height - 20) return;
-    this.noir = Lumiere.gl.isContextLost() || Lumiere.relire(x, y, 14) < 9 ? (this.noir || 0) + 1 : 0; if (this.noir >= 4) { this.noir = 0; this.sansCarte(); }
+    const n = this.nIm = (this.nIm || 0) + 1; if (!(n < 200 ? n % 25 === 0 : n % 240 === 0) && !((this.noir || this.absent) && n % 6 === 0)) return;
+    if ((this.nRep || 0) < 4 && !this.sansM && (this.vide(this.fond) || this.vide(this.murs))) { this.nRep = (this.nRep || 0) + 1; this.pxMax = Save.d.reg.px = Math.max(1.5e6, this.pxMax / 2); Save.ecrire(); this.etage(M); if (this.nRep >= 4) this.secours(); return; }
+    if (!moi || moi.tombe || moi.ax === undefined) return; const u = this.z, x = (moi.ax - this.X) * u, y = (moi.ay - this.Y) * u; if (x < 20 || y < 20 || x > this.cv.width - 20 || y > this.cv.height - 20) return;
+    /* le personnage lui-même est-il à l'écran ? On regarde les points dessinés à sa place */
+    { const t = this.tem; t.clearRect(0, 0, 4, 4); let m = 0; try { const r = 15 * u; t.drawImage(this.cv, x - r, y - r, r * 2, r * 2, 0, 0, 4, 4); const d = t.getImageData(0, 0, 4, 4).data; for (let i = 0; i < 64; i++) if (i % 4 < 3) m = Math.max(m, d[i]); } catch (e) { } this.absent = m < 14 ? (this.absent || 0) + 1 : 0; }
+    if (this.gl && M.huile > 0) this.noir = Lumiere.gl.isContextLost() || Lumiere.relire(x, y, 14) < 9 ? (this.noir || 0) + 1 : 0; if (this.noir >= 4) { this.noir = 0; this.sansCarte(); } if (this.absent >= 4) { this.absent = 0; this.secours(); }
   }
   mesure(dt, demo) { if (demo || dt < .001 || dt >= .1 || document.hidden || Save.d.reg.img === 1 || this.pal > 2) return; this.dtM = (this.dtM ?? dt) + (dt - (this.dtM ?? dt)) * .03;
     /* trois secondes après une baisse : si ça ne va pas plus vite, la lenteur ne vient pas de l'image (économie d'énergie, écran à 30 images) ; on rend la belle image et on n'y touche plus */
@@ -43,20 +55,21 @@ class Rendu {
     for (const p of M.j) { if (p === moi || p.ax === undefined || dist(p.ax, p.ay, p.x, p.y) > 260) { p.ax = p.x; p.ay = p.y; } else { const k = 1 - Math.exp(-dt * 20); p.ax += (p.x - p.ax) * k; p.ay += (p.y - p.ay) * k; } }
     const suivi = o.suivi || moi; const vz = 60; let cx = suivi.ax ?? suivi.x, cy = suivi.ay ?? suivi.y; if (!o.demo) { const q = borne((suivi.vise || 0) / 500, 0, 1); cx += Math.cos(suivi.a) * vz * q; cy += Math.sin(suivi.a) * vz * q; }
     if (o.libre) { cx = o.libre.x; cy = o.libre.y; } const k = 1 - Math.exp(-dt * (o.demo ? 2 : 10)); if (!(dist(this.cam.x, this.cam.y, cx, cy) <= 900)) { this.cam.x = cx; this.cam.y = cy; } this.cam.x += (cx - this.cam.x) * k; this.cam.y += (cy - this.cam.y) * k;
-    this.coupZ *= Math.exp(-dt * 9); this.dx *= Math.exp(-dt * 13); this.dy *= Math.exp(-dt * 13); const z = this.z * (this.reduit ? 1 : 1 + this.coupZ), vw = this.cv.width / z, vh = this.cv.height / z; this.sec = Math.max(0, this.sec - dt * 26); const sx = this.reduit ? 0 : (Math.random() - .5) * this.sec + this.dx, sy = this.reduit ? 0 : (Math.random() - .5) * this.sec + this.dy;
+    this.coupZ *= Math.exp(-dt * 9); this.dx *= Math.exp(-dt * 13); this.dy *= Math.exp(-dt * 13); const z = this.z * (this.reduit ? 1 : 1 + this.coupZ), vw = this.cv.width / z, vh = this.cv.height / z; this.sec = Math.max(0, this.sec - dt * 26); const sx = this.reduit ? 0 : (Math.random() - .5) * this.sec * .5 + this.dx, sy = this.reduit ? 0 : (Math.random() - .5) * this.sec * .5 + this.dy;
     const X = this.X = this.cam.x - vw * (o.cx || .5) + sx, Y = this.Y = this.cam.y - vh / 2 + sy, vis = (x, y, m) => x > X - m && y > Y - m && x < X + vw + m && y < Y + vh + m;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#04050a'; c.fillRect(0, 0, this.cv.width, this.cv.height); c.setTransform(z, 0, 0, z, -X * z, -Y * z);
-    const e = this.ech, fx = Math.max(0, X), fy = Math.max(0, Y), fw = Math.min(X + vw, this.fond.width / e) - fx, fh = Math.min(Y + vh, this.fond.height / e) - fy; if (fw > 0 && fh > 0) c.drawImage(this.fond, fx * e, fy * e, fw * e, fh * e, fx, fy, fw, fh);
-    this.eau(c, L, vis);
+    this.vueT = [z, X, Y]; if (this.sansM) { c.fillStyle = rgb(this.F.sol); c.fillRect(0, 0, L.n * PAS + MUR, L.m * PAS + MUR); }
+    this.sur(c, 'sol', () => { const e = this.ech, fx = Math.max(0, X), fy = Math.max(0, Y), fw = Math.min(X + vw, this.fond.width / e) - fx, fh = Math.min(Y + vh, this.fond.height / e) - fy; if (fw > 0 && fh > 0) c.drawImage(this.fond, fx * e, fy * e, fw * e, fh * e, fx, fy, fw, fh); });
+    this.sur(c, 'eau', () => this.eau(c, L, vis));
     if (L.gr) for (const g of L.gr) for (const [i, j] of g) if (vis(posT(i), posT(j), 200)) this.grille(c, i, j, L.get(i, j) === GRILLE, M);
-    for (const q of M.toiles) if (vis(q.x, q.y, 80)) this.toile(c, q);
-    for (const q of M.pieges || []) this.piege(c, q, M, vis);
-    for (const q of M.objets) if (vis(q.x, q.y, 80)) this.objet(c, q, M, moi);
-    this.zonesSol(c, M, vis); if (M.lant.g) this.grandeLanterne(c, M);
-    this.corps = this.corps.filter(m => (m.tm += dt) < 5); for (const m of this.corps) if (vis(m.x, m.y, 60)) { const k = m.tm < .35 ? m.tm / .35 * .55 : .55 + (m.tm - .35) / 4.65 * .45; m.flash = 0; this.monstre(c, m, M, dt, k); }
-    for (const m of M.mo) if (vis(m.x, m.y, 90)) { if (!(m.k === 'mimic' && m.dort) && !((m.k === 'taupe' || m.k === 'ver') && m.nt) && m.k !== 'fantome') this.ombre(c, m.x, m.y, m.r * .92, M); if (!m.dort && !m.nt && !(m.k === 'assassin' && m.s === 'va')) { /* sa zone de contact exacte : même entre les pattes, on sait ce qui touche */ const k = m.s === 'prep' ? '#ff4a3a' : MONSTRES[m.k].c; c.fillStyle = 'rgba(8,5,14,.5)'; c.strokeStyle = melange(k, '#ffffff', .25); c.lineWidth = 2; c.beginPath(); c.arc(m.x, m.y, m.r - 1, 0, TAU); c.fill(); c.globalAlpha = .6; c.stroke(); c.globalAlpha = 1; } this.monstre(c, m, M, dt); }
-    for (const p of M.j) this.joueur(c, p, M, moi, dt);
-    this.relief(c, L, X, Y, vw, vh);
+    for (const q of M.toiles) if (vis(q.x, q.y, 80)) this.sur(c, 'toile', () => this.toile(c, q));
+    for (const q of M.pieges || []) this.sur(c, 'piège ' + q.k, () => this.piege(c, q, M, vis));
+    for (const q of M.objets) if (vis(q.x, q.y, 80)) this.sur(c, 'objet ' + q.k, () => this.objet(c, q, M, moi));
+    this.sur(c, 'zones', () => this.zonesSol(c, M, vis)); if (M.lant.g) this.sur(c, 'socle', () => this.socleLanterne(c, M));
+    this.corps = this.corps.filter(m => (m.tm += dt) < 5); for (const m of this.corps) if (vis(m.x, m.y, 60)) { const k = m.tm < .35 ? m.tm / .35 * .55 : .55 + (m.tm - .35) / 4.65 * .45; m.flash = 0; this.sur(c, 'corps ' + m.k, () => this.monstre(c, m, M, dt, k)); }
+    for (const m of M.mo) if (vis(m.x, m.y, 90)) { if (!(m.k === 'mimic' && m.dort) && !((m.k === 'taupe' || m.k === 'ver') && m.nt) && m.k !== 'fantome') this.ombre(c, m.x, m.y, m.r * .92, M); if (!m.dort && !m.nt && !(m.k === 'assassin' && m.s === 'va')) { /* sa zone de contact exacte : même entre les pattes, on sait ce qui touche */ c.fillStyle = 'rgba(8,5,14,.6)'; c.beginPath(); c.arc(m.x, m.y, m.r - 1, 0, TAU); c.fill(); } this.sur(c, 'monstre ' + m.k, () => this.monstre(c, m, M, dt), () => { c.fillStyle = MONSTRES[m.k].c; c.beginPath(); c.arc(m.x, m.y, m.r, 0, TAU); c.fill(); }); }
+    for (const p of M.j) this.sur(c, 'ombre', () => this.sousJoueur(c, p, M));
+    this.sur(c, 'murs', () => this.relief(c, L, X, Y, vw, vh));
     /* brume et poussières : visibles seulement là où il y a de la lumière */
     for (const [v, a] of this.pal > 1 ? [[9, .4]] : [[9, .3], [-15, .2]]) { const q = this.brume = this.brume || c.createPattern(BRUME, 'repeat'), dx = t * v, dy = t * v * .4; c.save(); c.globalAlpha = a; c.translate(dx, dy); c.fillStyle = q; c.fillRect(X - dx, Y - dy, vw, vh); c.restore(); }
     { const po = this.F.poudre, gros = po ? po[1] : 0; c.fillStyle = po ? po[0] : 'rgba(255,232,190,.5)'; if (gros > 1) for (let i = 0, n = this.pal > 1 ? 10 : gros > 2 ? 34 : 20; i < n; i++) { /* pétales, bulles ou spores qui dérivent */ const u = X + (((i * 211.7 + t * (14 + i % 4 * 5) + Math.sin(t * .8 + i) * 30 - X) % vw) + vw) % vw, v = Y + (((i * 131.9 + t * (gros > 2 ? 26 : -12) - Y) % vh) + vh) % vh; if (gros > 2) Brin.petale(c, u, v, 4 + i % 3, t * (1 + i % 3 * .4) + i, i % 2 ? po[0] : '#ffe0ec'); else { c.globalAlpha = .55; c.beginPath(); c.arc(u, v, 1.6 + i % 3, 0, TAU); c.fill(); c.globalAlpha = 1; } } }
@@ -93,16 +106,22 @@ class Rendu {
     const s = suivi, qui = o.libre ? M.j.filter(p => !p.tombe) : [s], voit = (x, y) => qui.some(s => dist(x, y, s.x, s.y) < 760 && L.vue(s.x, s.y, x, y));
     if (this.peur > .15) this.regards(c, M, suivi, dt);
     for (const b of this.bougies) if (b.f === 1 && vis(b.x, b.y, 20) && VU[L.id(Math.min(L.n - 1, caseDe(b.x)), Math.min(L.m - 1, caseDe(b.y)))] && voit(b.x, b.y)) this.feu(c, b.x, b.y - 4, 2.4, '#ffb84a');
-    for (const m of M.mo) if (vis(m.x, m.y, 60) && !(m.k === 'mimic' && m.dort) && voit(m.x, m.y)) this.yeux(c, m);
-    for (const q of M.pieges || []) this.piegeHaut(c, q, M, vis, voit);
+    for (const m of M.mo) if (vis(m.x, m.y, 60) && !(m.k === 'mimic' && m.dort) && voit(m.x, m.y)) { this.contour(c, m); this.sur(c, 'yeux', () => this.yeux(c, m)); }
+    for (const q of M.pieges || []) this.sur(c, 'piège ' + q.k, () => this.piegeHaut(c, q, M, vis, voit));
     for (const m of M.mo) if (m.k === 'jumeau' && m.lien > m.id) { const q = M.mo.find(q => q.id === m.lien); if (q && (vis(m.x, m.y, 60) || vis(q.x, q.y, 60)) && voit(m.x, m.y) && voit(q.x, q.y)) { c.strokeStyle = 'rgba(255,130,160,.55)'; c.lineWidth = 3; c.setLineDash([4, 7]); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(q.x, q.y); c.stroke(); c.setLineDash([]); } }
-    for (const h of M.dangers) if (vis(h.x, h.y, 700)) this.danger(c, h, L);
-    for (const b of M.tirs) if (vis(b.x, b.y, 40)) this.tir(c, b, M);
-    this.zonesHaut(c, M, vis); this.flammes(c, M, vis, voit); this.effets(c, dt, vis);
+    /* de bas en haut : ce que fait l'équipe, puis les dangers, la grande lanterne, les personnages, les tirs ennemis et enfin les textes. Rien de joli ne cache ce qui blesse */
+    this.sur(c, 'zones', () => this.zonesHaut(c, M, vis)); this.sur(c, 'flammes', () => this.flammes(c, M, vis, voit)); this.sur(c, 'effets', () => this.effets(c, dt, vis));
+    for (const h of M.dangers) if (h.ami && vis(h.x, h.y, 700)) { c.save(); c.globalAlpha = .5; this.sur(c, 'zone', () => this.danger(c, h, L)); c.restore(); }
+    if (M.lant.g) this.sur(c, 'lanterne', () => this.grandeLanterne(c, M)); if (M.mode === 'veillee' && !M.demo) for (const m of M.mo) if (m.flamme && !m.nt && vis(m.x, m.y, 60) && voit(m.x, m.y)) { /* il vise la lanterne : un trait le montre avant qu'il frappe */ if (m.s === 'prep') { c.strokeStyle = 'rgba(255,90,70,.75)'; c.lineWidth = 3; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(M.lant.x, M.lant.y); c.stroke(); c.setLineDash([]); } this.icone(c, 'lanterne', m.x, m.y - m.r - 24, 22, '#ffb457', 2.4); }
+    for (const b of M.tirs) if (b.ami && vis(b.x, b.y, 40)) this.sur(c, 'tir ' + b.k, () => this.tir(c, b, M));
+    for (const h of M.dangers) if (!h.ami && vis(h.x, h.y, 700)) this.sur(c, 'danger', () => this.danger(c, h, L));
+    for (const p of M.j) if (vis(p.ax, p.ay, 80)) this.sur(c, 'personnage', () => this.joueur(c, p, M, moi, dt), () => this.joueurSimple(c, p));
+    for (const b of M.tirs) if (!b.ami && vis(b.x, b.y, 40)) { this.sur(c, 'tir ' + b.k, () => this.tir(c, b, M)); /* un tir ennemi a toujours le même bord rouge, à sa taille exacte */ for (const [w, k] of [[5, 'rgba(20,4,6,.85)'], [2.4, '#ff5a48']]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.stroke(); } }
+    this.textes(c, dt);
     for (const e of this.etiq) this.texte(c, ...e);
-    if (!o.demo && moi && !moi.tombe) { this.remplace(c, M, moi); this.incante(c, moi); }
-    for (const p of M.j) if (!p.tombe && p.buf && vis(p.ax, p.ay, 80)) this.auras(c, p, M);
-    if (!o.demo) for (const p of M.j) { if (vis(p.ax, p.ay, 80)) this.autour(c, p, M, moi); if (p.tombe && p !== moi && !o.libre) this.fleche(c, p, M, X, Y, vw, vh); }
+    if (!o.demo && moi && !moi.tombe) this.sur(c, 'aides', () => { this.remplace(c, M, moi); this.incante(c, moi); });
+    for (const p of M.j) if (!p.tombe && p.buf && vis(p.ax, p.ay, 80)) this.sur(c, 'auras', () => this.auras(c, p, M));
+    if (!o.demo) for (const p of M.j) { if (vis(p.ax, p.ay, 80)) this.sur(c, 'autour', () => this.autour(c, p, M, moi)); if (p.tombe && p !== moi && !o.libre) this.fleche(c, p, M, X, Y, vw, vh); }
     if (!o.demo && moi && !moi.tombe) { if (Entree.source === 'clavier') this.cible(c, Entree.ci, M);
       /* « tu es ici » : un anneau se referme sur le personnage au début de chaque étage */
       const k = (t - this.tNe) / 1.5; if (k < 1) { c.strokeStyle = hexA(moi.coul, .9 * (1 - k * k)); c.lineWidth = 5; c.beginPath(); c.arc(moi.ax, moi.ay, 18 + (1 - k) ** 2 * 150, 0, TAU); c.stroke(); } }
@@ -212,6 +231,8 @@ class Rendu {
   cible(c, m, M) { if (!m || m.pv <= 0 || !M.mo.includes(m)) return; const r = m.r + 9, l = 9; c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = m.x + u * r, y = m.y + v * r; c.moveTo(x - u * l, y); c.lineTo(x, y); c.lineTo(x, y - v * l); } c.stroke(); }
   texte(c, s, x, y, col, t) { if (!s) return; c.font = `700 ${t}px "Segoe UI",system-ui,sans-serif`; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineJoin = 'round'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
 
+  /* contour net de chaque monstre, à sa taille exacte ; rouge vif et plus épais quand il va frapper */
+  contour(c, m) { if (m.dort || m.nt || m.k === 'assassin' && m.s === 'va') return; const f = m.s === 'prep' || m.fr > 0; for (const [w, k] of [[f ? 6 : 4, 'rgba(12,5,10,.7)'], [f ? 3.2 : 1.8, f ? '#ff3b30' : 'rgba(255,190,170,.8)']]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.arc(m.x, m.y, m.r, 0, TAU); c.stroke(); } }
   yeux(c, m) {
     const r = m.r, B = MONSTRES[m.k], pr = m.s === 'prep', col = pr ? '#ff3b30' : m.dort ? '#8a7a50' : m.k === 'veilleur' ? '#ff2a44' : m.k === 'ombre' || m.k === 'eteigneur' ? '#a9c0ff' : '#ffd27a'; const n = m.k === 'tisseuse' || m.k === 'matriarche' ? 2 : 1; if (m.el) { c.strokeStyle = hexA(ELITES[m.el].c, .9); c.lineWidth = 2.5; c.beginPath(); c.arc(m.x, m.y, r, 0, TAU); c.stroke(); }
     if (m.k === 'duelliste' && m.nt) { c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.beginPath(); c.arc(m.x, m.y, r + 5, m.a - 1.2, m.a + 1.2); c.stroke(); } if (m.jg > 0) { c.save(); c.translate(m.x, m.y); this.arcP(c, r + 9, m.jg, m.k === 'sonneur' ? '#ffcf4a' : '#ff8fa0'); c.restore(); }
@@ -244,19 +265,23 @@ class Rendu {
   }
 
   /* ───── effets passagers ───── */
-  eclats(x, y, n, col, v = 180, d = .5) { if (this.part.length > 420) return; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, q = v * (.3 + Math.random() * .9); this.part.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, t: 0, d: d * (.6 + Math.random() * .8), r: 1.5 + Math.random() * 3.2, col }); } }
-  ajout(o) { this.fx.push({ t: 0, d: .3, ...o }); }
+  eclats(x, y, n, col, v = 180, d = .5) { if (this.part.length > 190) return; n = Math.ceil(n * .7); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, q = v * (.3 + Math.random() * .9); this.part.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, t: 0, d: d * (.6 + Math.random() * .8), r: 1.5 + Math.random() * 3.2, col }); } }
+  ajout(o) { this.fx.push({ t: 0, d: .3, al: this.alF ?? .85, ...o }); }
   effets(c, dt, vis) {
     this.dessineFumees(c, dt, vis);
-    this.fx = this.fx.filter(f => (f.t += dt) < f.d); for (const f of this.fx) if (f.des) { c.save(); f.des(c, f.t / f.d, f); c.restore(); }
-    c.lineCap = 'round'; c.globalCompositeOperation = 'lighter'; this.part = this.part.filter(q => (q.t += dt) < q.d); for (const q of this.part) { q.x += q.vx * dt; q.y += q.vy * dt; const k = Math.exp(-dt * 3.5); q.vx *= k; q.vy *= k; if (!vis(q.x, q.y, 10)) continue; const f = 1 - q.t / q.d, V = Math.hypot(q.vx, q.vy); c.globalAlpha = f; if (V > 90 && q.r < 5.5) { /* étincelle : un trait dans le sens du vol */ c.strokeStyle = q.col; c.lineWidth = q.r * f * 1.3; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.vx * .045, q.y - q.vy * .045); c.stroke(); } else { c.fillStyle = q.col; c.beginPath(); c.arc(q.x, q.y, q.r * f, 0, TAU); c.fill(); } } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    this.fx = this.fx.filter(f => (f.t += dt) < f.d); for (const f of this.fx) if (f.des) { c.save(); c.globalAlpha = f.al; f.des(c, f.t / f.d, f); c.restore(); }
+    c.lineCap = 'round'; c.globalCompositeOperation = 'lighter'; this.part = this.part.filter(q => (q.t += dt) < q.d); for (const q of this.part) { q.x += q.vx * dt; q.y += q.vy * dt; const k = Math.exp(-dt * 3.5); q.vx *= k; q.vy *= k; if (!vis(q.x, q.y, 10)) continue; const f = 1 - q.t / q.d, V = Math.hypot(q.vx, q.vy); c.globalAlpha = f * .75; if (V > 90 && q.r < 5.5) { /* étincelle : un trait dans le sens du vol */ c.strokeStyle = q.col; c.lineWidth = q.r * f * 1.3; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.vx * .045, q.y - q.vy * .045); c.stroke(); } else { c.fillStyle = q.col; c.beginPath(); c.arc(q.x, q.y, q.r * f, 0, TAU); c.fill(); } } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  textes(c, dt) {
     this.txt = this.txt.filter(q => (q.t += dt) < q.d); for (const q of this.txt) { const f = q.t / q.d; c.globalAlpha = f > .6 ? 1 - (f - .6) / .4 : 1; const s = q.s * (f < .12 ? 1.5 - f * 4 : 1); this.texte(c, q.v, q.x + q.dx * f, q.y - 34 * f, q.c, s); } c.globalAlpha = 1;
   }
   runes(x, y, R, k, col, d) { this.ajout({ x, y, d, lum: 0, col, des: (c, q) => { c.globalCompositeOperation = 'lighter'; this.tampon(c, k, col, x, y, R * (.5 + .5 * (1 - (1 - q) ** 3)), q * 1.6, (1 - q) * .9); } }); }
   cercle(x, y, r, col, d = .4, lum = 0, ep = 4) { this.ajout({ x, y, d, lum, col, des: (c, k) => { c.strokeStyle = hexA(col, 1 - k); c.lineWidth = ep * (1 - k) + 1; c.beginPath(); c.arc(x, y, r * (1 - (1 - k) ** 3), 0, TAU); c.stroke(); } }); }
-  chiffre(x, y, v, crit) { const p = this.txt.find(q => q.k === 'd' && q.t < .3 && dist(q.x, q.y, x, y) < 62); if (p) { p.n += v; p.v = String(p.n); p.t = Math.min(p.t, .1); if (crit) { p.c = '#ffe14a'; p.s = 24; } return; } if (this.txt.length < 14) this.txt.push({ k: 'd', n: v, x: x + (Math.random() - .5) * 18, y: y - 4, dx: (Math.random() - .5) * 26, v: String(v), c: crit ? '#ffe14a' : '#fff', s: crit ? 24 : 18, t: 0, d: .7 }); }
+  chiffre(x, y, v, crit) { const p = this.txt.find(q => q.k === 'd' && q.t < .3 && dist(q.x, q.y, x, y) < 85); if (p) { p.n += v; p.v = String(p.n); p.t = Math.min(p.t, .1); if (crit) { p.c = '#ffe14a'; p.s = 24; } return; } if (this.txt.length < 8) this.txt.push({ k: 'd', n: v, x: x + (Math.random() - .5) * 18, y: y - 4, dx: (Math.random() - .5) * 26, v: String(v), c: crit ? '#ffe14a' : '#fff', s: crit ? 24 : 18, t: 0, d: .7 }); }
   /* geste d'arme : la traînée couvre la portée réelle */
-  coup(e, L) {
+  /* les gestes des autres joueurs sont plus pâles que les tiens */
+  coup(e, L) { this.alF = e.de === Jeu.moi.id ? .85 : .4; try { this.geste(e, L); } finally { this.alF = undefined; } }
+  geste(e, L) {
     if (e.de === Jeu.moi.id && !Jeu.M.demo) { const f = e.k === 'marteau' || e.k === 'tromblon' ? 7 : e.k === 'dagues' || e.k === 'griffes' || e.k === 'poings' ? 1.6 : 3; this.dx = -Math.cos(e.a) * f; this.dy = -Math.sin(e.a) * f; }
     const W = ARMES[e.k], { x, y, a } = e, col = e.b > 1 ? '#fff6c0' : W.c, lum = e.b > 1 ? 190 : 0;
     const arc = (R, ar, d) => { const P = this.poly(L, x, y, R, 0); this.ajout({ x, y, d, lum, col, des: (c, k) => { c.clip(P); c.globalCompositeOperation = 'lighter'; const f = 1 - k, av = Math.min(1, k * 2.4); const g = c.createRadialGradient(x, y, 18, x, y, R); g.addColorStop(0, hexA(col, 0)); g.addColorStop(.75, hexA(col, .32 * f)); g.addColorStop(1, hexA(col, .85 * f)); c.fillStyle = g; c.beginPath(); c.moveTo(x, y); c.arc(x, y, R, a - ar / 2, a - ar / 2 + ar * av); c.fill(); /* le fil de la lame, net, au bout de la traînée */ if (ar < TAU) { const s = R * 1.5, i = Img.de('arc', '#ffffff'); if (i) { c.globalAlpha = f; c.translate(x, y); c.rotate(a - ar / 2 + ar * av * .82); c.drawImage(i, R - s * .72, -s / 2, s, s); } } } }); };
@@ -312,7 +337,7 @@ class Rendu {
       case 'cloche': for (let i = 1; i < 4; i++) this.cercle(x, y, 130 * i, '#ffcf4a', .4 + i * .15, 0, 6); break; case 'accroche': case 'arrache': this.eclats(x, y, 14, '#ff5a7a', 240); break; case 'chaud': this.eclats(x, y, 16, '#ff8a4a', 190); if (e.de === moi.id) this.txt.push({ x, y: y - 30, dx: 0, v: 'Surchauffe', c: '#ff9a6a', s: 20, t: 0, d: .9 }); break; case 'terre': this.fumee(x, y, 5, '#7a6248', 36, 50, .8, .5); this.eclats(x, y, 16, '#8a6a44', 220); break;
       case 'fusion': this.cercle(x, y, 90, RARETES[e.v || 0].c, .5, 240, 8); this.eclats(x, y, 26, RARETES[e.v || 0].c, 300, .7); if (e.de === moi.id) this.txt.push({ x, y: y - 34, dx: 0, v: 'Fusion : +1 niveau', c: '#fff3b0', s: 21, t: 0, d: 1.2 }); break;
       case 'assaut': this.cercle(x, y, 210, ['', '#7fc0ff', '#ff6a78'][e.ty], .7, 300, 9); break;
-      case 'mord': this.cercle(x, y, 60, '#ff5a4a', .35, 0, 7); this.txt.push({ x, y: y - 70, dx: 0, v: '−' + fmtN(Math.max(1, Math.round(e.v || 1))), c: '#ff6a5a', s: 28, t: 0, d: 1.1 }); this.tremL = .3; break; case 'repare': this.cercle(x, y, 60, '#7dffa8', .4, 60, 5); if (e.v) this.txt.push({ x, y: y - 70, dx: 0, v: '+' + e.v, c: '#7dffa8', s: 28, t: 0, d: 1.2 }); break; case 'inv': this.eclats(x, y, 4, '#ff4060', 120, .3); break; case 'eveil': this.txt.push({ x, y, dx: 0, v: '!', c: '#ff6a55', s: 26, t: 0, d: .5 }); break; case 'fusee': this.eclats(x, y, 8, '#ff8f7a', 200); break;
+      case 'mord': /* un trait rouge montre qui vient de frapper la lanterne */ if (e.a !== undefined) this.ajout({ x, y, d: .7, des: (c, k) => { c.strokeStyle = hexA('#ff4436', 1 - k); c.lineWidth = 6 * (1 - k) + 2; c.beginPath(); c.moveTo(e.a, e.b); c.lineTo(x, y); c.stroke(); c.beginPath(); c.arc(e.a, e.b, (e.r || 18) + 8, 0, TAU); c.stroke(); } }); this.touL = .5; this.cercle(x, y, 60, '#ff5a4a', .35, 0, 7); this.txt.push({ x, y: y - 70, dx: 0, v: '−' + fmtN(Math.max(1, Math.round(e.v || 1))), c: '#ff6a5a', s: 28, t: 0, d: 1.1 }); this.tremL = .3; break; case 'repare': this.touH = .7; this.cercle(x, y, 60, '#7dffa8', .4, 60, 5); if (e.v) this.txt.push({ x, y: y - 70, dx: 0, v: '+' + e.v + ' huile', c: '#7dffa8', s: 28, t: 0, d: 1.2 }); break; case 'inv': this.eclats(x, y, 4, '#ff4060', 120, .3); break; case 'eveil': this.txt.push({ x, y, dx: 0, v: '!', c: '#ff6a55', s: 26, t: 0, d: .5 }); break; case 'fusee': this.eclats(x, y, 8, '#ff8f7a', 200); break;
     }
   }
 

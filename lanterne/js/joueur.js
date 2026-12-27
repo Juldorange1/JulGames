@@ -13,7 +13,7 @@ class Joueur {
 }
 const multNiv = n => 1 + .15 * (n - 1);
 /* force du personnage : 1 partout, sauf dans le mode Infini où elle grandit */
-const forceJ = p => p.s.fo * (1 + .1 * p.ben.f) * (1 + p.s.rage * (1 - Math.max(0, p.pv) / p.pvm));
+const forceJ = p => 1.08 * p.s.fo * (1 + .1 * p.ben.f) * (1 + p.s.rage * (1 - Math.max(0, p.pv) / p.pvm));
 const pouvoir = (a, k) => !!(a && a.w && a.w.includes(k));
 
 function majJoueur(M, p, I, dt, act) {
@@ -23,7 +23,9 @@ function majJoueur(M, p, I, dt, act) {
   if (p.dashs < 2) { p.dashR += dt * (actif(M, p, 'sansfin') ? 6 : actif(M, p, 'elan') ? 2 : 1); if (p.dashR > 1.15 / p.s.das / p.k.das) { p.dashR = 0; p.dashs++; } }
   if (p.tombe) { p.tTombe += dt; p.sang = 0; for (const h of p.h) { h.ch = h.g = h.t = h.out = 0; h.vol = null; } p.tp = 0; M.L.pousse(p, R_J); return; }
   p.a = I.a; p.vise = I.vise || 200;
-  const tirs = [!!I.tir, !!I.tir2];
+  /* une seule arme à la fois : celle qu'on tient ou qu'on charge garde la main jusqu'à ce qu'on la lâche */
+  const tirs = [!!I.tir, !!I.tir2], prise = i => { const h = p.h[i], A = p.armes[i]; return !!A && (tirs[i] || h.g || h.ph !== undefined || A.k === 'aimant' && h.t || h.ch > 0 && !!ARMES[A.k].charge); };
+  if (p.actM >= 0 && !prise(p.actM)) p.actM = -1; if (!(p.actM >= 0)) p.actM = prise(0) ? 0 : prise(1) ? 1 : -1; if (p.actM >= 0) tirs[1 - p.actM] = false;
   let v = V_J * (1 + Math.min(.16, p.serie * .008)) * p.s.vit * p.k.vit * (1 + .04 * p.ben.s) * (actif(M, p, 'elan') ? 1.33 : 1) * (actif(M, p, 'phase') ? 1.45 : 1);
   p.h.forEach((h, i) => { const A = p.armes[i]; if (!A) return; if (h.ch > 0 && ARMES[A.k].charge) v *= A.k === 'marteau' ? .7 : A.k === 'aiguille' ? .5 : .85; if (h.g) v *= .7; if (A.k === 'aimant' && h.t) v *= .85; if (tirs[i] && (A.k === 'flammes' || A.k === 'lentille')) v *= .85; }); if (p.tp > 0) v *= .6; if (p.sang) v *= .62;
   const L = M.L, eau = L.eau[L.id(caseDe(p.x), caseDe(p.y))]; p.eau = !!eau; if (eau) v *= .75;
