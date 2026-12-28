@@ -6,6 +6,7 @@ const DECORS = {
   crypte: { cercueil: 3, urne: 4, statue: 2, chandelier: 3, colonne: 2, autelp: 1 }, ossuaire: { tasos: 5, urne: 3, cercueil: 3, chandelier: 2, colonne: 1 },
   racines: { souche: 4, champis: 4, rocher: 3, tonneau: 1, buisson: 3 }, marais: { souche: 4, champis: 3, rocher: 3, chaudron: 2, tonneau: 2 }, inonde: { tonneau: 3, caisse: 3, vasque: 3, colonne: 3, coquille: 1 },
   forge: { enclume: 3, brasero: 4, lingots: 3, tonneau: 2, chaudiere: 2, caisse: 1 }, arsenal: { ratelier: 4, caisse: 4, tonneau: 3, mannequin: 3, enclume: 1, boulets: 2 },
+  mine: { rocher: 5, tonneau: 4, caisse: 4, table: 1 }, nuage: { colonne: 4, statue: 3, vasque: 2, vase: 3, plante: 2 }, sable: { jarre: 5, rocher: 4, colonne: 2, statue: 2, brasero: 1 },
   cristal: { cristaux: 6, rocher: 3, vasque: 1, colonne: 1 }, glacier: { cristaux: 5, rocher: 3, caisse: 1, colonne: 2 }, abysse: { cristaux: 4, statue: 3, colonne: 3, brasero: 1 },
   horloge: { engrenages: 5, globe: 2, table: 2, caisse: 2, chaudiere: 2 }, biblio: { livres: 6, table: 4, globe: 3, chandelier: 3, plante: 2 },
   ruche: { ruche: 5, jarre: 4, fleurs: 2 }, palais: { colonne: 3, statue: 3, vase: 4, trone: 1, plante: 3, chandelier: 2 }, nuit: { colonne: 3, statue: 3, globe: 2, chandelier: 3, rocher: 1 }, antre: { tasos: 4, brasero: 4, rocher: 3, statue: 1 },

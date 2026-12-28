@@ -1,6 +1,6 @@
 /* node lanterne/outils/robots.js [parties] [niveau] : des robots jouent, on mesure durées et profondeurs */
 const fs = require('fs'), vm = require('vm'), path = require('path'); const js = f => fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8');
-const autre = process.env.ROBOT; const src = ['base', 'donnees', 'labyrinthe', 'pieges', 'joueur', 'monde', 'classes', 'sorts', 'meubles', 'infini', 'monstres', 'bestiaire', 'monstres2', 'robot'].map(f => (f === 'robot' && autre ? fs.readFileSync(autre, 'utf8') : js(f + '.js')).replace("'use strict';", '')).join('\n');
+const autre = process.env.ROBOT; const src = ['base', 'donnees','formes', 'labyrinthe', 'pieges', 'joueur', 'monde', 'classes', 'sorts', 'meubles', 'infini', 'monstres', 'bestiaire', 'monstres2','maitres2', 'ajouts', 'robot'].map(f => (f === 'robot' && autre ? fs.readFileSync(autre, 'utf8') : js(f + '.js')).replace("'use strict';", '')).join('\n');
 const N = +process.argv[2] || 12, NIV = +process.argv[3] || .75, SEUL = process.argv[4];
 const code = src + `
 /* personnage du mode Infini : d est sa sauvegarde, comme dans le vrai jeu */

@@ -20,7 +20,7 @@ PIEGES.girouette = { nom: 'Girouette', ico: 'faux', c: '#ff9ad0', desc: 'Une lon
 PIEGES.ronde = { nom: 'Ronde', ico: 'roue', c: '#b8f0ff', desc: 'Des scies font le tour de la salle le long des murs.', parade: 'Reste loin des murs, et traverse juste après leur passage.' };
 /* forme exacte à l'instant T : on = blesse, pre = annonce (0 à 1) */
 function formePiege(q, T) {
-  const t = T + q.ph;
+  const t = T + q.ph; if (FORMES9[q.k]) return FORMES9[q.k](q, t);
   if (q.k === 'scie') { const u = t * q.v / q.l % 2, s = u < 1 ? u : 2 - u, e = s * s * (3 - 2 * s) * .5 + s * .5; return { on: 1, pre: 0, f: 'c', x: q.x + q.dx * q.l * e, y: q.y + q.dy * q.l * e, r: q.r }; }
   if (q.k === 'barre') { const a = t * q.v; return { on: 1, pre: 0, f: 'r', x: q.x - Math.cos(a) * q.l, y: q.y - Math.sin(a) * q.l, a, l: q.l * 2, w: 18 }; }
   if (q.k === 'balancier') { const s = Math.sin(t * q.v); return { on: 1, pre: 0, f: 'c', x: q.x + q.dx * q.l * s, y: q.y + q.dy * q.l * s, r: q.r }; }
@@ -41,8 +41,8 @@ function formePiege(q, T) {
 function creerPieges(M, cases, r, nb) {
   const L = M.L, l = [], occ = new Set(M.objets.filter(o => o.k !== 'arme').map(o => L.id(caseDe(o.x), caseDe(o.y)))), D = M.Dd, P = M.pN, F = LIEUX[M.lieu], pris = new Set(M.objets.filter(o => o.k === 'sceau' || o.k === 'porte').map(o => L.id(caseDe(o.x), caseDe(o.y)))), garde = s => M.objets.some(o => o.k === 'sceau' && caseDe(o.x) >= s.c && caseDe(o.x) < s.c + s.w && caseDe(o.y) >= s.l && caseDe(o.y) < s.l + s.h), libre = (c, k) => L.dedans(c, k) && D[L.id(c, k)] >= 2 && D[L.id(c, k)] < 9999 && !pris.has(L.id(c, k));
   const dmg = () => Math.round(M.dg(null, 20)), aj = o => l.push({ id: 'g' + l.length, ph: r.n() * 9, dmg: dmg(), ...o });
-  if (M.mode !== 'maitres') for (const s of L.salles) if (l.length < nb && r.chance(.75) && !(M.ferme && s === L.salles[0]) && libre(s.c, s.l) && s.w > 1 && s.h > 1 && !garde(s)) { const w = Math.min(s.w, s.h) * PAS - MUR; const x = (s.c + s.w / 2) * PAS + MUR / 2, y = (s.l + s.h / 2) * PAS + MUR / 2, se = r.chance(.5) ? 1 : -1, k = r.poids({ barre: 4, orbe: P > 1 ? 3 : 0, croix: P > 1 ? 3 : 0, onde: P > 2 ? 3 : 0, helice: P > 2 ? 3 : 0, pluie: 3, rideau: P > 3 ? 3 : 0, ronde: P > 1 ? 3 : 0 });
-    if (k === 'barre') aj({ k, x, y, l: w / 2 - 34, v: se * (1 + Math.min(.8, P * .06)) }); else if (k === 'onde') aj({ k, x, y, l: w / 2 - 6, per: Math.max(2.4, 3.4 - P * .06) }); else if (k === 'croix') aj({ k, x, y, l: w / 2 - 4, per: Math.max(1.7, 2.5 - P * .05) });
+  if (M.mode !== 'maitres') for (const s of L.salles) if (l.length < nb && r.chance(.75) && !(M.ferme && s === L.salles[0]) && libre(s.c, s.l) && s.w > 1 && s.h > 1 && !garde(s)) { const w = Math.min(s.w, s.h) * PAS - MUR; const x = (s.c + s.w / 2) * PAS + MUR / 2, y = (s.l + s.h / 2) * PAS + MUR / 2, se = r.chance(.5) ? 1 : -1, k = r.poids({ barre: 4, orbe: P > 1 ? 3 : 0, croix: P > 1 ? 3 : 0, onde: P > 2 ? 3 : 0, helice: P > 2 ? 3 : 0, pluie: 3, rideau: P > 3 ? 3 : 0, ronde: P > 1 ? 3 : 0, huit: P > 1 ? 3 : 0, corolle: 3, phare: P > 2 ? 3 : 0, damier: P > 1 ? 3 : 0, spirale: P > 3 ? 3 : 0 });
+    if (SALLES9[k]) nb += salle9(k, x, y, w, P, r, aj); else if (k === 'barre') aj({ k, x, y, l: w / 2 - 34, v: se * (1 + Math.min(.8, P * .06)) }); else if (k === 'onde') aj({ k, x, y, l: w / 2 - 6, per: Math.max(2.4, 3.4 - P * .06) }); else if (k === 'croix') aj({ k, x, y, l: w / 2 - 4, per: Math.max(1.7, 2.5 - P * .05) });
     else if (k === 'helice') { const ph = r.n() * 9, v = se * (.75 + Math.min(.45, P * .035)); for (let i = 0; i < 3; i++) aj({ k, x, y, l: w / 2 - 14, v, a0: i * TAU / 3, ph, per: 4.4 }); nb += 2; }
     else if (k === 'rideau') { const ph = r.n() * 9, v = 150 + Math.min(110, P * 7), g = r.ent(0, 900), dx = r.chance(.5) ? 1 : 0; for (let i = 0; i < 2; i++) aj({ k, x, y, l: w / 2 - 2, v, a0: i, ph, g, dx }); nb++; }
     else if (k === 'ronde') { const ph = r.n() * 9, v = se * (170 + Math.min(130, P * 9)), n = P > 6 ? 3 : 2; for (let i = 0; i < n; i++) aj({ k, x, y, l: w / 2 - 34, v, a0: i / n, r: 26, ph }); nb += n - 1; }
@@ -50,15 +50,17 @@ function creerPieges(M, cases, r, nb) {
     else { const ph = r.n() * 9, v = se * (1.1 + Math.min(.7, P * .05)); for (let i = 0; i < 3; i++) aj({ k, x, y, l: w / 2 - 26, r: 20, v, a0: i * TAU / 3, ph }); nb += 2; } }
   const li = r.melange(cases.filter(q => libre(q.c, q.l) && !L.dansSalle(2 * q.c + 1, 2 * q.l + 1)));
   for (const q of li) {
-    if (l.length >= nb) break; if (pris.has(q.i)) continue; const k = r.poids({ presse: P > 1 && M.mode !== 'fuite' ? 2 : 0, scie: 4, piques: 3, dard: 3, balancier: 3, girouette: P > 2 ? 3 : 0, vapeur: F.vapeur ? 9 : 2 });
+    if (l.length >= nb) break; if (pris.has(q.i)) continue; const k = r.poids({ presse: P > 1 && M.mode !== 'fuite' ? 2 : 0, scie: 4, piques: 3, dard: 3, balancier: 3, girouette: P > 2 ? 3 : 0, machoire: P > 1 ? 3 : 0, canon: P > 1 ? 3 : 0, vapeur: F.vapeur ? 9 : 2 });
     if (k === 'vapeur') { if (occ.has(q.i)) continue; pris.add(q.i); aj({ k, x: centre(q.c), y: centre(q.l), r: 58, per: Math.max(2.1, 3 - P * .06) }); continue; }
     if (k === 'girouette') { let n = 0; for (let i = 0; i < 4; i++) n += L.ouvert(q.c, q.l, i) ? 1 : 0; if (n < 3 || occ.has(q.i)) continue; pris.add(q.i); aj({ k, x: centre(q.c), y: centre(q.l), l: CEL / 2 - 3, v: (r.chance(.5) ? 1 : -1) * (1.9 + Math.min(1.1, P * .07)) }); continue; }
     if (k === 'balancier') { const h = L.ouvert(q.c, q.l, 0) && L.ouvert(q.c, q.l, 2), v = L.ouvert(q.c, q.l, 1) && L.ouvert(q.c, q.l, 3); if (h === v || occ.has(q.i)) continue; pris.add(q.i); aj({ k, x: centre(q.c), y: centre(q.l), dx: h ? 0 : 1, dy: h ? 1 : 0, l: CEL / 2 - 26, r: 25, v: 2 + Math.min(1.2, P * .1) }); continue; }
+    if (k === 'machoire') { const h = L.ouvert(q.c, q.l, 0) && L.ouvert(q.c, q.l, 2), v = L.ouvert(q.c, q.l, 1) && L.ouvert(q.c, q.l, 3); if (h === v || occ.has(q.i)) continue; pris.add(q.i); const ph = r.n() * 9, per = Math.max(2.3, 3.3 - P * .07); for (const a0 of [1, -1]) aj({ k, x: centre(q.c), y: centre(q.l), dx: h ? 0 : 1, dy: h ? 1 : 0, a0, ph, per, l: 0 }); nb++; continue; }
     if (k === 'piques') { if (occ.has(q.i)) continue; pris.add(q.i); aj({ k, x: centre(q.c), y: centre(q.l), w: 116, per: Math.max(1.9, 2.9 - P * .06) }); continue; }
     /* couloir droit le plus long passant par cette case */
     let best = null; for (const [d, e] of [[0, 2], [1, 3]]) { let a = [q.c, q.l], b = [q.c, q.l], n = 0; while (n < 3 && L.ouvert(a[0], a[1], e) && libre(a[0] + DIRS[e][0], a[1] + DIRS[e][1])) { a = [a[0] + DIRS[e][0], a[1] + DIRS[e][1]]; n++; } while (n < 4 && L.ouvert(b[0], b[1], d) && libre(b[0] + DIRS[d][0], b[1] + DIRS[d][1])) { b = [b[0] + DIRS[d][0], b[1] + DIRS[d][1]]; n++; } if (n && (!best || n > best.n)) best = { a, b, n, d }; }
     if (!best) continue; const { a, b, n, d } = best; for (let i = 0; i <= n; i++) pris.add(L.id(a[0] + DIRS[d][0] * i, a[1] + DIRS[d][1] * i));
     if (k === 'presse') aj({ k, x: centre(a[0]), y: centre(a[1]), dx: DIRS[d][0], dy: DIRS[d][1], l: n * PAS, v: 130 + Math.min(90, P * 9) });
+    else if (k === 'canon') aj({ k, x: centre(a[0]) - DIRS[d][0] * (CEL / 2 - 26), y: centre(a[1]) - DIRS[d][1] * (CEL / 2 - 26), dx: DIRS[d][0], dy: DIRS[d][1], l: n * PAS + CEL - 52, r: 27, v: 430 + Math.min(170, P * 14), per: Math.max(2.4, 3.4 - P * .07) });
     else if (k === 'scie') aj({ k, x: centre(a[0]), y: centre(a[1]), dx: DIRS[d][0], dy: DIRS[d][1], l: n * PAS, r: 30, v: 190 + Math.min(150, P * 14) });
     else aj({ k, x: centre(a[0]) - DIRS[d][0] * CEL / 2, y: centre(a[1]) - DIRS[d][1] * CEL / 2, a: Math.atan2(DIRS[d][1], DIRS[d][0]), l: n * PAS + CEL, per: Math.max(1.7, 2.8 - P * .07) });
   }

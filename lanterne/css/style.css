@@ -142,3 +142,21 @@ table{border-spacing:18px 6px;font-size:17px;font-variant-numeric:tabular-nums}.
 .b2:has(>.ic){display:inline-flex;align-items:center;justify-content:center;gap:10px}
 #consigne em{font-style:normal;font-weight:700}
 @media (max-height:480px){#consigne{top:44px;padding:7px 14px;font-size:16px;line-height:1.25;max-width:62vw}#hud:has(#consigne:not([hidden])) #msgs{top:124px}.g-rec{grid-template-columns:repeat(6,1fr)!important}}
+
+.sortN{display:flex;align-items:center;gap:14px;padding:10px 20px 10px 14px;border-radius:18px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 18%,#14152a);color:#fff;box-shadow:0 0 26px color-mix(in srgb,var(--c) 45%,transparent);animation:sortN 1.6s ease-in-out infinite alternate;text-align:left}.sortN span{display:grid;gap:2px}.sortN em{font-style:normal;font-size:16px;color:var(--c)}.sortN b{font-size:21px}@keyframes sortN{to{box-shadow:0 0 44px color-mix(in srgb,var(--c) 75%,transparent)}}
+.cls em{font-style:normal;min-width:26px;padding:1px 7px;border-radius:99px;background:var(--c);color:#14152a;font-weight:700;text-align:center;font-size:16px}
+.so.neuf{border-color:var(--c);box-shadow:0 0 20px var(--c);animation:sortN 1.2s ease-in-out infinite alternate}.so.neuf::after{content:'';position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:#fff}
+
+/* v17 : carte et indications plus grandes, plus lisibles */
+#hcarte{width:292px;height:228px;background:rgba(6,6,14,.82);border:2px solid rgba(255,225,170,.6);border-radius:12px;box-shadow:0 0 18px rgba(0,0,0,.7)}
+#hhuile{display:flex;align-items:center;gap:12px}#hhuile[hidden]{display:none}#hhuile b{display:flex;align-items:center;gap:8px;font-size:25px;color:#ffe3b3}#hhuile i,#hhuile.vieL i{width:min(400px,32vw);height:20px;border-radius:10px;box-shadow:0 0 0 2.5px rgba(0,0,0,.75),0 0 0 4px rgba(255,220,160,.45),0 0 26px rgba(255,170,70,.45)}#hhuile.vieL b{font-size:25px}
+#hsc,#hvag{font-size:24px}#hobj{gap:22px;padding:4px 16px;border-radius:12px;background:rgba(6,6,14,.6)}#hobj:not(:has(button:not(:empty))){display:none}#hlieu{font-size:22px}#htemps{font-size:26px}
+#hvie b{font-size:32px}#hvie i{width:220px;height:21px;border-radius:10px;box-shadow:0 0 0 2.5px rgba(0,0,0,.75),0 0 0 4px rgba(255,255,255,.22)}#hdash i{width:17px;height:17px}#hfus,#hserie,#htues,#hsec{font-size:23px}
+.slot{width:76px;height:76px}.slot b{font-size:20px}#hpou{right:196px;font-size:22px}#hpou .slot .ic{margin-bottom:14px}.jau i{height:10px}.jau{bottom:8px}
+#msgs{top:128px}#hud:has(#hhuile.vieL) #msgs{top:236px}#hud:has(#hboss:not([hidden])) #msgs,#hud:has(#hevt:not(:empty)) #msgs{top:182px}#hud:has(#hboss:not([hidden])):has(#hevt:not(:empty)) #msgs{top:222px}#hud:has(#consigne:not([hidden])) #msgs{top:196px}
+/* quitter : on maintient, le bouton se remplit */
+#quitte{position:relative;overflow:hidden;touch-action:none}#quitte span{position:relative}#quitte i{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#8a1f33,#ff5a5a)}#quitte.tenu i{width:100%;transition:width 1.2s linear}
+@media (max-width:1150px),(max-height:700px){#hcarte{width:226px;height:176px}#hsc,#hvag,#hlieu{font-size:20px}#hvie i{width:150px}.slot{width:66px;height:66px}#hpou{right:172px}#hpou .nomp{font-size:18px}}
+@media (max-width:760px),(max-height:560px){#hcarte{width:176px;height:137px}#hhuile b,#hhuile.vieL b{font-size:19px}#hhuile b .ic{width:26px!important;height:26px!important}#hhuile i,#hhuile.vieL i{width:26vw;height:15px}#hsc,#hvag{font-size:17px}#hlieu{font-size:18px}#hobj{gap:12px;padding:3px 10px}#hvie b{font-size:24px}#hvie i{width:80px;height:16px}#hdash i{width:13px;height:13px}#hfus,#hserie,#htues,#hsec{font-size:18px}.slot{width:62px;height:62px}#hpou{right:158px}#msgs{top:92px}.tactile #tact button:nth-child(1),.tactile #tact button:nth-child(2){right:206px}}
+#haide{bottom:104px}#note{bottom:158px}
+@media (max-height:480px){.cls em{font-size:0;width:14px;height:14px;padding:0;border-radius:50%}.tactile #haide{left:357px;bottom:72px;max-width:566px;width:max-content;flex-wrap:wrap;justify-content:center;gap:2px 8px;font-size:17px;white-space:normal;padding:6px 12px}}

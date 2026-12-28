@@ -26,7 +26,7 @@ function majJoueur(M, p, I, dt, act) {
   /* une seule arme à la fois : celle qu'on tient ou qu'on charge garde la main jusqu'à ce qu'on la lâche */
   const tirs = [!!I.tir, !!I.tir2], prise = i => { const h = p.h[i], A = p.armes[i]; return !!A && (tirs[i] || h.g || h.ph !== undefined || A.k === 'aimant' && h.t || h.ch > 0 && !!ARMES[A.k].charge); };
   if (p.actM >= 0 && !prise(p.actM)) p.actM = -1; if (!(p.actM >= 0)) p.actM = prise(0) ? 0 : prise(1) ? 1 : -1; if (p.actM >= 0) tirs[1 - p.actM] = false;
-  let v = V_J * (1 + Math.min(.16, p.serie * .008)) * p.s.vit * p.k.vit * (1 + .04 * p.ben.s) * (actif(M, p, 'elan') ? 1.33 : 1) * (actif(M, p, 'phase') ? 1.45 : 1);
+  let v = V_J * (1 + Math.min(.16, p.serie * .008)) * p.s.vit * p.k.vit * (1 + .04 * p.ben.s) * (actif(M, p, 'elan') ? 1.33 : 1) * (actif(M, p, 'phase') ? 1.45 : 1) * (M.muts && M.a('course') ? 1.2 : 1);
   p.h.forEach((h, i) => { const A = p.armes[i]; if (!A) return; if (h.ch > 0 && ARMES[A.k].charge) v *= A.k === 'marteau' ? .7 : A.k === 'aiguille' ? .5 : .85; if (h.g) v *= .7; if (A.k === 'aimant' && h.t) v *= .85; if (tirs[i] && (A.k === 'flammes' || A.k === 'lentille')) v *= .85; }); if (p.tp > 0) v *= .6; if (p.sang) v *= .62;
   const L = M.L, eau = L.eau[L.id(caseDe(p.x), caseDe(p.y))]; p.eau = !!eau; if (eau) v *= .75;
   p.colle = false; for (const t of M.toiles) if (dist(p.x, p.y, t.x, t.y) < t.r + 4) { v *= .5; p.colle = true; break; }
@@ -39,6 +39,8 @@ function majJoueur(M, p, I, dt, act) {
   else if (p.tire) { const T = p.tire, d = dist(p.x, p.y, T.x, T.y), w = T.v || 980; T.t -= dt; if (d < 26 || T.t < 0) { p.vx = T.dx * 420; p.vy = T.dy * 420; p.tire = null; } else { p.x += T.dx * w * dt; p.y += T.dy * w * dt; } }
   else { /* sur la glace, on freine mal */ const f = 1 - Math.exp(-dt * (LIEUX[M.lieu] && LIEUX[M.lieu].glisse ? 4.5 : 20)); p.vx += (mx * v - p.vx) * f; p.vy += (my * v - p.vy) * f; p.x += (p.vx + p.kx) * dt; p.y += (p.vy + p.ky) * dt; }
   p.kx *= Math.exp(-dt * 9); p.ky *= Math.exp(-dt * 9);
+  /* un maître est solide : il faut une esquive pour passer à travers */
+  if (p.dashT <= 0 && !p.tire && butoir(M, p) && Math.abs(p.kx) + Math.abs(p.ky) > 1) { p.kx *= .8; p.ky *= .8; }
   if (L.pousse(p, R_J) && p.tire && (p.tire.v || p.tire.t < .5)) p.tire = null;
   if (p.tp <= 0) for (let i = 0; i < 2; i++) if (p.armes[i]) attaquer(M, p, i, tirs[i], dt, act);
   if (I.fusee && p.fusees > 0) { p.fusees--; act({ t: 'fusee', x: p.x, y: p.y, a: p.a }); }
@@ -78,9 +80,11 @@ function attaquer(M, p, i, feu, dt, act) {
   const neuf = feu && !h.av; h.av = feu;
   if (k === 'fleau') { h.t = feu ? 1 : 0; return; }
   /* tambour : un appui par battement. Un coup juste compte seulement s'il touche quelqu'un */
-  if (k === 'tambour') { const d = p.tps - (h.bt ?? -9); if (d > BATTEMENT + .13 && h.s) h.s = 0; if (!neuf || h.cd > 0) return; if (Math.abs(d - BATTEMENT) > .1) h.s = 0; else if (M.mo.some(m => !m.nt && dist(m.x, m.y, p.x, p.y) < W.portee + m.r)) h.s++; h.bt = p.tps; h.cd = W.cd; return tire({ s: h.s }); }
+  if (k === 'tambour') { const d = p.tps - (h.bt ?? -9); if (d > BATTEMENT + .13 && h.s) h.s = 0; if (!neuf || h.cd > 0) return; if (Math.abs(d - BATTEMENT) > .1) h.s = 0; else if (M.mo.some(m => !m.nt && dm(m, p.x, p.y) < W.portee + m.r)) h.s++; h.bt = p.tps; h.cd = W.cd; return tire({ s: h.s }); }
   /* fil : le crochet et le fil vivent chez l'hôte ; un appui plante, le suivant referme */
   if (k === 'fil') { const b = M.tirs.find(q => q.k === 'ancre' && q.p === p.id); h.t = b ? 1 : 0; if (neuf && h.cd <= 0) { h.cd = (b ? W.cd : .12) * cad; tire(b ? { ph: 1 } : {}); } return; }
+  /* orbe noir : un appui le lance, le suivant le fait imploser */
+  if (k === 'gravite') { const b = M.tirs.find(q => q.k === 'gravite' && q.p === p.id); h.t = b ? 1 : 0; if (neuf && h.cd <= 0) { h.cd = (b ? W.cd : .16) * cad; tire(b ? { ph: 1 } : {}); } return; }
   /* javelot : planté quelque part, il faut aller le chercher */
   if (k === 'javelot') {
     if (h.out > 0) { h.out -= dt; const b = M.tirs.find(q => q.k === 'javelot' && q.p === p.id); if (b && h.out < 2.6 && Math.abs(b.vx) + Math.abs(b.vy) < 1 && dist(b.x, b.y, p.x, p.y) < 38) { h.out = h.t = 0; h.s++; h.cd = .08; act({ t: 'prend', k, v: h.s }); } else if (h.out <= 0) { h.t = 0; h.s = 0; h.cd = .5; act({ t: 'prend', k, v: 0 }); } return; }
@@ -127,7 +131,7 @@ function attaquer(M, p, i, feu, dt, act) {
   if (W.charge) {
     if (feu && h.cd <= 0) { if (h.ch < 1) { h.ch = Math.min(1, h.ch + dt / W.charge / cad); h.chT = 0; } else h.chT += dt; }
     else if (h.ch > 0) {
-      const c = h.ch, pf = c >= 1 && h.chT < .14; h.ch = 0; h.cd = W.cd * cad; if (k !== 'katana') return tire({ ch: c, pf, v: k === 'aiguille' ? M.L.rayon(p.x, p.y, Math.cos(p.a), Math.sin(p.a), W.portee).d : 0 });
+      const c = h.ch, pf = c >= 1 && h.chT < .14; h.ch = 0; h.cd = W.cd * cad; if (k !== 'katana') return tire({ ch: c, pf, v: k === 'aiguille' ? M.L.rayon(p.x, p.y, Math.cos(p.a), Math.sin(p.a), W.portee).d : k === 'meteore' ? borne(p.vise, 60, 430) : 0 });
       const dx = Math.cos(p.a), dy = Math.sin(p.a), l = Math.max(0, M.L.rayon(p.x, p.y, dx, dy, W.portee * (.35 + .65 * c)).d - R_J); tire({ ch: c, v: l }); if (l > 30) p.tire = { x: p.x + dx * l, y: p.y + dy * l, dx, dy, v: 1500, t: l / 1500 + .05 };
     }
     return;
@@ -136,8 +140,9 @@ function attaquer(M, p, i, feu, dt, act) {
   h.cd = W.cd * cad;
   if (k === 'griffes') { const c = Math.ceil(2 * p.pvm / PV_J); if (p.pv > c + 1) p.pv -= c; }
   if (k === 'tromblon') { h.mun--; if (h.mun <= 0) { h.mun = 2; h.cd = 1.15 * cad; } p.kx -= Math.cos(p.a) * 560; p.ky -= Math.sin(p.a) * 560; }
-  if (k === 'chaine') { const dx = Math.cos(p.a), dy = Math.sin(p.a), r = M.L.rayon(p.x, p.y, dx, dy, W.portee); let pris = false; for (const m of M.mo) { const l = (m.x - p.x) * dx + (m.y - p.y) * dy; if (!m.nt && l > 0 && l < r.d && Math.abs((m.x - p.x) * dy - (m.y - p.y) * dx) < m.r + 14) pris = true; }
+  if (k === 'chaine') { const dx = Math.cos(p.a), dy = Math.sin(p.a), r = M.L.rayon(p.x, p.y, dx, dy, W.portee); let pris = false; for (const m of M.mo) { if (!m.nt && surLigne(m, p.x, p.y, dx, dy, r.d, 14) !== null) pris = true; }
     if (!pris && r.f && r.d > 60) { p.tire = { x: p.x + dx * (r.d - R_J), y: p.y + dy * (r.d - R_J), dx, dy, t: r.d / 980 + .15 }; } tire({ v: r.d }); return; }
+  if (k === 'cartes') { const s = h.s; h.s = [0, 1, 1, 2, 2, 3, 4].filter(q => q !== s)[Math.floor(Math.random() * [0, 1, 1, 2, 2, 3, 4].filter(q => q !== s).length)]; return tire({ s }); }
   if (k === 'fouet') return tire({ v: Math.min(borne(p.vise, 70, W.portee), M.L.rayon(p.x, p.y, Math.cos(p.a), Math.sin(p.a), W.portee).d) });
   tire({ v: borne(p.vise, 60, 290) });
 }
@@ -154,7 +159,7 @@ function verifDegats(M, p, act) {
   for (const h of M.dangers) if (!h.ami && h.t <= 0 && !p.vusH.has(h.id) && toucheZone(h, p.x, p.y, R_J) && (h.libre || M.L.vue(h.x, h.y, p.x, p.y))) { if (blesser(M, p, h.dmg, h.x, h.y, act, h.id)) p.vusH.set(h.id, p.tps); }
   for (const q of M.pieges || []) { const f = formePiege(q, M.T); if (f.on && p.inv <= 0 && toucheZone(f, p.x, p.y, R_J)) blesser(M, p, q.dmg, f.f === 'c' ? f.x : q.x, f.f === 'c' ? f.y : q.y, act, 'p' + q.id); }
   for (const b of M.tirs) if ((!b.ami || b.soi === p.id) && !p.vusH.has('b' + b.id) && dist(b.x, b.y, p.x, p.y) < b.r + R_J) { const id = 'b' + b.id; if (blesser(M, p, b.ami ? 9 : b.dmg, b.x - b.vx * .1, b.y - b.vy * .1, act, id, b)) { p.vusH.set(id, p.tps); } }
-  for (const m of M.mo) if (m.fr > 0 && dist(m.x, m.y, p.x, p.y) < m.r + R_J) { const id = 'm' + m.id + ':' + (m.nf || 0); const av = p.pv; if (!p.vusH.has(id) && blesser(M, p, m.fr, m.x, m.y, act, id)) { p.vusH.set(id, p.tps); act({ t: 'contact', m: m.id, ok: p.pv < av ? 1 : 0 }); } }
+  for (const m of M.mo) if (m.fr > 0 && dm(m, p.x, p.y) < m.r + R_J) { const id = 'm' + m.id + ':' + (m.nf || 0); const av = p.pv; if (!p.vusH.has(id) && blesser(M, p, m.fr, m.x, m.y, act, id)) { p.vusH.set(id, p.tps); act({ t: 'contact', m: m.id, ok: p.pv < av ? 1 : 0 }); } }
 }
 /* renvoie vrai si le danger est réglé (touché, bloqué ou esquivé) */
 function blesser(M, p, dmg, x, y, act, id, tir) {
@@ -176,7 +181,7 @@ function blesser(M, p, dmg, x, y, act, id, tir) {
 }
 /* messages de l'hôte pour un joueur */
 function recevoirJoueur(M, p, e, act) {
-  if (e.t === 'soin') { if (!p.tombe) p.pv = Math.min(p.pvm, p.pv + e.v); }
+  if (e.t === 'soin') { if (!p.tombe) p.pv = Math.min(p.pvm, p.pv + e.v * (1 + (p.s.her || 0))); }
   else if (e.t === 'perd') { if (!p.tombe) { p.pv -= e.v; p.soinT = 0; act({ t: 'fx', k: 'mal', x: p.x, y: p.y, v: e.v }); if (p.pv <= 0) choir(p, act); } }
   else if (e.t === 'bulle') p.bul = e.v;
   else if (e.t === 'souffle') p.dashs = 2;

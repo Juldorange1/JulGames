@@ -2,7 +2,7 @@
 'use strict';
 Object.assign(Monde.prototype, {
   majMonstre(m, dt) {
-    if (m.lent) dt *= m.lent; const L = this.L, B = MONSTRES[m.k], mur = m.k !== 'fantome'; m.ph += dt; if (m.gel > 0) m.gel -= dt; if (m.el === 4 && this.T - (m.touT || 0) > 2 && m.pv < m.pvm) m.pv = Math.min(m.pvm, m.pv + m.pvm * .07 * dt); if (m.flash > 0) m.flash -= dt;
+    if (m.lent) dt *= m.lent; const L = this.L, B = MONSTRES[m.k], mur = m.k !== 'fantome' && !m.passe; m.ph += dt; if (m.gel > 0) m.gel -= dt; if (m.el === 4 && this.T - (m.touT || 0) > 2 && m.pv < m.pvm) m.pv = Math.min(m.pvm, m.pv + m.pvm * .07 * dt); if (m.flash > 0) m.flash -= dt;
     m.x += m.vx * dt; m.y += m.vy * dt; const q = Math.exp(-dt * 8); m.vx *= q; m.vy *= q;
     if (m.brul > 0) { m.brul -= dt; m.brT = (m.brT || 0) + dt; if (m.brT > .33) { m.brT = 0; this.frapper(m, m.brulD, this.j.find(p => p.id === m.brulP), { k: 'flammes', doux: 1 }); if (m.pv <= 0) return; } }
     if (m.tire) { const T = m.tire, d = dist(T.x, T.y, m.x, m.y); T.t -= dt; if (d < 14 || T.t < 0) m.tire = null; else { const v = Math.min(d / dt, 900); m.x += (T.x - m.x) / d * v * dt; m.y += (T.y - m.y) / d * v * dt; } if (mur) L.pousse(m, m.r); return; }
@@ -94,7 +94,7 @@ Object.assign(Monde.prototype, {
     if (m.rage && this.D.nb >= 1 && !(m.eto > 0) && (m.tP = (m.tP ?? 2) - dt) <= 0) { m.tP = 3.6; for (const p of this.vivants()) this.danger({ x: p.x + (p.vx || 0) * .3, y: p.y + (p.vy || 0) * .3, r: 54, t: .85, dmg: this.dg(m, 18), k: 'ombre', m: m.id, libre: 1 }); }
     if (m.att) { m.t -= dt; if (m.att.p) m.att.p(dt); if (m.t <= 0) { const f = m.att.f; m.att = null; m.cd = rage ? .55 : .95; m.fr = 0; m.s = 'va'; if (f) f(); } return; }
     if (m.cd <= 0 && (o.vue || m.cd < -3)) { m.pas = ((m.pas ?? -1) + 1) % suite.length; suite[m.pas](rage); return; }
-    if (o.d > 120) this.aller(m, o.c.x, o.c.y, o.v, dt); else m.a += borne(angDiff(m.a, o.A), -dt * 6, dt * 6);
+    if (dm(m, o.c.x, o.c.y) > m.r + 80) this.aller(m, o.c.x, o.c.y, o.v, dt); else m.a += borne(angDiff(m.a, o.A), -dt * 6, dt * 6);
   },
   ia_minotaure(m, dt, o) {
     const charge = n => () => { m.s = 'prep'; m.t = m.t0 = m.rage ? .5 : .68; m.typ = 1; m.att = { p: q => { if (m.t > .2) m.a += borne(angDiff(m.a, o.A), -q * 6, q * 6); }, f: () => { m.s = 'fr'; m.t = 1.1; m.fr = this.dg(m, 34); m.nf++; let fini = false; m.att = { p: q => { if (fini) return; m.x += Math.cos(m.a) * 760 * q; m.y += Math.sin(m.a) * 760 * q; const r = this.L.rayon(m.x, m.y, Math.cos(m.a), Math.sin(m.a), m.r + 8); if (r.f) { fini = true; this.casser(m.x, m.y, m.r + 14); this.fx('choc', m.x, m.y); m.fr = 0; m.t = 0; } }, f: () => { if (n > 1 && m.rage) charge(n - 1)(); else if (fini) m.eto = 1.1; } }; } }; };

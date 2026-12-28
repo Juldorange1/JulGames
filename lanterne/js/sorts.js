@@ -49,7 +49,7 @@ const SORTS = {
   eclair: [
     ['Bond', 's_bond', 'Tu files tout droit en frappant au passage. Tes esquives reviennent.', 'a', S => { const l = S.libre(330); S.trait(S.x, S.y, S.a, l, 42, 230, { eto: .5 }); S.elance(l, 1); }],
     ['Élan', 'c_eclair', 'Pendant 9 secondes, toi et les amis proches courez et frappez un tiers plus vite.', 'f', S => { for (const q of S.amis(500)) S.buf(q, 'elan', 9); }],
-    ['Orage', 'foudre', 'La foudre tombe trois fois sur tous les monstres autour, même derrière les murs.', 'a', S => { for (let i = 0; i < 3; i++) S.plus(i * .4, () => { for (const m of S.M.mo.slice()) if (!m.nt && dist(m.x, m.y, S.p.x, S.p.y) < 420 + m.r) { S.ciel(m); S.frappe(m, 40, { eto: .4, kb: 30 }); } }); }],
+    ['Orage', 'foudre', 'La foudre tombe trois fois sur tous les monstres autour, même derrière les murs.', 'a', S => { for (let i = 0; i < 3; i++) S.plus(i * .4, () => { for (const m of S.M.mo.slice()) if (!m.nt && dm(m, S.p.x, S.p.y) < 420 + m.r) { S.ciel(m); S.frappe(m, 40, { eto: .4, kb: 30 }); } }); }],
     ['Saut', 'balise', 'Tu apparais où tu vises, même derrière un mur, et l’arrivée fait mal.', 'd', S => { S.mene(S.point(Math.min(400, S.v)), [S.p]); S.cogne(S.p.x, S.p.y, 115, 125, { eto: .7 }); }],
     ['Rappel', 's_rappel', 'Toute l’équipe apparaît près de toi, même un ami à terre. L’arrivée repousse les monstres.', 'd', S => { S.mene({ x: S.x, y: S.y }, S.M.j.slice().sort((a, b) => (b === S.p) - (a === S.p))); S.cogne(S.x, S.y, 190, 75, { eto: 1, kb: 420 }); }],
     ['Grand passage', 'descente', 'Emmène toute l’équipe près du sceau ou de la porte la plus proche.', 'd', S => { const M = S.M, F = M.fluxDe(S.p), L = S.L, but = [...M.objets.filter(o => o.k === 'sceau' && !o.on || o.k === 'porte' && !M.objets.some(q => q.k === 'sceau' && !q.on)), ...(M.lant.g ? [M.lant] : [])].filter(o => dist(o.x, o.y, S.x, S.y) > 200).sort((a, b) => F[L.id(caseDe(a.x), caseDe(a.y))] - F[L.id(caseDe(b.x), caseDe(b.y))])[0], q = but ? { x: but.x, y: but.y + 80 } : S.point(Math.min(430, S.v)); L.pousse(q, R_J); S.mene(q, [S.p, ...M.j.filter(o => o !== S.p)]); S.cogne(S.p.x, S.p.y, 170, 80, { eto: 1 }); }],
@@ -139,15 +139,15 @@ Monde.prototype.preparer = function (p, a) {
     seul: M.j.length === 1 ? 1.33 : 1, chante(k, d) { S.equipe(k, d * S.seul); },
     forme(o) { M.tous({ t: 'forme', c: p.cl, ...o, x: R(o.x), y: R(o.y) }); },
     frappe(m, d, o = {}) { if (m.pv > 0) M.frapper(m, D * d, p, { x, y, pou: 1, zone: 1, crit: 1, kb: 100, ...o, ...(o.eto ? { eto: o.eto * Q } : {}) }); },
-    cogne(X, Y, r, d, o = {}) { let n = 0; S.forme({ f: 'rond', x: X, y: Y, r }); for (const m of M.mo.slice()) if (dist(X, Y, m.x, m.y) < r + m.r && (o.mur || L.vue(X, Y, m.x, m.y))) { S.frappe(m, d, { x: X, y: Y, kb: 260, ...o }); n++; } return n; },
-    cone(r, dem, d, o = {}) { S.forme({ f: 'cone', x, y, r, a: A, d: dem }); for (const m of M.mo.slice()) { const e = dist(m.x, m.y, x, y); if (e < r + m.r && (e < m.r + 20 || Math.abs(angDiff(A, Math.atan2(m.y - y, m.x - x))) < dem + Math.asin(Math.min(1, m.r / e))) && L.vue(x, y, m.x, m.y)) S.frappe(m, d, { kb: 240, ...o }); } },
-    trait(X, Y, an, l, w, d, o = {}) { const u = Math.cos(an), v = Math.sin(an); S.forme({ f: 'trait', x: X, y: Y, a: an, l: R(l), w }); for (const m of M.mo.slice()) { const e = (m.x - X) * u + (m.y - Y) * v, h = borne(e, 0, l); if (dist(m.x, m.y, X + u * h, Y + v * h) < w + m.r && L.vue(X + u * h, Y + v * h, m.x, m.y)) S.frappe(m, d, { x: m.x - u * 20, y: m.y - v * 20, kb: 300, ...o }); } },
+    cogne(X, Y, r, d, o = {}) { let n = 0; S.forme({ f: 'rond', x: X, y: Y, r }); for (const m of M.mo.slice()) if (dm(m, X, Y) < r + m.r && (o.mur || L.vue(X, Y, m.x, m.y))) { S.frappe(m, d, { x: X, y: Y, kb: 260, ...o }); n++; } return n; },
+    cone(r, dem, d, o = {}) { S.forme({ f: 'cone', x, y, r, a: A, d: dem }); for (const m of M.mo.slice()) { if (dansArc(m, x, y, A, r, dem * 2) && vueM(L, m, x, y)) S.frappe(m, d, { kb: 240, ...o }); } },
+    trait(X, Y, an, l, w, d, o = {}) { const u = Math.cos(an), v = Math.sin(an); S.forme({ f: 'trait', x: X, y: Y, a: an, l: R(l), w }); for (const m of M.mo.slice()) { const e = (m.x - X) * u + (m.y - Y) * v, h = borne(e, 0, l); if ((parties(m) ? surLigne(m, X, Y, u, v, l, w) !== null : dm(m, X + u * h, Y + v * h) < w + m.r) && vueM(L, m, X + u * h, Y + v * h)) S.frappe(m, d, { x: m.x - u * 20, y: m.y - v * 20, kb: 300, ...o }); } },
     libre(max, an = A) { return Math.max(0, L.rayon(x, y, Math.cos(an), Math.sin(an), max).d - R_J); },
     avant(d) { const l = S.libre(d); return { x: x + ux * l, y: y + uy * l }; },
     vise(max) { return S.avant(Math.min(max, S.v)); },
     point(v) { const q = { x: borne(x + ux * v, MUR + 40, L.n * PAS - 40), y: borne(y + uy * v, MUR + 40, L.m * PAS - 40) }; if (L.solide(tuile(q.x), tuile(q.y))) { q.x = centre(Math.min(L.n - 1, caseDe(q.x))); q.y = centre(Math.min(L.m - 1, caseDe(q.y))); } L.pousse(q, R_J); return q; },
-    vus: (r, o = S) => M.mo.filter(m => !m.nt && !(m.k === 'mimic' && m.dort) && m.k !== 'veilleur' && dist(m.x, m.y, o.x, o.y) < r + m.r && L.vue(o.x, o.y, m.x, m.y)),
-    pres: r => M.mo.filter(m => m.k !== 'veilleur' && dist(m.x, m.y, x, y) < r + m.r),
+    vus: (r, o = S) => M.mo.filter(m => !m.nt && !(m.k === 'mimic' && m.dort) && m.k !== 'veilleur' && dm(m, o.x, o.y) < r + m.r && L.vue(o.x, o.y, m.x, m.y)),
+    pres: r => M.mo.filter(m => m.k !== 'veilleur' && dm(m, x, y) < r + m.r),
     amis: r => M.j.filter(q => q === p || dist(q.x, q.y, x, y) < r), debout: () => M.j.filter(q => !q.tombe),
     soin(q, v) { v *= Q; M.soigne(q, v); M.fx('soin', q.x, q.y, { v: R(v * q.pvm / PV_J) }); },
     leve(q) { if (!p.robot || q.robot) { M.st.releves++; p.relN = (p.relN || 0) + 1; M.relever(q, 50, null, 'ami', p.id); } },
@@ -163,7 +163,7 @@ Monde.prototype.preparer = function (p, a) {
     elance(l, das) { M.ev(p.id, { t: 'elance', ux, uy, l, das }); },
     mene(q, l) { l.forEach((o, i) => { const g = i * TAU / 4, s = i ? 34 : 0, e = { x: q.x + Math.cos(g) * s, y: q.y + Math.sin(g) * s }; L.pousse(e, R_J); if (dist(o.x, o.y, e.x, e.y) < 20) return; M.fx('tp', o.x, o.y); o.x = e.x; o.y = e.y; M.ev(o.id, { t: 'vient', x: e.x, y: e.y }); }); M.fx('tp', q.x, q.y); },
     /* saute de monstre en monstre ; s'il n'y en a qu'un, il est touché plusieurs fois, de moins en moins fort */
-    chaine(n, d, pas, r) { const vus = new Map(); let o = { x, y }; const saut = () => { if (n-- <= 0) return; const l = M.mo.filter(m => !m.nt && m.k !== 'veilleur' && !(m.k === 'mimic' && m.dort) && dist(m.x, m.y, o.x, o.y) < r + m.r && L.vue(o.x, o.y, m.x, m.y)).sort((a, b) => (vus.get(a.id) || 0) - (vus.get(b.id) || 0) || dist(a.x, a.y, o.x, o.y) - dist(b.x, b.y, o.x, o.y)), m = l[0]; if (!m) return; const k = vus.get(m.id) || 0; vus.set(m.id, k + 1); S.ligne(o.x, o.y, m.x, m.y); o = { x: m.x, y: m.y }; S.frappe(m, d * .8 ** k, { eto: .25, kb: 30 }); S.plus(pas, saut); }; saut(); },
+    chaine(n, d, pas, r) { const vus = new Map(); let o = { x, y }; const saut = () => { if (n-- <= 0) return; const l = M.mo.filter(m => !m.nt && m.k !== 'veilleur' && !(m.k === 'mimic' && m.dort) && dm(m, o.x, o.y) < r + m.r && L.vue(o.x, o.y, m.x, m.y)).sort((a, b) => (vus.get(a.id) || 0) - (vus.get(b.id) || 0) || dist(a.x, a.y, o.x, o.y) - dist(b.x, b.y, o.x, o.y)), m = l[0]; if (!m) return; const k = vus.get(m.id) || 0; vus.set(m.id, k + 1); S.ligne(o.x, o.y, m.x, m.y); o = { x: m.x, y: m.y }; S.frappe(m, d * .8 ** k, { eto: .25, kb: 30 }); S.plus(pas, saut); }; saut(); },
   };
   return S;
 };

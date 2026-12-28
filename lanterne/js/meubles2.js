@@ -50,10 +50,12 @@ const DM = {
   enclume(c, w, h) { bo(c, -w, -h, w * 2, h * 2, 3, ['#6a4826', '#2a180a']); po(c, [[-w + 2, -2], [-w * .4, -h + 3], [w - 3, -h + 3], [w - 3, h - 3], [-w * .4, h - 3], [-w + 2, 2]], '#8e98aa', 1.6); bo(c, -w * .36, -h + 4, w * 1.24, h - 3, 1, ['#dfe6f2', '#9aa4b6'], 0); li(c, '#4a2c14', 3.4, [w * .2, h - 5], [w * .72, -h + 6]); bo(c, w * .5, -h + 3, 11, 7, 1.5, FER, 1.1); },
 };
 Rendu.prototype.meublesSolides = function (c, M) {
-  const L = M.L, F = this.F; for (const q of L.me || []) {
+  /* la pierre des obstacles est plus claire et plus chaude que le sol du lieu */
+  const L = M.L, F = { ...this.F, mur: this.F.mur.map((v, i) => v * .4 + [122, 112, 96][i] * .6) }; for (const q of L.me || []) {
+    const forme = (c, e) => { c.beginPath(); if (q.hx) c.roundRect(-q.hx - e, -q.hy - e, (q.hx + e) * 2, (q.hy + e) * 2, 4 + Math.max(0, e)); else c.arc(0, 0, q.r + e, 0, TAU); };
     const r = new Hasard(q.s * 31 + 7); /* ombre portée, vers le bas à droite */
-    c.save(); c.translate(q.x, q.y); c.fillStyle = 'rgba(0,0,0,.4)'; for (const d of [7, 3.5]) { c.beginPath(); if (q.hx) c.roundRect(-q.hx + d, -q.hy + d * 1.2, q.hx * 2, q.hy * 2, 4); else c.arc(d, d * 1.2, q.r, 0, TAU); c.fill(); }
-    let o; if (q.hx) { const l = q.a % 2 === 0; c.rotate([Math.PI / 2, Math.PI, -Math.PI / 2, 0][q.a]); o = DM[q.k].call(this, c, l ? q.hy : q.hx, l ? q.hx : q.hy, r, F); } else { if (['statue', 'chandelier', 'mannequin'].includes(q.k)) c.rotate(q.a - Math.PI / 2); o = DM[q.k].call(this, c, q.r, r, F, M.lieu); }
+    c.save(); c.translate(q.x, q.y); for (const [e, a] of [[9, .22], [5, .32], [2, .6]]) { c.fillStyle = `rgba(3,2,8,${a})`; forme(c, e); c.fill(); } c.fillStyle = 'rgba(0,0,0,.4)'; for (const d of [7, 3.5]) { c.beginPath(); if (q.hx) c.roundRect(-q.hx + d, -q.hy + d * 1.2, q.hx * 2, q.hy * 2, 4); else c.arc(d, d * 1.2, q.r, 0, TAU); c.fill(); }
+    c.save(); let o; if (q.hx) { const l = q.a % 2 === 0; c.rotate([Math.PI / 2, Math.PI, -Math.PI / 2, 0][q.a]); o = DM[q.k].call(this, c, l ? q.hy : q.hx, l ? q.hx : q.hy, r, F); } else { if (['statue', 'chandelier', 'mannequin'].includes(q.k)) c.rotate(q.a - Math.PI / 2); o = DM[q.k].call(this, c, q.r, r, F, M.lieu); } c.restore(); /* un liseré clair, exactement au bord de la collision : on voit tout de suite que c'est solide */ forme(c, 0); c.fillStyle = 'rgba(255,232,196,.1)'; c.fill(); forme(c, -1.3); c.strokeStyle = 'rgba(255,238,206,.92)'; c.lineWidth = 2.6; c.stroke();
     if (o) { const [x, y, R, col] = o.l, a = q.hx ? [Math.PI / 2, Math.PI, -Math.PI / 2, 0][q.a] : 0, X = q.x + x * Math.cos(a) - y * Math.sin(a), Y = q.y + x * Math.sin(a) + y * Math.cos(a); this.lueur(X, Y, R * .5, col, o.b ? .5 : .75); this.bougies.push({ x: X, y: Y, r: R, c: col, f: o.b ? 0 : 1 }); }
     c.restore();
   }

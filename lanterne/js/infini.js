@@ -3,7 +3,7 @@
 const PV_J = 150, REL_R = 75, SALLES_ARMES = 10;
 /* force des monstres selon l'étage du mode Infini : monte doucement, sans jamais s'arrêter */
 const pvInf = P => (1 + .085 * (P - 1)) * (1 + .012 * (P - 1)), dgInf = P => 1 + .05 * (P - 1);
-const ST0 = { fo: 1, pvm: PV_J, ar: 1, cad: 1, das: 1, vit: 1, crit: 0, croc: 0, mir: 0, inv: 1, rage: 0, xp: 1, ch: 1 };
+const ST0 = { fo: 1, pvm: PV_J, ar: 1, cad: 1, das: 1, vit: 1, crit: 0, croc: 0, mir: 0, inv: 1, rage: 0, xp: 1, ch: 1, tro: 0, sab: 0, eti: 0, her: 0 };
 /* talents : un point par niveau, aucun plafond */
 const TALENTS = {
   force: { nom: 'Force', ico: 'epee', c: '#ffb457', desc: '+8 % de dégâts par point.' },
@@ -32,12 +32,14 @@ const ALTER = {
 const BENED = { f: { nom: 'Force', c: '#ffb457', desc: '+10 % de dégâts' }, r: { nom: 'Vie', c: '#ff7f9a', desc: '+10 % de vie' }, s: { nom: 'Vitesse', c: '#aef0c0', desc: '+4 % de vitesse' } };
 const infNeuf = () => ({ niv: 1, xp: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0, salles: 0 });
 const valEtage = P => 100 * (1 + .1 * (P - 1));
+/* ce que rapportent les combats : bien plus vite que la profondeur elle-même, pour que descendre paie toujours plus */
+const rente = P => valEtage(P) * (.8 + .06 * (P - 1));
 /* expérience pour passer au niveau suivant : toujours un peu plus, jamais de fin */
 const besoinInf = L => Math.round(valEtage(L) * (.9 + L / 13));
 const ptsInf = d => d.niv - 1 - Object.values(d.tal).reduce((a, b) => a + b, 0);
 function statsInf(d, mentor) {
   const t = k => d.tal[k] || 0, r = k => d.rel[k] || 0, sat = (x, k) => 1 - Math.exp(-x * k);
-  const s = { fo: (1 + .08 * t('force')) * (1 + .05 * r('sceptre')), pvm: Math.round(PV_J * (1 + .1 * t('vigueur')) * (1 + .06 * r('grenat'))), ar: 1, cad: 1 / (1 + .5 * sat(t('vivacite'), .02)), das: 1 + sat(t('souffle') + 2 * r('plume'), .02), vit: 1 + .15 * sat(r('bottes'), .08), crit: .4 * sat(r('loupe'), .06), croc: r('croc') ? .006 * r('croc') ** .7 : 0, mir: .2 * r('miroir') ** .8, inv: 1 + .6 * sat(r('talisman'), .1), rage: .2 * r('rage') ** .8, xp: 1 + .06 * r('grimoire'), ch: 1 + .04 * t('fortune') + .06 * r('bourse') };
+  const s = { fo: (1 + .08 * t('force')) * (1 + .05 * r('sceptre')), pvm: Math.round(PV_J * (1 + .1 * t('vigueur')) * (1 + .06 * r('grenat'))), ar: 1, cad: 1 / (1 + .5 * sat(t('vivacite'), .02)), das: 1 + sat(t('souffle') + 2 * r('plume'), .02), vit: 1 + .15 * sat(r('bottes'), .08), crit: .4 * sat(r('loupe'), .06), croc: r('croc') ? .006 * r('croc') ** .7 : 0, mir: .2 * r('miroir') ** .8, inv: 1 + .6 * sat(r('talisman'), .1), rage: .2 * r('rage') ** .8, xp: 1 + .06 * r('grimoire'), tro: .08 * r('trophee'), sab: .5 * sat(r('sablier'), .12), eti: .5 * sat(r('etincelle'), .12), her: .5 * sat(r('herbier'), .15), ch: 1 + .04 * t('fortune') + .06 * r('bourse') };
   /* un ami débutant est porté par le plus avancé de l'équipe */
   if (mentor) { s.fo = Math.max(s.fo, mentor.fo * .8); s.pvm = Math.max(s.pvm, Math.round(mentor.pvm * .85)); }
   for (const k in s) s[k] = Math.round(s[k] * 1e4) / 1e4; return s;
@@ -70,14 +72,25 @@ Object.assign(Monde.prototype, {
   /* les nouveautés arrivent petit à petit, jusqu'à l'étage 50 */
   sallesInf(prend, pose, r) {
     const P = this.prof, l = [], loin = q => q.d + (q.s === 1 ? 5 : 0) + r.n() * 6; if (r.chance(.55)) l.push('coffre'); if (P >= 2 && r.chance(.4)) l.push('autel'); if (P >= 3 && r.chance(.4)) l.push('stele'); if (this.a('tresor')) l.push('coffre');
-    for (const k of l) { const q = prend(q => q.d >= 3, loin); if (!q) continue; pose(k, q, k === 'autel' ? { b: r.choix(Object.keys(BENED)) } : {}); if (k === 'coffre') this.groupe(q, 2 + Math.min(4, P * .2), r); }
+    for (const k of l) { const q = prend(q => q.d >= 3, loin); if (!q) continue; pose(k, q, k === 'autel' ? { b: r.choix(Object.keys(BENED)) } : {}); if (k === 'coffre') { this.groupe(q, 2.6 + Math.min(6, P * .24), r); if (P > 4) this.elitePres(q.c, q.l, { dort: 1 }); } }
   },
   majSalle(o, k, pr, dt) {
     const P = this.prof;
-    if (o.k === 'coffre') { o.av = borne((o.av || 0) + (pr ? dt / .8 : -dt), 0, 1); if (o.av < 1) return; this.gagne(valEtage(P) * .4); this.ote(o, pr); this.fx('depot', o.x, o.y); if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x, y: o.y }); return; }
-    if (o.act) { if (this.mo.some(m => m.stele === o.id)) return; if (this.T < o.act + 2) return; this.gagne(valEtage(P) * .7); this.ajoute({ k: 'coeur', x: o.x, y: o.y }); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'stele' }); this.ote(o); return; }
+    if (o.k === 'coffre') { o.av = borne((o.av || 0) + (pr ? dt / 1.3 : -dt), 0, 1); if (o.av < 1) return; this.gagne(rente(P) * .45); this.ote(o, pr); this.fx('depot', o.x, o.y); if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x, y: o.y }); return; }
+    if (o.act) {
+      /* deux assauts : des élites, puis un champion et sa garde. Chacun doit être battu à temps, sinon le défi se referme */
+      const reste = this.mo.some(m => m.stele === o.id); if (this.T < o.act + 2) return; if (reste) { o.av = borne(1 - (this.T - o.act) / 50, .01, 1); if (this.T < o.act + 50) return; for (const m of this.mo) if (m.stele === o.id) m.stele = 0; this.fx('dispar', o.x, o.y); this.tous({ t: 'msg', k: 'steleP' }); this.ote(o); return; }
+      if (!o.ph) { o.ph = 1; o.act = this.T; this.tous({ t: 'msg', k: 'stele2' }); this.fx('assaut', o.x, o.y, { ty: 2 }); this.assautStele(o, 1); return; }
+      this.gagne(rente(P) * 1.3); this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 2 * this.chance), x: o.x + 60, y: o.y }); this.ajoute({ k: 'coeur', x: o.x, y: o.y }); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'stele' }); this.ote(o); return; }
     o.av = borne((o.av || 0) + (pr ? dt / 1.1 : -dt * .5), 0, 1); if (o.av < 1) return;
-    if (o.k === 'autel') { this.tous({ t: 'ben', k: o.b }); for (const p of this.j) this.ev(p.id, { t: 'ben', k: o.b }); this.fx('secours', o.x, o.y); this.failleVers(o, 2 + this.pN * .3); this.ote(o); return; }
-    o.act = this.T; o.av = 0; this.maj(o); this.fx('assaut', o.x, o.y, { ty: 2 }); const L = this.L; this.plus.push({ t: 1, f: () => { if (this.L !== L) return; const F = LIEUX[this.lieu].p, ok = Object.keys(F).filter(k => MONSTRES[k].prof <= Math.ceil(this.force) && !['nuee', 'mimic', 'jumeau', 'sangsue', 'voleur', 'sonneur'].includes(k)); for (let i = 0; i < 2 + (this.nb > 2 ? 1 : 0); i++) { const a = i * TAU / 3 + 1; this.creer(ok.length ? this.hz.choix(ok) : 'rampant', o.x + Math.cos(a) * 60, o.y + Math.sin(a) * 60, { el: this.hz.ent(1, 6), chasse: 1, cd: 1, stele: o.id }); } } });
+    if (o.k === 'autel') { this.tous({ t: 'ben', k: o.b }); for (const p of this.j) this.ev(p.id, { t: 'ben', k: o.b }); this.fx('secours', o.x, o.y); this.failleVers(o, 2.4 + this.pN * .38, this.hz.ent(1, 6)); if (P > 6) this.plus.push({ t: 4, f: () => { if (this.prof === P) this.failleVers(o, 1.8 + this.pN * .3); } }); this.ote(o); return; }
+    o.act = this.T; o.av = 0; this.maj(o); this.fx('assaut', o.x, o.y, { ty: 2 }); this.assautStele(o, 0);
+  },
+  /* un monstre d'élite, choisi parmi ceux du lieu */
+  especeElite() { const F = LIEUX[this.lieu].p, ok = Object.keys(F).filter(k => MONSTRES[k].prof <= this.app && !['nuee', 'mimic', 'jumeau', 'sangsue', 'voleur', 'sonneur', 'tourelle', 'mortier', 'ver', 'taupe'].includes(k)); return ok.length ? this.hz.choix(ok) : 'rampant'; },
+  elitePres(c, l, o) { return this.creer(this.especeElite(), centre(c) + 34, centre(l) - 34, { el: this.hz.ent(1, 6), ...o }); },
+  assautStele(o, ph) {
+    const L = this.L; this.plus.push({ t: 1, f: () => { if (this.L !== L) return; const n = (ph ? 1 : 2) + Math.floor((this.nb + (this.prof > 14 ? 1 : 0)) / 2), pos = i => { const a = i * TAU / (n + 1) + 1; return [o.x + Math.cos(a) * 62, o.y + Math.sin(a) * 62]; }; for (let i = 0; i < n; i++) this.creer(this.especeElite(), ...pos(i), { el: this.hz.ent(1, 6), chasse: 1, cd: .8, stele: o.id });
+      if (ph) { const m = this.creer(this.especeElite(), ...pos(n), { el: this.hz.ent(1, 6), chasse: 1, cd: .8, stele: o.id }); m.pv = m.pvm = Math.round(m.pvm * 2); m.r = Math.min(44, m.r * 1.35); m.df = 1.2; m.champ = 1; this.fx('rage', m.x, m.y); } } });
   },
 });
