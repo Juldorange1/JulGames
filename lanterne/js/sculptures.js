@@ -4,7 +4,7 @@
 const Sculptures = {
   p: {}, att: {}, dem: {},
   /* demande une planche, puis prévient quand elle est prête */
-  demande(k, f) { if (this.p[k]) { if (f) f(); return; } if (f) (this.att[k] = this.att[k] || []).push(f); if (this.dem[k]) return; this.dem[k] = 1; const s = document.createElement('script'); s.src = 'img/' + k + '.js?v=19'; s.onerror = () => { s.remove(); /* pas de réseau : on réessaiera plus tard */ setTimeout(() => { this.dem[k] = 0; }, 8000); }; document.head.append(s); },
+  demande(k, f) { if (this.p[k]) { if (f) f(); return; } if (f) (this.att[k] = this.att[k] || []).push(f); if (this.dem[k]) return; this.dem[k] = 1; const s = document.createElement('script'); s.src = 'img/' + k + '.js?v=20'; s.onerror = () => { s.remove(); /* pas de réseau : on réessaiera plus tard */ setTimeout(() => { this.dem[k] = 0; }, 8000); }; document.head.append(s); },
   recu(k, B, w, h, uri) { const i = new Image(); i.onload = () => { this.p[k] = { i, B, w, h, t: {}, o: {} }; for (const f of this.att[k] || []) f(); delete this.att[k]; }; i.src = uri; },
   /* toutes les planches, une par une, pendant qu'il ne se passe rien */
   toutes() { const l = [...BOSS, 'anneau']; const suite = () => { const k = l.shift(); if (!k) return; this.demande(k, () => setTimeout(suite, 250)); if (this.dem[k] && !this.p[k]) setTimeout(() => { if (!this.p[k]) suite(); }, 9000); }; suite(); },

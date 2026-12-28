@@ -2,6 +2,8 @@
    ils ne voient que ce que l'équipe a découvert, mais ils calculent où aller pour n'être touchés par rien.
    niv = 1 : compagnon presque parfait. Plus bas : il réagit plus tard et vise moins bien. */
 'use strict';
+/* un bot qui joue avec des humains a un peu moins de vie et de force qu'eux */
+const BOT_PV = .85, BOT_FO = .85, affaiblir = p => { p.s = { ...p.s, fo: p.s.fo * BOT_FO, pvm: Math.round(p.s.pvm * BOT_PV) }; p.pvm = p.pv = p.s.pvm; return p; };
 const PRIO = { sonneur: 260, chaman: 230, oeuf: 120, mortier: 70, cracheur: 70, oeil: 80, sangsue: 90, boutefeu: 60, nuee: 20, ombre: -40, statue: -30 };
 const PORT = { arc: 270, ricochet: 260, boomerang: 230, bombes: 230, foudre: 260, lentille: 300, toupie: 230, tromblon: 130, mines: 60, tambour: 100, aiguille: 420, disque: 210, lamevol: 230, rapiere: 88, fouet: 270, javelot: 300, fronde: 290, fil: 150, revolver: 280, aimant: 135, lucioles: 290, givre: 280, flammes: 130, trident: 112, gravite: 250, prisme: 330, graines: 170, meteore: 300, cartes: 290, bulles: 210, cor: 160, guidee: 330, paratonnerre: 190, marteau: 84, faux: 128, fleau: 125, katana: 190 };
 /* armes qu'on pose : elles ne dictent pas la distance de combat */
@@ -26,7 +28,7 @@ class Robot {
   }
   /* quand lancer son pouvoir : comme un joueur attentif, quand il sert vraiment */
   veutPouvoir(M, p, m) {
-    let n = 0, b = 0; for (const q of M.mo) if (!q.dort && dist(q.x, q.y, p.x, p.y) < 300 && M.L.vue(p.x, p.y, q.x, q.y)) { n++; if (MONSTRES[q.k].boss) b = 1; } const v = p.pv / p.pvm, bl = M.j.some(q => q.pv < q.pvm * .5 && !q.tombe && dist(q.x, q.y, p.x, p.y) < 400), ko = M.j.some(q => q.tombe && q.robot && dist(q.x, q.y, p.x, p.y) < 400);
+    let n = 0, b = 0; for (const q of M.mo) if (!q.dort && dist(q.x, q.y, p.x, p.y) < 300 && M.L.vue(p.x, p.y, q.x, q.y)) { n++; if (MONSTRES[q.k].boss) b = 1; } const v = p.pv / p.pvm, bl = M.j.some(q => q.pv < q.pvm * .5 && !q.tombe && dist(q.x, q.y, p.x, p.y) < 400), ko = M.j.some(q => q.tombe && dist(q.x, q.y, p.x, p.y) < 400);
     /* le sort dit lui-même à quoi il sert : attaque, coup fort, défense ou soin. À force d'attendre, on est moins difficile */
     this.plein = (this.plein || 0) + .3; const las = this.plein > 14, pres = m && this.dm < 280;
     switch (sortDe(p)[3]) { case 'a': return pres && (n >= 3 || b || las); case 'f': return pres && (b || m.el || n >= 3 || las); case 's': return bl || ko || v < .5; default: return n >= 4 || n >= 1 && v < .5 || n >= 2 && las || b && v < .75; }
@@ -96,20 +98,21 @@ class Robot {
     /* relais allumé qui rapproche beaucoup d'un point */
     const saut = o => { if (p.tpCd > 0 || dd(o) < 9 || this.cib && !o.tombe) return 0; const E = M.fluxDe(o); let b = 0, bn = dd(o) - 5; for (const r of M.objets) if (estRelais(r)) { const v = E[L.id(caseDe(r.x), caseDe(r.y))]; if (v < bn) { bn = v; b = r.id; } } return b; };
     /* relever : le plus pressé d'abord. Tous les robots y vont, sauf si quelqu'un s'en occupe déjà au calme */
-    const ko = M.j.filter(q => q.tombe && q.robot && q !== p && dd(q) < 9999).sort((a, b) => dd(a) - (15 - (a.autoT || 0)) - dd(b) + (15 - (b.autoT || 0)))[0]; if (ko && !M.j.some(q => q !== p && q.robot && !q.tombe && !M.mo.some(m => !m.dort && dist(m.x, m.y, ko.x, ko.y) < 160) && dist(q.x, q.y, ko.x, ko.y) < 60)) return but(ko, { ami: ko, tp: saut(ko) });
-    const sc = M.objets.find(o => o.k === 'sceau' && o.act && !o.on && dd(o) < 14 && /* sceau bleu : deux personnes suffisent */ (o.ty !== 1 || M.j.filter(q => q !== p && !q.tombe && (q.robot ? q.butR && q.butR.x === o.x && q.butR.y === o.y : dist(q.x, q.y, o.x, o.y) < 120) && dist(q.x, q.y, o.x, o.y) <= dist(p.x, p.y, o.x, o.y)).length < 2)); if (sc) return but(sc, { r: sc.ty === 1 ? 92 : 170 });
+    const tr = M.tra === p.id, ko = tr ? null : M.j.filter(q => q.tombe && q !== p && dd(q) < 9999).sort((a, b) => dd(a) - (15 - (a.autoT || 0)) - dd(b) + (15 - (b.autoT || 0)))[0]; if (ko && !M.j.some(q => q !== p && !q.tombe && q.id !== M.tra && !M.mo.some(m => !m.dort && dist(m.x, m.y, ko.x, ko.y) < 160) && dist(q.x, q.y, ko.x, ko.y) < 60)) return but(ko, { ami: ko, tp: saut(ko) });
+    const sc = !tr && M.objets.find(o => o.k === 'sceau' && o.act && !o.on && dd(o) < 14 && /* sceau bleu : deux personnes suffisent */ (o.ty !== 1 || M.j.filter(q => q !== p && !q.tombe && (q.robot ? q.butR && q.butR.x === o.x && q.butR.y === o.y : dist(q.x, q.y, o.x, o.y) < 120) && dist(q.x, q.y, o.x, o.y) <= dist(p.x, p.y, o.x, o.y)).length < 2)); if (sc) return but(sc, { r: sc.ty === 1 ? 92 : 170 });
     if (M.mode === 'veillee') { let b = null, bn = 5; for (const o of M.objets) if (['huile', 'coeur', 'arme'].includes(o.k) && dd(o) < bn && (o.k !== 'coeur' || p.pv < p.pvm * .65) && (o.k !== 'arme' || this.veutArme(M, p, o)) && !pris(o)) { bn = dd(o); b = o; } return b ? but(b, { ob: b, r: b.k === 'arme' ? 40 : 0 }) : but({ x: M.lant.x + Math.cos(M.j.indexOf(p) * 1.6) * 90, y: M.lant.y + Math.sin(M.j.indexOf(p) * 1.6) * 90 }, { r: 60 }); }
     if (p.pv < p.pvm * .6) { const c = M.objets.filter(o => o.k === 'coeur' && connu(o) && dd(o) < 9 && !(hum && hum.pv < hum.pvm * .5)).sort((a, b) => dd(a) - dd(b))[0]; if (c) return but(c, { ob: c }); }
     if (hum && dd(hum) > 5) return but(hum, { r: 130, tp: saut(hum) });
-    const libre = !M.ferme && !M.objets.some(o => o.k === 'sceau' && !o.on);
+    /* le traître n'aide pas : il suit les autres de loin */ if (tr) { const q = M.j.filter(q => q !== p && !q.tombe).sort((a, b) => dd(a) - dd(b))[0]; if (q && dd(q) > 3) return but(q, { r: 200 }); }
+    const libre = !tr && !M.ferme && !M.objets.some(o => o.k === 'sceau' && !o.on);
     const boss = M.mo.find(q => MONSTRES[q.k].boss); if (boss && dd(boss) < 9999 && M.tEt > (hum ? 90 : 45)) return but(boss);
     /* la même porte pour tous les robots : celle dont l'un d'eux est le plus près */ const eq = M.j.filter(q => q.robot && !q.tombe).map(q => M.fluxDe(q)), dp = o => Math.min(...eq.map(E => E[L.id(caseDe(o.x), caseDe(o.y))])) - (meme(o) ? 1 : 0), portes = M.objets.filter(o => o.k === 'porte' && connu(o)).sort((a, b) => dp(a) - dp(b)); if (libre && portes.length) { /* c'est l'humain qui choisit la porte : le robot n'ouvre que celle où il est déjà */ const q = hum ? portes.find(o => dist(hum.x, hum.y, o.x, o.y) < 260 || M.nVag >= 4) : portes[0]; if (q) return but(q, { r: 70 }); if (hum) return but(hum, { r: 130 }); }
     let b = null, bn = 1e9; const autres = M.j.filter(q => q !== p);
-    for (const o of M.objets) { if (!connu(o) || o.k === 'porte' || o.k === 'mine' || (o.k === 'stele' && (o.act || p.pv < p.pvm * .7)) || (o.k === 'balise' && (o.on || dd(o) > 3)) || (o.k === 'sceau' && o.on) || (o.k === 'coeur' && p.pv > p.pvm * .65) || o.k === 'arme' && !this.veutArme(M, p, o)) continue; if (hum && dist(o.x, o.y, hum.x, hum.y) > 7 * PAS || pris(o)) continue; const d = dd(o) - (meme(o) ? 3 : 0) - (o.k === 'tresor' ? 9 : o.k === 'sceau' ? 4 : 2); if (d < bn) { bn = d; b = o; } }
+    for (const o of M.objets) { if (!connu(o) || o.k === 'porte' || o.k === 'mine' || (o.k === 'stele' && (o.act || p.pv < p.pvm * .7)) || (o.k === 'balise' && (o.on || dd(o) > 3)) || (o.k === 'sceau' && (o.on || tr)) || (o.k === 'coeur' && p.pv > p.pvm * .65) || o.k === 'arme' && !this.veutArme(M, p, o)) continue; if (hum && dist(o.x, o.y, hum.x, hum.y) > 7 * PAS || pris(o)) continue; const d = dd(o) - (meme(o) ? 3 : 0) - (o.k === 'tresor' ? 9 : o.k === 'sceau' ? 4 : 2); if (d < bn) { bn = d; b = o; } }
     if (b) return but(b, { ob: b, r: ['arme', 'sceau', 'autel', 'stele', 'coffre', 'balise'].includes(b.k) ? 40 : 0 });
     /* inconnu : chacun préfère l'endroit loin des autres, sans quitter les humains */
     let c = -1; bn = 1e9; for (let i = 0; i < D.length; i++) if (!M.vu[i] && D[i] < 9999) { const x = centre(i % L.n), y = centre(Math.floor(i / L.n)); let v = D[i]; for (const q of autres) { v += 5 / (1 + dist(q.x, q.y, x, y) / 300); if (q.robot && q.butR) v += Math.max(0, 7 - dist(q.butR.x, q.butR.y, x, y) / 60); } if (meme({ x, y })) v -= 3; if (hum) v += dist(hum.x, hum.y, x, y) / PAS * 1.2; if (v < bn) { bn = v; c = i; } }
-    if (c >= 0) return but({ x: centre(c % L.n), y: centre(Math.floor(c / L.n)) }); if (portes.length) return but(portes[0], { r: 100 }); return but(M.lant, { r: 90 });
+    if (c >= 0) return but({ x: centre(c % L.n), y: centre(Math.floor(c / L.n)) }); if (portes.length && !tr) return but(portes[0], { r: 100 }); return but(M.lant, { r: 90 });
   }
   /* jamais voler une arme à un humain : on ne la prend que si elle n'améliore aucun d'eux */
   veutArme(M, p, o) { const mieux = q => !q.armes[1] || q.armes.some(a => a && a.k === o.a) || valArme(o) > Math.min(...q.armes.map(valArme)) * 1.05; return mieux(p) && !M.j.some(q => !q.robot && mieux(q)); }
