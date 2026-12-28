@@ -145,3 +145,5 @@ Object.assign(Monde.prototype, {
 });
 /* le Pantin tombe d'abord en morceaux ; le Ballon explose en mourant */
 { const tuer = Monde.prototype.tuer; Monde.prototype.tuer = function (m, p, o) { if (m.k === 'pantin' && !m.releve && this.mo.includes(m)) { m.releve = 1; m.bas = 2.6; m.pv = Math.round(m.pvm * .28); m.s = 'va'; m.fr = 0; m.ru = null; m.eto = 0; this.fx('bloc', m.x, m.y, { a: 0 }); return; } if (m.k === 'ballon' && this.mo.includes(m)) this.danger({ x: m.x, y: m.y, r: 88, t: .55, dmg: this.dg(m, 24), k: 'explo', mo: 60 * (this.mode === 'infini' ? this.kPv : 1 + .15 * this.force), libre: 1, casse: 1 }); return tuer.call(this, m, p, o || {}); }; }
+/* des maîtres plus imposants : le corps et sa zone de contact grandissent ensemble */
+for (const k in MONSTRES) if (MONSTRES[k].boss && MONSTRES[k].r <= 42) MONSTRES[k].r = Math.round(MONSTRES[k].r * 1.15);

@@ -1,9 +1,9 @@
 """Atelier de sculpture des maîtres : chaque créature est modelée en relief (vue de dessus), puis éclairée,
-ombrée et couverte de poils, d'écailles ou de métal. Résultat : une planche de 12 poses par maître.
+ombrée et couverte de poils, d'écailles ou de métal. Résultat : une planche de 16 poses par maître.
 Unités : 1 = rayon du maître. x vers l'avant, y sur le côté, z vers le haut."""
 import numpy as np
 from PIL import Image, ImageDraw
-PX = 124            # finesse de travail (pixels par rayon), réduite de moitié à la fin
+PX = 168            # finesse de travail (pixels par rayon), réduite de moitié à la fin
 rs = np.random.RandomState
 TAU = np.pi * 2
 def _bruit(n, seed, oct=5, base=4):
@@ -44,7 +44,7 @@ class Scene:
     def __init__(s, box, seed=0):
         s.box = box; x0, x1, y0, y1 = box; s.w, s.h = int((x1 - x0) * PX), int((y1 - y0) * PX)
         s.X, s.Y = np.meshgrid(x0 + (np.arange(s.w) + .5) / PX, y0 + (np.arange(s.h) + .5) / PX)
-        s.H = np.full((s.h, s.w), -9.); s.K = np.zeros((s.h, s.w, 3)); s.G = np.zeros((s.h, s.w)); s.D = np.full((s.h, s.w), 10.); s.E = np.zeros((s.h, s.w, 3)); s.O = np.ones((s.h, s.w)); s.g = seed; s.poils = []; s.halos = []; s.yeux = []
+        s.H = np.full((s.h, s.w), -9.); s.K = np.zeros((s.h, s.w, 3)); s.G = np.zeros((s.h, s.w)); s.D = np.full((s.h, s.w), 10.); s.E = np.zeros((s.h, s.w, 3)); s.O = np.ones((s.h, s.w)); s.M = np.zeros((s.h, s.w)); s.g = seed; s.poils = []; s.halos = []; s.yeux = []
     def _bb(s, a, b, c, d):
         x0, _, y0, _ = s.box; i0 = max(0, int((a - x0) * PX) - 1); i1 = min(s.w, int((b - x0) * PX) + 2); j0 = max(0, int((c - y0) * PX) - 1); j1 = min(s.h, int((d - y0) * PX) + 2)
         return None if i1 <= i0 or j1 <= j0 else (slice(j0, j1), slice(i0, i1))
@@ -55,7 +55,7 @@ class Scene:
         if teinte is not None: col = col * teinte[m][:, None] if teinte.ndim == 2 else col * teinte
         H[m] = np.where(o < -5, h, lerp(o, h, w) + (k * w * (1 - w) if k > 0 else 0)); w = np.where(o < -5, 1, w); W = w[:, None]
         for A, V in ((s.K, col), (s.E, col * mat.lum)): Q = A[sl]; Q[m] = Q[m] * (1 - W) + V * W
-        for A, V in ((s.G, mat.bri), (s.D, mat.dur)): Q = A[sl]; Q[m] = Q[m] * (1 - w) + V * w
+        for A, V in ((s.G, mat.bri), (s.D, mat.dur), (s.M, 1. * (mat.grain == 'metal'))): Q = A[sl]; Q[m] = Q[m] * (1 - w) + V * w
         Q = s.O[sl]; Q[m] = lerp(Q[m], 1, w)
     def cap(s, a, b, ra, rb, mat, k=.05, plat=1., u0=0., teinte=None):
         """membre effilé d'un point à un autre"""
@@ -111,29 +111,38 @@ class Scene:
         s.creuse((x, y), (r * 1.9, r * 1.5), .02, 0, .7); s.ell((x, y, z), (r, r, r * .7), Mat(col, col, 'lisse', 0, .9, 60, lum=.55 * f), k=.0)
         if fente: s.ell((x + r * .3, y, z + r * .5), (r * .5, r * .24, r * .3), Mat('#050203', '#0a0404', 'lisse', 0, 1.5, 60), k=0)
         s.lueur(x, y, r * halo, col, .2 * f); s.yeux.append((x, y, r * 1.5))
-    def rendre(s, amb=(.36, .38, .47), cle=(1.5, 1.36, 1.14), rim=(.35, .45, .75), lum=(.52, -.3, .8)):
-        M = s.H > -5; H = np.where(M, s.H, 0.); gy, gx = np.gradient(flou(H, 1)); gx *= PX; gy *= PX; nz = 1 / np.sqrt(1 + gx * gx + gy * gy); nx, ny = -gx * nz, -gy * nz; L = np.array(lum); L = L / np.linalg.norm(L)
+    def rendre(s, vif=.56):
+        """couleur (sans lumière dirigée), pente, hauteur, lueur et brillance : le jeu éclaire lui-même la créature avec ses lanternes"""
+        M = s.H > -5; n1, n2, n3 = tex(FB, s.X, s.Y, 1.7), tex(FB2, s.X, s.Y, 1.3), tex(GR, s.X, s.Y, 2.2); u3 = tex(FB, s.Y, s.X, .55)
+        metal = s.M; doux = 1 - .85 * metal; H = np.where(M, s.H + ((n3 - .5) * .009 + (n2 - .5) * .004 - np.clip(1 - np.abs(n1 - .5) * 30, 0, 1) * .006) * doux, 0.); H1 = flou(H, 1); gy, gx = np.gradient(H1); gx *= PX; gy *= PX; nz = 1 / np.sqrt(1 + gx * gx + gy * gy); nx, ny = -gx * nz, -gy * nz
         ao = np.ones_like(H)
-        for r, f in ((3, 2.4), (9, 1.7), (24, 1.0)): ao -= np.clip((flou(H, r) - H) * f, 0, .42)
-        ao = np.clip(ao, .1, 1) * s.O; om = np.zeros_like(H); pas = 3
-        for i in range(1, 30): dx, dy = int(round(L[0] / np.hypot(L[0], L[1]) * i * pas)), int(round(L[1] / np.hypot(L[0], L[1]) * i * pas)); om = np.maximum(om, np.clip((decal(H, dx, dy) - H - i * pas / PX * L[2] / np.hypot(L[0], L[1])) * 9, 0, 1))
-        om = 1 - .72 * flou(om, 2); d = np.clip(nx * L[0] + ny * L[1] + nz * L[2], 0, 1) * om; hv = L + np.array([0, 0, 1]); hv /= np.linalg.norm(hv); sp = np.clip(nx * hv[0] + ny * hv[1] + nz * hv[2], 0, 1) ** s.D * s.G * om; fr = (1 - nz) ** 2.2
-        I = np.array(amb) * ao[..., None] * (.55 + .45 * nz)[..., None] + np.array(cle) * (d * (.35 + .65 * ao))[..., None]; I += np.array(rim) * (fr * np.clip(-nx * .8 + .25, 0, 1) * .9)[..., None]
-        img = s.K * I + sp[..., None] * np.array(cle) * (.35 + .65 * np.clip(s.K * 2.2, 0, 1)) + s.E; A = M * 1.
-        # poils
+        for r, f in ((3, 2.6), (10, 2.0), (30, 1.2), (70, .55)): ao -= np.clip((flou(H, r) - H) * f, 0, .4)
+        ao = np.clip(ao, .08, 1) * s.O
+        cav = (flou(H, 4) - H) * M; creux = np.clip(cav * 26, 0, 1); arete = np.clip(-cav * 30, 0, 1) * np.clip(flou(M * 1., 5) * 2 - 1, 0, 1)
+        # vraies matières : jamais une couleur unie. Taches, veines, crasse dans les creux, usure sur les arêtes
+        K = s.K; g = (K * (.3, .59, .11)).sum(2, keepdims=True); K = g + (K - g) * vif; K = K * (np.clip(.30 + 1.15 * u3 + .9 * (n1 - .5) + .5 * (n2 - .5), .12, 1.6) * (.52 + .48 * liss(s.H, .1, .95)))[..., None]
+        K = K * (1 + (tex(FB, s.X, s.Y, .8)[..., None] - .5) * np.array([.5, .05, -.55])); sale = np.array([.030, .022, .015]); K = K * (1 - .7 * creux[..., None]) + sale * (creux * .5)[..., None]
+        K = K * (1 + arete[..., None] * (.45 + metal[..., None] * 1.1)); rou = np.clip((n1 - .56) * 5, 0, 1) * metal; K = K * (1 - .6 * rou[..., None]) + np.array([.10, .038, .012]) * .6 * rou[..., None]
+        G = np.clip(s.G * (1 - .6 * creux) * (1 - .7 * rou) * (.55 + .9 * n2), 0, 1.4) / 1.4
+        fl = flou(M * 1., 7) ** 2; em = s.E * (np.clip(.25 + 1.5 * (n1 * .6 + n2 * .4 - .22), .2, 1.3) * (.35 + .65 * fl))[..., None]; em[..., 1:] *= (.55 + .45 * np.clip(n1 * 1.5, 0, 1))[..., None]
+        for x, y, r, c, f in s.halos: em += c * (f * np.exp(-((s.X - x) ** 2 + (s.Y - y) ** 2) / (r * r) * 5))[..., None]
+        e = np.clip(em.max(2), 0, 1); img = K * (ao * (.62 + .38 * nz))[..., None]; A = M * 1.
         if s.poils:
-            x, y, z, an, l, h, co = [np.concatenate([p[i] for p in s.poils]) for i in range(7)]; i = np.clip(((x - s.box[0]) * PX).astype(int), 0, s.w - 1); j = np.clip(((y - s.box[2]) * PX).astype(int), 0, s.h - 1); ok = (s.H[j, i] > -5) & (np.abs(s.H[j, i] - z) < .1); x, y, z, an, l, h, co, i, j = [q[ok] for q in (x, y, z, an, l, h, co, i, j)]
+            x, y, z, an, l, h, co = [np.concatenate([p[i] for p in s.poils]) for i in range(7)]; r = rs(5); q = np.tile(np.arange(len(x)), 3); j2 = r.rand(len(q)); x, y, z, an, l, h, co = x[q] + (r.rand(len(q)) - .5) * .05, y[q] + (r.rand(len(q)) - .5) * .05, z[q], an[q] + (r.rand(len(q)) - .5) * .5, l[q] * (.55 + .6 * j2), r.rand(len(q)), co[q]
+            i = np.clip(((x - s.box[0]) * PX).astype(int), 0, s.w - 1); j = np.clip(((y - s.box[2]) * PX).astype(int), 0, s.h - 1); ok = (s.H[j, i] > -5) & (np.abs(s.H[j, i] - z) < .1); x, y, z, an, l, h, co, i, j = [q[ok] for q in (x, y, z, an, l, h, co, i, j)]
             for ex, ey, er in s.yeux: q = np.hypot(x + np.cos(an) * l * .6 - ex, y + np.sin(an) * l * .6 - ey) > er; q &= np.hypot(x - ex, y - ey) > er; x, y, z, an, l, h, co, i, j = [v[q] for v in (x, y, z, an, l, h, co, i, j)]
-            o = np.argsort(z); B = (s.K[j, i] * .55 + co * .45) * I[j, i] * (.35 + 1.25 * h ** 1.4)[:, None]; im = Image.fromarray(np.uint8(np.clip(np.dstack([img, A]) ** (1 / 2.2) * 255, 0, 255)), 'RGBA'); D = ImageDraw.Draw(im); X, Y = (x - s.box[0]) * PX, (y - s.box[2]) * PX; U, V = X + np.cos(an) * l * PX, Y + np.sin(an) * l * PX; Bc = np.uint8(np.clip(B, 0, 1) ** (1 / 2.2) * 255); cr = (h - .5) * .5; mx, my = (X + U) / 2 - (V - Y) * cr, (Y + V) / 2 + (U - X) * cr
-            for q in o: D.line([(X[q], Y[q]), (mx[q], my[q]), (U[q], V[q])], fill=(int(Bc[q, 0]), int(Bc[q, 1]), int(Bc[q, 2]), 255), width=2 if h[q] > .72 else 1)
-            Z = np.asarray(im) / 255.; img, A = Z[..., :3] ** 2.2, Z[..., 3]
-        # bord sombre très fin, pour que la créature se détache
-        e = np.clip(flou(A, 3) * 1.9 - .85, 0, 1); img = img * (.25 + .75 * e)[..., None]
-        ha = np.zeros_like(img)
-        for x, y, r, c, f in s.halos: ha += c * (f * np.exp(-((s.X - x) ** 2 + (s.Y - y) ** 2) / (r * r) * 2.2))[..., None]
-        ha *= (A > .3)[..., None]; img = img + ha; img = img * (1 + img / 5) / (1 + img * .55) * 1.3
-        P = np.dstack([np.clip(img, 0, 1) * A[..., None], A]); h2, w2 = s.h // 2 * 2, s.w // 2 * 2; P = P[:h2, :w2]; P = (P[::2, ::2] + P[1::2, ::2] + P[::2, 1::2] + P[1::2, 1::2]) / 4; a = P[..., 3]; rgb = np.where(a[..., None] > 0, P[..., :3] / np.maximum(a, 1e-4)[..., None], 0)
-        return Image.fromarray(np.uint8(np.clip(np.dstack([np.clip(rgb, 0, 1) ** (1 / 2.2), a]), 0, 1) * 255), 'RGBA')
+            cg = (co * (.3, .59, .11)).sum(1, keepdims=True); co = cg + (co - cg) * vif; tou = .5 + tex(FB2, x, y, .7) * 1.0
+            o = np.argsort(z + h * .02); B = (K[j, i] * .5 + co * .5) * (ao[j, i] * tou * (.4 + 1.05 * h ** 1.5))[:, None]; im = Image.fromarray(np.uint8(np.clip(np.dstack([img, A]), 0, 1) ** (1 / 2.2) * 255), 'RGBA'); D = ImageDraw.Draw(im)
+            no = Image.fromarray(np.uint8(np.clip(np.dstack([nx * .5 + .5, ny * .5 + .5, G]), 0, 1) * 255), 'RGB'); D2 = ImageDraw.Draw(no); co2 = (h - .5) * 1.1; px, py = nx[j, i] * .8 - np.sin(an) * co2 + np.cos(an) * .22, ny[j, i] * .8 + np.cos(an) * co2 + np.sin(an) * .22; Nc = np.uint8(np.clip(np.stack([px * .5 + .5, py * .5 + .5, .18 + .25 * h], 1), 0, 1) * 255)
+            X, Y = (x - s.box[0]) * PX, (y - s.box[2]) * PX; U, V = X + np.cos(an) * l * PX, Y + np.sin(an) * l * PX; Bc = np.uint8(np.clip(B, 0, 1) ** (1 / 2.2) * 255); cr = (h - .5) * .6; mx, my = (X + U) / 2 - (V - Y) * cr, (Y + V) / 2 + (U - X) * cr
+            for q in o: P = [(X[q], Y[q]), (mx[q], my[q]), (U[q], V[q])]; w = 2 if h[q] > .9 else 1; D.line(P, fill=(int(Bc[q, 0]), int(Bc[q, 1]), int(Bc[q, 2]), 255), width=w); D2.line(P, fill=tuple(int(v) for v in Nc[q]), width=w)
+            Z = np.asarray(im) / 255.; img, A = Z[..., :3] ** 2.2, Z[..., 3]; Z = np.asarray(no) / 255.; nx, ny, G = Z[..., 0] * 2 - 1, Z[..., 1] * 2 - 1, Z[..., 2]
+        img = img * (1 - e[..., None]) + np.clip(em / np.maximum(em.max(2, keepdims=True), 1e-4), 0, 1) * e[..., None]
+        h2, w2 = s.h // 4 * 4, s.w // 4 * 4; red = lambda P: (P[:h2, :w2][::2, ::2] + P[:h2, :w2][1::2, ::2] + P[:h2, :w2][::2, 1::2] + P[:h2, :w2][1::2, 1::2]) / 4
+        a = red(A); c = red(np.clip(img * 1.35, 0, 1) * A[..., None]) / np.maximum(a, 1e-4)[..., None]
+        # la couleur déborde un peu sous le vide, pour des bords propres
+        flc = np.dstack([flou(c[..., i] * (a > .5), 3) for i in range(3)]) / np.maximum(flou((a > .5) * 1., 3), 1e-3)[..., None]; c = np.where(a[..., None] > .5, c, np.clip(flc, 0, 1))
+        return dict(c=np.dstack([np.clip(c, 0, 1) ** (1 / 2.2), a]), nx=red(nx) * .5 + .5, ny=red(ny) * .5 + .5, h=np.clip(red(np.where(M, s.H, 0)) / 1.8, 0, 1), e=red(e), g=red(G))
 def flou(A, r):
     for ax in (0, 1):
         n = A.shape[ax]; c = np.cumsum(np.insert(A, 0, 0, axis=ax), axis=ax); i = np.arange(n); a, b = np.clip(i - r, 0, n), np.clip(i + r + 1, 0, n); w = 2 * r + 1; A = (np.take(c, b, ax) - np.take(c, a, ax)) / w

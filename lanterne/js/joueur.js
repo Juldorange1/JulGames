@@ -168,7 +168,9 @@ function blesser(M, p, dmg, x, y, act, id, tir) {
   if (p.tombe || actif(M, p, 'phase')) return false;
   if (p.inv > 0) {
     if (p.dashD !== undefined && p.tps - p.dashD < .12 && p.dernParf !== p.dashD) { /* esquive parfaite : l'esquive est rendue et le prochain coup est doublé */
-      p.dernParf = p.dashD; p.dashs = Math.min(2, p.dashs + 1); p.boost = 1.6; act({ t: 'parfait', x: p.x, y: p.y }); return true;
+      /* esquive divine : à la toute dernière image, en fonçant droit dans le coup. Les deux esquives et le sort reviennent d'un seul coup */
+      const div = p.tps - p.dashD < .018 && dist(x, y, p.x, p.y) > 6 && Math.abs(angDiff(p.dashA, Math.atan2(y - p.y, x - p.x))) < .3 ? 1 : 0;
+      p.dernParf = p.dashD; p.dashs = div ? 2 : Math.min(2, p.dashs + 1); p.boost = div ? 3.2 : 1.6; if (div) p.chg = 1; act({ t: 'parfait', x: p.x, y: p.y, d: div }); return true;
     }
     return false;
   }
