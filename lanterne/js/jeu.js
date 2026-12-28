@@ -246,7 +246,7 @@ const Tuto = {
       ['Un losange gris est un téléporteur éteint. Reste à côté pour l’allumer. Trouve les deux.', () => O('balise', o => o.on)],
       ['Descends du losange, puis remonte dessus : il te mène à l’autre.', () => Jeu.moi.tpCd > 0],
       ['Dans une vraie partie, ne traîne pas : des failles violettes lâchent des vagues de monstres. À la cinquième, le Veilleur arrive.'],
-      ['Si tu tombes : seul, une vie en réserve te relève. À plusieurs, un ami reste dans ton cercle vert. Après 15 secondes à terre, c’est perdu pour tous.'],
+      ['Si tu tombes : seul, une vie en réserve te relève. À plusieurs, un ami ou un bot reste dans ton cercle vert. Après 15 secondes à terre, c’est perdu pour tous.'],
       ['Des sceaux ferment la porte. Il y en a trois sortes. Voici un <em style="color:#ffe08a">sceau jaune</em> : la carte le montre, va le trouver.', () => O('sceau', o => o.on), 0],
       ['Maintenant, un <em style="color:#7fc0ff">sceau bleu</em>. La carte le montre, va le trouver.', () => O('sceau', o => o.on), 1],
       ['Le dernier : un <em style="color:#ff8a96">sceau rouge</em>. La carte le montre, va le trouver.', () => O('sceau', o => o.on), 2],
