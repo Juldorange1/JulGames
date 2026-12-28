@@ -8,7 +8,7 @@ Object.assign(MONSTRES, {
   cristal: { nom: 'Cristal', r: 36, pv: 1, v: 0, dmg: 0, pts: 0, boss: 1, c: '#9fd0ff', prof: 999, desc: 'Détruis-le pour gagner.', parade: '' },
 });
 /* dégâts pour mettre à terre un joueur en pleine forme (1 contre 1, 2 contre 2), vie d'un cristal, moment où les deux cristaux se fendent */
-const DUEL = { pv: [6600, 3900], cri: [9500, 17000], fend: 120, retour: 9, jauge: 3000, cl: { rempart: .83, furie: 1.17, eclair: .99, heraut: .93, temps: 1.25 }, niv: { tranquille: .12, difficile: .42, cauchemar: .68, enfer: .92 } };
+const DUEL = { pv: [6600, 3900], cri: [9500, 17000], fend: 120, retour: 9, jauge: 3000, cl: { rempart: .83, furie: 1.25, eclair: .99, heraut: .93, temps: 1.25 }, niv: { tranquille: .12, difficile: .42, cauchemar: .68, enfer: .92 } };
 /* force de chaque arme entre joueurs : un joueur bouge et se cache bien mieux qu'un monstre (mesuré par outils/duels.js) */
 const FORCE_D = { poings: 0.5, fouet: 0.52, lance: 0.65, aimant: 0.65, katana: 0.66, aiguille: 0.69, lentille: 0.7, griffes: 0.76, lamevol: 0.77, lucioles: 0.78, tromblon: 0.79, marteau: 0.83, faux: 0.83, arc: 0.86, foudre: 0.87, chaine: 0.88, dagues: 0.95, epee: 1.01, cor: 1.03, prisme: 1.05, gravite: 1.05, fleau: 1.07, bombes: 1.12, trident: 1.12, graines: 1.2, bouclier: 1.2, tambour: 1.27, flammes: 1.28, rapiere: 1.31, revolver: 1.33, ricochet: 1.38, meteore: 1.54, fronde: 1.78, javelot: 1.86, mines: 1.9, fil: 1.9, cartes: 1.9, disque: 1.9, givre: 1.9, bulles: 1.9, boomerang: 1.9, guidee: 1.9, toupie: 1.9, paratonnerre: 1.9 };
 const EQUIPE = [{ nom: 'Équipe bleue', c: '#62b4ff', j: ['#62b4ff', '#7ff0e0'] }, { nom: 'Équipe rouge', c: '#ff6a5a', j: ['#ff6a5a', '#ffb04a'] }];
