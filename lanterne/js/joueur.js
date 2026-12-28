@@ -26,7 +26,7 @@ function majJoueur(M, p, I, dt, act) {
   /* une seule arme à la fois : celle qu'on tient ou qu'on charge garde la main jusqu'à ce qu'on la lâche */
   const tirs = [!!I.tir, !!I.tir2], prise = i => { const h = p.h[i], A = p.armes[i]; return !!A && (tirs[i] || h.g || h.ph !== undefined || A.k === 'aimant' && h.t || h.ch > 0 && !!ARMES[A.k].charge); };
   if (p.actM >= 0 && !prise(p.actM)) p.actM = -1; if (!(p.actM >= 0)) p.actM = prise(0) ? 0 : prise(1) ? 1 : -1; if (p.actM >= 0) tirs[1 - p.actM] = false;
-  let v = V_J * (1 + Math.min(.16, p.serie * .008)) * p.s.vit * p.k.vit * (1 + .04 * p.ben.s) * (actif(M, p, 'elan') ? 1.33 : 1) * (actif(M, p, 'phase') ? 1.45 : 1) * (M.muts && M.a('course') ? 1.2 : 1);
+  let v = V_J * (1 + Math.min(.16, p.serie * .008)) * p.s.vit * p.k.vit * (1 + .04 * p.ben.s) * (actif(M, p, 'elan') ? 1.33 : 1) * (actif(M, p, 'phase') ? 1.45 : 1) * (actif(M, p, 'lent') ? .64 : 1) * (M.muts && M.a('course') ? 1.2 : 1);
   p.h.forEach((h, i) => { const A = p.armes[i]; if (!A) return; if (h.ch > 0 && ARMES[A.k].charge) v *= A.k === 'marteau' ? .7 : A.k === 'aiguille' ? .5 : .85; if (h.g) v *= .7; if (A.k === 'aimant' && h.t) v *= .85; if (tirs[i] && (A.k === 'flammes' || A.k === 'lentille')) v *= .85; }); if (p.tp > 0) v *= .6; if (p.sang) v *= .62;
   const L = M.L, eau = L.eau[L.id(caseDe(p.x), caseDe(p.y))]; p.eau = !!eau; if (eau) v *= .75;
   p.colle = false; for (const t of M.toiles) if (dist(p.x, p.y, t.x, t.y) < t.r + 4) { v *= .5; p.colle = true; break; }
@@ -72,7 +72,7 @@ function perdre(p, n, act) { p.pv -= n; p.soinT = 0; if (p.pv <= 0) choir(p, act
 function choir(p, act) { if (p.buf.sursaut > p.mT) { p.buf.sursaut = 0; p.pv = Math.round(p.pvm * .35); p.inv = 1.5; act({ t: 'sursaut' }); return; } p.pv = 0; p.tombe = true; p.tTombe = 0; p.inc = null; p.tire = null; act({ t: 'tombe' }); }
 
 function attaquer(M, p, i, feu, dt, act) {
-  const A = p.armes[i], h = p.h[i], k = A.k, W = ARMES[k], cont = k === 'flammes' || k === 'lentille', cad = (pouvoir(A, 'vif') ? .78 : 1) * p.s.cad * p.k.cad / (actif(M, p, 'elan') ? 1.33 : 1) / (actif(M, p, 'fureur') ? 2 : 1);
+  const A = p.armes[i], h = p.h[i], k = A.k, W = ARMES[k], cont = k === 'flammes' || k === 'lentille', cad = (pouvoir(A, 'vif') ? .78 : 1) * p.s.cad * p.k.cad / (actif(M, p, 'elan') ? 1.33 : 1) / (actif(M, p, 'fureur') ? 1.5 : 1);
   const tire = (o = {}) => {
     let b = 1; if (!cont) { if (p.boost > 0) { b = 2.2 + p.s.mir; p.boost = 0; } /* enchaînement : alterner les deux armes */ if (p.derM !== i && p.tps - p.derT < .8) { b *= 1.25; o.en = 1; } p.derM = i; p.derT = p.tps; }
     h.att = 0; act({ t: 'att', k, i, n: A.n, r: A.r || 0, w: A.w, x: p.x, y: p.y, a: p.a, b, f: (forceJ(p) * forceEq(M, p) * (p.s.crit + p.k.crit && Math.random() < p.s.crit + p.k.crit ? 2 : 1)), ...o });
@@ -156,9 +156,9 @@ function toucheZone(h, x, y, r) {
   const px = borne(u, 0, h.l), py = borne(v, -h.w / 2, h.w / 2); return (u - px) ** 2 + (v - py) ** 2 < r * r;
 }
 function verifDegats(M, p, act) {
-  for (const h of M.dangers) if (!h.ami && h.t <= 0 && !p.vusH.has(h.id) && toucheZone(h, p.x, p.y, R_J) && (h.libre || M.L.vue(h.x, h.y, p.x, p.y))) { if (blesser(M, p, h.dmg, h.x, h.y, act, h.id)) p.vusH.set(h.id, p.tps); }
+  for (const h of M.dangers) if (!h.ami && !h.adv && h.t <= 0 && !p.vusH.has(h.id) && toucheZone(h, p.x, p.y, R_J) && (h.libre || M.L.vue(h.x, h.y, p.x, p.y))) { if (blesser(M, p, h.dmg, h.x, h.y, act, h.id)) p.vusH.set(h.id, p.tps); }
   for (const q of M.pieges || []) { const f = formePiege(q, M.T); if (f.on && p.inv <= 0 && toucheZone(f, p.x, p.y, R_J)) blesser(M, p, q.dmg, f.f === 'c' ? f.x : q.x, f.f === 'c' ? f.y : q.y, act, 'p' + q.id); }
-  for (const b of M.tirs) if ((!b.ami || b.soi === p.id) && !p.vusH.has('b' + b.id) && dist(b.x, b.y, p.x, p.y) < b.r + R_J) { const id = 'b' + b.id; if (blesser(M, p, b.ami ? 9 : b.dmg, b.x - b.vx * .1, b.y - b.vy * .1, act, id, b)) { p.vusH.set(id, p.tps); } }
+  for (const b of M.tirs) if (!b.adv && (!b.ami || b.soi === p.id) && !p.vusH.has('b' + b.id) && dist(b.x, b.y, p.x, p.y) < b.r + R_J) { const id = 'b' + b.id; if (blesser(M, p, b.ami ? 9 : b.dmg, b.x - b.vx * .1, b.y - b.vy * .1, act, id, b)) { p.vusH.set(id, p.tps); } }
   for (const m of M.mo) if (m.fr > 0 && dm(m, p.x, p.y) < m.r + R_J) { const id = 'm' + m.id + ':' + (m.nf || 0); const av = p.pv; if (!p.vusH.has(id) && blesser(M, p, m.fr, m.x, m.y, act, id)) { p.vusH.set(id, p.tps); act({ t: 'contact', m: m.id, ok: p.pv < av ? 1 : 0 }); } }
 }
 /* renvoie vrai si le danger est réglé (touché, bloqué ou esquivé) */

@@ -4,7 +4,7 @@
 const Sculptures = {
   p: {}, att: {}, dem: {},
   /* demande une planche, puis prévient quand elle est prête */
-  demande(k, f) { if (this.p[k]) { if (f) f(); return; } if (f) (this.att[k] = this.att[k] || []).push(f); if (this.dem[k]) return; this.dem[k] = 1; const s = document.createElement('script'); s.src = 'img/' + k + '.js?v=18'; s.onerror = () => { s.remove(); /* pas de réseau : on réessaiera plus tard */ setTimeout(() => { this.dem[k] = 0; }, 8000); }; document.head.append(s); },
+  demande(k, f) { if (this.p[k]) { if (f) f(); return; } if (f) (this.att[k] = this.att[k] || []).push(f); if (this.dem[k]) return; this.dem[k] = 1; const s = document.createElement('script'); s.src = 'img/' + k + '.js?v=19'; s.onerror = () => { s.remove(); /* pas de réseau : on réessaiera plus tard */ setTimeout(() => { this.dem[k] = 0; }, 8000); }; document.head.append(s); },
   recu(k, B, w, h, uri) { const i = new Image(); i.onload = () => { this.p[k] = { i, B, w, h, t: {}, o: {} }; for (const f of this.att[k] || []) f(); delete this.att[k]; }; i.src = uri; },
   /* toutes les planches, une par une, pendant qu'il ne se passe rien */
   toutes() { const l = [...BOSS, 'anneau']; const suite = () => { const k = l.shift(); if (!k) return; this.demande(k, () => setTimeout(suite, 250)); if (this.dem[k] && !this.p[k]) setTimeout(() => { if (!this.p[k]) suite(); }, 9000); }; suite(); },
@@ -33,6 +33,6 @@ for (const k of BOSS) {
     Sculptures.dessine(c, P, r, q, al, blanc);
   };
 }
-{ const contour = Rendu.prototype.contour; Rendu.prototype.contour = function (c, m) { const P = Sculptures.p[m.k]; if (!P || !m.qp || m.k === 'serpent') return contour.call(this, c, m); if (m.dort || m.nt) return; const f = m.s === 'prep' || m.fr > 0, B = P.B, r = m.r, W = (B[1] - B[0]) * r, H = (B[3] - B[2]) * r, g = 8 * W / P.w, n = m.qp[2] > .5 ? m.qp[1] : m.qp[0]; c.save(); c.translate(m.x, m.y); c.rotate(m.a); c.globalAlpha = f ? .95 : .5; c.drawImage(Sculptures.bord(P, n, f ? '#ff3b30' : '#ffd0b0', f ? 3 : 1.6), B[0] * r - g, B[2] * r - g, W + g * 2, H + g * 2); c.restore(); }; }
+{ const contour = Rendu.prototype.contour; Rendu.prototype.contour = function (c, m, M) { const P = Sculptures.p[m.k]; if (!P || !m.qp || m.k === 'serpent') return contour.call(this, c, m, M); if (m.dort || m.nt) return; const f = m.s === 'prep' || m.fr > 0, B = P.B, r = m.r, W = (B[1] - B[0]) * r, H = (B[3] - B[2]) * r, g = 8 * W / P.w, n = m.qp[2] > .5 ? m.qp[1] : m.qp[0]; c.save(); c.translate(m.x, m.y); c.rotate(m.a); c.globalAlpha = f ? .95 : .5; c.drawImage(Sculptures.bord(P, n, f ? '#ff3b30' : '#ffd0b0', f ? 3 : 1.6), B[0] * r - g, B[2] * r - g, W + g * 2, H + g * 2); c.restore(); }; }
 { const portrait = UI.portrait; UI.portrait = function (cv, k) { portrait.call(this, cv, k); if (BOSS.includes(k) && !Sculptures.p[k]) { const f = () => { if (!cv.isConnected) return; const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); portrait.call(this, cv, k); }; if (k === 'serpent') Sculptures.demande('anneau', () => Sculptures.demande(k, f)); else Sculptures.demande(k, f); } }; }
 addEventListener('load', () => setTimeout(() => Sculptures.toutes(), 2500));

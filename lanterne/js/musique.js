@@ -12,9 +12,9 @@ const Musique = {
   /* quel morceau maintenant ? Le combat démarre vite et ne s'arrête qu'après quelques secondes de vrai calme */
   choisir(dt) {
     const M = Jeu.M; if (Jeu.etat !== 'jeu' || !M || !M.L) { this.combat = null; return 'menu'; } if (Jeu.pause || Jeu.fini) return this.on || 'e1';
-    const B = M.mo.find(m => MONSTRES[m.k].boss && !m.dort); if (B) { const k = ['m1', 'm2', 'm3', 'm4'][Math.max(0, BOSS.indexOf(B.k)) % 4]; /* le maître enrage : la musique passe à sa phase plus forte */ return k === 'm3' && B.pv < B.pvm / 2 ? 'm3b' : k; } if (M.mode === 'fuite') return 'fu';
+    const B = M.mode !== 'duel' && M.mo.find(m => MONSTRES[m.k].boss && !m.dort); if (B) { const k = ['m1', 'm2', 'm3', 'm4'][Math.max(0, BOSS.indexOf(B.k)) % 4]; /* le maître enrage : la musique passe à sa phase plus forte */ return k === 'm3' && B.pv < B.pvm / 2 ? 'm3b' : k; } if (M.mode === 'fuite') return 'fu';
     const T = Son.tension; if (T > .5) { this.chaud += dt; this.calme = 0; } else if (T < .25) { this.chaud = 0; this.calme += dt; }
-    if (!this.combat && (this.chaud > .7 || M.mode === 'veillee')) this.combat = 'c' + (this.nc++ % 9 + 1); else if (this.combat && this.calme > 7 && M.mode !== 'veillee') this.combat = null;
+    if (!this.combat && (this.chaud > .7 || M.mode === 'veillee' || M.mode === 'duel')) this.combat = 'c' + (this.nc++ % 9 + 1); else if (this.combat && this.calme > 7 && M.mode !== 'veillee' && M.mode !== 'duel') this.combat = null;
     return this.combat || this.LIEU[M.lieu] || 'e1';
   },
   maj(dt) {

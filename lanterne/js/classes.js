@@ -22,14 +22,14 @@ const classer = (p, k, so) => { p.cl = CLASSES[k] ? k : 'furie'; p.k = { ...K0, 
 /* expérience à gagner avec une classe pour ouvrir un sort : de plus en plus long (i = place du sort) */
 const coutSort = i => 480 + 170 * i;
 /* trois rangs : jauge (plus courte), force d'un sort réussi ou raté, durée du cercle qui se referme, marge pour appuyer */
-const RANGS = [{ nom: 'Simple', c: '#cfc8e0', jau: 1, ok: 1, rate: 1, marge: 0 }, { nom: 'Exigeant', c: '#8fd0ff', jau: .85, ok: 1.2, rate: .75, d: [.8, .8], marge: .1 }, { nom: 'Expert', c: '#ffd84f', jau: .7, ok: 1.4, rate: .65, d: [.5, .95], marge: .07 }];
+const RANGS = [{ nom: 'Simple', c: '#cfc8e0', jau: 1, ok: 1, rate: 1, marge: 0 }, { nom: 'Exigeant', c: '#8fd0ff', jau: 1, ok: 1.08, rate: .85, d: [.8, .8], marge: .1 }, { nom: 'Expert', c: '#ffd84f', jau: 1, ok: 1.15, rate: .8, d: [.5, .95], marge: .07 }];
 const rangSort = i => i < 7 ? 0 : i < 14 ? 1 : 2;
 const actif = (M, p, b) => !!(p.buf && p.buf[b] > M.T);
 const dansDome = (M, x, y) => (M.zones || []).some(z => z.k === 'dome' && dist(z.x, z.y, x, y) < z.r);
-const forceEq = (M, p) => p.k.fo * (actif(M, p, 'chant') ? 1.35 : 1) * (actif(M, p, 'pacte') ? 1.8 : 1) * (actif(M, p, 'sur') ? 2 : 1) * (M.j.some(q => q.cl === 'heraut' && !q.tombe && (q === p || dist(q.x, q.y, p.x, p.y) < 320)) ? 1.05 : 1);
+const forceEq = (M, p) => p.k.fo * (actif(M, p, 'chant') ? 1.35 : 1) * (actif(M, p, 'pacte') ? 1.6 : 1) * (actif(M, p, 'sur') ? 2 : 1) * (M.j.some(q => q.cl === 'heraut' && !q.tombe && (q === p || dist(q.x, q.y, p.x, p.y) < 320)) ? 1.05 : 1);
 /* les zones qu'on dirait vivantes : les monstres les attaquent */
 /* dégâts à faire pour remplir la jauge */
-const JAUGE = 2300;
+const JAUGE = 2150;
 /* les deux aiguilles du Cadran : angle et longueur */
 const AIGUILLES = z => [[z.a, z.r], [z.a * -.62 + 1, z.r * .66]];
 const LEURRES = { leurre: 1, golem: 1, appel: 1 };
@@ -46,7 +46,7 @@ Object.assign(Monde.prototype, {
     } return n;
   },
   buffer(p, k, d) { p.buf = p.buf || {}; p.buf[k] = this.T + d; this.ev(p.id, { t: 'buf', k, v: d }); },
-  fige(x, y, R, t) { this.zone({ k: 'arret', x, y, r: Math.min(R, 900), t, tout: R > 9000 ? 1 : 0 }); for (const m of this.mo) if (dist(m.x, m.y, x, y) < R) m.eto = Math.max(m.eto, MONSTRES[m.k].boss ? t * .4 : t); for (const b of this.tirs) if (!b.ami && dist(b.x, b.y, x, y) < R) b.vie = 0; },
+  fige(x, y, R, t) { this.zone({ k: 'arret', x, y, r: Math.min(R, 900), t, tout: R > 9000 ? 1 : 0 }); for (const m of this.mo) if (dist(m.x, m.y, x, y) < R) { const b = MONSTRES[m.k].boss; m.eto = Math.max(m.eto, b ? t * .4 : t); if (b) m.etoT = this.T; } for (const b of this.tirs) if (!b.ami && dist(b.x, b.y, x, y) < R) b.vie = 0; },
   /* une zone mobile avance et s'arrête (ou rebondit) contre les murs ; vrai si elle a touché */
   avancerZone(z, dt) { let t = 0; for (const [q, v] of [['x', 'vx'], ['y', 'vy']]) { const e = { x: z.x, y: z.y }; e[q] += z[v] * dt; if (!z.fant && this.L.pousse(e, z.r)) { t = 1; if (z.reb) z[v] *= -1; else z[v] = 0; } else z[q] = e[q]; } return t; },
   voisin(z, R, vue = 1) { let b = null, bd = R; for (const m of this.mo) if (!m.nt && m.k !== 'veilleur' && !m.dort) { const d = dist(m.x, m.y, z.x, z.y); if (d < bd && (!vue || this.L.vue(z.x, z.y, m.x, m.y))) { bd = d; b = m; } } return b; },
