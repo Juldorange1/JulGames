@@ -32,8 +32,8 @@ const ALTER = {
 const BENED = { f: { nom: 'Force', c: '#ffb457', desc: '+10 % de dégâts' }, r: { nom: 'Vie', c: '#ff7f9a', desc: '+10 % de vie' }, s: { nom: 'Vitesse', c: '#aef0c0', desc: '+4 % de vitesse' } };
 const infNeuf = () => ({ niv: 1, xp: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0, salles: 0 });
 const valEtage = P => 100 * (1 + .1 * (P - 1));
-/* ce que rapportent les combats : bien plus vite que la profondeur elle-même, pour que descendre paie toujours plus */
-const rente = P => valEtage(P) * (1.7 - .9 * Math.exp((1 - P) / 25));
+/* ce que rapportent les combats (max) et un étage fini (fin) : descendre paie un peu mieux, sans s'emballer */
+const RENTE = { max: .92, fin: .78 }, rente = P => valEtage(P) * (RENTE.max - (RENTE.max - .8) * Math.exp((1 - P) / 25));
 /* expérience pour passer au niveau suivant : au bon étage, chaque étage fini rapporte à peu près un niveau, au début comme à l'étage 100 */
 const besoinInf = L => Math.round(valEtage(L) * Math.min(1.5, .9 + L / 13));
 const ptsInf = d => d.niv - 1 - Object.values(d.tal).reduce((a, b) => a + b, 0);
@@ -47,7 +47,7 @@ function statsInf(d, mentor) {
 /* répartition automatique : équilibrée, avec un peu de tout */
 function repartirInf(d) { const P = { force: 3, vigueur: 3, vivacite: .7, souffle: .5, fortune: .6 }; while (ptsInf(d) > 0) { let b = null, bn = 1e9; for (const k in P) { const n = ((d.tal[k] || 0) + 1) / P[k]; if (n < bn) { bn = n; b = k; } } d.tal[b] = (d.tal[b] || 0) + 1; } }
 /* donne de l'expérience ; renvoie le nombre de niveaux gagnés */
-function gainInf(d, x, s) { const n = d.niv; d.xp += x * s.xp; while (d.xp >= besoinInf(d.niv)) { d.xp -= besoinInf(d.niv); d.niv++; } return d.niv - n; }
+function gainInf(d, x, s, P = 1) { const n = d.niv; /* un étage bien trop profond pour son niveau ne fait pas sauter dix niveaux d'un coup */ d.xp += x * s.xp * Math.min(1, valEtage(n + 8) / valEtage(P)); while (d.xp >= besoinInf(d.niv)) { d.xp -= besoinInf(d.niv); d.niv++; } return d.niv - n; }
 /* anciennes parties : les éclats et les améliorations d'arme n'existent plus, tout devient de l'expérience */
 function sansEclats(d) { let e = d.ecl || 0; for (const a of Object.values(d.arme || {})) { for (let i = 0; i < (a.p || 0); i++) e += Math.round(18 * (1 + i) ** 1.55); delete a.p; } delete d.ecl; if (e > 0) gainInf(d, e * 2.5, ST0); return d; }
 const armeInf = (d, k, n) => { const a = d.arme[k] || {}; return { k, n, r: a.r || 0, w: typeRar(k, a.r, a.w) }; };
