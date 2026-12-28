@@ -2,7 +2,7 @@
 'use strict';
 Object.assign(Monde.prototype, {
   majMonstre(m, dt) {
-    const L = this.L, B = MONSTRES[m.k], mur = m.k !== 'fantome'; m.ph += dt; if (m.gel > 0) m.gel -= dt; if (m.el === 4 && this.T - (m.touT || 0) > 2 && m.pv < m.pvm) m.pv = Math.min(m.pvm, m.pv + m.pvm * .07 * dt); if (m.flash > 0) m.flash -= dt;
+    if (m.lent) dt *= m.lent; const L = this.L, B = MONSTRES[m.k], mur = m.k !== 'fantome' && !m.passe; m.ph += dt; if (m.gel > 0) m.gel -= dt; if (m.el === 4 && this.T - (m.touT || 0) > 2 && m.pv < m.pvm) m.pv = Math.min(m.pvm, m.pv + m.pvm * .07 * dt); if (m.flash > 0) m.flash -= dt;
     m.x += m.vx * dt; m.y += m.vy * dt; const q = Math.exp(-dt * 8); m.vx *= q; m.vy *= q;
     if (m.brul > 0) { m.brul -= dt; m.brT = (m.brT || 0) + dt; if (m.brT > .33) { m.brT = 0; this.frapper(m, m.brulD, this.j.find(p => p.id === m.brulP), { k: 'flammes', doux: 1 }); if (m.pv <= 0) return; } }
     if (m.tire) { const T = m.tire, d = dist(T.x, T.y, m.x, m.y); T.t -= dt; if (d < 14 || T.t < 0) m.tire = null; else { const v = Math.min(d / dt, 900); m.x += (T.x - m.x) / d * v * dt; m.y += (T.y - m.y) / d * v * dt; } if (mur) L.pousse(m, m.r); return; }
@@ -15,14 +15,16 @@ Object.assign(Monde.prototype, {
     if (m.dort) { if (m.k === 'mimic' ? d < 82 : (d < 360 && vue) || d < 120) { m.dort = 0; m.chasse = 1; m.cd = Math.max(m.cd, .45); this.fx('eveil', m.x, m.y - m.r); } else return; }
     if (!vue && d > 1100 && !m.chasse && !B.boss) return;
     m.cd -= dt; const A = Math.atan2(c.y - m.y, c.x - m.x); let v = m.v; if (L.eau[L.id(Math.min(L.n - 1, caseDe(m.x)), Math.min(L.m - 1, caseDe(m.y)))]) v *= .75; if (m.brul > 0) v *= .85; if (m.gel > 0) { v *= .55; m.cd += dt * .5; } if (m.el === 1) m.cd -= dt * .6;
-    this['ia_' + m.k](m, dt, { c, d, vue, A, v, touche, prep: (t, x = {}) => { m.s = 'prep'; m.t = m.t0 = t * this.D.prep; Object.assign(m, x); } });
+    if (vue && d > 250 && PRESSES[m.k] && !c.lantC) v *= 1.3; if (this.poursuite(m, dt, { c, d, vue, A }, touche)) return;
+    this.bL = m.lent; this['ia_' + m.k](m, dt, { c, d, vue, A, v, touche, prep: (t, x = {}) => { m.s = 'prep'; m.t = m.t0 = t * this.D.prep; Object.assign(m, x); } }); this.bL = 0;
     if (touche() && m.surMur) { const f = m.surMur; m.surMur = null; f(); }
   },
   tuerSec(m) { const i = this.mo.indexOf(m); if (i >= 0) this.mo.splice(i, 1); m.pv = 0; },
   cible(m) {
     if (m.flamme) return this.lantCible = Object.assign(this.lantCible || { lantC: 1 }, { x: this.lant.x, y: this.lant.y });
+    if (this.zones.length && !MONSTRES[m.k].boss) { const z = this.leurreDe(m); if (z) return z; }
     let b = null, bd = 1e9; const L = this.L, i = L.id(Math.min(L.n - 1, caseDe(m.x)), Math.min(L.m - 1, caseDe(m.y)));
-    for (const p of this.j) if (!p.tombe) { const d = this.fluxDe(p)[i] * PAS + dist(p.x, p.y, m.x, m.y) * .3; if (d < bd) { bd = d; b = p; } } return b;
+    for (const p of this.j) if (!p.tombe) { const d = this.fluxDe(p)[i] * PAS + dist(p.x, p.y, m.x, m.y) * .3 + (this.cache(p) ? 1e6 : 0); if (d < bd) { bd = d; b = p; } } return b;
   },
   /* aller vers un point par le chemin le plus court */
   aller(m, x, y, v, dt) {
@@ -32,12 +34,13 @@ Object.assign(Monde.prototype, {
   },
   /* corps à corps par élan : prépare, bondit, souffle. Seul l'élan blesse. */
   elan(m, dt, o, { porte, prep, v, dur, dmg, repos }) {
-    if (m.s === 'prep') { m.t -= dt; if (m.t > .16) m.a += borne(angDiff(m.a, o.A), -dt * 8, dt * 8); if (m.t <= 0) { m.s = 'fr'; m.t = dur; m.fr = this.dg(m, dmg); m.nf++; } return true; }
+    if (m.s === 'prep') { m.t -= dt; if (m.t > .16) m.a += borne(angDiff(m.a, o.A), -dt * 8, dt * 8); if (m.t <= 0) { /* feinte : il retient son coup, vise de nouveau, puis frappe */ if (!m.fei && (m.el === 6 || this.hz.chance(borne((this.force - 2) * .045, 0, .32) * this.D.nb))) { m.fei = 1; m.t = m.t0 = .3; m.a = o.A; this.fx('feinte', m.x, m.y, { r: m.r }); return true; } m.fei = 0; m.s = 'fr'; m.t = dur; m.fr = this.dg(m, dmg); m.nf++; } return true; }
     if (m.s === 'fr') { m.t -= dt; m.x += Math.cos(m.a) * v * dt; m.y += Math.sin(m.a) * v * dt; if (o.c.lantC && dist(m.x, m.y, o.c.x, o.c.y) < m.r + 24 && !m.mordu) { m.mordu = 1; this.mord(m); } if (m.t <= 0) { m.s = 'rec'; m.t = repos; m.fr = 0; m.mordu = 0; m.cd = repos + .3; } return true; }
     if (m.s === 'rec') { m.t -= dt; if (m.t <= 0) m.s = 'va'; return true; }
     if (o.vue && o.d < porte && m.cd <= 0) { m.a = o.A; o.prep(prep); return true; } return false;
   },
-  mord(m) { this.huile = Math.max(0, this.huile - 3.2 * this.D.dmg); this.fx('mord', this.lant.x, this.lant.y); },
+  /* seule façon de perdre la grande lanterne : un monstre la frappe */
+  mord(m) { const v = MORSURE * (MONSTRES[m.k].boss ? 2 : 1) * this.D.dmg; this.vl = Math.max(0, this.vl - v); this.fx('mord', this.lant.x, this.lant.y, { v: Math.round(v * 10) / 10, a: Math.round(m.x), b: Math.round(m.y), r: m.r }); },
   ia_rampant(m, dt, o) { if (!this.elan(m, dt, o, { porte: 165, prep: .46, v: 540, dur: .3, dmg: 16, repos: .6 })) { const s = Math.sin(m.ph * 2.3) * 40; this.aller(m, o.c.x + (o.vue ? Math.cos(o.A + 1.57) * s : 0), o.c.y + (o.vue ? Math.sin(o.A + 1.57) * s : 0), o.v, dt); } },
   ia_mimic(m, dt, o) { if (!this.elan(m, dt, o, { porte: 175, prep: .38, v: 640, dur: .3, dmg: 30, repos: .5 })) this.aller(m, o.c.x, o.c.y, o.v, dt); },
   ia_nuee(m, dt, o) { if (!this.elan(m, dt, o, { porte: 190, prep: .34, v: 470, dur: .42, dmg: 8, repos: .3 })) { if (o.vue && o.d < 210) { const a = o.A + Math.PI + Math.sin(m.ph * 3) * 1.4 + m.id % 6; this.aller(m, o.c.x + Math.cos(a) * 140, o.c.y + Math.sin(a) * 140, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt); } },
@@ -47,7 +50,7 @@ Object.assign(Monde.prototype, {
     if (m.s === 'fr2') { m.t -= dt; m.a += borne(angDiff(m.a, o.A), -dt * 1.6, dt * 1.6); if (m.t <= 0) { m.t = .19; m.nb--; if (o.c.lantC) { this.mord(m); m.nb = 0; } const v = 330 + this.force * 5; this.tir({ x: m.x + Math.cos(m.a) * 14, y: m.y + Math.sin(m.a) * 14, vx: Math.cos(m.a) * v, vy: Math.sin(m.a) * v, r: 8, dmg: this.dg(m, 13), vie: 2.6 }); this.fx('crache', m.x, m.y); if (m.nb <= 0) { m.s = 'va'; m.cd = 1.7; } } return; }
     if (o.vue && o.d < 460) { m.a += borne(angDiff(m.a, o.A), -dt * 7, dt * 7); if (m.cd <= 0) return o.prep(.42); if (o.d < 210) { m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 330) this.aller(m, o.c.x, o.c.y, o.v, dt); else { const s = m.id % 2 ? 1 : -1; m.x += Math.cos(o.A + 1.57 * s) * o.v * .6 * dt; m.y += Math.sin(o.A + 1.57 * s) * o.v * .6 * dt; } } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
-  ia_boutefeu(m, dt, o) { if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { if (o.c.lantC && o.d < 110) this.mord(m); this.tuerSec(m); this.fx('mort', m.x, m.y, { m: m.k, r: m.r }); } return; } if (o.vue && o.d < 78) { o.prep(.68); this.danger({ x: m.x, y: m.y, r: 96, t: .67, dmg: this.dg(m, 34), k: 'explo', mo: 70 * (1 + .15 * this.force), casse: 1, m: m.id }); return; } this.aller(m, o.c.x, o.c.y, o.v, dt); },
+  ia_boutefeu(m, dt, o) { if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { if (o.c.lantC && o.d < 110) this.mord(m); this.tuerSec(m); this.fx('mort', m.x, m.y, { m: m.k, r: m.r }); } return; } if (o.vue && o.d < 78) { o.prep(.68); this.danger({ x: m.x, y: m.y, r: 96, t: .67, dmg: this.dg(m, 34), k: 'explo', mo: 70 * (this.mode === 'infini' ? this.kPv : 1 + .15 * this.force), casse: 1, m: m.id }); return; } this.aller(m, o.c.x, o.c.y, o.v, dt); },
   ia_ombre(m, dt, o) {
     const e = (m.tE = (m.tE || 0) - dt) > 0 ? m.ecl : (m.tE = .15, m.ecl = this.eclaire(m.x, m.y)); m.fuitL = e;
     if (e) { m.s = 'va'; m.fr = 0; m.pv -= m.pvm * .1 * dt; if (m.pv <= 0) return this.tuer(m, null); const l = this.lampe(m.x, m.y), a = Math.atan2(m.y - l.y, m.x - l.x); m.a = a; m.x += Math.cos(a) * m.v * .9 * dt; m.y += Math.sin(a) * m.v * .9 * dt; m.cd = Math.max(m.cd, .3); return; }
@@ -81,14 +84,17 @@ Object.assign(Monde.prototype, {
     if (m.s === 'prep') { m.t -= dt; m.a = o.A; if (m.t <= 0) { m.s = 'va'; m.cd = 2.6; if (o.c.lantC) this.mord(m); else this.tir({ x: m.x, y: m.y, vx: Math.cos(o.A) * 175, vy: Math.sin(o.A) * 175, r: 12, dmg: this.dg(m, 18), vie: 4.2, suit: 1.5, k: 'orbe' }); this.fx('crache', m.x, m.y); } return; }
     if (o.vue) { m.a = o.A; if (m.cd <= 0 && o.d < 520) return o.prep(.5); if (o.d < 270) { m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 420) this.aller(m, o.c.x, o.c.y, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
-  ia_veilleur(m, dt, o) { m.vT = (m.vT || 0) + dt; m.fr = 40 * this.D.dmg; m.cn = (m.cn || 0) + dt; if (m.cn > 1.1) { m.cn = 0; m.nf++; } this.aller(m, o.c.x, o.c.y, Math.min(o.v + m.vT * (this.mode === 'fuite' ? 1.5 : 3.5), 325), dt); },
+  ia_veilleur(m, dt, o) { m.vT = (m.vT || 0) + dt; m.fr = 34 * this.D.dmg * (this.mode === 'infini' ? this.kDg : 1); m.cn = (m.cn || 0) + dt; if (m.cn > 1.1) { m.cn = 0; m.nf++; }
+    this.aller(m, o.c.x, o.c.y, Math.min(o.v + m.vT * 3.5, 335), dt); },
 
   /* ───── maîtres ───── enchaînement fixe, qui s'apprend ; plus rapide sous la moitié de la vie */
   boss(m, dt, o, suite) {
     const rage = m.pv < m.pvm / 2; if (rage && !m.rage) { m.rage = 1; this.fx('rage', m.x, m.y); this.tous({ t: 'msg', k: 'rage' }); }
+    /* enragé : le sol explose aussi sous les pieds, impossible de rester sur place */
+    if (m.rage && this.D.nb >= 1 && !(m.eto > 0) && (m.tP = (m.tP ?? 2) - dt) <= 0) { m.tP = 3.6; for (const p of this.vivants()) this.danger({ x: p.x + (p.vx || 0) * .3, y: p.y + (p.vy || 0) * .3, r: 54, t: .85, dmg: this.dg(m, 18), k: 'ombre', m: m.id, libre: 1 }); }
     if (m.att) { m.t -= dt; if (m.att.p) m.att.p(dt); if (m.t <= 0) { const f = m.att.f; m.att = null; m.cd = rage ? .55 : .95; m.fr = 0; m.s = 'va'; if (f) f(); } return; }
     if (m.cd <= 0 && (o.vue || m.cd < -3)) { m.pas = ((m.pas ?? -1) + 1) % suite.length; suite[m.pas](rage); return; }
-    if (o.d > 120) this.aller(m, o.c.x, o.c.y, o.v, dt); else m.a += borne(angDiff(m.a, o.A), -dt * 6, dt * 6);
+    if (dm(m, o.c.x, o.c.y) > m.r + 80) this.aller(m, o.c.x, o.c.y, o.v, dt); else m.a += borne(angDiff(m.a, o.A), -dt * 6, dt * 6);
   },
   ia_minotaure(m, dt, o) {
     const charge = n => () => { m.s = 'prep'; m.t = m.t0 = m.rage ? .5 : .68; m.typ = 1; m.att = { p: q => { if (m.t > .2) m.a += borne(angDiff(m.a, o.A), -q * 6, q * 6); }, f: () => { m.s = 'fr'; m.t = 1.1; m.fr = this.dg(m, 34); m.nf++; let fini = false; m.att = { p: q => { if (fini) return; m.x += Math.cos(m.a) * 760 * q; m.y += Math.sin(m.a) * 760 * q; const r = this.L.rayon(m.x, m.y, Math.cos(m.a), Math.sin(m.a), m.r + 8); if (r.f) { fini = true; this.casser(m.x, m.y, m.r + 14); this.fx('choc', m.x, m.y); m.fr = 0; m.t = 0; } }, f: () => { if (n > 1 && m.rage) charge(n - 1)(); else if (fini) m.eto = 1.1; } }; } }; };

@@ -19,3 +19,30 @@ quand même les auteurs. Le volume de chaque morceau est égalisé dans `js/musi
 | `combat5.ogg` | Swordfight III | Kistol | https://opengameart.org/content/swordfight-iii |
 | `maitre1.mp3` | Epic Boss Battle | Juhani Junkala | https://opengameart.org/content/boss-battle-music |
 | `maitre2.mp3` | Boss Battle Theme | Cleyton Kauffman | https://opengameart.org/content/boss-battle-theme |
+| `explore6.mp3` | Underwater Theme II | Cleyton Kauffman | https://opengameart.org/content/underwater-theme-ii |
+| `explore7.mp3` | Chamber Battle | Bobjt | https://opengameart.org/content/chamber-battle |
+| `explore8.mp3` | Predynastic Dawn | Bobjt | https://opengameart.org/content/predynastic-dawn |
+| `explore9.mp3` | Ghosts Heroes | Bobjt | https://opengameart.org/content/ghosts-heroes |
+| `explore10.ogg` | Dark Shrine Loop | yd (qubodup) | https://opengameart.org/content/dark-shrine-loop |
+| `combat6.ogg` | Heavy Battle 2 | MintoDog | https://opengameart.org/content/heavy-battle-2 |
+| `combat7.ogg` | Final Hour | isaiah658 | https://opengameart.org/content/final-hour |
+| `combat8.mp3` | Prepare to Fight | Basil | https://opengameart.org/content/prepare-to-fight |
+| `combat9.mp3` | Medieval: Battle | RandomMind | https://opengameart.org/content/medieval-battle |
+| `fuite.ogg` | Last One Standing | Centurion_of_war | https://opengameart.org/content/last-one-standing |
+| `maitre3.ogg`, `maitre3b.ogg` | Final Stand (phases 1 et 2) | Centurion_of_war | https://opengameart.org/content/final-stand-0 |
+| `maitre4.ogg` | Evil Boss Music | Kosmo The Cat | https://opengameart.org/content/evil-boss-music |
+
+## Bruitages (`sfx/`)
+
+Tous en **CC0** aussi, déjà présents dans ce dépôt.
+
+| Fichiers | Source | Auteur |
+|---|---|---|
+| `explo_grosse`, `explo_moyenne`, `laser`, `tele`, `missile`, `charge` | https://opengameart.org/content/50-cc0-sci-fi-sfx | rubberduck |
+| `pouvoir` | https://opengameart.org/content/60-cc0-sci-fi-sfx | rubberduck |
+| `explo_petite`, `choc1-3`, `tir_lourd`, `gong`, `parade` | https://opengameart.org/content/100-cc0-sfx | rubberduck |
+| `blesse`, `blesse2`, `verre1` | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx | rubberduck |
+| `touche1`, `touche2` | https://opengameart.org/content/10-impactshield-blocks | StarNinjas |
+| `cri1-4` | https://opengameart.org/content/monster-sound-effects-pack | Ogrebane |
+| `swish1-3` | https://opengameart.org/content/swishes-sound-pack | artisticdude |
+| `porte`, `cristal`, `casse` | https://kenney.nl | Kenney |

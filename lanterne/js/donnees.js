@@ -23,6 +23,28 @@ const ICO = {
   lentille: 'M3 12h5M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM18 12h4M12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',
   mines: 'M5 16a7 7 0 0 1 14 0zM3 19h18M12 9V6M12 3.500v.01M7 10L5 8M17 10l2-2',
   fleau: 'M3 21l7-7M10 14l2-3 1.500 1 1-2.500M17 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM17 1.500V4M21 8h2M20 5l1.500-1.500M20 11l1.500 1.500',
+  fouet: 'M3 20l5-5M8 15c5-5 0-9 5-11s8 3 4 6-6 1-4 5 8 2 8-1M20 16l1-3M20 16l-3 1',
+  javelot: 'M3 21L16 8M14 6l7-3-3 7-4-0zM5 16l3 3M8 13l3 3',
+  fronde: 'M4 21c0-8 4-12 9-14M7 21c1-7 5-10 9-11M16 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM3 21h5',
+  fil: 'M5 3a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM19 16a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM7 7l10 10M4 14l3-1M13 6l1-3M17 11l3-1M9 18l-1 3',
+  revolver: 'M3 7h17v4h-8c0 3-2 3-3 3l-1 6H3l1.500-8L3 11zM12 11c0 1 .5 2 2 2M16 7V5M9.500 8.500v1',
+  aimant: 'M5 3h5v9a2 2 0 0 0 4 0V3h5v9a7 7 0 0 1-14 0zM5 7h5M14 7h5M3 20l2-2M21 20l-2-2M12 23v-2',
+  lucioles: 'M7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 2v1M3 7h1M10 7h1M17 6v1M21 11h1M14 11h-1M5 17h1M12 17h1M9 21v1',
+  givre: 'M4 21L13 12M16 2v14M9 9h14M11 4l10 10M21 4L11 14M16 5l-2-2M16 5l2-2M19 9l2-2M19 9l2 2',
+  tambour: 'M4 8c0-3 16-3 16 0v8c0 4-16 4-16 0zM4 8c0 3 16 3 16 0M7 10.500l3 7M17 10.500l-3 7M3 3l5 4M21 3l-5 4',
+  aiguille: 'M2 15l15-6 5-2-4 4L6 17zM8 12l1-4 5-2M6 17l-3 4M12 11l1 3',
+  disque: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3c3 1 4 3 4 5M21 12c-1 3-3 4-5 4M12 21c-3-1-4-3-4-5M3 12c1-3 3-4 5-4',
+  lamevol: 'M21 3l-8 4-4 8 8-4zM9 15l-4 4M4 10c2-1 3-3 3-6M10 21c1-2 3-3 6-3M3 21l2-2',
+  rapiere: 'M21 3L8 16M5 13c0 4 2 6 6 6M8 16l-5 5M12 19c3-1 3-5 0-7-2-3-6-3-7 0',
+  presse: 'M3 5h18M3 19h18M7 9h10v6H7zM12 5v4M12 15v4',
+  helice: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10V2M13.700 13l7 4M10.300 13l-7 4',
+  pluie: 'M6 2v7M12 5v8M18 2v7M4 15l2-4 2 4M10 19l2-4 2 4M16 15l2-4 2 4M4 21h16',
+  feuille: 'M4 20C4 9 10 4 20 4c0 10-5 16-13 15M4 20c3-6 7-9 11-11',
+  soleil: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1.500v2.500M12 20v2.500M1.500 12H4M20 12h2.500M4.500 4.500l2 2M17.500 17.500l2 2M19.500 4.500l-2 2M6.500 17.500l-2 2',
+  corail: 'M12 22V10M12 16c-5 0-7-3-7-8M12 13c5 0 7-3 7-8M5 11L2 9M19 9l3-2M12 10c-1-3 0-5 0-8',
+  champi: 'M3 12c0-5 4-9 9-9s9 4 9 9zM9 12c0 4-1 6-2 8h10c-1-2-2-4-2-8M8 8h.01M13 6h.01M16 9h.01',
+  fleur: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10c-3-3-2-7 0-7s3 4 0 7M14 12c3-3 7-2 7 0s-4 3-7 0M12 14c3 3 2 7 0 7s-3-4 0-7M10 12c-3 3-7 2-7 0s4-3 7 0',
+  monde: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c4 4 4 14 0 18M12 3c-4 4-4 14 0 18',
   vague: 'M2 9c4-6 7-1 6 2 4-5 8-2 6 2 3-3 6-3 8-1M2 18c3-3 5-3 7 0s5 3 7 0 4-2 6 0',
   stats: 'M4 20V11M10 20V4M16 20v-7M21 20H2',
   lanterne: 'M8 8h8l1.500 11h-11zM9 8c0-4 6-4 6 0M6 21.500h12M12 11.500c2 2 1.500 4.500 0 4.500s-2-2.500 0-4.500',
@@ -43,8 +65,10 @@ const ICO = {
   crane: 'M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14zM9 11h.01M15 11h.01M12 14v2',
   flamme: 'M12 21c-4 0-6-2.500-6-6 0-4 4-6 4-11 5 3 8 7 8 11 0 3.500-2 6-6 6z',
   esquive: 'M3 8h10M3 12h7M3 16h10M14 5l7 7-7 7',
+  divin: 'M12 6l1.8 4.2L18 12l-4.2 1.8L12 18l-1.8-4.2L6 12l4.2-1.8zM5 4a10.5 10.5 0 0 1 14 0M4 19l2-2M20 19l-2-2',
   chrono: 'M12 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 10v4l3 2M10 2.500h4',
-  secours: 'M12 2.500c3.500 4 5.500 6.500 5.500 10a5.500 5.500 0 0 1-11 0c0-3.500 2-6 5.500-10zM12 10v5M9.500 12.500h5M7 21.500h10',
+  clavier: 'M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M9.500 14h5M18 14h.01', son: 'M3 9v6h4l5 4V5L7 9zM16 9a4 4 0 0 1 0 6M18.500 6a8 8 0 0 1 0 12', muet: 'M3 9v6h4l5 4V5L7 9zM16 9l6 6M22 9l-6 6',
+  secours: 'M12 21C6 16 3 13 3 9c0-2.500 2-4.500 4.500-4.500 2 0 3.500 1 4.500 2.800 1-1.800 2.500-2.800 4.500-2.800C19 4.500 21 6.500 21 9c0 4-3 7-9 12zM12 9v6M9 12h6',
   profondeur: 'M12 3v17M6 14l6 6 6-6M4 5h4M16 5h4',
   carte: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
   succes: 'M7 4h10v5a5 5 0 0 1-10 0zM7 5H4c0 4 1.500 5 3 5M17 5h3c0 4-1.500 5-3 5M12 14v4M8 21h8M9 18h6',
@@ -58,50 +82,70 @@ const ICO = {
   lune: 'M20 14A8.500 8.500 0 0 1 10 4a8.500 8.500 0 1 0 10 10z',
   voute: 'M3 21V11a9 9 0 0 1 18 0v10M8 21v-9a4 4 0 0 1 8 0v9M3 21h18',
   cornes: 'M3 3c0 5 2 7 5 7M21 3c0 5-2 7-5 7M8 10h8l-1 8-3 3-3-3zM10 13h.01M14 13h.01',
+  infini: 'M8 8.500c-6.500 0-6.500 7 0 7 4 0 4-7 8-7 6.500 0 6.500 7 0 7-4 0-4-7-8-7z',
   robot: 'M5 9h14v10H5zM12 9V5M12 3.500v.01M9 13v2M15 13v2M2.500 12v4M21.500 12v4',
 };
 /* ───── ARMES ───── type : comment on s'en sert. Les dégâts montent avec le niveau de l'arme (l'étage où on la trouve). */
 const ARMES = {
-  dagues: { nom: 'Dagues', c: '#c9d6e8', dmg: 32, cd: .22, portee: 78, arc: 1.5, desc: 'Très rapides. Dans le dos : dégâts ×2,5.', art: 'Esquive à travers le monstre, puis frappe-le dans le dos.' },
+  dagues: { nom: 'Dagues', c: '#c9d6e8', dmg: 34, cd: .22, portee: 78, arc: 1.5, desc: 'Très rapides. Dans le dos : dégâts ×2,5.', art: 'Esquive à travers le monstre, puis frappe-le dans le dos.' },
   epee: { nom: 'Épée', c: '#ffe2a0', dmg: 53, cd: .38, portee: 104, arc: 2.5, desc: 'Grand coup large qui renvoie les projectiles.', art: 'Un projectile renvoyé fait trois fois plus mal.' },
   lance: { nom: 'Lance', c: '#8fe0c0', dmg: 42, cd: .44, portee: 184, larg: 26, desc: 'Transperce tout en ligne droite.', art: 'La pointe fait ×1,6 : reste juste à bonne distance.' },
-  marteau: { nom: 'Marteau', c: '#ff9b6a', dmg: 78, cd: .36, charge: .6, desc: 'Maintiens pour charger, relâche pour écraser. Assomme et casse les murs fissurés.', art: 'Un marteau bien chargé vide tout un couloir.' },
+  marteau: { nom: 'Marteau', c: '#ff9b6a', dmg: 58, cd: .36, charge: .6, desc: 'Maintiens pour charger, relâche pour écraser. Assomme et casse les murs fissurés.', art: 'Un marteau bien chargé vide tout un couloir.' },
   arc: { nom: 'Arc', c: '#b6e36a', dmg: 26, cd: .14, charge: .52, desc: 'Maintiens pour tendre. Tendu à fond, il transperce.', art: 'Relâche pile à la fin : tir parfait, dégâts ×1,5.' },
-  ricochet: { nom: 'Arbalète à ricochets', c: '#6ad8ff', dmg: 30, cd: .36, desc: 'Le carreau rebondit 5 fois. +50 % de dégâts par rebond.', art: 'Vise le mur, pas le monstre : tu touches derrière les angles.' },
-  boomerang: { nom: 'Boomerang', c: '#ffd34a', dmg: 34, cd: .6, desc: 'Traverse à l’aller et au retour.', art: 'Bouge pendant le retour : il passe où tu veux.' },
-  foudre: { nom: 'Bâton de foudre', c: '#a99bff', dmg: 26, cd: .42, portee: 300, desc: 'Vise tout seul et saute sur 4 monstres.', art: 'Dans l’eau, la foudre fait ×1,6.' },
-  flammes: { nom: 'Souffle de feu', c: '#ff7a3c', dmg: 7.5, cd: .1, portee: 165, arc: .62, desc: 'Maintiens pour brûler tout ce qui est devant.', art: 'Recule en soufflant : les monstres brûlent en te suivant.' },
+  ricochet: { nom: 'Arbalète à ricochets', c: '#6ad8ff', dmg: 34, cd: .36, desc: 'Le carreau rebondit 5 fois. +50 % de dégâts par rebond.', art: 'Vise le mur, pas le monstre : tu touches derrière les angles.' },
+  boomerang: { nom: 'Boomerang', c: '#ffd34a', dmg: 36, cd: .6, desc: 'Traverse à l’aller et au retour.', art: 'Bouge pendant le retour : il passe où tu veux.' },
+  foudre: { nom: 'Bâton de foudre', c: '#a99bff', dmg: 30, cd: .42, portee: 300, desc: 'Vise tout seul et saute sur 4 monstres.', art: 'Dans l’eau, la foudre fait ×1,6.' },
+  flammes: { nom: 'Souffle de feu', c: '#ff7a3c', dmg: 8.4, cd: .1, portee: 165, arc: .62, desc: 'Maintiens pour brûler tout ce qui est devant.', art: 'Recule en soufflant : les monstres brûlent en te suivant.' },
   bombes: { nom: 'Bombes', c: '#ff5f7e', dmg: 78, cd: .85, desc: 'Lancées où tu vises. Cassent les murs fissurés.', art: 'Lance-les là où le monstre sera, pas là où il est.' },
-  chaine: { nom: 'Chaîne', c: '#d0b48a', dmg: 46, cd: .55, portee: 360, desc: 'Attrape un monstre et le ramène, ou t’attire vers un mur.', art: 'Lance-la sur les murs pour traverser le labyrinthe à toute vitesse.' },
-  bouclier: { nom: 'Bouclier', c: '#7fb0ff', dmg: 44, cd: .35, portee: 88, arc: 2.0, desc: 'Maintiens pour bloquer devant toi. Relâche pour frapper.', art: 'Chaque coup bloqué est rendu : +45 dégâts, sans limite.' },
+  chaine: { nom: 'Chaîne', c: '#d0b48a', dmg: 52, cd: .55, portee: 360, desc: 'Attrape un monstre et le ramène, ou t’attire vers un mur.', art: 'Lance-la sur les murs pour traverser le labyrinthe à toute vitesse.' },
+  bouclier: { nom: 'Bouclier', c: '#7fb0ff', dmg: 53, cd: .35, portee: 88, arc: 2.0, desc: 'Maintiens pour bloquer devant toi. Relâche pour frapper.', art: 'Chaque coup bloqué est rendu : +45 dégâts, sans limite.' },
 };
 Object.assign(ARMES, {
-  faux: { nom: 'Faux', c: '#b8f0d8', dmg: 84, cd: .62, portee: 152, r0: 84, dif: 2, desc: 'Tourne tout autour de toi, mais seul le bord de la lame coupe. Trop près : rien.', art: 'Garde les monstres juste au bout de la lame.' },
-  katana: { nom: 'Lame éclair', c: '#ff9ecb', dmg: 92, cd: .5, charge: .34, portee: 250, larg: 40, dif: 3, desc: 'Maintiens, relâche : tu traverses tout en tranchant. Tu n’es pas protégé à l’arrivée.', art: 'Chaque monstre tué la recharge aussitôt : enchaîne les bonds.' },
-  griffes: { nom: 'Griffes de sang', c: '#ff4b5c', dmg: 46, cd: .19, portee: 72, arc: 1.7, dif: 3, desc: 'Chaque coup te coûte 2 points de vie. Chaque mort t’en rend 6.', art: 'Achève les monstres blessés : c’est là que tu regagnes ta vie.' },
+  faux: { nom: 'Faux', c: '#b8f0d8', dmg: 68, cd: .62, portee: 152, r0: 84, dif: 2, desc: 'Tourne tout autour de toi, mais seul le bord de la lame coupe. Trop près : rien.', art: 'Garde les monstres juste au bout de la lame.' },
+  katana: { nom: 'Lame éclair', c: '#ff9ecb', dmg: 120, cd: .5, charge: .34, portee: 250, larg: 40, dif: 3, desc: 'Maintiens, relâche : tu traverses tout en tranchant. Tu n’es pas protégé à l’arrivée.', art: 'Chaque monstre tué la recharge aussitôt : enchaîne les bonds.' },
+  griffes: { nom: 'Griffes de sang', c: '#ff4b5c', dmg: 48, cd: .19, portee: 72, arc: 1.7, dif: 3, desc: 'Chaque coup te coûte 2 points de vie. Chaque mort t’en rend 6.', art: 'Achève les monstres blessés : c’est là que tu regagnes ta vie.' },
   poings: { nom: 'Poings', c: '#ffc48a', dmg: 20, cd: .15, portee: 58, arc: 1.7, dif: 3, desc: 'Chaque coup de suite fait +8 % de dégâts, sans limite. Une seconde sans toucher, ou un coup reçu, et tout est perdu.', art: 'Passe d’un monstre à l’autre sans jamais t’arrêter de frapper.' },
-  toupie: { nom: 'Toupie', c: '#ffe95c', dmg: 34, cd: .9, dif: 3, desc: 'Rebondit partout, de plus en plus vite. Après un rebond, elle te blesse aussi.', art: 'Lance-la dans un couloir étroit et reste derrière un angle.' },
-  tromblon: { nom: 'Tromblon', c: '#d9a066', dmg: 17, cd: .26, dif: 2, desc: 'Deux tirs dévastateurs de près, puis une longue recharge. Le recul te projette en arrière.', art: 'Tire en reculant : le recul te sort du danger.' },
+  toupie: { nom: 'Toupie', c: '#ffe95c', dmg: 31, cd: .9, dif: 3, desc: 'Rebondit partout, de plus en plus vite. Après un rebond, elle te blesse aussi.', art: 'Lance-la dans un couloir étroit et reste derrière un angle.' },
+  tromblon: { nom: 'Tromblon', c: '#d9a066', dmg: 18.4, cd: .26, dif: 2, desc: 'Deux tirs dévastateurs de près, puis une longue recharge. Le recul te projette en arrière.', art: 'Tire en reculant : le recul te sort du danger.' },
   lentille: { nom: 'Lentille', c: '#fff0a8', dmg: 5.5, cd: .08, portee: 620, larg: 10, dif: 2, desc: 'Rayon fin et précis. Plus tu le tiens, plus il fait mal ; trop longtemps, il surchauffe.', art: 'Lâche juste avant la surchauffe.' },
-  mines: { nom: 'Mines', c: '#8df06a', dmg: 125, cd: .4, dif: 2, desc: 'Pose jusqu’à 5 mines à tes pieds. Elles explosent sous les monstres.', art: 'Prépare le couloir, puis attire tout le monde dessus.' },
+  mines: { nom: 'Mines', c: '#8df06a', dmg: 160, cd: .4, dif: 2, desc: 'Pose jusqu’à 5 mines à tes pieds. Elles explosent sous les monstres.', art: 'Prépare le couloir, puis attire tout le monde dessus.' },
   fleau: { nom: 'Fléau', c: '#c4b2ff', dmg: 40, cd: .1, portee: 150, dif: 3, desc: 'Une boule au bout d’une chaîne. Maintiens pour l’allonger et tourne ta visée : plus elle va vite, plus elle fait mal.', art: 'Fais de grands cercles avec la souris sans jamais t’arrêter.' },
+  /* armes qui demandent un vrai entraînement */
+  tambour: { nom: 'Tambour de guerre', c: '#ff8f5a', dmg: 44, cd: .2, portee: 118, dif: 3, desc: 'Frappe tout autour de toi. Appuie en rythme, quand l’anneau touche ton personnage : chaque coup juste ajoute 15 % de dégâts, sans limite. Hors rythme, ou touché : tout est perdu.', art: 'Ne maintiens pas la touche : un appui par battement, même pendant les esquives.' },
+  aiguille: { nom: 'Long fusil', c: '#9fe0ff', dmg: 142, cd: .25, charge: .95, portee: 640, larg: 10, dif: 3, desc: 'Maintiens pour viser, relâche pour tirer un trait très fin. Plus le monstre est loin, plus il fait mal ; de près, presque rien.', art: 'Relâche pile à la fin de la charge : dégâts ×1,35.' },
+  disque: { nom: 'Disque', c: '#5fe8c8', dmg: 68, cd: .12, dif: 3, desc: 'Un seul disque, qui rebondit partout. Rattrape-le au vol : +25 % de dégâts à chaque fois, sans limite. Raté : il met du temps à revenir et tout est perdu.', art: 'Lance-le de biais et cours là où il va revenir.' },
+  lamevol: { nom: 'Lame fantôme', c: '#c89bff', dmg: 47, cd: .7, portee: 520, dif: 3, desc: 'Lance la lame, puis appuie encore : tu apparais là où elle est et tu tranches tout autour. Plus tu viens de loin, plus tu fais mal.', art: 'Lance-la derrière les monstres, puis repars avec une esquive.' },
+  fouet: { nom: 'Fouet', c: '#f0a878', dmg: 30, cd: .5, portee: 300, dif: 3, desc: 'Seul le bout du fouet claque : il frappe à l’endroit exact que tu vises et fait trois fois plus mal. Le reste de la lanière effleure à peine.', art: 'Pose le petit cercle pile sur le monstre, pas devant ni derrière.' },
+  javelot: { nom: 'Javelot', c: '#ffcf6a', dmg: 205, cd: .2, dif: 3, desc: 'Un seul javelot, qui transperce tout et se plante. Va le ramasser : chaque lancer de suite fait +20 % de dégâts, sans limite. Si tu l’oublies, il revient seul et tout est perdu.', art: 'Lance-le là où tu voulais aller, pas derrière toi.' },
+  fronde: { nom: 'Fronde', c: '#d8c4a0', dmg: 62, cd: .18, dif: 2, desc: 'Maintiens : la pierre tourne autour de toi. Relâche quand elle est dans le grand arc devant toi : tir parfait. Sinon, elle part moins fort.', art: 'Chaque tour ajoute 20 % de dégâts, jusqu’à 5 tours.' },
+  fil: { nom: 'Fil tranchant', c: '#e6ecff', dmg: 104, cd: .3, portee: 380, dif: 3, desc: 'Plante un crochet : un fil te relie à lui et coupe les monstres quand il les balaie. Plus tu bouges vite en travers, plus il coupe. Appuie encore : il se referme d’un coup.', art: 'Une esquive de côté fait passer le fil à toute vitesse.' },
+  revolver: { nom: 'Revolver', c: '#ffb070', dmg: 31, cd: .2, dif: 3, desc: 'Six balles, puis il recharge. Pendant la recharge, appuie quand l’aiguille passe dans la zone claire : c’est instantané et les six suivantes font +60 %. Raté : la recharge dure plus longtemps.', art: 'Ne maintiens pas la touche en fin de chargeur : prépare ton appui.' },
+  aimant: { nom: 'Gant magnétique', c: '#ff7aa8', dmg: 50, cd: .35, portee: 160, arc: 1.5, dif: 3, desc: 'Maintiens : tu avales les tirs ennemis devant toi et tu attires les petits monstres. Relâche : tout repart, et chaque tir avalé devient une lame.', art: 'Ne te protège de rien d’autre que des tirs : relâche avant qu’un monstre bondisse.' },
+  lucioles: { nom: 'Lucioles', c: '#d8ff78', dmg: 17, cd: .5, dif: 1, desc: 'Trois lucioles qui cherchent toutes seules le monstre le plus proche.', art: 'Tire puis occupe-toi d’esquiver : elles font le reste.' },
+  givre: { nom: 'Sceptre de givre', c: '#9fecff', dmg: 24, cd: .3, dif: 1, desc: 'Ralentit. Au quatrième éclat sur le même monstre, la glace explose et l’immobilise.', art: 'Finis toujours tes quatre éclats sur la même cible.' },
+  rapiere: { nom: 'Rapière', c: '#ffe9ef', dmg: 46, cd: .62, portee: 100, arc: .8, dif: 3, desc: 'Appuie juste avant d’être touché, face au coup : tu le pares et tu ripostes sept fois plus fort. Trop tôt ou trop tard, rien ne te protège.', art: 'Chaque riposte de suite ajoute 15 % de dégâts, sans limite.' },
 });
 for (const k of ['dagues', 'chaine', 'bouclier', 'boomerang', 'marteau', 'arc', 'ricochet', 'bombes']) ARMES[k].dif = 2; for (const k in ARMES) ARMES[k].dif = ARMES[k].dif || 1;
 /* ───── RARETÉS ───── couleur visible au sol, dans la main et sur la carte */
 const RARETES = [
-  { nom: 'Commune', c: '#b9c0cc', m: 1, w: 0 }, { nom: 'Rare', c: '#4fa8ff', m: 1.18, w: 1 }, { nom: 'Épique', c: '#bb6bff', m: 1.4, w: 1 }, { nom: 'Légendaire', c: '#ffae2b', m: 1.7, w: 2 }, { nom: 'Mythique', c: '#ff4668', m: 2.1, w: 3 },
+  { nom: 'Commune', c: '#b9c0cc', m: 1 }, { nom: 'Rare', c: '#4fa8ff', m: 1.25 }, { nom: 'Épique', c: '#bb6bff', m: 1.55 }, { nom: 'Légendaire', c: '#ffae2b', m: 1.95 }, { nom: 'Mythique', c: '#ff4668', m: 2.4 },
 ];
+/* une belle rareté n'offre qu'une chose, au choix du sort : plus de dégâts, ou des coups plus rapides */
 const POUVOIRS = {
-  feu: { nom: 'Brûlante', ico: 'flamme', c: '#ff8a3a', desc: 'Enflamme les monstres touchés.' }, gel: { nom: 'Givrée', ico: 'cristal', c: '#9fe8ff', desc: 'Ralentit les monstres touchés.' },
-  vamp: { nom: 'Vampirique', ico: 'coeur', c: '#ff5f7e', desc: 'Chaque mort te rend 3 points de vie.' }, crit: { nom: 'Affûtée', ico: 'epee', c: '#ffe14a', desc: 'Un coup sur cinq fait double dégât.' },
-  vif: { nom: 'Vive', ico: 'esquive', c: '#aef0c0', desc: 'Frappe un quart plus souvent.' }, exec: { nom: 'Bourreau', ico: 'crane', c: '#d9c9ff', desc: '+60 % de dégâts sur un monstre presque mort.' },
-  boum: { nom: 'Explosive', ico: 'bombes', c: '#ff9a50', desc: 'Les monstres tués explosent.' }, huile: { nom: 'Huilée', ico: 'huile', c: '#ffb457', desc: 'Chaque mort rend plus d’huile.' },
+  fort: { nom: 'Puissante', ico: 'epee', c: '#ff9a50', desc: 'Sa rareté augmente ses dégâts.' }, vif: { nom: 'Rapide', ico: 'esquive', c: '#aef0c0', desc: 'Sa rareté la fait frapper plus vite.' },
 };
+/* armes dont le rythme ne dépend que du joueur : leur rareté donne toujours des dégâts */
+const LENTES = new Set(['fleau', 'tambour', 'disque', 'fil', 'javelot', 'gravite', 'aimant', 'rapiere', 'bouclier', 'fronde', 'lamevol', 'boomerang']);
+const typeRar = (k, r, w) => !r ? [] : [w && w.includes('vif') && !LENTES.has(k) ? 'vif' : 'fort'];
+const pourcRar = r => Math.round((RARETES[r || 0].m - 1) * 100);
+const texteRar = a => a.r ? `+${pourcRar(a.r)} % ${(a.w || []).includes('vif') ? 'de vitesse' : 'de dégâts'}` : '';
+/* force d'un coup : la vitesse, elle, compte dans le rythme (voir attaquer) */
+const multArme = a => (1 + .15 * (a.n - 1)) * ((a.w || []).includes('vif') ? 1 : RARETES[a.r || 0].m);
 const valArme = a => a ? (1 + .15 * (a.n - 1)) * RARETES[a.r || 0].m : 0;
 /* tirage d'une arme : la chance d'une belle rareté monte avec la profondeur */
 function tirerArme(hz, n, min = 0, ch = 1) {
-  const f = (1 + n * .09) * ch, r = Math.max(min, +hz.poids({ 0: 56, 1: 27 * f, 2: 11 * f, 3: 3.2 * f * f, 4: .7 * f * f })), a = hz.choix(LISTE_ARMES), l = hz.melange(Object.keys(POUVOIRS).filter(k => !(k === 'vif' && a === 'fleau')));
-  return { a, n: Math.max(1, n), r, w: l.slice(0, RARETES[r].w) };
+  const f = (1 + n * .09) * ch, r = Math.max(min, +hz.poids({ 0: 56, 1: 27 * f, 2: 11 * f, 3: 3.2 * f * f, 4: .7 * f * f })), a = hz.choix(LISTE_ARMES);
+  return { a, n: Math.max(1, n), r, w: typeRar(a, r, hz.chance(.5) ? ['vif'] : null) };
 }
 const LISTE_ARMES = Object.keys(ARMES);
 /* ───── MONSTRES ───── */
@@ -137,46 +181,40 @@ const MONSTRES = {
 };
 const BOSS = ['minotaure', 'matriarche', 'eteigneur', 'horloger'];
 /* ───── ÉLITES ───── un monstre au contour coloré : plus dur, mais il lâche parfois une belle arme */
-const ELITES = [null, { nom: 'Rapide', c: '#ffe14a', desc: 'Bouge et attaque bien plus vite.' }, { nom: 'Colossal', c: '#ff7a5a', desc: 'Plus gros, beaucoup plus de vie, frappe plus fort.' }, { nom: 'Explosif', c: '#ff9a2a', desc: 'Explose en mourant : recule.' }, { nom: 'Immortel', c: '#7dffa8', desc: 'Se soigne si on arrête de le frapper.' }, { nom: 'Appelant', c: '#c08aff', desc: 'Appelle du renfort à la moitié de sa vie.' }];
+const ELITES = [null, { nom: 'Rapide', c: '#ffe14a', desc: 'Bouge et attaque bien plus vite.' }, { nom: 'Colossal', c: '#ff7a5a', desc: 'Plus gros, beaucoup plus de vie, frappe plus fort.' }, { nom: 'Explosif', c: '#ff9a2a', desc: 'Explose en mourant : recule.' }, { nom: 'Immortel', c: '#7dffa8', desc: 'Se soigne si on arrête de le frapper.' }, { nom: 'Appelant', c: '#c08aff', desc: 'Appelle du renfort à la moitié de sa vie.' }, { nom: 'Rusé', c: '#ff8ae0', desc: 'Fait toujours semblant de frapper avant de frapper vraiment. N’esquive pas trop tôt.' }];
 /* ───── LIEUX ───── chaque étage en a un ; la porte choisie décide du suivant */
 const LIEUX = {
-  crypte: { nom: 'Crypte', ico: 'voute', sol: [62, 58, 66], mur: [104, 96, 110], c: '#c9b8e0', desc: 'Un labyrinthe normal.', p: { rampant: 5, nuee: 2, cracheur: 3, ombre: 2, brute: 2, statue: 2, oeil: 2, voleur: 1, chaman: 2, mimic: 1, boutefeu: 2, sentinelle: 3, gelee: 2, jumeau: 2, fantome: 2, sonneur: 2, taupe: 1, sangsue: 1, mortier: 1, duelliste: 2 } },
-  racines: { nom: 'Racines', ico: 'toile', sol: [54, 64, 48], mur: [92, 108, 74], c: '#a6d67c', desc: 'Beaucoup de murs fissurés à casser, et des tisseuses.', fissures: 3, p: { tisseuse: 5, rampant: 4, nuee: 2, cracheur: 3, chaman: 2, mimic: 1, taupe: 4, sangsue: 3, gelee: 2, sonneur: 1 } },
-  inonde: { nom: 'Citerne', ico: 'goutte', sol: [44, 62, 74], mur: [76, 104, 122], c: '#7cc8ec', desc: 'L’eau ralentit tout le monde. La foudre y est terrible.', eau: .4, p: { cracheur: 5, rampant: 4, oeil: 3, voleur: 2, brute: 2, chaman: 2, sangsue: 5, gelee: 4, mortier: 1, sonneur: 1 } },
-  forge: { nom: 'Forge', ico: 'flammes', sol: [72, 52, 46], mur: [122, 84, 70], c: '#ff9a66', desc: 'Des flammes jaillissent du sol : fuis les cercles orange. Les coulées de lave, elles, ne blessent pas.', feu: 1, p: { boutefeu: 6, brute: 3, rampant: 4, cracheur: 2, oeil: 2, mortier: 4, sentinelle: 2, sonneur: 1 } },
-  cristal: { nom: 'Cristaux', ico: 'cristal', sol: [58, 54, 82], mur: [108, 98, 158], c: '#b6a4ff', desc: 'Tous les tirs rebondissent sur les murs. Les tiens aussi.', rebond: 2, p: { cracheur: 7, oeil: 3, statue: 3, nuee: 3, chaman: 2, sentinelle: 3, jumeau: 3, fantome: 2 } },
-  horloge: { nom: 'Horloge', ico: 'roue', sol: [68, 62, 50], mur: [118, 106, 78], c: '#e8cd86', desc: 'Des grilles s’ouvrent et se ferment toutes les 6 secondes.', grilles: 1, p: { statue: 4, rampant: 4, voleur: 3, brute: 2, oeil: 2, cracheur: 2, duelliste: 3, sonneur: 4, jumeau: 2, mortier: 2 } },
-  nuit: { nom: 'Nuit noire', ico: 'lune', sol: [40, 42, 60], mur: [66, 70, 100], c: '#8a93e0', desc: 'Les lumières portent moins loin, mais il y a deux fois plus d’armes et d’huile.', lum: .68, tresor: 2, p: { ombre: 7, nuee: 4, statue: 3, voleur: 2, mimic: 3, fantome: 5, sangsue: 3, duelliste: 1 } },
-  arsenal: { nom: 'Arsenal', ico: 'epee', sol: [58, 60, 66], mur: [112, 116, 126], c: '#d8e0ee', desc: 'Deux fois plus de pièges, mais il y a toujours au moins une arme, souvent très belle.', pieges: 2.2, rar: 2.4, plusArmes: 1, p: { sentinelle: 5, duelliste: 3, mortier: 3, rampant: 3, cracheur: 2, statue: 2 } },
-  ossuaire: { nom: 'Ossuaire', ico: 'crane', sol: [70, 66, 58], mur: [130, 122, 104], c: '#efe4c4', desc: 'Aucun sceau à allumer, mais les vagues arrivent deux fois plus vite.', sansSceau: 1, vagues: 2, p: { rampant: 5, jumeau: 4, fantome: 4, gelee: 2, sonneur: 2, nuee: 3 } },
-  antre: { nom: 'Antre', ico: 'cornes', sol: [66, 48, 52], mur: [112, 76, 82], c: '#ff8f9a', desc: 'Un maître garde la porte.', p: { rampant: 4, nuee: 3, cracheur: 2 } },
+  crypte: { nom: 'Crypte', ico: 'voute', sol: [66, 60, 88], mur: [116, 104, 146], c: '#c9b8e0', amb: [17, 15, 27], desc: 'Un labyrinthe normal.', p: { rampant: 5, nuee: 2, cracheur: 3, ombre: 2, brute: 2, statue: 2, oeil: 2, voleur: 1, chaman: 2, mimic: 1, boutefeu: 2, sentinelle: 3, gelee: 2, jumeau: 2, fantome: 2, sonneur: 2, taupe: 1, sangsue: 1, mortier: 1, duelliste: 2 } },
+  racines: { nom: 'Racines', ico: 'toile', sol: [58, 84, 46], mur: [98, 134, 68], c: '#a6d67c', amb: [17, 27, 12], desc: 'Beaucoup de murs fissurés à casser, et des tisseuses.', fissures: 3, p: { tisseuse: 5, rampant: 4, nuee: 2, cracheur: 3, chaman: 2, mimic: 1, taupe: 4, sangsue: 3, gelee: 2, sonneur: 1 } },
+  inonde: { nom: 'Citerne', ico: 'goutte', sol: [36, 78, 98], mur: [64, 124, 150], c: '#7cc8ec', amb: [8, 24, 32], desc: 'L’eau ralentit tout le monde. La foudre y est terrible.', eau: .4, p: { cracheur: 5, rampant: 4, oeil: 3, voleur: 2, brute: 2, chaman: 2, sangsue: 5, gelee: 4, mortier: 1, sonneur: 1 } },
+  forge: { nom: 'Forge', ico: 'flammes', sol: [92, 52, 42], mur: [150, 82, 60], c: '#ff9a66', amb: [32, 15, 8], desc: 'Des flammes jaillissent du sol : fuis les cercles orange. Les coulées de lave, elles, ne blessent pas.', feu: 1, p: { boutefeu: 6, brute: 3, rampant: 4, cracheur: 2, oeil: 2, mortier: 4, sentinelle: 2, sonneur: 1 } },
+  cristal: { nom: 'Cristaux', ico: 'cristal', sol: [72, 56, 124], mur: [126, 98, 206], c: '#b6a4ff', amb: [23, 15, 42], desc: 'Tous les tirs rebondissent sur les murs. Les tiens aussi.', rebond: 2, p: { cracheur: 7, oeil: 3, statue: 3, nuee: 3, chaman: 2, sentinelle: 3, jumeau: 3, fantome: 2 } },
+  horloge: { nom: 'Horloge', ico: 'roue', sol: [98, 76, 44], mur: [158, 124, 70], c: '#e8cd86', amb: [30, 22, 10], desc: 'Des grilles s’ouvrent et se ferment sans arrêt, toutes les 2 secondes. Elles tremblent juste avant.', grilles: 1, p: { statue: 4, rampant: 4, voleur: 3, brute: 2, oeil: 2, cracheur: 2, duelliste: 3, sonneur: 4, jumeau: 2, mortier: 2 } },
+  nuit: { nom: 'Nuit noire', ico: 'lune', sol: [38, 44, 84], mur: [66, 76, 140], c: '#8a93e0', amb: [5, 6, 17], desc: 'Les lumières portent moins loin, mais il y a deux fois plus d’armes et d’huile.', lum: .68, tresor: 2, p: { ombre: 7, nuee: 4, statue: 3, voleur: 2, mimic: 3, fantome: 5, sangsue: 3, duelliste: 1 } },
+  arsenal: { nom: 'Arsenal', ico: 'epee', sol: [56, 68, 90], mur: [104, 126, 160], c: '#d8e0ee', amb: [16, 19, 25], desc: 'Deux fois plus de pièges, mais il y a toujours au moins une arme, souvent très belle.', pieges: 2.2, rar: 2.4, plusArmes: 1, p: { sentinelle: 5, duelliste: 3, mortier: 3, rampant: 3, cracheur: 2, statue: 2 } },
+  ossuaire: { nom: 'Ossuaire', ico: 'crane', sol: [92, 84, 60], mur: [156, 142, 98], c: '#efe4c4', amb: [24, 23, 13], desc: 'Aucun sceau à allumer, mais les vagues arrivent deux fois plus vite.', sansSceau: 1, vagues: 2, p: { rampant: 5, jumeau: 4, fantome: 4, gelee: 2, sonneur: 2, nuee: 3 } },
+  /* lieux clairs : on y voit loin, même sans lanterne */
+  jardin: { nom: 'Jardin', ico: 'feuille', sol: [82, 128, 58], mur: [70, 122, 52], c: '#b8f07a', amb: [47, 50, 31], poudre: ['#fff3a0', 1], desc: 'En plein jour : tu vois les monstres de loin. Eux aussi.', p: { nuee: 5, taupe: 5, sangsue: 3, tisseuse: 3, gelee: 4, rampant: 3, jumeau: 3 } },
+  temple: { nom: 'Temple du soleil', ico: 'soleil', min: 2, sol: [186, 146, 88], mur: [214, 170, 102], c: '#ffd868', amb: [52, 44, 28], poudre: ['#ffe9b0', 1], pieges: 1.5, desc: 'Lumineux, mais plein de pièges et de gardiens de pierre.', p: { statue: 5, sentinelle: 5, golem: 3, mortier: 3, oeil: 3, duelliste: 2, tourelle: 2 } },
+  corail: { nom: 'Récif', ico: 'corail', min: 2, sol: [62, 148, 152], mur: [226, 116, 112], c: '#7af0e0', amb: [25, 44, 48], poudre: ['#c8fff8', 2], eau: .3, desc: 'Des flaques qui ralentissent, où la foudre est terrible.', p: { cracheur: 5, gelee: 4, sangsue: 4, meduse: 4, voleur: 2, rampant: 3, fantome: 2 } },
+  champi: { nom: 'Bois aux champignons', ico: 'champi', sol: [92, 66, 122], mur: [150, 92, 164], c: '#ff9af0', amb: [33, 21, 42], poudre: ['#ffb0f4', 2], fissures: 2, desc: 'Des champignons géants qui brillent, et des murs fragiles.', p: { chaman: 4, tisseuse: 4, gelee: 4, nuee: 3, boutefeu: 3, fantome: 2, sonneur: 2, cracheur: 2 } },
+  cerisier: { nom: 'Cerisaie', ico: 'fleur', min: 3, sol: [168, 118, 92], mur: [198, 96, 112], c: '#ffb8d0', amb: [47, 36, 38], poudre: ['#ffb8d4', 3], desc: 'Calme et rose. Les duellistes y attendent des adversaires.', p: { duelliste: 6, jumeau: 4, voleur: 3, lancier: 4, ombre: 1, rampant: 3, assassin: 2 } },
+  antre: { nom: 'Antre', ico: 'cornes', sol: [86, 46, 58], mur: [146, 72, 88], c: '#ff8f9a', amb: [27, 11, 14], desc: 'Un maître garde la porte.', p: { rampant: 4, nuee: 3, cracheur: 2 } },
 };
 /* ───── MODES ───── */
 const MODES = {
   descente: { nom: 'Descente', ico: 'descente', c: '#ffb457', court: 'Le plus profond possible', regle: 'Allume les sceaux, puis passe la porte. Plus tu traînes, plus les vagues sont fortes. Si l’huile est vide, le Veilleur arrive. Un maître tous les 5 étages.', unite: 'étage' },
-  fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Le Veilleur est derrière vous', regle: 'Les lanternes ne s’éteignent jamais, mais le Veilleur vous poursuit dès le début de chaque étage, de plus en plus vite. Il faut trouver le chemin tout de suite.', unite: 'étage' },
-  pillage: { nom: 'Pillage', ico: 'pillage', c: '#ffd84f', court: '5 minutes pour tout voler', regle: 'Un seul labyrinthe géant. Ramasse l’or et rapporte-le à la grande lanterne ou à un téléporteur allumé. Si tu tombes, tu perds la moitié de ton sac.', unite: 'or' },
-  veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'La grande lanterne est posée au centre. Les monstres viennent l’éteindre, sans pause. Tenez le plus longtemps possible.', unite: 's' },
+  fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Monter fait gagner du temps', regle: 'Le temps qui reste est gardé d’un étage à l’autre, et chaque étage atteint en rajoute, de moins en moins. À zéro, vous perdez de la vie chaque seconde.', unite: 'étage' },
+  veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'La grande lanterne est au centre. Elle a 100 points de vie, affichés en haut de l’écran. Seuls les monstres qui la frappent lui en enlèvent. À 0, elle s’éteint et la partie est perdue.', unite: 's' },
   maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, prends son arme, trouve la porte et passe au suivant.', unite: 'maître' },
-  jour: { nom: 'Défi du jour', ico: 'jour', c: '#9be28a', court: 'Même descente pour tous', regle: 'Une descente dont les labyrinthes, les armes et les monstres sont les mêmes pour tout le monde aujourd’hui. Toujours en Difficile.', unite: 'étage' },
+  duel: { nom: 'Affrontement', ico: 'duel', c: '#c79bff', court: 'Une équipe contre une autre', regle: 'Deux équipes d’un ou deux joueurs. Place chacun où tu veux, et ajoute des bots. Pas de record, mais tes sorts avancent.', unite: 's' },
+  infini: { nom: 'Infini', ico: 'infini', c: '#ff9ae0', court: 'Un personnage qui grandit pour toujours', regle: 'Tes niveaux et reliques restent, même si tu tombes. Tes armes changent toutes les dix salles.', unite: 'étage' },
+  jour: { nom: 'Défi du jour', ico: 'jour', c: '#9be28a', court: 'Le même défi pour tous', regle: 'L’équipe, les armes, la difficulté et les labyrinthes sont fixés pour la journée. Chacun a exactement la même partie.', unite: 'étage' },
 };
 const DIFFS = {
-  tranquille: { nom: 'Tranquille', dmg: .62, pv: .85, nb: .72, huile: .8, vit: .92, prep: 1.1, pts: .6, c: '#8fd68a' },
-  difficile: { nom: 'Difficile', dmg: 1, pv: 1, nb: 1, huile: 1, vit: 1.1, prep: .88, pts: 1, c: '#ffb457' },
-  cauchemar: { nom: 'Cauchemar', dmg: 1.35, pv: 1.2, nb: 1.3, huile: 1.15, vit: 1.2, prep: .77, pts: 1.7, c: '#ff5f6e' },
-  enfer: { nom: 'Enfer', dmg: 2.5, pv: 1.65, nb: 2.3, huile: 1.5, vit: 1.42, prep: .55, pts: 4, traque: 3, sans: 1, c: '#c86bff' },
+  tranquille: { nom: 'Tranquille', dmg: .62, pv: .85, nb: .75, huile: .8, vit: .92, prep: 1.1, pts: .6, c: '#8fd68a' },
+  difficile: { nom: 'Difficile', dmg: 1, pv: 1, nb: 1, huile: 1, av: 6, vit: 1.1, prep: .88, pts: 1, c: '#ffb457' },
+  cauchemar: { nom: 'Cauchemar', dmg: 1.3, pv: 1.25, nb: 1.15, huile: 1.1, av: 22, vit: 1.17, prep: .8, pts: 1.7, c: '#ff5f6e' },
+  enfer: { nom: 'Enfer', dmg: 1.75, pv: 1.5, nb: 1.35, huile: 1.25, av: 26, vit: 1.27, prep: .68, pts: 3, traque: 4, sans: 1, c: '#c86bff' },
 };
 const COULEURS = ['#ffb457', '#62c8ff', '#8be27a', '#ff7fb6'];
-/* flammes à débloquer : seulement l'apparence, jamais la puissance */
-const FLAMMES = [['Braise', '#ffb457', 1], ['Azur', '#62c8ff', 1], ['Mousse', '#8be27a', 1], ['Rose', '#ff7fb6', 1], ['Rubis', '#ff5a5a', 3], ['Améthyste', '#b48bff', 5], ['Glace', '#c8f4ff', 8], ['Or', '#ffe14a', 11], ['Émeraude', '#2fe0a0', 15], ['Lune', '#f4f1ff', 20], ['Sang', '#d0304a', 26], ['Abysse', '#5a74ff', 33]];
-const SUCCES = [
-  ['pas1', 'Premier pas', 'Atteindre l’étage 3', 'descente', s => s.maxProf >= 3], ['pas2', 'Dans le noir', 'Atteindre l’étage 6', 'descente', s => s.maxProf >= 6],
-  ['pas3', 'Très bas', 'Atteindre l’étage 11', 'descente', s => s.maxProf >= 11], ['pas4', 'Au-delà', 'Atteindre l’étage 16', 'descente', s => s.maxProf >= 16],
-  ['mait', 'Chasseur de maîtres', 'Vaincre un maître', 'cornes', s => s.boss >= 1], ['mait3', 'Les quatre maîtres', 'Vaincre les quatre maîtres', 'cornes', s => Object.keys(s.bossVus || {}).length >= 4],
-  ['par10', 'Danseur', '10 esquives parfaites dans une partie', 'esquive', s => s.maxParf >= 10], ['par40', 'Insaisissable', '40 esquives parfaites dans une partie', 'esquive', s => s.maxParf >= 40],
-  ['ser20', 'Intouchable', 'Série de 20 sans être touché', 'flamme', s => s.maxSerie >= 20], ['ser60', 'Légende', 'Série de 60 sans être touché', 'flamme', s => s.maxSerie >= 60],
-  ['am', 'Bon ami', 'Relever 5 compagnons', 'coeur', s => s.releves >= 5], ['or', 'Voleur', 'Rapporter 1 500 d’or en Pillage', 'pillage', s => s.maxOr >= 1500],
-  ['fui', 'Souffle court', 'Atteindre l’étage 6 en Fuite', 'fuite', s => s.maxFuite >= 6], ['vei', 'Gardien', 'Tenir 5 minutes en Veillée', 'veillee', s => s.maxVeillee >= 300],
-  ['arm', 'Collectionneur', 'Utiliser les 21 armes', 'epee', s => Object.keys(s.armes || {}).length >= 21], ['qua', 'Tous ensemble', 'Jouer une partie à 4', 'joueur', s => s.a4 >= 1],
-  ['leg', 'Trésor', 'Ramasser une arme légendaire', 'succes', s => s.maxRar >= 3], ['myt', 'Mythe', 'Ramasser une arme mythique', 'succes', s => s.maxRar >= 4],
-];

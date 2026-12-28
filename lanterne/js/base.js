@@ -1,8 +1,10 @@
 /* La Lanterne — petits outils communs (utilisables aussi sans navigateur, par outils/robots.js) */
 'use strict';
 const TAU = Math.PI * 2;
-/* tout le jeu va 25 % plus vite que ses secondes internes ; les temps affichés sont de vraies secondes */
-const VIT = 1.125;
+/* navigateurs un peu anciens : sans cette fonction, tout le dessin s'arrêtait (murs noirs, personnage invisible) */
+if (typeof CanvasRenderingContext2D !== 'undefined') for (const P of [CanvasRenderingContext2D.prototype, Path2D.prototype]) if (!P.roundRect) P.roundRect = function (x, y, w, h, r = 0) { const l = Array.isArray(r) ? r : [r], m = Math.min(Math.abs(w), Math.abs(h)) / 2, [a, b, c, d] = (l.length === 1 ? [l[0], l[0], l[0], l[0]] : l.length === 2 ? [l[0], l[1], l[0], l[1]] : l.length === 3 ? [l[0], l[1], l[2], l[1]] : l).map(v => Math.min(m, Math.max(0, +v || 0))); this.moveTo(x + a, y); this.lineTo(x + w - b, y); this.quadraticCurveTo(x + w, y, x + w, y + b); this.lineTo(x + w, y + h - c); this.quadraticCurveTo(x + w, y + h, x + w - c, y + h); this.lineTo(x + d, y + h); this.quadraticCurveTo(x, y + h, x, y + h - d); this.lineTo(x, y + a); this.quadraticCurveTo(x, y, x + a, y); this.closePath(); };
+/* vitesse du jeu par rapport à ses secondes internes ; les temps affichés sont de vraies secondes */
+const VIT = 1.03;
 const borne = (v, a, b) => v < a ? a : v > b ? b : v;
 const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
@@ -18,4 +20,4 @@ class Hasard {
   poids(o) { let s = 0; for (const k in o) s += o[k]; let r = this.n() * s; for (const k in o) { r -= o[k]; if (r <= 0) return k; } return Object.keys(o)[0]; }
 }
 const fmtTemps = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const fmtN = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const fmtN = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
