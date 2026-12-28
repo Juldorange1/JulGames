@@ -4031,8 +4031,10 @@ function polyPad(c,r,ox,oy){
 }
 // la zone de clic d'une orbe est volontairement plus large que son dessin (14 px), pour pardonner un appui un peu tôt ou tard
 const ORB_CLIC = 21;
-function orbCircle(c,r,ox,oy){
-  return { cx:c*CELL+CELL/2+(ox||0), cy:r*CELL+CELL/2+(oy||0), r:ORB_CLIC };
+// les fausses orbes, elles, tuent : leur zone est 15 % plus petite que leur dessin, pour ne jamais mourir en les frôlant
+const ORB_FAUX = (CELL/2-6)*0.85;
+function orbCircle(c,r,ox,oy,kind){
+  return { cx:c*CELL+CELL/2+(ox||0), cy:r*CELL+CELL/2+(oy||0), r:kind==='faux' ? ORB_FAUX : ORB_CLIC };
 }
 // rectangle EXACTEMENT identique à ce que dessine drawPortal (2 blocs de haut, centré sur la
 // case, inset de 6px de chaque côté) : le portail ne se déclenche que si on le touche vraiment.
@@ -4234,7 +4236,7 @@ function checkPadsOrbs(pe){
       } else if(o.type==='orb'){
         const key = 'orb:'+c+','+r;
         if(!player.triggered.has(key) && pe){
-          const orb = orbCircle(c,r,(o.ox||0)+orbOffX(o,c,player.x),(o.oy||0)+orbOff(o,c,player.x));
+          const orb = orbCircle(c,r,(o.ox||0)+orbOffX(o,c,player.x),(o.oy||0)+orbOff(o,c,player.x),o.kind);
           if(hitboxOverlapsCircle(ph, orb.cx, orb.cy, orb.r)){
             const d = Math.hypot(orb.cx-player.x-player.w/2, orb.cy-player.y-player.h/2); if(!pres || d<pres.d) pres = {d,key,o,k:{cx:orb.cx,cy:orb.cy}};
           }
