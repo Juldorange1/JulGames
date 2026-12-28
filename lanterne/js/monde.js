@@ -88,7 +88,7 @@ class Monde {
       l.forEach((a, i) => { const w = { a, n: 1, r: 0, w: [] }; if (v[i]) this.objets.push({ id: this.nid++, k: 'arme', x: x + v[i][0] * R, y: y + v[i][1] * R, ...w }); else pose('arme', prend(q => q.d >= 2, q => -q.d * 3), w); });
     }
     if (this.mode !== 'veillee') {
-      for (let i = 0; i < na; i++) pose('arme', prend(q => q.d >= 2, q => (q.s === 1 ? 4 : 0) + r.n() * 4), this.mode === 'tuto' ? { a: 'epee', n: 1, r: 1, w: ['feu'] } : tirerArme(r, this.nivA, 1, (F.rar || 1) * this.chance));
+      for (let i = 0; i < na; i++) pose('arme', prend(q => q.d >= 2, q => (q.s === 1 ? 4 : 0) + r.n() * 4), this.mode === 'tuto' ? { a: 'epee', n: 1, r: 1, w: ['fort'] } : tirerArme(r, this.nivA, 1, (F.rar || 1) * this.chance));
       if (this.mode !== 'fuite' && this.mode !== 'maitres') for (let i = 0; i < Math.round((1 + n * m / 45 + duo * .35) * T); i++) { const q = prend(q => q.d >= 2, q => (q.s === 1 ? 3 : 0) + r.n() * 5); if (q) { if (Pn >= 4 && r.chance((F.p.mimic || .5) * .06)) this.creer('mimic', centre(q.c), centre(q.l), { dort: 1 }); else pose('huile', q); } }
       if (this.mode === 'infini') this.sallesInf(prend, pose, r);
       /* peu de soins : un seul petit tas par étage, au même endroit pour toute l'équipe */
@@ -319,7 +319,7 @@ class Monde {
     if (a.t === 'fx') this.tous({ t: 'fx', de: p.id, k: a.k, x: a.x, y: a.y, a: a.a, v: a.v });
     else if (a.t === 'att') { this.tous({ t: 'coup', de: p.id, i: a.i, k: a.k, x: a.x, y: a.y, a: a.a, ch: a.ch, v: a.v, b: a.b, pf: a.pf, s: a.s, rip: a.rip, ph: a.ph }); this.attaque(p, a); }
     else if (a.t === 'fusee') { this.fus.push({ id: this.nid++, x: a.x, y: a.y, vx: Math.cos(a.a) * 720, vy: Math.sin(a.a) * 720, t: 14, c: p.coul }); this.tous({ t: 'fx', k: 'fusee', x: a.x, y: a.y }); }
-    else if (a.t === 'ping') this.tous({ t: 'ping', p: p.id, x: a.x, y: a.y });
+
     else if (a.t === 'parfait') { this.st.parf++; p.parfT = (p.parfT || 0) + 1; if (a.d) p.divT = (p.divT || 0) + 1; this.pts += (a.d ? 50 : 5) * this.prof; this.tous({ t: 'fx', k: 'parfait', x: a.x, y: a.y, de: p.id, v: a.d ? 1 : 0 }); }
     else if (a.t === 'renvoi') { const b = this.tirs.find(q => q.id === a.id); if (b) this.renvoyer(b, a.a, p); }
     else if (a.t === 'mange') { const b = this.tirs.find(q => q.id === a.id); if (b) b.vie = 0; }
@@ -330,8 +330,8 @@ class Monde {
   }
   renvoyer(b, a, p) { const v = Math.hypot(b.vx, b.vy) * 1.7; b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; b.ami = 1; b.p = p.id; b.dmg = b.dmg * 3 * Math.max(...p.armes.map(valArme)) * forceJ(p) / this.D.dmg / (this.mode === 'infini' ? this.kDg : 1); b.vie = 2; b.touches = null; this.fx('renvoi', b.x, b.y); }
   attaque(p, a) {
-    const W = ARMES[a.k], N = multNiv(a.n) * RARETES[a.r || 0].m * (a.b || 1) * (a.f || 1), D = W.dmg * N, L = this.L, dx = Math.cos(a.a), dy = Math.sin(a.a);
-    a.pw = a.w; const T0 = o => this.tir({ ami: 1, p: p.id, w: a.w, x: a.x, y: a.y, ...o }); const voit = m => vueM(L, m, a.x, a.y) || dm(m, a.x, a.y) < m.r + 24;
+    const W = ARMES[a.k], N = multArme(a) * (a.b || 1) * (a.f || 1), D = W.dmg * N, L = this.L, dx = Math.cos(a.a), dy = Math.sin(a.a);
+    a.pw = a.w; const T0 = o => this.tir({ ami: 1, p: p.id, w: a.w, x: a.x, y: a.y, ...(a.pou ? { pou: 1 } : null), ...o }); const voit = m => vueM(L, m, a.x, a.y) || dm(m, a.x, a.y) < m.r + 24;
     const arc = (po, ar, f) => { for (const m of this.mo.slice()) { if (dansArc(m, a.x, a.y, a.a, po, ar) && voit(m)) f(m); } };
     const renv = (po, ar) => { for (const b of this.tirs) if (!b.ami && dist(b.x, b.y, a.x, a.y) < po + 14 && Math.abs(angDiff(a.a, Math.atan2(b.y - a.y, b.x - a.x))) < ar / 2 + .2) this.renvoyer(b, a.a, p); };
     switch (a.k) {
@@ -382,7 +382,7 @@ class Monde {
     if (m.k === 'golem' && m.s !== 'rec' && !m.dort && !(m.eto > 0)) { d *= .3; o = { ...o, crit: false, kb: 0, eto: 0 }; if (!o.doux) this.fx('bloc', m.x, m.y, { a: m.a }); }
     if (this.a('verre')) d *= 1.5; if (m.mauT > this.T) d *= 1.3; if (m.berT > this.T) { m.berT = 0; m.eto = Math.min(m.eto, .15); d *= 3; o = { ...o, crit: true }; }
     if (m.k === 'duelliste' && m.s === 'rec') { d *= 1.5; o.crit = true; }
-    const w = o.w; if (w && w.length) { if (w.includes('feu') && !o.doux) { m.brul = 2; m.brulD = 5 * this.kArme; m.brulP = p && p.id; } if (w.includes('gel')) m.gel = 1.4; if (w.includes('crit') && this.hz.chance(.2)) { d *= 2; o = { ...o, crit: true }; } if (w.includes('exec') && m.pv < m.pvm * .3) d *= 1.6; }
+    const w = o.w; if (w && w.length) { if (w.includes('feu') && !o.doux) { m.brul = 2; m.brulD = 5 * this.kArme; m.brulP = p && p.id; } if (w.includes('gel')) m.gel = 1.4; }
     if (m.dort) { m.dort = 0; d *= 1.5; o.crit = true; } m.chasse = 1; for (const q of this.mo) if (q.dort && dist(q.x, q.y, m.x, m.y) < 190) q.dort = 0;
     if (!o.doux || !m._lum) m._lum = this.eclaire(m.x, m.y) ? 1.25 : 1; d *= m._lum; if (m.k === 'brute' && m.eto > 0) d *= 1.4;
     if (m.prot > 0) { const q = Math.min(m.prot, d * .75); m.prot -= q; d -= q; }
@@ -390,6 +390,7 @@ class Monde {
     if (p) { if (m.derP && m.derP !== p.id && this.T - m.derT < 1.1) { d *= 1.12; if (this.T - (m.tanT || -9) > 1.4) { m.tanT = this.T; this.fx('tandem', m.x, m.y, { r: m.r }); } } if (m.derP !== p.id || !(this.T - m.derT < .4)) { m.derP = p.id; m.derT = this.T; } if (!o.pou) this.charger(p, m, d); }
     m.pv -= d; m.touT = this.T; m.flash = .1; if (p) p.dmgT = (p.dmgT || 0) + d; if (o.k) this.st.dmg[o.k] = (this.st.dmg[o.k] || 0) + d;
     /* un maître n'est interrompu que par un vrai choc, et pas plus d'une fois toutes les cinq secondes */ if (o.eto && (!chef || o.eto >= .5 && this.T - (m.etoT || -9) > 5)) { m.eto = Math.max(m.eto, o.eto * (chef ? .15 : 1)); if (chef) m.etoT = this.T; } if (o.kb) this.pousserM(m, o.x, o.y, o.kb * (MONSTRES[m.k].boss ? .12 : 24 / (m.r + 6)));
+    { const h = m.his = m.his || [], t = this.T; if (h.length && t - h[h.length - 1][0] < .25) h[h.length - 1][1] += d; else { h.push([t, d]); if (h.length > 18) h.shift(); } } if (p && !o.pou && this.zones.length) this.coupArme(m, d, p);
     /* sorts en cours : soif de sang, aimant à foudre, fil du destin */
     if (p && !o.pou && this.T - (p.tCo2 || -9) > .16) { p.tCo2 = this.T; if (actif(this, p, 'soif')) this.soigne(p, 3); if (actif(this, p, 'zap')) { let q = null, bd = 330; for (const e of this.mo) if (e !== m && !e.nt && e.k !== 'veilleur') { const f = dist(e.x, e.y, m.x, m.y); if (f < bd && this.L.vue(m.x, m.y, e.x, e.y)) { bd = f; q = e; } } q = q || (m.pv > 0 ? m : null); if (q) { this.tous({ t: 'eclair', l: [[Math.round(m.x), Math.round(m.y - (q === m ? 90 : 0))], [Math.round(q.x), Math.round(q.y)]] }); this.frapper(q, p.zaD || 30, p, { x: m.x, y: m.y, pou: 1, zone: 1, crit: 1, eto: .1 }); } } }
     if (m.filT > this.T && !o.fil) { const li = this.mo.filter(q => q !== m && q.filT > this.T && q.pv > 0), f = Math.min(.03, .13 / li.length); for (const q of li) this.frapper(q, d * f, p, { pou: 1, zone: 1, fil: 1, doux: 1 }); }
@@ -403,8 +404,8 @@ class Monde {
     if (p) { p.tues = (p.tues || 0) + 1; p.maxS = Math.max(p.maxS || 0, (p.serie || 0) + 1); this.ev(p.id, { t: 'tue', k: m.k }); }
     this.pts += B.pts * (1 + .05 * (p ? p.serie : 0)) * (1 + .1 * (this.force - 1));
     this.gagne(rente(this.prof) * .0018 * B.pts * (m.champ ? 4 : m.el ? 2 : 1));
-    const h = this.mode === 'veillee' ? 0 : B.pts / 10 * .7; this.huile = Math.min(HUILE_MAX, this.huile + h * (o.w && o.w.includes('huile') ? 2.2 : 1));
-    if (p) { const s = (o.k === 'griffes' ? 6 : 0) + (o.w && o.w.includes('vamp') ? 3 : 0); if (s) this.soigne(p, s); if (o.w && o.w.includes('boum')) this.danger({ ami: 1, x: m.x, y: m.y, r: 78, t: .06, d: .05, k: 'bombe', mo: 26 * this.kArme, pj: p.id, arme: o.k }); }
+    const h = this.mode === 'veillee' ? 0 : B.pts / 10 * .7; this.huile = Math.min(HUILE_MAX, this.huile + h);
+    if (p) { const s = (o.k === 'griffes' ? 6 : 0); if (s) this.soigne(p, s); }
     if (p && actif(this, p, 'explo')) this.danger({ ami: 1, x: m.x, y: m.y, r: 96, t: .12, d: .05, k: 'bombe', mo: p.exD || 60, pj: p.id, pou: 1, libre: 1 });
     this.mortSpeciale(m);
     if (m.butin) { if (this.mode === 'veillee') this.vl = Math.min(100, this.vl + m.butin); else this.huile = Math.min(HUILE_MAX, this.huile + m.butin * 2); this.fx('pris', m.x, m.y, { o: 'huile' }); }

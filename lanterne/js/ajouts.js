@@ -50,7 +50,7 @@ const ATT9 = {
 };
 { const P = Monde.prototype, at0 = P.attaque, ti0 = P.majTirs, fr0 = P.frapper, tu0 = P.tuer; Object.assign(P, {
   attaque(p, a) {
-    const f = ATT9[a.k]; if (!f) return at0.call(this, p, a); const W = ARMES[a.k], D = W.dmg * multNiv(a.n) * RARETES[a.r || 0].m * (a.b || 1) * (a.f || 1), L = this.L; a.pw = a.w;
+    const f = ATT9[a.k]; if (!f) return at0.call(this, p, a); const W = ARMES[a.k], D = W.dmg * multArme(a) * (a.b || 1) * (a.f || 1), L = this.L; a.pw = a.w;
     const voit = m => vueM(L, m, a.x, a.y) || dm(m, a.x, a.y) < m.r + 24;
     f(this, p, a, { W, D, dx: Math.cos(a.a), dy: Math.sin(a.a), voit, T0: o => this.tir({ ami: 1, p: p.id, w: a.w, x: a.x, y: a.y, ...o }),
       arc: (po, ar, g) => { for (const m of this.mo.slice()) if (dansArc(m, a.x, a.y, a.a, po, ar) && voit(m)) g(m); },

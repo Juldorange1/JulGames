@@ -3,19 +3,19 @@
 'use strict';
 /* pour chaque lieu : peu de meubles, et seulement des formes qu'on ne peut prendre ni pour un monstre, ni pour un objet */
 const DECORS = {
-  crypte: { cercueil: 5, colonne: 4 }, ossuaire: { cercueil: 5, colonne: 4, rocher: 2 },
-  racines: { souche: 4, rocher: 4, buisson: 3 }, marais: { souche: 4, rocher: 4, tonneau: 1 }, inonde: { colonne: 5, caisse: 4 },
-  forge: { enclume: 2, lingots: 4, caisse: 3, chaudiere: 1 }, arsenal: { ratelier: 5, caisse: 5, tonneau: 2 },
-  mine: { rocher: 5, caisse: 4, tonneau: 3 }, nuage: { colonne: 6, plante: 2 }, sable: { colonne: 4, rocher: 5 },
-  cristal: { rocher: 5, colonne: 2, cristaux: 1 }, glacier: { rocher: 5, colonne: 3 }, abysse: { colonne: 5, rocher: 3 },
-  horloge: { table: 3, caisse: 4 }, biblio: { livres: 7, table: 4 },
-  ruche: { rocher: 3, jarre: 2 }, palais: { colonne: 5, plante: 2, table: 2 }, nuit: { colonne: 5, rocher: 2 }, antre: { colonne: 4, rocher: 3 },
-  jardin: { buisson: 6, vasque: 1 }, temple: { colonne: 5, caisse: 1 }, corail: { rocher: 5, colonne: 2 }, champi: { souche: 4, rocher: 4 }, cerisier: { plante: 3, table: 4 },
+  crypte: { cercueil: 4, colonne: 4, autelp: 1, banc: 2 }, ossuaire: { ossements: 4, cercueil: 2, colonne: 3, rocher: 2 },
+  racines: { tronc: 4, rocher: 4, souche: 2, buisson: 2 }, marais: { tronc: 3, barque: 3, souche: 2, rocher: 3 }, inonde: { barque: 2, colonne: 4, caisse: 3, amphores: 3 },
+  forge: { enclume: 3, lingots: 4, caisse: 2, wagonnet: 2 }, arsenal: { ratelier: 5, caisse: 4, lingots: 2, banc: 2 },
+  mine: { wagonnet: 4, rocher: 4, caisse: 3, tonneau: 2 }, nuage: { colonne: 5, banc: 2, stele2: 2 }, sable: { stele2: 3, colonne: 3, amphores: 3, rocher: 3 },
+  cristal: { rocher: 4, colonne: 3, stele2: 2 }, glacier: { glacon: 5, rocher: 2, colonne: 2 }, abysse: { stele2: 4, colonne: 3, rocher: 3 },
+  horloge: { cadran: 4, table: 3, caisse: 3 }, biblio: { etagere: 6, table: 4, livres: 2 },
+  ruche: { rocher: 3, amphores: 3, caisse: 1 }, palais: { orgue: 2, trone: 1, colonne: 4, table: 2, banc: 2 }, nuit: { stele2: 3, colonne: 4, banc: 2 }, antre: { colonne: 3, ossements: 3, rocher: 2 },
+  jardin: { banc: 4, buisson: 4, colonne: 1 }, temple: { sarcophage: 4, colonne: 4, amphores: 2 }, corail: { rocher: 4, amphores: 3, barque: 1, colonne: 2 }, champi: { tronc: 4, rocher: 3, souche: 2 }, cerisier: { banc: 3, table: 3, plante: 2, amphores: 1 },
 };
 /* rayon de chaque meuble : le même pour le dessin et la collision */
-const TAILLE_D = { cercueil: 27, urne: 14, statue: 22, chandelier: 13, colonne: 23, autelp: 25, tasos: 24, souche: 22, champis: 20, rocher: 23, buisson: 22, tonneau: 18, chaudron: 21, caisse: 21, vasque: 23, coquille: 20, enclume: 20, brasero: 19, lingots: 20, chaudiere: 24, ratelier: 22, mannequin: 17, boulets: 19, cristaux: 21, engrenages: 23, globe: 19, table: 25, livres: 21, plante: 19, ruche: 22, jarre: 17, fleurs: 20, vase: 15, trone: 25, lampion: 14 };
+const TAILLE_D = { cercueil: 27, urne: 14, statue: 22, chandelier: 13, colonne: 23, autelp: 25, tasos: 24, souche: 22, champis: 20, rocher: 23, buisson: 22, tonneau: 18, chaudron: 21, caisse: 21, vasque: 23, coquille: 20, enclume: 20, brasero: 19, lingots: 20, chaudiere: 24, ratelier: 22, mannequin: 17, boulets: 19, cristaux: 21, engrenages: 23, globe: 19, table: 25, livres: 21, plante: 19, ruche: 22, jarre: 17, fleurs: 20, vase: 15, trone: 25, lampion: 14, tronc: 30, barque: 32, wagonnet: 27, sarcophage: 31, etagere: 30, orgue: 28, banc: 27, stele2: 23, glacon: 24, ossements: 30, amphores: 28, cadran: 29 };
 /* meubles rectangulaires : demi-largeur (le long du mur) et demi-profondeur */
-const RECT_D = { colonne: [20, 20], rocher: [23, 17], caisse: [18, 18], cercueil: [30, 17], table: [28, 18], ratelier: [30, 10], lingots: [20, 14], autelp: [27, 18], trone: [20, 19], livres: [19, 14], enclume: [22, 12] };
+const RECT_D = { colonne: [20, 20], rocher: [23, 17], caisse: [18, 18], cercueil: [30, 17], table: [28, 18], ratelier: [30, 10], lingots: [20, 14], autelp: [27, 18], trone: [20, 19], livres: [19, 14], enclume: [22, 12], tronc: [31, 12], barque: [32, 14], wagonnet: [25, 16], sarcophage: [31, 16], etagere: [32, 11], orgue: [27, 17], banc: [28, 10], stele2: [23, 13], glacon: [23, 16], ossements: [30, 15], amphores: [28, 11], cadran: [29, 14] };
 /* ce qu'on aime voir deux par deux, un petit à côté d'un grand */
 const PETITS = { tonneau: 'tonneau', caisse: 'caisse', livres: 'livres', rocher: 'rocher' };
 function creerMeubles(M, r) {

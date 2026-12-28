@@ -50,9 +50,9 @@ function repartirInf(d) { const P = { force: 3, vigueur: 3, vivacite: .7, souffl
 function gainInf(d, x, s) { const n = d.niv; d.xp += x * s.xp; while (d.xp >= besoinInf(d.niv)) { d.xp -= besoinInf(d.niv); d.niv++; } return d.niv - n; }
 /* anciennes parties : les éclats et les améliorations d'arme n'existent plus, tout devient de l'expérience */
 function sansEclats(d) { let e = d.ecl || 0; for (const a of Object.values(d.arme || {})) { for (let i = 0; i < (a.p || 0); i++) e += Math.round(18 * (1 + i) ** 1.55); delete a.p; } delete d.ecl; if (e > 0) gainInf(d, e * 2.5, ST0); return d; }
-const armeInf = (d, k, n) => { const a = d.arme[k] || {}; return { k, n, r: a.r || 0, w: a.w || [] }; };
+const armeInf = (d, k, n) => { const a = d.arme[k] || {}; return { k, n, r: a.r || 0, w: typeRar(k, a.r, a.w) }; };
 /* on garde d'une partie à l'autre les deux armes qu'on a en main */
-function garderArmes(d, l) { d.main = l.map(a => a.k); d.arme = Object.fromEntries(l.map(a => [a.k, { r: a.r || 0, w: a.w || [] }])); }
+function garderArmes(d, l) { d.main = l.map(a => a.k); d.arme = Object.fromEntries(l.map(a => [a.k, { r: a.r || 0, w: typeRar(a.k, a.r, a.w) }])); }
 /* tant qu'on n'a jamais joué en Infini, les armes sont celles de la classe */
 function armesClasse(d, cl) { if (d.max <= 1 && d.niv <= 1 && CLASSES[cl]) garderArmes(d, CLASSES[cl].arm.map(k => ({ k }))); }
 
@@ -67,7 +67,7 @@ function defiJour(cle) {
 Object.assign(Monde.prototype, {
   gagne(x) { if (this.mode !== 'infini') return; this.gx = (this.gx || 0) + x; /* versé souvent : quitter ou perdre la connexion ne fait presque rien perdre */ if (this.T - (this.tGain || 0) > 10) { this.tGain = this.T; this.verser(); } },
   verser() { if (this.gx > 0) this.tous({ t: 'gain', x: Math.round(this.gx) }); this.gx = 0; },
-  /* toutes les dix salles finies, même en plusieurs parties, les deux armes changent au hasard ; rareté et pouvoirs restent */
+  /* toutes les dix salles finies, même en plusieurs parties, les deux armes changent au hasard ; la rareté reste */
   brasser(prem) { if (this.mode !== 'infini' || prem) return; this.salles = (this.salles || 0) + 1; if (this.salles < SALLES_ARMES) return; this.salles = 0; for (const p of this.j) { const l = this.hz.melange(LISTE_ARMES.filter(k => !p.armes.some(a => a && a.k === k))).slice(0, 2); this.ev(p.id, { t: 'brasse', l }); } this.tous({ t: 'msg', k: 'brasse' }); },
   /* les nouveautés arrivent petit à petit, jusqu'à l'étage 50 */
   sallesInf(prend, pose, r) {

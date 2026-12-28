@@ -3,7 +3,7 @@
    Les coups de chacun blessent aussi les autres. Un joueur à terre que personne ne relève : tout le groupe perd ; si c'est le traître, le groupe gagne. */
 'use strict';
 /* étage que le groupe doit atteindre, secondes entre deux pièges, pièges au plus par étage, écart entre les départs (32 points = 1 mètre) */
-const TRAITRE = { but: { tranquille: 8, difficile: 7, cauchemar: 6, enfer: 5 }, rech: 4, deb: 2, max: 14, vol: 22, dmg: 78, arme: 2.4, ecart: 330, pv: 2700, mefie: .6, audace: .85 };
+const TRAITRE = { but: [{ tranquille: 5, difficile: 4, cauchemar: 4, enfer: 3 }, { tranquille: 8, difficile: 7, cauchemar: 6, enfer: 5 }], rech: 4, deb: 2, max: 14, vol: 22, dmg: 78, arme: 2.4, ecart: 330, pv: 2700, part: .3, garde: 6, mefie: .6, audace: .85 };
 /* un point est-il sur le passage d'un piège ? */
 const surPiege = (q, x, y, m = 120) => { const L = q.l || 0; for (let i = 0; i <= 6; i++) { const u = i / 6 * L, a = q.dx !== undefined ? [q.dx, q.dy] : [Math.cos(q.a || 0), Math.sin(q.a || 0)]; if (dist(q.x + a[0] * u, q.y + a[1] * u, x, y) < m) return true; } return false; };
 /* un piège tiré au hasard parmi ceux qui tiennent dans cette case ; rien si la case est réservée */
@@ -18,10 +18,18 @@ function piegeIci(M, px, py) {
   else if (k === 'corolle') aj({ l: CEL / 2 + 2, per: Math.max(3.6, 4.6 - P * .1) }); else { const w = (r.chance(.5) ? 1 : -1) * .95; for (let i = 0; i < 3; i++) aj({ l: CEL / 2 + 4, v: w, a0: i * TAU / 3, per: 4.4 }); }
   return l0;
 }
+/* un bot ne voit pas venir un piège du traître et ne peut pas l'esquiver : il le découvre en le prenant. Le coup est limité,
+   et le bot reste ensuite sur ses gardes : il évite ce piège pour de bon, et tous les autres pendant quelques secondes */
+const cleSur = (M, p, q) => p.id + ':' + M.prof + ':' + Math.round(q.x) + ',' + Math.round(q.y);
+const surpris = (M, p, q) => !!(q.tr && TRAITRE.part && p.robot && M.tra && p.id !== M.tra && M.T - (p.tSur ?? -99) > TRAITRE.garde && !(M.sur && M.sur.has(cleSur(M, p, q))));
+{ const v0 = verifDegats, me0 = Robot.prototype.menaces;
+  Robot.prototype.menaces = function (M, p) { const P = M.pieges; if (!M.tra || !P.some(q => surpris(M, p, q))) return me0.call(this, M, p); M.pieges = P.filter(q => !surpris(M, p, q)); try { return me0.call(this, M, p); } finally { M.pieges = P; } };
+  verifDegats = (M, p, act) => { if (M.tra && p.robot && !p.tombe) for (const q of M.pieges) { if (!surpris(M, p, q)) continue; const f = formePiege(q, M.T); if (!f.on || !toucheZone(f, p.x, p.y, R_J)) continue; (M.sur = M.sur || new Set()).add(cleSur(M, p, q)); p.tSur = M.T; p.inv = p.dashT = 0; blesser(M, p, Math.min(q.dmg, p.pvm * TRAITRE.part), f.f === 'c' ? f.x : q.x, f.f === 'c' ? f.y : q.y, act, 'p' + q.id); break; } return v0(M, p, act); };
+}
 /* un piège qu'on vient de poser ne blesse pas tout de suite */
 { const f0 = formePiege; formePiege = (q, T) => { const f = f0(q, T); if (q.arm > T) { f.on = 0; f.pre = Math.max(f.pre || 0, 1 - (q.arm - T) / TRAITRE.arme); } return f; }; }
 { const P = Monde.prototype, pas0 = P.pas, des0 = P.descendre, act0 = P.action, eta0 = P.etage, fra0 = P.frapper, jo0 = Robot.prototype.jouer, ch0 = Robot.prototype.choisir, ci0 = Robot.prototype.cibler, maj = { majTirs: P.majTirs, majDangers: P.majDangers, majFleaux: P.majFleaux, majFils: P.majFils, majZones: P.majZones }; Object.assign(P, {
-  trahir(id) { this.tra = id; this.traN = TRAITRE.but[this.diff]; this.traR = TRAITRE.deb; },
+  trahir(id, loin = 1) { this.tra = id; this.traN = TRAITRE.but[loin ? 1 : 0][this.diff]; this.traR = TRAITRE.deb; },
   pas(dt) {
     if (!this.tra) return pas0.call(this, dt); if (this.traR > 0) this.traR -= dt; pas0.call(this, dt); if (this.fini) return;
     /* ce que chacun a reçu des autres part vers son appareil ; la méfiance des bots retombe avec le temps */

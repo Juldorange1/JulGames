@@ -8,13 +8,13 @@ Object.assign(MONSTRES, {
   cristal: { nom: 'Cristal', r: 36, pv: 1, v: 0, dmg: 0, pts: 0, boss: 1, c: '#9fd0ff', prof: 999, desc: 'Détruis-le pour gagner.', parade: '' },
 });
 /* dégâts pour mettre à terre un joueur en pleine forme (1 contre 1, 2 contre 2), vie d'un cristal, moment où les deux cristaux se fendent */
-const DUEL = { pv: { cristal: [4600, 2800], ballon: [6000, 3600] }, cri: [9500, 17000], fend: 120, retour: 9, jauge: 3000, niv: .55, porte: .64, vCri: 62, vBut: 44, vArm: 58, but: 66, allume: 8, pose: 3, lache: .13, cl: { rempart: .83, furie: 1.25, eclair: .99, heraut: .93, temps: 1.25 } };
+const DUEL = { pv: { cristal: [4600, 2800], ballon: [6000, 3600] }, cri: [9500, 17000], fend: 120, retour: 9, jauge: 3000, niv: .55, porte: .64, vCri: 62, vBut: 44, vArm: 58, but: 66, allume: 8, pose: 3, lache: .13, cl: { rempart: .9, furie: 1.72, eclair: .92, heraut: .8, temps: 1.12 } };
 /* force de chaque arme entre joueurs : un joueur bouge et se cache bien mieux qu'un monstre (mesuré par outils/duels.js) */
-const FORCE_D = { poings: 0.5, fouet: 0.52, lance: 0.65, aimant: 0.65, katana: 0.66, aiguille: 0.69, lentille: 0.7, griffes: 0.76, lamevol: 0.77, lucioles: 0.78, tromblon: 0.79, marteau: 0.83, faux: 0.83, arc: 0.86, foudre: 0.87, chaine: 0.88, dagues: 0.95, epee: 1.01, cor: 1.03, prisme: 1.05, gravite: 1.05, fleau: 1.07, bombes: 1.12, trident: 1.12, graines: 1.2, bouclier: 1.2, tambour: 1.27, flammes: 1.28, rapiere: 1.31, revolver: 1.33, ricochet: 1.38, meteore: 1.54, fronde: 1.78, javelot: 1.86, mines: 1.9, fil: 1.9, cartes: 1.9, disque: 1.9, givre: 1.9, bulles: 1.9, boomerang: 1.9, guidee: 1.9, toupie: 1.9, paratonnerre: 1.9 };
+const FORCE_D = { poings: 0.5, fouet: 0.52, lance: 0.65, aimant: 0.65, katana: 0.66, aiguille: 0.69, lentille: 0.7, griffes: 0.76, lamevol: 0.77, lucioles: 0.78, tromblon: 0.79, marteau: 0.83, faux: 0.83, arc: 0.86, foudre: 0.87, chaine: 0.88, dagues: 0.95, epee: 1.01, cor: 1.03, prisme: 1.05, gravite: 1.05, fleau: 1.07, bombes: 1.5, trident: 1.12, graines: 1.2, bouclier: 1.2, tambour: 1.27, flammes: 2.2, rapiere: 1.31, revolver: 1.33, ricochet: 1.38, meteore: 1.54, fronde: 1.78, javelot: 1.86, mines: 1.9, fil: 1.9, cartes: 1.9, disque: 1.9, givre: 1.9, bulles: 1.9, boomerang: 1.9, guidee: 1.9, toupie: 1.9, paratonnerre: 1.9 };
 const EQUIPE = [{ nom: 'Équipe bleue', c: '#62b4ff', j: ['#62b4ff', '#7ff0e0'] }, { nom: 'Équipe rouge', c: '#ff6a5a', j: ['#ff6a5a', '#ffb04a'] }];
 /* les deux façons de gagner, en plus de mettre toute l'équipe d'en face à terre */
 const DUELS = {
-  cristal: { nom: 'Cristaux', ico: 'cristal', c: '#9fd0ff', regle: 'Chaque équipe a un cristal, qui se promène sans arrêt. Détruis celui d’en face, ou mets tous les adversaires à terre en même temps.' },
+  cristal: { nom: 'Cristaux', ico: 'cristal', c: '#9fd0ff', regle: 'Détruis le cristal d’en face, qui bouge sans arrêt, ou mets tous les adversaires à terre en même temps.' },
   ballon: { nom: 'Ballon-lanterne', ico: 'flamme', c: '#ffb457', regle: 'Une flamme est au centre. Porte-la dans le camp d’en face, qui se déplace, ou mets tous les adversaires à terre en même temps.' },
 };
 /* composition des équipes : [[0, 'b'], [1]] = le premier joueur et un bot contre le deuxième. h : nombre d'humains présents */
@@ -137,7 +137,7 @@ const cacheDe = (M, moi, p) => p.eq !== moi.eq && !p.tombe && actif(M, p, 'voile
     if (m.k !== 'rival' && m.k !== 'cristal') return fr0.call(this, m, d, p, o); if (m.pv <= 0) return; if (m.nt) { if (!o.doux) this.fx('inv', m.x, m.y); return; }
     if (p) { if (o.pou) { const a = p.pouB || 0, u = d / (p.pouD || 1), k = a < SOUFFLE_M ? 1 : Math.exp((SOUFFLE_M - a) / SOUFFLE_M); d *= k; p.pouB = a + u * k; } else d *= FORCE_D[o.k] || 1; }
     if (p) d *= DUEL.cl[p.cl]; if (m.mauT > this.T) d *= 1.3; if (m.berT > this.T) { m.berT = 0; d *= 1.6; o = { ...o, crit: true }; }
-    const w = o.w; if (w && w.length) { if (w.includes('feu') && !o.doux) { m.brul = 2; m.brulD = 5; m.brulP = p && p.id; } if (w.includes('gel')) m.gel = .4; if (w.includes('crit') && this.hz.chance(.2)) { d *= 1.6; o = { ...o, crit: true }; } if (w.includes('exec') && m.pv < m.pvm * .3) d *= 1.4; }
+    const w = o.w; if (w && w.length) { if (w.includes('feu') && !o.doux) { m.brul = 2; m.brulD = 5; m.brulP = p && p.id; } if (w.includes('gel')) m.gel = .4; }
     if (o.eto) m.eto = Math.max(m.eto, o.eto); if (o.kb && m.k === 'rival') this.pousserM(m, o.x, o.y, o.kb); this.toucher(m, d, p, o);
     /* la victime a des épines, et celui qui frappe est tout près */
     if (m.k === 'rival' && p) { const v = this.jT ? this.jT.find(q => q.id === m.pid) : null; if (v && actif(this, v, 'epines') && !o.pou && dist(p.x, p.y, m.x, m.y) < 125 && this.T - (m.tEp || -9) > .7) { m.tEp = this.T; const moi = p.id, D = (v.epD || 60) * .5; this.epi = (this.epi || []).concat([[moi, D, v.id]]); } }

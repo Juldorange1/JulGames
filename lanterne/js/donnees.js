@@ -128,19 +128,24 @@ Object.assign(ARMES, {
 for (const k of ['dagues', 'chaine', 'bouclier', 'boomerang', 'marteau', 'arc', 'ricochet', 'bombes']) ARMES[k].dif = 2; for (const k in ARMES) ARMES[k].dif = ARMES[k].dif || 1;
 /* ───── RARETÉS ───── couleur visible au sol, dans la main et sur la carte */
 const RARETES = [
-  { nom: 'Commune', c: '#b9c0cc', m: 1, w: 0 }, { nom: 'Rare', c: '#4fa8ff', m: 1.18, w: 1 }, { nom: 'Épique', c: '#bb6bff', m: 1.4, w: 1 }, { nom: 'Légendaire', c: '#ffae2b', m: 1.7, w: 2 }, { nom: 'Mythique', c: '#ff4668', m: 2.1, w: 3 },
+  { nom: 'Commune', c: '#b9c0cc', m: 1 }, { nom: 'Rare', c: '#4fa8ff', m: 1.25 }, { nom: 'Épique', c: '#bb6bff', m: 1.55 }, { nom: 'Légendaire', c: '#ffae2b', m: 1.95 }, { nom: 'Mythique', c: '#ff4668', m: 2.4 },
 ];
+/* une belle rareté n'offre qu'une chose, au choix du sort : plus de dégâts, ou des coups plus rapides */
 const POUVOIRS = {
-  feu: { nom: 'Brûlante', ico: 'flamme', c: '#ff8a3a', desc: 'Enflamme les monstres touchés.' }, gel: { nom: 'Givrée', ico: 'cristal', c: '#9fe8ff', desc: 'Ralentit les monstres touchés.' },
-  vamp: { nom: 'Vampirique', ico: 'coeur', c: '#ff5f7e', desc: 'Chaque mort te rend 3 points de vie.' }, crit: { nom: 'Affûtée', ico: 'epee', c: '#ffe14a', desc: 'Un coup sur cinq fait double dégât.' },
-  vif: { nom: 'Vive', ico: 'esquive', c: '#aef0c0', desc: 'Frappe un quart plus souvent.' }, exec: { nom: 'Bourreau', ico: 'crane', c: '#d9c9ff', desc: '+60 % de dégâts sur un monstre presque mort.' },
-  boum: { nom: 'Explosive', ico: 'bombes', c: '#ff9a50', desc: 'Les monstres tués explosent.' }, huile: { nom: 'Huilée', ico: 'huile', c: '#ffb457', desc: 'Chaque mort rend plus d’huile.' },
+  fort: { nom: 'Puissante', ico: 'epee', c: '#ff9a50', desc: 'Sa rareté augmente ses dégâts.' }, vif: { nom: 'Rapide', ico: 'esquive', c: '#aef0c0', desc: 'Sa rareté la fait frapper plus vite.' },
 };
+/* armes dont le rythme ne dépend que du joueur : leur rareté donne toujours des dégâts */
+const LENTES = new Set(['fleau', 'tambour', 'disque', 'fil', 'javelot', 'gravite', 'aimant', 'rapiere', 'bouclier', 'fronde', 'lamevol', 'boomerang']);
+const typeRar = (k, r, w) => !r ? [] : [w && w.includes('vif') && !LENTES.has(k) ? 'vif' : 'fort'];
+const pourcRar = r => Math.round((RARETES[r || 0].m - 1) * 100);
+const texteRar = a => a.r ? `+${pourcRar(a.r)} % ${(a.w || []).includes('vif') ? 'de vitesse' : 'de dégâts'}` : '';
+/* force d'un coup : la vitesse, elle, compte dans le rythme (voir attaquer) */
+const multArme = a => (1 + .15 * (a.n - 1)) * ((a.w || []).includes('vif') ? 1 : RARETES[a.r || 0].m);
 const valArme = a => a ? (1 + .15 * (a.n - 1)) * RARETES[a.r || 0].m : 0;
 /* tirage d'une arme : la chance d'une belle rareté monte avec la profondeur */
 function tirerArme(hz, n, min = 0, ch = 1) {
-  const f = (1 + n * .09) * ch, r = Math.max(min, +hz.poids({ 0: 56, 1: 27 * f, 2: 11 * f, 3: 3.2 * f * f, 4: .7 * f * f })), a = hz.choix(LISTE_ARMES), l = hz.melange(Object.keys(POUVOIRS).filter(k => !(k === 'vif' && ['fleau', 'tambour', 'disque', 'fil', 'javelot'].includes(a))));
-  return { a, n: Math.max(1, n), r, w: l.slice(0, RARETES[r].w) };
+  const f = (1 + n * .09) * ch, r = Math.max(min, +hz.poids({ 0: 56, 1: 27 * f, 2: 11 * f, 3: 3.2 * f * f, 4: .7 * f * f })), a = hz.choix(LISTE_ARMES);
+  return { a, n: Math.max(1, n), r, w: typeRar(a, r, hz.chance(.5) ? ['vif'] : null) };
 }
 const LISTE_ARMES = Object.keys(ARMES);
 /* ───── MONSTRES ───── */

@@ -52,12 +52,10 @@ function majJoueur(M, p, I, dt, act) {
     if (p.inc) { p.inc.t += dt; const e = p.inc.t - p.inc.d; if (p.chg < .999) p.inc = null; else if (I.pouvoir) lance(Math.abs(e) <= G.marge ? 1 : 0); else if (e > G.marge) lance(0); }
     else if (I.pouvoir) { const o = armeSol(M, p); if (o && !p.robot && calme(M, p)) p.choixM ^= 1; else if (p.chg >= .999) { if (!G.d) lance(1); else p.inc = { t: 0, d: G.d[0] + Math.random() * (G.d[1] - G.d[0]) }; } } }
   if (p.choixM && !armeSol(M, p)) p.choixM = 0;
-  if (I.ping) act({ t: 'ping', x: I.ping.x ?? p.x, y: I.ping.y ?? p.y });
+
   /* marcher sur un téléporteur allumé mène au suivant ; il faut en descendre avant de repartir */
-  if (!p.robot) { let b = null; for (const o of M.objets) if (o.k === 'balise' && dist(o.x, o.y, p.x, p.y) < 74) b = o; if (!b) p.tpSur = 0; else if (!b.on) p.tpSur = b.id; else if (p.tpSur !== b.id && p.tp <= 0 && p.tpCd <= 0 && dist(b.x, b.y, p.x, p.y) < 42) { const l = M.objets.filter(estRelais), q = l[(l.indexOf(b) + 1) % l.length]; if (q !== b) { p.tp = .3; p.tpB = q.id; p.tpM = 1; p.tpSur = b.id; act({ t: 'fx', k: 'tpdeb', x: p.x, y: p.y }); } } }
-  /* par la carte : 0,8 s de préparation, que rien n'annule */
-  if (I.tp && p.tp <= 0) { const b = cibleTp(M, p, I.tpId); if (b && p.tpCd <= 0) { p.tp = .8; p.tpB = b.id; act({ t: 'fx', k: 'tpdeb', x: p.x, y: p.y }); } }
-  if (p.tp > 0) { p.tp -= dt; if (p.tp <= 0) { const b = M.objets.find(o => o.id === p.tpB); if (b) { act({ t: 'fx', k: 'tp', x: p.x, y: p.y }); const a = p.tps * 7 % TAU; p.x = b.x + Math.cos(a) * 34; p.y = b.y + Math.sin(a) * 34; L.pousse(p, R_J); p.tpCd = p.tpM ? 1.2 : 6; p.tpM = 0; p.tpSur = b.id; p.inv = 1; act({ t: 'fx', k: 'tp', x: p.x, y: p.y }); } } }
+  if (!p.robot || I.tp) { let b = null; for (const o of M.objets) if (o.k === 'balise' && dist(o.x, o.y, p.x, p.y) < 74) b = o; if (!b) p.tpSur = 0; else if (!b.on) p.tpSur = b.id; else if (p.tpSur !== b.id && p.tp <= 0 && p.tpCd <= 0 && dist(b.x, b.y, p.x, p.y) < 42) { const l = M.objets.filter(estRelais), q = l[(l.indexOf(b) + 1) % l.length]; if (q !== b) { p.tp = .3; p.tpB = q.id; p.tpSur = b.id; act({ t: 'fx', k: 'tpdeb', x: p.x, y: p.y }); } } }
+  if (p.tp > 0) { p.tp -= dt; if (p.tp <= 0) { const b = M.objets.find(o => o.id === p.tpB); if (b) { act({ t: 'fx', k: 'tp', x: p.x, y: p.y }); const a = p.tps * 7 % TAU; p.x = b.x + Math.cos(a) * 34; p.y = b.y + Math.sin(a) * 34; L.pousse(p, R_J); p.tpCd = 1.2; p.tpSur = b.id; p.inv = 1; act({ t: 'fx', k: 'tp', x: p.x, y: p.y }); } } }
   verifDegats(M, p, act);
 }
 /* une arme trouvée remplace la moins bonne des deux ; à égalité, celle qu'on n'utilise pas */
@@ -65,16 +63,15 @@ const calme = (M, p) => !M.mo.some(m => !m.dort && !m.nt && dist(m.x, m.y, p.x, 
 const armeSol = (M, p) => { let b = null, bd = 150; for (const o of M.objets) if (o.k === 'arme' && o.de !== p.id) { const d = dist(o.x, o.y, p.x, p.y); if (d < bd) { bd = d; b = o; } } return b && !p.armes.some(a => a && a.k === b.a) && p.armes[1] ? b : null; };
 function mainRemplacee(p) { const m = mainPire(p); return p.choixM && p.armes[1] ? 1 - m : m; }
 function mainPire(p) { if (!p.armes[1]) return 1; const a = valArme(p.armes[0]), b = valArme(p.armes[1]); return Math.abs(a - b) < .02 * a ? (p.derM === 0 ? 1 : 0) : a < b ? 0 : 1; }
-/* on se téléporte vers un téléporteur allumé, d'où que l'on soit */
+/* téléporteur allumé */
 const estRelais = o => o.k === 'balise' && !!o.on;
-function cibleTp(M, p, id) { const l = M.objets.filter(estRelais); if (id) { const b = l.find(o => o.id === id); if (b) return b; } let m = null; for (const b of l) if (dist(b.x, b.y, p.x, p.y) > 200 && (!m || b.on > m.on)) m = b; return m; }
 /* perte de vie sans choc (sangsue, griffes) */
 function perdre(p, n, act) { p.pv -= n; p.soinT = 0; if (p.pv <= 0) choir(p, act); }
 /* tomber, sauf si un ange gardien veille */
 function choir(p, act) { if (p.buf.sursaut > p.mT) { p.buf.sursaut = 0; p.pv = Math.round(p.pvm * .35); p.inv = 1.5; act({ t: 'sursaut' }); return; } p.pv = 0; p.tombe = true; p.tTombe = 0; p.inc = null; p.tire = null; act({ t: 'tombe' }); }
 
 function attaquer(M, p, i, feu, dt, act) {
-  const A = p.armes[i], h = p.h[i], k = A.k, W = ARMES[k], cont = k === 'flammes' || k === 'lentille', cad = (pouvoir(A, 'vif') ? .78 : 1) * p.s.cad * p.k.cad / (actif(M, p, 'elan') ? 1.33 : 1) / (actif(M, p, 'fureur') ? 1.5 : 1);
+  const A = p.armes[i], h = p.h[i], k = A.k, W = ARMES[k], cont = k === 'flammes' || k === 'lentille', cad = (pouvoir(A, 'vif') ? 1 / RARETES[A.r || 0].m : 1) * p.s.cad * p.k.cad / (actif(M, p, 'elan') ? 1.33 : 1) / (actif(M, p, 'fureur') ? 1.5 : 1);
   const tire = (o = {}) => {
     let b = 1; if (!cont) { if (p.boost > 0) { b = 2.2 + p.s.mir; p.boost = 0; } /* enchaînement : alterner les deux armes */ if (p.derM !== i && p.tps - p.derT < .8) { b *= 1.25; o.en = 1; } p.derM = i; p.derT = p.tps; }
     h.att = 0; act({ t: 'att', k, i, n: A.n, r: A.r || 0, w: A.w, x: p.x, y: p.y, a: p.a, b, f: (forceJ(p) * forceEq(M, p) * (p.s.crit + p.k.crit && Math.random() < p.s.crit + p.k.crit ? 2 : 1)), ...o });
@@ -189,7 +186,7 @@ function recevoirJoueur(M, p, e, act) {
   else if (e.t === 'perd') { if (!p.tombe) { p.pv -= e.v; p.soinT = 0; act({ t: 'fx', k: 'mal', x: p.x, y: p.y, v: e.v }); if (p.pv <= 0) choir(p, act); } }
   else if (e.t === 'bulle') p.bul = e.v;
   else if (e.t === 'souffle') p.dashs = 2;
-  else if (e.t === 'brasse') { p.choixM = 0; e.l.forEach((k, i) => { const a = p.armes[i]; if (a) { p.armes[i] = { ...a, k }; p.h[i] = mainNeuve(); } }); }
+  else if (e.t === 'brasse') { p.choixM = 0; e.l.forEach((k, i) => { const a = p.armes[i]; if (a) { p.armes[i] = { ...a, k, w: typeRar(k, a.r, a.w) }; p.h[i] = mainNeuve(); } }); }
   else if (e.t === 'releve') { p.tombe = false; p.pv = e.v; p.inv = 2; if (e.x !== undefined) { p.x = e.x; p.y = e.y; } }
   else if (e.t === 'tue') { p.serie++; p.dashR += .3; if (p.s.croc && !p.tombe) p.pv = Math.min(p.pvm, p.pv + p.pvm * p.s.croc); if (actif(M, p, 'moisson') && !p.tombe) p.pv = Math.min(p.pvm, p.pv + p.pvm * .05); p.h.forEach((h, i) => { if (p.armes[i] && p.armes[i].k === 'katana') h.cd = 0; }); p.maxSerie = Math.max(p.maxSerie || 0, p.serie); }
   else if (e.t === 'sang') p.sang = Math.min(3, p.sang + 1);
