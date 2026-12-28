@@ -68,7 +68,7 @@ Object.assign(Monde.prototype, {
   gagne(x) { if (this.mode !== 'infini') return; this.gx = (this.gx || 0) + x; /* versé souvent : quitter ou perdre la connexion ne fait presque rien perdre */ if (this.T - (this.tGain || 0) > 10) { this.tGain = this.T; this.verser(); } },
   verser() { if (this.gx > 0) this.tous({ t: 'gain', x: Math.round(this.gx) }); this.gx = 0; },
   /* toutes les dix salles finies, même en plusieurs parties, les deux armes changent au hasard ; la rareté reste */
-  brasser(prem) { if (this.mode !== 'infini' || prem) return; this.salles = (this.salles || 0) + 1; if (this.salles < SALLES_ARMES) return; this.salles = 0; for (const p of this.j) { const l = this.hz.melange(LISTE_ARMES.filter(k => !p.armes.some(a => a && a.k === k))).slice(0, 2); this.ev(p.id, { t: 'brasse', l }); } this.tous({ t: 'msg', k: 'brasse' }); },
+  brasser(prem) { if (this.mode !== 'infini' || prem) return; this.salles = (this.salles || 0) + 1; if (this.salles < SALLES_ARMES) return; this.salles = 0; for (const p of this.j) { const l = this.hz.melange(LISTE_ARMES.filter(k => !p.armes.some(a => a && a.k === k))).slice(0, 2); this.ev(p.id, { t: 'brasse', l }); } },
   /* les nouveautés arrivent petit à petit, jusqu'à l'étage 50 */
   sallesInf(prend, pose, r) {
     const P = this.prof, l = [], loin = q => q.d + (q.s === 1 ? 5 : 0) + r.n() * 6; if (r.chance(.55)) l.push('coffre'); if (P >= 2 && r.chance(.4)) l.push('autel'); if (P >= 3 && r.chance(.4)) l.push('stele'); if (this.a('tresor')) l.push('coffre');

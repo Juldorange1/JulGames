@@ -127,7 +127,7 @@ class Rendu {
     for (const p of M.j) if (!p.tombe && p.buf && vis(p.ax, p.ay, 80)) this.sur(c, 'auras', () => this.auras(c, p, M));
     if (!o.demo) for (const p of M.j) { if (vis(p.ax, p.ay, 80)) this.sur(c, 'autour', () => this.autour(c, p, M, moi)); if (p.tombe && p !== moi && !o.libre) this.fleche(c, p, M, X, Y, vw, vh); }
     if (!o.demo && moi && M.ballon) this.sur(c, 'flamme', () => this.signeFla(c, M, moi, X, Y, vw, vh));
-    if (!o.demo && moi && !moi.tombe) {
+    if (!o.demo && moi && !moi.tombe) { if (Entree.ci) this.coins(c, Entree.ci, M);
       /* « tu es ici » : un anneau se referme sur le personnage au début de chaque étage */
       const k = (t - this.tNe) / 1.5; if (k < 1) { c.strokeStyle = hexA(moi.coul, .9 * (1 - k * k)); c.lineWidth = 5; c.beginPath(); c.arc(moi.ax, moi.ay, 18 + (1 - k) ** 2 * 150, 0, TAU); c.stroke(); } }
     if (this.gl) try { Lumiere.rendre(this.mon, this.om, this.cv, { t, peur, ...this.teint }); } catch (e) { console.warn(e); this.sansCarte(); }

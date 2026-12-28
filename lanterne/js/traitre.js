@@ -3,7 +3,14 @@
    Les coups de chacun blessent aussi les autres. Un joueur à terre que personne ne relève : tout le groupe perd ; si c'est le traître, le groupe gagne. */
 'use strict';
 /* étage que le groupe doit atteindre, secondes entre deux pièges, pièges au plus par étage, écart entre les départs (32 points = 1 mètre) */
-const TRAITRE = { but: [{ tranquille: 5, difficile: 4, cauchemar: 4, enfer: 3 }, { tranquille: 8, difficile: 7, cauchemar: 6, enfer: 5 }], rech: 4, deb: 2, max: 14, vol: 22, dmg: 78, arme: 2.4, ecart: 330, pv: 2700, part: .3, garde: 6, mefie: .6, audace: .85 };
+const TRAITRE = { but: [{ tranquille: 5, difficile: 4, cauchemar: 4, enfer: 3 }, { tranquille: 8, difficile: 7, cauchemar: 6, enfer: 5 }], rech: 4, deb: 2, max: 14, vol: 22, dmg: 78, arme: 2.4, ecart: 330, pv: 2700, part: .3, garde: 6, mefie: .6, audace: .85, niv: .9, /* secondes par étage où les bots laissent la personne mener ; après, ils avancent d'eux-mêmes */ suivre: 60,
+  /* force des coups du traître contre les autres */ perce: { g: { tranquille: [7, 5.3], difficile: [8, 5.5], cauchemar: [8.7, 4.6], enfer: [11.5, 6.4] }, t: { tranquille: [4, 3], difficile: [4.1, 3.2], cauchemar: [4.5, 2.6], enfer: [7.4, 3.4] } }, /* et force des coups des bots contre celui qu'ils prennent pour le traître */ contre: { g: .2, t: .09 }, seul: 200,
+  /* vie et force des bots : même chiffre pour tous les bots d'une partie, donc rien ne trahit personne */
+  bot: [.75, .8] };
+/* g : le traître est un bot. t : c'est une personne. Deux chiffres : étage proche, étage lointain */
+const roleTra = M => (M.j.find(p => p.id === M.tra) || {}).robot ? 'g' : 't';
+const botsTra = () => TRAITRE.bot, perceTra = M => { const q = TRAITRE.perce; return typeof q === 'number' ? q : q[roleTra(M)][M.diff][M.traL]; };
+const affaiblirTra = (p, M) => { const [v, f] = botsTra(M); p.s = { ...p.s, fo: p.s.fo * f, pvm: Math.round(p.s.pvm * v) }; p.pvm = p.pv = p.s.pvm; return p; };
 /* un point est-il sur le passage d'un piège ? */
 const surPiege = (q, x, y, m = 120) => { const L = q.l || 0; for (let i = 0; i <= 6; i++) { const u = i / 6 * L, a = q.dx !== undefined ? [q.dx, q.dy] : [Math.cos(q.a || 0), Math.sin(q.a || 0)]; if (dist(q.x + a[0] * u, q.y + a[1] * u, x, y) < m) return true; } return false; };
 /* un piège tiré au hasard parmi ceux qui tiennent dans cette case ; rien si la case est réservée */
@@ -24,27 +31,29 @@ const cleSur = (M, p, q) => p.id + ':' + M.prof + ':' + Math.round(q.x) + ',' + 
 const surpris = (M, p, q) => !!(q.tr && TRAITRE.part && p.robot && M.tra && p.id !== M.tra && M.T - (p.tSur ?? -99) > TRAITRE.garde && !(M.sur && M.sur.has(cleSur(M, p, q))));
 { const v0 = verifDegats, me0 = Robot.prototype.menaces;
   Robot.prototype.menaces = function (M, p) { const P = M.pieges; if (!M.tra || !P.some(q => surpris(M, p, q))) return me0.call(this, M, p); M.pieges = P.filter(q => !surpris(M, p, q)); try { return me0.call(this, M, p); } finally { M.pieges = P; } };
-  verifDegats = (M, p, act) => { if (M.tra && p.robot && !p.tombe) for (const q of M.pieges) { if (!surpris(M, p, q)) continue; const f = formePiege(q, M.T); if (!f.on || !toucheZone(f, p.x, p.y, R_J)) continue; (M.sur = M.sur || new Set()).add(cleSur(M, p, q)); p.tSur = M.T; p.inv = p.dashT = 0; blesser(M, p, Math.min(q.dmg, p.pvm * TRAITRE.part), f.f === 'c' ? f.x : q.x, f.f === 'c' ? f.y : q.y, act, 'p' + q.id); break; } return v0(M, p, act); };
+  verifDegats = (M, p, act) => { if (M.tra && p.robot && !p.tombe) for (const q of M.pieges) { if (!surpris(M, p, q)) continue; const f = formePiege(q, M.T); if (!f.on || !toucheZone(f, p.x, p.y, R_J)) continue; (M.sur = M.sur || new Set()).add(cleSur(M, p, q)); p.tSur = M.T; /* il cherche qui était là quand ce piège est apparu */ if (q.tem && q.tem[p.id]) M.soupcon(p, { id: q.tem[p.id] }, .2); p.inv = p.dashT = 0; blesser(M, p, Math.min(q.dmg, p.pvm * TRAITRE.part), f.f === 'c' ? f.x : q.x, f.f === 'c' ? f.y : q.y, act, 'p' + q.id); break; } return v0(M, p, act); };
 }
 /* un piège qu'on vient de poser ne blesse pas tout de suite */
 { const f0 = formePiege; formePiege = (q, T) => { const f = f0(q, T); if (q.arm > T) { f.on = 0; f.pre = Math.max(f.pre || 0, 1 - (q.arm - T) / TRAITRE.arme); } return f; }; }
 { const P = Monde.prototype, pas0 = P.pas, des0 = P.descendre, act0 = P.action, eta0 = P.etage, fra0 = P.frapper, jo0 = Robot.prototype.jouer, ch0 = Robot.prototype.choisir, ci0 = Robot.prototype.cibler, maj = { majTirs: P.majTirs, majDangers: P.majDangers, majFleaux: P.majFleaux, majFils: P.majFils, majZones: P.majZones }; Object.assign(P, {
-  trahir(id, loin = 1) { this.tra = id; this.traN = TRAITRE.but[loin ? 1 : 0][this.diff]; this.traR = TRAITRE.deb; },
+  trahir(id, loin = 1) { this.tra = id; this.traL = loin ? 1 : 0; this.traN = TRAITRE.but[loin ? 1 : 0][this.diff]; this.traR = TRAITRE.deb; },
   pas(dt) {
     if (!this.tra) return pas0.call(this, dt); if (this.traR > 0) this.traR -= dt; pas0.call(this, dt); if (this.fini) return;
     /* ce que chacun a reçu des autres part vers son appareil ; la méfiance des bots retombe avec le temps */
     for (const m of this.dou || []) { const p = this.j.find(q => q.id === m.pid); if (!p || p.tombe) { m.acc = 0; continue; } const v = Math.floor(m.acc * p.pvm / m.pvm); if (v >= 1 && (this.T - (m.tH || 0) > .1 || v > 14)) { m.acc -= v * m.pvm / p.pvm; m.tH = this.T; this.ev(p.id, { t: 'touche', v, x: Math.round(m.hx), y: Math.round(m.hy) }); } }
+    { const t = this.j.find(q => q.id === this.tra), C = this.croise = this.croise || {}; if (t && !t.tombe) for (const q of this.j) if (q.robot && q !== t && !q.tombe && dist(q.x, q.y, t.x, t.y) < 380 && this.L.vue(q.x, q.y, t.x, t.y)) C[q.id] = this.T; }
     for (const k in this.sus || {}) if (this.sus[k] < TRAITRE.mefie) this.sus[k] = Math.max(0, this.sus[k] - dt * .02);
   },
   /* ce bot se méfie-t-il de ce joueur ? Il l'a vu poser un piège, ou a reçu trop de coups de lui */
   mefie(p, q) { return !!this.sus && (this.sus[p.id + '>' + q.id] || 0) >= TRAITRE.mefie; },
-  soupcon(p, q, v) { this.sus = this.sus || {}; const k = p.id + '>' + q.id; this.sus[k] = (this.sus[k] || 0) + v; },
+  soupcon(p, q, v) { this.sus = this.sus || {}; const k = p.id + '>' + q.id; this.sus[k] = (this.sus[k] || 0) + v;
+    /* il en est sûr : il prévient les autres bots */ if (this.sus[k] >= TRAITRE.mefie && p.id !== this.tra) for (const a of this.j) if (a.robot && a !== q && a !== p && a.id !== this.tra) { const c = a.id + '>' + q.id; this.sus[c] = Math.max(this.sus[c] || 0, TRAITRE.mefie); } },
   /* une doublure par joueur, présente seulement pendant que les coups des joueurs sont calculés */
   doublures() {
-    const D = this.dou = (this.dou || []).filter(m => this.j.some(p => p.id === m.pid)); for (const p of this.j) { let m = D.find(q => q.pid === p.id); if (!m) D.push(m = { id: -1 - this.j.indexOf(p) - 10 * D.length, k: 'rival', pote: 1, dort: 1, pid: p.id, r: R_J, acc: 0, a: 0, s: 'va', t: 0, v: 0, cd: 0, nf: 0, fr: 0 }); Object.assign(m, { x: p.x, y: p.y, a: p.a, vx: 0, vy: 0, eto: 0, gel: 0, brul: 0, peurT: 0, conT: 0, filT: 0, mauT: 0, berT: 0, dort: 1, pvm: TRAITRE.pv * multNiv(this.nivA) * (p.robot ? BOT_PV : 1), nt: p.tombe || actif(this, p, 'phase') ? 1 : 0 }); m.pv = Math.max(.01, p.pv / p.pvm * m.pvm - m.acc); } return D;
+    const D = this.dou = (this.dou || []).filter(m => this.j.some(p => p.id === m.pid)); for (const p of this.j) { let m = D.find(q => q.pid === p.id); if (!m) D.push(m = { id: -1 - this.j.indexOf(p) - 10 * D.length, k: 'rival', pote: 1, dort: 1, pid: p.id, r: R_J, acc: 0, a: 0, s: 'va', t: 0, v: 0, cd: 0, nf: 0, fr: 0 }); Object.assign(m, { x: p.x, y: p.y, a: p.a, vx: 0, vy: 0, eto: 0, gel: 0, brul: 0, peurT: 0, conT: 0, filT: 0, mauT: 0, berT: 0, dort: 1, pvm: TRAITRE.pv * multNiv(this.nivA) * (p.robot ? botsTra(this)[0] : 1), nt: p.tombe || actif(this, p, 'phase') ? 1 : 0 }); m.pv = Math.max(.01, p.pv / p.pvm * m.pvm - m.acc); } return D;
   },
   avecAmis(f) { if (!this.tra || this.dedans) return f(); this.dedans = 1; this.mo = this.mo.concat(this.doublures()); try { return f(); } finally { this.dedans = 0; this.mo = this.mo.filter(m => m.k !== 'rival'); } },
-  frapper(m, d, p, o) { /* ses propres coups ne le blessent pas, et un ami n'est ni gelé ni poussé */ if (m.k === 'rival' && this.tra) { if (!p || p.id === m.pid) return; fra0.call(this, m, d, p, { ...o, kb: 0, eto: 0 }); if (!m.nt) { const v = this.j.find(q => q.id === m.pid); if (v && v.robot) this.soupcon(v, p, d / m.pvm); } return; } return fra0.call(this, m, d, p, o); },
+  frapper(m, d, p, o) { /* ses propres coups ne le blessent pas, et un ami n'est ni gelé ni poussé */ if (m.k === 'rival' && this.tra) { if (!p || p.id === m.pid) return; if (p.id === this.tra) d *= perceTra(this); else if (p.robot) d *= TRAITRE.contre[roleTra(this)]; fra0.call(this, m, d, p, { ...o, kb: 0, eto: 0 }); if (!m.nt) { const v = this.j.find(q => q.id === m.pid); /* au milieu d'un combat, un coup perdu se pardonne plus facilement */ if (v && v.robot) this.soupcon(v, p, d / m.pvm * (this.mo.some(e => e.k !== 'rival' && !e.dort && dist(e.x, e.y, v.x, v.y) < 260) ? .35 : 1)); } return; } return fra0.call(this, m, d, p, o); },
   /* les tirs et les explosions sont comptés joueur par joueur : ils traversent celui qui les lance */
   parJoueur(k, cle, f) {
     if (!this.tra || this.dedans) return f(); const tout = this[k], fin = []; const l = tout.filter(o => !this.j.some(p => p.id === o[cle] && o.ami)); this[k] = l; f(); fin.push(...this[k]);
@@ -69,7 +78,8 @@ const surpris = (M, p, q) => !!(q.tr && TRAITRE.part && p.robot && M.tra && p.id
   action(p, a) {
     if (a.t !== 'piege') return this.avecAmis(() => act0.call(this, p, a)); if (p.id !== this.tra || this.traR > 0 || p.tombe) return; const l = piegeIci(this, a.x, a.y); if (!l) { this.tous({ t: 'msg', k: 'piegeNon', p: p.id }); this.traR = .6; return; }
     for (const q of this.j) if (q !== p && q.robot && !q.tombe && dist(q.x, q.y, p.x, p.y) < 430 && this.L.vue(q.x, q.y, p.x, p.y)) this.soupcon(q, p, .3);
-    this.pieges.push(...l); this.traR = TRAITRE.rech; /* chaque piège boit un peu de la lanterne : le groupe le sent */ this.huile = Math.max(0, this.huile - TRAITRE.vol); p.nPi = (p.nPi || 0) + 1; this.tous({ t: 'piegeP', l }); this.fx('faille', l[0].x, l[0].y);
+    /* ceux qui l'ont croisé près d'ici il y a peu s'en souviendront */ { const tem = {}; for (const q of this.j) if (q.robot && q !== p && this.T - ((this.croise || {})[q.id] ?? -99) < 5) tem[q.id] = p.id; for (const o of l) o.tem = tem; }
+    this.pieges.push(...l); this.traR = TRAITRE.rech; /* chaque piège boit un peu de la lanterne : le groupe le sent */ this.huile = Math.max(0, this.huile - TRAITRE.vol); p.nPi = (p.nPi || 0) + 1; this.tous({ t: 'piegeP', l: l.map(({ tem, ...o }) => o) }); this.fx('faille', l[0].x, l[0].y);
   },
 });
   /* où poser ? Sur le chemin que les autres vont prendre, là où ils ne sont pas encore, dans un couloir qu'ils ne peuvent pas contourner,
@@ -85,16 +95,17 @@ const surpris = (M, p, q) => !!(q.tr && TRAITRE.part && p.robot && M.tra && p.id
     let b = null, bn = -1e9; for (const k in note) { const i = +k; if (moi[i] > 11) continue; const x = centre(i % L.n), y = centre(Math.floor(i / L.n)), vu = V.some(q => dist(q.x, q.y, x, y) < 430 && L.vue(q.x, q.y, x, y)), n = note[k] - moi[i] * .22 - (vu ? 3 : 0); if (n > bn) { bn = n; b = { x, y, i }; } } return b;
   };
   /* une proie : quelqu'un d'affaibli, sans témoin */
-  Robot.prototype.proie = function (M, p) { const V = M.j.filter(q => q !== p && !q.tombe).map(q => [dist(q.x, q.y, p.x, p.y), q]).sort((a, b) => a[0] - b[0]); if (!V.length || p.pv < p.pvm * .35) return null; const [d, q] = V[0]; /* quelqu'un est à terre : il s'en prend à celui qui vient le relever */ if (d < 430 && M.j.some(k => k !== p && k.tombe && dist(k.x, k.y, q.x, q.y) < 500)) return q; return d < 430 && q.pv < q.pvm * (this.aud ? .97 : .6) && !(V[1] && dist(V[1][1].x, V[1][1].y, q.x, q.y) < 620) ? q : null; };
+  Robot.prototype.proie = function (M, p) { const V = M.j.filter(q => q !== p && !q.tombe).map(q => [dist(q.x, q.y, p.x, p.y), q]).sort((a, b) => a[0] - b[0]); if (!V.length || p.pv < p.pvm * .35) return null; const [d, q] = V[0], occupe = M.mo.some(m => !m.dort && m.k !== 'rival' && dist(m.x, m.y, q.x, q.y) < 240); /* il n'attaque que s'il est sûr de gagner : l'autre est plus mal en point, ou déjà occupé */ if (p.pv / p.pvm < q.pv / q.pvm * .8 && !occupe && !M.j.some(k => k.tombe)) return null; /* quelqu'un est à terre : il s'en prend à celui qui vient le relever */ if (d < 430 && M.j.some(k => k !== p && k.tombe && dist(k.x, k.y, q.x, q.y) < 500)) return q; return d < 430 && (this.aud || q.pv < q.pvm * .6) && !(V[1] && dist(V[1][1].x, V[1][1].y, q.x, q.y) < TRAITRE.seul) ? q : null; };
   Object.assign(Robot.prototype, {
     choisir(M, p) {
-      if (M.tra !== p.id) { if (this.but && this.but.ami && M.tra && M.mefie(p, this.but.ami)) this.but = null; return ch0.call(this, M, p); }
+      if (M.tra !== p.id) { if (this.but && this.but.ami && M.tra && M.mefie(p, this.but.ami)) this.but = null; if (M.tra && !M.j.some(q => q.tombe && q !== p && !M.mefie(p, q))) { /* le traître est démasqué : à deux au moins, on va le mettre à terre, puis on reste près de lui */
+        const q = M.j.find(q => q !== p && M.mefie(p, q)), D = q && M.fluxDe(p), L = M.L, d = q ? D[L.id(borne(caseDe(q.x), 0, L.n - 1), borne(caseDe(q.y), 0, L.m - 1))] : 99; if (q && !q.tombe && d < 8 && p.pv > p.pvm * .5 && (q.pv < q.pvm * .5 || M.j.some(a => a !== p && a !== q && !a.tombe && dist(a.x, a.y, p.x, p.y) < 520))) return this.but = { x: q.x, y: q.y, r: 110 }; } return ch0.call(this, M, p); }
       /* le traître : dès qu'un piège est prêt, il va le poser au bon endroit ; le reste du temps, il fait semblant */
       if (M.traR < 2.5 && M.pieges.filter(q => q.tr).length < TRAITRE.max) { if ((this.tPl = (this.tPl || 0) - 1) < 0 || !this.pl) { this.tPl = 25; this.pl = this.plan(M, p); } if (this.pl) return this.but = { x: this.pl.x, y: this.pl.y, pi: 1 }; } else this.pl = null;
       /* certains étages, il chasse : un joueur isolé, tant que lui-même est en forme */
       if (this.audE !== M.prof) { this.audE = M.prof; this.aud = M.prof > 1 && this.hz.n() < TRAITRE.audace; }
       { const k = M.j.find(q => q !== p && q.tombe); if (k && p.pv > p.pvm * .35) return this.but = { x: k.x, y: k.y, r: 150 }; }
-      if (this.aud && p.pv > p.pvm * .55 && !M.j.some(q => q.tombe)) { const D = M.fluxDe(p), L = M.L, V = M.j.filter(q => q !== p), q = V.map(q => [D[L.id(borne(caseDe(q.x), 0, L.n - 1), borne(caseDe(q.y), 0, L.m - 1))], q]).filter(([, q]) => !V.some(v => v !== q && dist(v.x, v.y, q.x, q.y) < 620)).sort((a, b) => a[0] - b[0])[0]; if (q && q[0] < 9) return this.but = { x: q[1].x, y: q[1].y, r: 90 }; }
+      if (this.aud && p.pv > p.pvm * .55 && !M.j.some(q => q.tombe)) { const D = M.fluxDe(p), L = M.L, V = M.j.filter(q => q !== p), q = V.map(q => [D[L.id(borne(caseDe(q.x), 0, L.n - 1), borne(caseDe(q.y), 0, L.m - 1))], q]).filter(([, q]) => !V.some(v => v !== q && dist(v.x, v.y, q.x, q.y) < TRAITRE.seul)).sort((a, b) => a[0] - b[0])[0]; if (q && q[0] < 9) return this.but = { x: q[1].x, y: q[1].y, r: 90 }; }
       return ch0.call(this, M, p);
     },
     cibler(M, p) {

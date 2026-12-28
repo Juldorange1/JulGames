@@ -19,7 +19,7 @@ Object.assign(UI, {
     else if (!duel) { R.push(['Difficulté', choix(Object.entries(DIFFS).map(([k, q]) => [k, q.nom, q.c]), d.diff, 'diff')]); R.push(['Équipe', tra ? `<span class="lab">${ic('robot', '#9fd0ff', 24)} Toi et trois bots, sans record</span>` : choix([[0, 'Seul'], [1, 'Avec un bot']], rb, 'rob', '#9fd0ff')]); }
     if (m !== 'jour') R.push(['Classe', this.btnCl()]);
     if (m === 'descente') R.push(['Traître', `<button class="puce${tra ? ' on' : ''}" style="--c:#ff7a8a" data-a="traitre">${ic('masque', tra ? '#ff7a8a' : '#b9b0c6', 24)} ${tra ? `${({ moi: 'Moi', 'un bot': 'Un bot', 'au hasard': 'Au hasard' })[this.nomTra(d.tra, [1])] || 'Au hasard'}, objectif : étage ${TRAITRE.but[d.traL ? 1 : 0][d.diff]}` : 'Aucun'}</button>`]);
-    if (!duel && !tra) R.push(['Record', `<button class="record" data-a="infoRecord">${ic('succes', rec ? '#ffd84f' : '#8d86a3', 22)} ${rec ? this.unite(m, rec) : 'Pas encore'}</button>`]);
+    if (!duel && !tra) R.push(['Record', `<button class="record" data-a="infoRecord">${rec && DIFFS[d.diff] && MODES_R.includes(m) ? medaille(d.diff, 36) : ic('succes', rec ? '#ffd84f' : '#8d86a3', 22)} ${rec ? this.unite(m, rec) : 'Pas encore'}</button>`]);
     return `<div class="tet"><div><h2 style="color:${D.c}">${D.court}</h2>${duel ? '' : `<p>${D.regle}</p>`}</div>${duel || m === 'jour' ? '' : `<button class="her" style="--c:${CLASSES[k].c}" data-a="cl"><canvas class="vit" width="220" height="220" data-h="${k}"></canvas></button>`}</div>${duel ? this.duelMenu() : ''}<div class="rgs">${R.map(q => this.rg(...q)).join('')}</div>`;
   },
 });
