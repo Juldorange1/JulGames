@@ -12,11 +12,11 @@ const PIEGES = {
   onde: { nom: 'Gong', ico: 'sceau', c: '#ffe0a0', desc: 'Un coup de gong soulève les dalles : un anneau s’élargit depuis le centre de la salle.', parade: 'Traverse l’anneau d’une esquive.' },
   dard: { nom: 'Tête de dragon', ico: 'lance', c: '#ffd27a', desc: 'Crache le feu dans tout le couloir à intervalles réguliers.', parade: 'La ligne prévient : quitte-la avant qu’elle devienne blanche.' },
   presse: { nom: 'Rouleau', ico: 'presse', c: '#d8c0a0', desc: 'Un cylindre à pointes qui occupe toute la largeur du couloir et va et vient.', parade: 'Impossible de le contourner : traverse-le d’une esquive.' },
-  helice: { nom: 'Hélice', ico: 'helice', c: '#7affe0', desc: 'Trois rayons tournent ensemble, s’éteignent, puis reviennent.', parade: 'Tourne avec eux entre deux rayons, ou traverse pendant qu’ils sont éteints.' },
+  helice: { nom: 'Lames tournantes', ico: 'helice', c: '#dfe6f2', desc: 'Trois longues lames dentées sortent d’un moyeu, tournent, puis rentrent.', parade: 'Tourne avec elles entre deux lames, ou traverse pendant qu’elles sont rentrées.' },
   pluie: { nom: 'Éboulement', ico: 'pluie', c: '#e8b890', desc: 'Des blocs tombent du plafond, jamais deux fois au même endroit.', parade: 'Regarde les ombres au sol et reste toujours en mouvement.' },
 };
-PIEGES.rideau = { nom: 'Rideau de lumière', ico: 'porte', c: '#ffe07a', desc: 'Un mur de lumière balaie toute la salle. Il n’a qu’une seule ouverture, jamais au même endroit.', parade: 'Repère l’ouverture et va à sa rencontre, ou traverse d’une esquive.' };
-PIEGES.girouette = { nom: 'Girouette', ico: 'faux', c: '#ff9ad0', desc: 'Une longue lame tourne au milieu d’un carrefour.', parade: 'Suis la lame par derrière et sors par le couloir suivant.' };
+PIEGES.rideau = { nom: 'Mur de flammes', ico: 'flammes', c: '#ff8a4a', desc: 'Un mur de flammes balaie toute la salle. Il n’a qu’une seule ouverture, jamais au même endroit.', parade: 'Repère l’ouverture et va à sa rencontre, ou traverse d’une esquive.' };
+PIEGES.girouette = { nom: 'Faux tournante', ico: 'faux', c: '#e6ecf5', desc: 'Une longue lame de faux tourne au milieu d’un carrefour.', parade: 'Suis la lame par derrière et sors par le couloir suivant.' };
 PIEGES.ronde = { nom: 'Ronde', ico: 'roue', c: '#b8f0ff', desc: 'Des scies font le tour de la salle le long des murs.', parade: 'Reste loin des murs, et traverse juste après leur passage.' };
 /* forme exacte à l'instant T : on = blesse, pre = annonce (0 à 1) */
 function formePiege(q, T) {

@@ -2,7 +2,7 @@
 'use strict';
 const PV_J = 150, REL_R = 75, SALLES_ARMES = 10;
 /* force des monstres selon l'étage du mode Infini : monte doucement, sans jamais s'arrêter */
-const pvInf = P => (1 + .085 * (P - 1)) * (1 + .012 * (P - 1)), dgInf = P => 1 + .05 * (P - 1);
+const pvInf = P => (1 + .06 * (P - 1)) * (1 + .003 * (P - 1)), dgInf = P => 1 + .036 * (P - 1) + .00012 * (P - 1) ** 2;
 const ST0 = { fo: 1, pvm: PV_J, ar: 1, cad: 1, das: 1, vit: 1, crit: 0, croc: 0, mir: 0, inv: 1, rage: 0, xp: 1, ch: 1, tro: 0, sab: 0, eti: 0, her: 0 };
 /* talents : un point par niveau, aucun plafond */
 const TALENTS = {
@@ -33,9 +33,9 @@ const BENED = { f: { nom: 'Force', c: '#ffb457', desc: '+10 % de dégâts' }, r:
 const infNeuf = () => ({ niv: 1, xp: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0, salles: 0 });
 const valEtage = P => 100 * (1 + .1 * (P - 1));
 /* ce que rapportent les combats : bien plus vite que la profondeur elle-même, pour que descendre paie toujours plus */
-const rente = P => valEtage(P) * (.8 + .06 * (P - 1));
-/* expérience pour passer au niveau suivant : toujours un peu plus, jamais de fin */
-const besoinInf = L => Math.round(valEtage(L) * (.9 + L / 13));
+const rente = P => valEtage(P) * (1.7 - .9 * Math.exp((1 - P) / 25));
+/* expérience pour passer au niveau suivant : au bon étage, chaque étage fini rapporte à peu près un niveau, au début comme à l'étage 100 */
+const besoinInf = L => Math.round(valEtage(L) * Math.min(1.5, .9 + L / 13));
 const ptsInf = d => d.niv - 1 - Object.values(d.tal).reduce((a, b) => a + b, 0);
 function statsInf(d, mentor) {
   const t = k => d.tal[k] || 0, r = k => d.rel[k] || 0, sat = (x, k) => 1 - Math.exp(-x * k);

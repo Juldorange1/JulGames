@@ -11,7 +11,7 @@ Object.assign(ICO, {
   cor: 'M3 13c4 0 7-2 11-7l2 9c-5-1-9 0-11 1zM18 6c2 1 3 3 3 5s-1 3-2 4M6 16l1 4h3l-1-4',
   guidee: 'M4 20c0-9 3-13 9-13M10 3l5 4-4 5M4 20l-1-4M4 20l3-3M18 12a3 3 0 1 0 .01 0',
   paratonnerre: 'M5 21V9M19 21V9M3 21h4M17 21h4M5 7a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3M19 7a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3M7 6l4-1-1 3 3-1-1 3 5-4',
-  machoire: 'M3 4h5v16H3M21 4h-5v16h5M8 7l3 2-3 2 3 2-3 2 3 2M16 7l-3 2 3 2-3 2 3 2-3 2', huit: 'M12 12c-3-5-9-5-9 0s6 5 9 0 9-5 9 0-6 5-9 0', corolle: 'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4M12 10c-3-3-2-7 0-7s3 4 0 7M12 14c-3 3-2 7 0 7s3-4 0-7M10 12c-3-3-7-2-7 0s4 3 7 0M14 12c3-3 7-2 7 0s-4 3-7 0',
+  machoire: 'M3 4h5v16H3M21 4h-5v16h5M8 7l3 2-3 2 3 2-3 2 3 2M16 7l-3 2 3 2-3 2 3 2-3 2', huit: 'M12 12c-3-5-9-5-9 0s6 5 9 0 9-5 9 0-6 5-9 0', corolle: 'M3 17h18l-2 4H5zM12 15c-5 0-6-4-4-7 .5 1.500 1.500 2 2 2-1-3 .5-6 3-8 0 3 4 5 4 9 0 2.500-2 4-5 4',
   phare: 'M3 9v6l3 1V8zM6 10l15-6M6 14l15 6M9 12h11', damier: 'M4 4h5v5H4zM15 4h5v5h-5zM9.500 9.500h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z', spirale: 'M12 12c1-2 4-1 4 1.500S13.500 18 11 17.500 6.500 14.500 7 11s4-6 8-5 6 5 5 9', canon: 'M3 14l12-6 3 5-12 6zM7 20a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M20 7h.01M21 11h.01',
   pioche: 'M5 21L16 8M8 5c5-2 10 1 12 7M8 5l3 1M20 12l-2-2', nuage: 'M6 18a4 4 0 0 1 0-8 6 6 0 0 1 11-1 4.500 4.500 0 0 1 1 9z', dune: 'M2 17c5 0 5-7 10-7s5 7 10 7M2 21h20M18 6a2 2 0 1 0 .01 0', sablier: 'M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9', doubles: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-5 2-7 5-7s4 2 4 7M12 20c0-5 2-7 4-7s5 2 5 7',
 });
@@ -81,17 +81,18 @@ const ATT9 = {
 /* ───── pièges ───── */
 Object.assign(PIEGES, {
   machoire: { nom: 'Mâchoires', ico: 'machoire', c: '#ffb48a', desc: 'Deux blocs de pierre jaillissent des murs et se referment sur le couloir.', parade: 'Ils tremblent juste avant : passe dès qu’ils se rouvrent.' },
-  huit: { nom: 'Boules en huit', ico: 'huit', c: '#ffd0f0', desc: 'Des boules de fer roulent sur un rail en forme de huit.', parade: 'Le milieu du huit est l’endroit le plus dangereux : passe par les côtés.' },
-  corolle: { nom: 'Fleur de feu', ico: 'corolle', c: '#ffa05a', desc: 'Une fleur brûlante s’ouvre et se referme lentement au milieu de la salle.', parade: 'Traverse quand elle est fermée, reste contre le mur quand elle s’ouvre.' },
-  phare: { nom: 'Phare', ico: 'phare', c: '#ffe88a', desc: 'Un œil de verre fixé au mur balaie la salle d’un rayon brûlant.', parade: 'Suis le rayon par derrière, ou passe tout contre l’œil quand il regarde ailleurs.' },
-  damier: { nom: 'Damier', ico: 'damier', c: '#9ad8ff', desc: 'Des dalles rondes électrisées, une sur deux, puis les autres.', parade: 'Avance d’une dalle à chaque changement : celle qui vient de s’éteindre est sûre.' },
-  spirale: { nom: 'Spirale', ico: 'spirale', c: '#a8ffb0', desc: 'Des boules partent du centre et s’éloignent en tournant.', parade: 'Glisse-toi entre deux tours de spirale.' },
+  huit: { nom: 'Boulets en huit', ico: 'huit', c: '#ff9a78', desc: 'Des boulets de fer hérissés de pointes roulent sur un rail en forme de huit.', parade: 'Le milieu du huit est l’endroit le plus dangereux : passe par les côtés.' },
+  corolle: { nom: 'Fournaise', ico: 'corolle', c: '#ff7a3a', desc: 'Une fosse en feu au milieu de la salle. Elle gronde, le sol noirci rougit, puis le feu envahit tout le cercle brûlé.', parade: 'Dès que le cercle rougit, sors du sol noirci ou colle-toi au mur. Passe juste après l’explosion.' },
+  phare: { nom: 'Dragon tournant', ico: 'phare', c: '#ff8a4a', desc: 'Une tête de dragon fixée au mur tourne et balaie la salle d’un long jet de feu.', parade: 'Suis le feu par derrière, ou passe tout contre la tête quand elle regarde ailleurs.' },
+  damier: { nom: 'Plaques électriques', ico: 'damier', c: '#9ad8ff', desc: 'Des plaques de cuivre envoient la foudre, une sur deux, puis les autres.', parade: 'Avance d’une plaque à chaque changement : celle qui vient de s’éteindre est sûre.' },
+  spirale: { nom: 'Volcan', ico: 'spirale', c: '#ff8a4a', desc: 'Un petit volcan crache des roches en fusion, qui s’éloignent en tournant.', parade: 'Glisse-toi entre deux roches, et ne reste jamais sur leur trace noircie.' },
   canon: { nom: 'Canon', ico: 'canon', c: '#d8dce8', desc: 'Un canon tire un gros boulet d’un bout à l’autre du couloir.', parade: 'Sa mèche brille avant le tir : longe le mur ou esquive le boulet.' },
 });
 const FORMES9 = {
   machoire(q, t) { const c = t % q.per, d = q.per - 1.25, e = c < d ? 0 : c < d + .14 ? (c - d) / .14 : c < d + .75 ? 1 : 1 - (c - d - .75) / .5, l = Math.max(.1, e * CEL / 2); return { on: e > .04 && c < d + 1.1 ? 1 : 0, pre: c > d - .75 && c <= d ? (c - d + .75) / .75 : 0, f: 'r', x: q.x - q.dx * CEL / 2 * q.a0, y: q.y - q.dy * CEL / 2 * q.a0, a: Math.atan2(q.dy * q.a0, q.dx * q.a0), l, w: 92, e }; },
   huit(q, t) { const a = t * q.v + q.a0 * TAU; return { on: 1, pre: 0, f: 'c', x: q.x + Math.sin(a) * q.l, y: q.y + Math.sin(2 * a) * q.l * .72, r: q.r }; },
-  corolle(q, t) { const u = (1 - Math.cos(t * TAU / q.per)) / 2; return { on: 1, pre: 0, f: 'c', x: q.x, y: q.y, r: 30 + u * u * (q.l - 30), u }; },
+  /* la fosse brûle toujours ; elle gronde 1,1 s, explose, puis retombe */
+  corolle(q, t) { const c = t % q.per, d = q.per - 1.35, u = c < d ? 0 : c < d + .16 ? (c - d) / .16 : c < d + .85 ? 1 : (q.per - c) / .5; return { on: 1, pre: c > d - 1.1 && c <= d ? (c - d + 1.1) / 1.1 : 0, f: 'c', x: q.x, y: q.y, r: 32 + u * (q.l - 32), u }; },
   phare(q, t) { const e = Math.sin(t * q.v) * 1.12, H = q.l * 2, l = Math.min(H / Math.max(.05, Math.cos(e)), q.l / Math.max(.05, Math.abs(Math.sin(e)))) - 4; return { on: 1, pre: 0, f: 'r', x: q.x - q.dx * q.l, y: q.y - q.dy * q.l, a: Math.atan2(q.dy, q.dx) + e, l, w: 18 }; },
   damier(q, t) { const n = Math.floor(t / q.per), c = t - n * q.per, on = (n % 2 + 2) % 2 === q.a0; return { on: on && c > .75 ? 1 : 0, pre: on && c <= .75 ? c / .75 : 0, f: 'c', x: q.x, y: q.y, r: q.r }; },
   spirale(q, t) { const u = ((t / q.per + q.a0) % 1 + 1) % 1, a = q.v * u * TAU * 2.2 + q.a0 * TAU, R = 12 + u * (q.l - 12); return { on: u > .07 && u < .97 ? 1 : 0, pre: u <= .07 ? u / .07 : 0, f: 'c', x: q.x + Math.cos(a) * R, y: q.y + Math.sin(a) * R, r: q.r }; },
@@ -102,7 +103,7 @@ const SALLES9 = { huit: 2, corolle: 2, phare: 3, damier: 3, spirale: 4 };
 function salle9(k, x, y, w, P, r, aj) {
   const ph = r.n() * 9, se = r.chance(.5) ? 1 : -1;
   if (k === 'huit') { const n = P > 6 ? 3 : 2; for (let i = 0; i < n; i++) aj({ k, x, y, l: w / 2 - 34, r: 25, v: se * (1.15 + Math.min(.6, P * .05)), a0: i / n, ph }); return n - 1; }
-  if (k === 'corolle') { aj({ k, x, y, l: w / 2 * .86, per: Math.max(3.4, 5.2 - P * .1) }); return 0; }
+  if (k === 'corolle') { aj({ k, x, y, l: w / 2 * .86, per: Math.max(3.6, 4.8 - P * .1) }); return 0; }
   if (k === 'phare') { const [dx, dy] = r.choix(DIRS); aj({ k, x, y, dx, dy, l: w / 2, v: .85 + Math.min(.45, P * .035) }); return 0; }
   if (k === 'damier') { const s = (w - 16) / 3, per = Math.max(1.7, 2.5 - P * .05); for (let i = 0; i < 9; i++) aj({ k, x: x + (i % 3 - 1) * s, y: y + (Math.floor(i / 3) - 1) * s, r: s / 2 * .94, a0: i % 2, per, ph, l: 0 }); return 5; }
   const n = 3; for (let i = 0; i < n; i++) aj({ k: 'spirale', x, y, l: w / 2 - 22, r: 19, v: se, per: Math.max(3.2, 4.6 - P * .1), a0: i / n, ph }); return n - 1;

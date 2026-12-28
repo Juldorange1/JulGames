@@ -1,5 +1,6 @@
 /* Labyrinthe : cases larges séparées par des murs épais. Tuiles impaires = cases, paires = murs/passages. */
 'use strict';
+const GRILLE_T = 2.1; /* rythme des grilles, en secondes */
 const CEL = 172, MUR = 36, PAS = CEL + MUR;
 const SOL = 0, PLEIN = 1, FISSURE = 2, GRILLE = 3, OUVERTE = 4;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -53,6 +54,7 @@ class Laby {
     return L;
   }
   dansSalle(i, j) { return this.salles.some(s => i > 2 * s.c && i < 2 * (s.c + s.w) && j > 2 * s.l && j < 2 * (s.l + s.h)); }
+  /* deux groupes de grilles, l'un ouvert quand l'autre est fermé : rythme court et régulier */
   bascule() { if (!this.gr) return; for (const g of this.gr) for (const [i, j] of g) this.set(i, j, this.get(i, j) === GRILLE ? OUVERTE : GRILLE); }
 
   /* distances en cases ; tout=true : on compte aussi les grilles fermées comme passables */
