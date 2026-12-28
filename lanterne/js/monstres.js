@@ -2,7 +2,7 @@
 'use strict';
 Object.assign(Monde.prototype, {
   majMonstre(m, dt) {
-    const L = this.L, B = MONSTRES[m.k], mur = m.k !== 'fantome'; m.ph += dt; if (m.gel > 0) m.gel -= dt; if (m.el === 4 && this.T - (m.touT || 0) > 2 && m.pv < m.pvm) m.pv = Math.min(m.pvm, m.pv + m.pvm * .07 * dt); if (m.flash > 0) m.flash -= dt;
+    if (m.lent) dt *= m.lent; const L = this.L, B = MONSTRES[m.k], mur = m.k !== 'fantome'; m.ph += dt; if (m.gel > 0) m.gel -= dt; if (m.el === 4 && this.T - (m.touT || 0) > 2 && m.pv < m.pvm) m.pv = Math.min(m.pvm, m.pv + m.pvm * .07 * dt); if (m.flash > 0) m.flash -= dt;
     m.x += m.vx * dt; m.y += m.vy * dt; const q = Math.exp(-dt * 8); m.vx *= q; m.vy *= q;
     if (m.brul > 0) { m.brul -= dt; m.brT = (m.brT || 0) + dt; if (m.brT > .33) { m.brT = 0; this.frapper(m, m.brulD, this.j.find(p => p.id === m.brulP), { k: 'flammes', doux: 1 }); if (m.pv <= 0) return; } }
     if (m.tire) { const T = m.tire, d = dist(T.x, T.y, m.x, m.y); T.t -= dt; if (d < 14 || T.t < 0) m.tire = null; else { const v = Math.min(d / dt, 900); m.x += (T.x - m.x) / d * v * dt; m.y += (T.y - m.y) / d * v * dt; } if (mur) L.pousse(m, m.r); return; }
@@ -16,7 +16,7 @@ Object.assign(Monde.prototype, {
     if (!vue && d > 1100 && !m.chasse && !B.boss) return;
     m.cd -= dt; const A = Math.atan2(c.y - m.y, c.x - m.x); let v = m.v; if (L.eau[L.id(Math.min(L.n - 1, caseDe(m.x)), Math.min(L.m - 1, caseDe(m.y)))]) v *= .75; if (m.brul > 0) v *= .85; if (m.gel > 0) { v *= .55; m.cd += dt * .5; } if (m.el === 1) m.cd -= dt * .6;
     if (vue && d > 250 && PRESSES[m.k] && !c.lantC) v *= 1.3; if (this.poursuite(m, dt, { c, d, vue, A }, touche)) return;
-    this['ia_' + m.k](m, dt, { c, d, vue, A, v, touche, prep: (t, x = {}) => { m.s = 'prep'; m.t = m.t0 = t * this.D.prep; Object.assign(m, x); } });
+    this.bL = m.lent; this['ia_' + m.k](m, dt, { c, d, vue, A, v, touche, prep: (t, x = {}) => { m.s = 'prep'; m.t = m.t0 = t * this.D.prep; Object.assign(m, x); } }); this.bL = 0;
     if (touche() && m.surMur) { const f = m.surMur; m.surMur = null; f(); }
   },
   tuerSec(m) { const i = this.mo.indexOf(m); if (i >= 0) this.mo.splice(i, 1); m.pv = 0; },

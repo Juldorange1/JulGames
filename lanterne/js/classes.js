@@ -71,7 +71,7 @@ Object.assign(Monde.prototype, {
         for (const m of mo) { const gros = MONSTRES[m.k].boss || m.k === 'veilleur';
           if (z.pris && z.pris.has(m.id)) { const d = dist(m.x, m.y, z.x, z.y), R = Math.max(4, z.r - m.r); if (d > R) { m.x = z.x + (m.x - z.x) / d * R; m.y = z.y + (m.y - z.y) / d * R; } }
           if (m.nt || !dedans(m)) continue; if (z.tire && !gros) { const d = Math.max(1, dist(m.x, m.y, z.x, z.y)), v = Math.min(d, z.tire * dt); m.x -= (m.x - z.x) / d * v; m.y -= (m.y - z.y) / d * v; L.pousse(m, m.r); } if (z.gel) m.gel = Math.max(m.gel || 0, .3); if (!tic) continue;
-          if (z.pousse) this.pousserM(m, z.x, z.y, z.pousse); if (z.dps) cogne(z, m, z.dps * (z.D || (z.D = Math.max(...P(z).armes.map(valArme)) * forceJ(P(z)) * P(z).k.fo)) * .4, { kb: 0, crit: 0, w: z.v === 'feu' ? ['feu'] : null }); if (z.vieil && m.k !== 'veilleur') cogne(z, m, m.pvm * (gros ? .008 : z.vieil) * .4, { kb: 0, crit: 0 }); }
+          if (z.pousse) this.pousserM(m, z.x, z.y, z.pousse); if (z.dps) cogne(z, m, z.dps * (z.D || (z.D = Math.max(...P(z).armes.map(valArme)) * forceJ(P(z)) * P(z).k.fo)) * .4, { kb: 0, crit: 0, w: z.v === 'feu' ? ['feu'] : null }); if (z.vieil && m.k !== 'veilleur') cogne(z, m, Math.min(m.pvm * (gros ? .008 : z.vieil), 75 * (z.D || (z.D = Math.max(...P(z).armes.map(valArme)) * forceJ(P(z)) * P(z).k.fo))) * .4, { kb: 0, crit: 0 }); }
         if (z.renv) for (const b of this.tirs) if (!b.ami && b.vie > 0 && dist(b.x, b.y, z.x, z.y) < z.r + b.r && P(z)) this.renvoyer(b, Math.atan2(b.y - z.y, b.x - z.x), P(z));
         if (z.soin && z.s <= 0) for (const q of this.j) if (!q.tombe && dist(q.x, q.y, z.x, z.y) < z.r) this.soigne(q, z.soin); if (z.s <= 0) z.s = 1;
       } else if (z.k === 'roule') {

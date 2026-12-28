@@ -55,8 +55,9 @@ function armesClasse(d, cl) { if (d.max <= 1 && d.niv <= 1 && CLASSES[cl]) garde
 
 /* défi du jour : tout est fixé par la date, pareil pour tout le monde */
 function defiJour(cle) {
-  const h = new Hasard('defi:' + cle), a = h.melange(LISTE_ARMES.slice());
-  return { rob: h.ent(0, 1), diff: h.poids({ difficile: 5, cauchemar: 3, tranquille: 1 }), armes: [a[0], a[1]], cl: h.choix(LISTE_CLASSES), so: h.ent(0, 19), mut: h.choix(Object.keys(ALTER)), lieu: h.choix(['crypte', 'racines', 'inonde', 'forge', 'cristal', 'horloge', 'nuit', 'arsenal']) };
+  /* jamais facile : Cauchemar ou Enfer, avec deux altérations, dont au moins une qui complique vraiment */
+  const h = new Hasard('defi:' + cle), a = h.melange(LISTE_ARMES.slice()), mut = h.choix(['geants', 'elites', 'nuit', 'rapides', 'vagues', 'pieges']);
+  return { rob: h.ent(0, 1), diff: h.poids({ cauchemar: 3, enfer: 2 }), armes: [a[0], a[1]], cl: h.choix(LISTE_CLASSES), so: h.ent(0, 19), mut, mut2: h.choix(Object.keys(ALTER).filter(k => k !== mut)), lieu: h.choix(['crypte', 'racines', 'inonde', 'forge', 'cristal', 'horloge', 'nuit', 'arsenal']) };
 }
 
 /* ───── salles spéciales du mode Infini ───── coffre, autel, stèle : tout se fait en restant à côté */
