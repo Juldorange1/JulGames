@@ -22,8 +22,6 @@ class Rendu {
   /* un dessin qui échoue ne doit jamais empêcher les autres : on le note et on continue */
   panne(n, e) { if (!this.pannes[n]) console.warn('Dessin « ' + n + ' » :', e); this.pannes[n] = String(e && e.message || e).slice(0, 90); }
   sur(c, n, f, g) { try { f(); } catch (e) { this.panne(n, e); for (let i = 0; i < 9; i++) c.restore(); const [z, X, Y] = this.vueT; c.setTransform(z, 0, 0, z, -X * z, -Y * z); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; c.setLineDash([]); if (g) try { g(); } catch (e) { } } }
-  /* résumé à montrer si un ordinateur a un souci d'image */
-  etat() { let g = 'aucune'; try { const x = Lumiere.gl && Lumiere.gl.getExtension('WEBGL_debug_renderer_info'); g = Lumiere.gl ? x ? Lumiere.gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'cachée' : 'aucune'; } catch (e) { } const v = (navigator.userAgent.match(/(Edg|OPR|Firefox|Chrome|Version)\/[\d]+/g) || ['?']).pop(); return { nav: v, carte: String(g).replace(/^ANGLE \(|\)$/g, '').slice(0, 70), mode: this.cpu ? 'secours' : this.gl ? 'éclairage complet' : 'éclairage simple', pannes: Object.entries(this.pannes) }; }
   /* une grande image a-t-elle été perdue par un ordinateur qui manque de mémoire ? Son coin haut gauche est toujours plein */
   vide(cv) { const c = this.tem; c.clearRect(0, 0, 4, 4); try { c.drawImage(cv, 6, 6, 4, 4, 0, 0, 4, 4); } catch (e) { return true; } const d = c.getImageData(0, 0, 4, 4).data; let s = 0; for (let i = 3; i < 64; i += 4) s += d[i]; return s < 400; }
   /* vérifie de temps en temps que sol, murs et personnage sont vraiment à l'écran ; sinon, répare tout seul */

@@ -18,7 +18,8 @@ const Reseau = {
     return new Promise((ok, non) => { const p = this.peer = new Peer(); const tard = setTimeout(() => non(new Error('Salle introuvable')), 14000); p.on('error', e => { clearTimeout(tard); non(new Error(e.type === 'peer-unavailable' ? 'Cette salle n’existe pas' : 'Connexion impossible')); });
       p.on('open', () => { const dest = PREFIXE + code.toLowerCase(); const s = this.sure = p.connect(dest, { label: 'sure', reliable: true, serialization: 'json', metadata: { id } }), r = this.rapide = p.connect(dest, { label: 'rapide', reliable: false, serialization: 'json', metadata: { id } }); s.on('open', () => { clearTimeout(tard); s.send({ t: 'bonjour', ...moi }); ok(); }); s.on('data', d => Jeu.deHote(d)); r.on('data', d => Jeu.deHote(d)); s.on('close', () => Jeu.hoteParti()); }); });
   },
-  fermer() { const p = this.peer; this.peer = null; this.amis = []; this.att = {}; this.sure = this.rapide = null; this.role = null; if (p) try { p.destroy(); } catch (e) { } },
+  /* doux : laisse partir les derniers messages avant de couper */
+  fermer(doux) { const p = this.peer; this.peer = null; this.amis = []; this.att = {}; this.sure = this.rapide = null; this.role = null; if (p) try { if (doux) { p.removeAllListeners(); setTimeout(() => { try { p.destroy(); } catch (e) { } }, 900); } else p.destroy(); } catch (e) { } },
   aTous(d) { for (const a of this.amis) if (a.sure.open) a.sure.send(d); },
   a(id, d) { const a = this.amis.find(q => q.id === id); if (a && a.sure.open) a.sure.send(d); },
   aHote(d, vite) { const c = vite && this.rapide && this.rapide.open ? this.rapide : this.sure; if (c && c.open) c.send(d); },

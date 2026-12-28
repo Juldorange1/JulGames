@@ -116,7 +116,7 @@ Object.assign(Monde.prototype, {
     const i = this.hz.choix(l), t = (8.5 + D[i] * 1.75) * VIT, o = { k: 'tresor', x: centre(i % L.n), y: centre(Math.floor(i / L.n)) }; this.ajoute(o); this.evt = { k: 'tresor', t, t0: t, id: o.id, x: o.x, y: o.y }; if (!this.vu[i]) { this.vu[i] = 1; this.tous({ t: 'vu', l: [i] }); } this.tous({ t: 'msg', k: 'tresor' });
   },
   ouvreTresor(o, p) {
-    this.ote(o, p); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'tresorG', p: p.id }); this.evt = null; for (const q of this.j) q.chg = Math.min(1, (q.chg || 0) + .5); if (this.mode === 'fuite') this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y }); this.pts += 80 * this.prof; this.gagne(valEtage(this.prof) * .2, 10 * (1 + .07 * (this.prof - 1)));
+    this.ote(o, p); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'tresorG', p: p.id }); this.evt = null; for (const q of this.j) q.chg = Math.min(1, (q.chg || 0) + .5); if (this.mode === 'fuite') this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y }); this.pts += 80 * this.prof; this.gagne(valEtage(this.prof) * .35);
     this.huile = Math.min(HUILE_MAX, this.huile + 25);
     if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x - 30, y: o.y }); if (this.hz.chance(.5)) this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y });
   },

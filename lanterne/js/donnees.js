@@ -135,7 +135,7 @@ const POUVOIRS = {
   vif: { nom: 'Vive', ico: 'esquive', c: '#aef0c0', desc: 'Frappe un quart plus souvent.' }, exec: { nom: 'Bourreau', ico: 'crane', c: '#d9c9ff', desc: '+60 % de dégâts sur un monstre presque mort.' },
   boum: { nom: 'Explosive', ico: 'bombes', c: '#ff9a50', desc: 'Les monstres tués explosent.' }, huile: { nom: 'Huilée', ico: 'huile', c: '#ffb457', desc: 'Chaque mort rend plus d’huile.' },
 };
-const valArme = a => a ? (1 + .15 * (a.n - 1)) * RARETES[a.r || 0].m * (1 + .06 * (a.p || 0)) : 0;
+const valArme = a => a ? (1 + .15 * (a.n - 1)) * RARETES[a.r || 0].m : 0;
 /* tirage d'une arme : la chance d'une belle rareté monte avec la profondeur */
 function tirerArme(hz, n, min = 0, ch = 1) {
   const f = (1 + n * .09) * ch, r = Math.max(min, +hz.poids({ 0: 56, 1: 27 * f, 2: 11 * f, 3: 3.2 * f * f, 4: .7 * f * f })), a = hz.choix(LISTE_ARMES), l = hz.melange(Object.keys(POUVOIRS).filter(k => !(k === 'vif' && ['fleau', 'tambour', 'disque', 'fil', 'javelot'].includes(a))));

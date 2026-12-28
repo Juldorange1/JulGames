@@ -54,7 +54,7 @@ class Monde {
     if (this.mode === 'fuite') { n = Math.min(19, Math.round(8 + P * .7)); m = Math.min(13, Math.round(5 + P * .4)); o.boucles = .5; o.salles = 1; }
     if (this.mode === 'veillee') { n = 9; m = 7; o.boucles = 1; o.centre = 3; o.salles = 2; }
     if (this.mode === 'maitres') { n = 9; m = 7; }
-    if (this.mode === 'tuto') { n = 6; m = 4; o.salles = 0; o.boucles = 0; }
+    if (this.mode === 'tuto') { n = 7; m = 5; o.salles = 0; o.boucles = .4; }
     if (antre) { n = Math.max(9, n - 1) | 1; m = Math.max(7, m - 1) | 1; o.centre = 3; o.salles = 1; }
     const L = this.L = Laby.creer(n, m, r, o); this.vu = new Uint8Array(n * m); this.flux = new Map(); this.flV = {};
     /* départ, distances, portes */
@@ -72,8 +72,8 @@ class Monde {
       const prochAntre = this.mode !== 'fuite' && (P + 1) % 5 === 0;
       for (let i = 0; i < nbP; i++) { const q = prend(q => q.d >= dmax * .62, q => q.d * .5 + (q.s === 1 ? 3 : 0) + ecart(pl, q)); if (q) { pl.push(q); pose('porte', q, { lieu: this.mode === 'maitres' || prochAntre ? 'antre' : P === 1 ? 'crypte' : ch[i], ouv: 0 }); } }
       /* peu de sceaux, et toujours presque sur le chemin de la porte : jamais de grand aller-retour */
-      const ns = this.mode === 'tuto' ? 1 : antre || F.sansSceau ? 0 : this.mode === 'fuite' ? (P > 4 ? 1 : 0) : (P < 4 ? 1 : 2) + (duo > 1 ? 1 : 0), Dp = pl[0] ? L.distances([[pl[0].c, pl[0].l]], true) : D, dir = pl[0] ? pl[0].d : dmax, det = q => D[q.i] + Dp[q.i] - dir;
-      for (let i = 0; i < ns; i++) { const q = prend(q => q.d >= 3 && det(q) <= 6, q => -det(q) * .8 + ecart(gr.concat(pl), q) * 1.3) || prend(q => q.d >= 3, q => -det(q)); if (q) { gr.push(q); const ty = this.mode === 'tuto' || this.mode === 'fuite' ? 0 : P === 1 ? 1 : r.ent(0, 2); pose('sceau', q, { on: 0, ty, nd: 4 + Math.floor(Pn / 2) + 2 * duo }); this.sceaux++; } }
+      const ns = this.mode === 'tuto' ? 3 : antre || F.sansSceau ? 0 : this.mode === 'fuite' ? (P > 4 ? 1 : 0) : (P < 4 ? 1 : 2) + (duo > 1 ? 1 : 0), Dp = pl[0] ? L.distances([[pl[0].c, pl[0].l]], true) : D, dir = pl[0] ? pl[0].d : dmax, det = q => D[q.i] + Dp[q.i] - dir;
+      for (let i = 0; i < ns; i++) { const q = prend(q => q.d >= 3 && det(q) <= 6, q => -det(q) * .8 + ecart(gr.concat(pl), q) * 1.3) || prend(q => q.d >= 3, q => -det(q)); if (q) { gr.push(q); const ty = this.mode === 'tuto' ? i : this.mode === 'fuite' ? 0 : P === 1 ? 1 : r.ent(0, 2); pose('sceau', q, { on: 0, ty, nd: this.mode === 'tuto' ? 3 : 4 + Math.floor(Pn / 2) + 2 * duo }); this.sceaux++; } }
       const nt = this.mode === 'tuto' ? 2 : this.a('portails') ? 6 : Math.min(4, 2 + Math.floor(n * m / 90) + (duo > 1 ? 1 : 0)), bl = [];
       for (let i = 0; i < nt; i++) { const q = prend(q => q.d >= dmax * .35, q => ecart(bl.concat(pl), q) * 1.2); if (q) { bl.push(q); pose('balise', q, { on: 0 }); } }
     }
@@ -101,7 +101,7 @@ class Monde {
     /* chacun porte sa lanterne. La grande, posée au sol, n'existe qu'en Veillée (à défendre) et en Pillage (où rapporter l'or) */
     this.lant = { x: this.dep.x, y: this.dep.y + (this.mode === 'veillee' ? 30 : 0), g: this.mode === 'veillee' ? 1 : 0 };
     if (this.desc) { if (P > 1) this.huile = Math.min(HUILE_MAX, this.huile + 45); }
-    if (this.mode !== 'veillee' && this.mode !== 'tuto') this.pieges = creerPieges(this, cases, r, Math.round((n * m / 8.1 + Pn * .95) * (F.pieges || 1) * (this.a('pieges') ? 2 : 1) * (this.mode === 'fuite' ? .8 : 1)));
+    if (this.mode !== 'veillee') this.pieges = creerPieges(this, cases, r, this.mode === 'tuto' ? 2 : Math.round((n * m / 8.1 + Pn * .95) * (F.pieges || 1) * (this.a('pieges') ? 2 : 1) * (this.mode === 'fuite' ? .8 : 1)));
     this.traque = 0; this.nVag = 0; this.tVag = prem ? 30 : Math.max(15, 26 - Pn * .6); this.visT = {};
     this.tErr = this.mode === 'veillee' ? 2.6 : 16; this.tFeu = 4; this.tGr = 6; this.tObj = 14; /* le temps qui reste est gardé : seul un nouvel étage en rajoute */ this.tLim = Math.max(0, prem ? 0 : this.tLim || 0) + this.tempsMax(dmax); this.tTr = this.mode === 'fuite' ? 9 : 28;
     if (this.mode === 'veillee') { this.huile = 100; this.vl = 100; }
@@ -213,7 +213,7 @@ class Monde {
   }
   /* note de chacun pour l'étage : 0 = C, 1 = B, 2 = A, 3 = S (pas touché), 4 = S+ (et rapide), 5 = parfait (et trois esquives ou parades parfaites) */
   noter() { const L = this.L, vite = this.tEt < (28 + L.n * L.m * .55), l = []; for (const p of this.j) { const N = p.nt0 || { r: 0, f: 0 }, d = ((p.recu || 0) - N.r) / p.pvm, f = (p.parfT || 0) - N.f; const n = d > .6 || p.tombe ? 0 : d > .25 ? 1 : d > 0 ? 2 : !vite ? 3 : f < 3 ? 4 : 5; p.sf = n >= 3 ? (p.sf || 0) + 1 : 0; p.maxSf = Math.max(p.maxSf || 0, p.sf); p.nParf = (p.nParf || 0) + (n === 5 ? 1 : 0); this.pts += n * n * 12 * this.prof / this.nb; l.push([p.id, n, p.sf]); } this.tous({ t: 'note', l }); }
-  descendre(o) { if (this.mode !== 'tuto') this.noter(); this.gagne(valEtage(this.prof) * .55, 10 * (1 + .07 * (this.prof - 1))); this.verser(); this.pts += 500 * this.prof + Math.round(Math.max(0, 120 - this.tEt)) * 3; if (this.mode === 'tuto') return this.fin('tuto'); if (this.prof % 3 === 0) this.secours = Math.min(this.D.sans ? 1 : 2, this.secours + 1); this.lieu = o.lieu; this.etage(); }
+  descendre(o) { if (this.mode !== 'tuto') this.noter(); this.gagne(valEtage(this.prof) * .65); this.verser(); this.pts += 500 * this.prof + Math.round(Math.max(0, 120 - this.tEt)) * 3; if (this.mode === 'tuto') return this.fin('tuto'); if (this.prof % 3 === 0) this.secours = Math.min(this.D.sans ? 1 : 2, this.secours + 1); this.lieu = o.lieu; this.etage(); }
   ote(o, p) { this.objets.splice(this.objets.indexOf(o), 1); this.tous({ t: 'ote', id: o.id }); if (p) this.fx('pris', o.x, o.y, { o: o.k, r: o.r, p: p.id }); }
   maj(o) { this.tous({ t: 'maj', o: { id: o.id, on: o.on, act: o.act, c: o.c, de: o.de } }); }
   /* deux armes au sol ne sont jamais au même endroit : on peut toujours se tenir près d'une seule */
@@ -233,7 +233,7 @@ class Monde {
     if (o.av >= 1) this.allumer(o);
   }
   allumer(o) {
-    o.on = this.T || .1; this.maj(o); this.pts += 60 * this.prof; this.fx('sceau', o.x, o.y); const reste = this.objets.filter(q => q.k === 'sceau' && !q.on).length; this.tous({ t: 'msg', k: reste ? 'sceau' : 'ouvert', n: this.sceaux - reste, m: this.sceaux });
+    o.on = this.T || .1; this.maj(o); this.pts += 60 * this.prof; this.fx('sceau', o.x, o.y); const reste = this.sceaux - this.objets.filter(q => q.k === 'sceau' && q.on).length; this.tous({ t: 'msg', k: reste ? 'sceau' : 'ouvert', n: this.sceaux - reste, m: this.sceaux });
     if (!reste) { this.montrePortes(); this.ecroule(); } if (this.mode !== 'tuto' && !o.ty && this.prof > 1) this.failleVers(o, 1.2 + this.pN * .3);
   }
   montrePortes() { const l = []; for (const q of this.objets) if (q.k === 'porte') { const i = this.L.id(caseDe(q.x), caseDe(q.y)); if (!this.vu[i]) { this.vu[i] = 1; l.push(i); } } if (l.length) this.tous({ t: 'vu', l }); }
@@ -389,7 +389,7 @@ class Monde {
     const i = this.mo.indexOf(m); if (i < 0) return; this.mo.splice(i, 1); const B = MONSTRES[m.k]; this.st.tues++; this.fx('mort', m.x, m.y, { m: m.k, r: m.r, a: Math.round(m.a * 10) / 10 });
     if (p) { p.tues = (p.tues || 0) + 1; p.maxS = Math.max(p.maxS || 0, (p.serie || 0) + 1); this.ev(p.id, { t: 'tue', k: m.k }); }
     this.pts += B.pts * (1 + .05 * (p ? p.serie : 0)) * (1 + .1 * (this.force - 1));
-    this.gagne(valEtage(this.prof) * .0013 * B.pts, .022 * B.pts * (1 + .07 * (this.prof - 1)));
+    this.gagne(valEtage(this.prof) * .0018 * B.pts);
     const h = this.mode === 'veillee' ? 0 : B.pts / 10 * .7; this.huile = Math.min(HUILE_MAX, this.huile + h * (o.w && o.w.includes('huile') ? 2.2 : 1));
     if (p) { const s = (o.k === 'griffes' ? 6 : 0) + (o.w && o.w.includes('vamp') ? 3 : 0); if (s) this.soigne(p, s); if (o.w && o.w.includes('boum')) this.danger({ ami: 1, x: m.x, y: m.y, r: 78, t: .06, d: .05, k: 'bombe', mo: 26 * this.kArme, pj: p.id, arme: o.k }); }
     if (p && actif(this, p, 'explo')) this.danger({ ami: 1, x: m.x, y: m.y, r: 96, t: .12, d: .05, k: 'bombe', mo: p.exD || 60, pj: p.id, pou: 1, libre: 1 });

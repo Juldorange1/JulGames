@@ -3,14 +3,14 @@
 const PV_J = 150, REL_R = 75, SALLES_ARMES = 10;
 /* force des monstres selon l'étage du mode Infini : monte doucement, sans jamais s'arrêter */
 const pvInf = P => (1 + .085 * (P - 1)) * (1 + .012 * (P - 1)), dgInf = P => 1 + .05 * (P - 1);
-const ST0 = { fo: 1, pvm: PV_J, ar: 1, cad: 1, das: 1, vit: 1, crit: 0, croc: 0, mir: 0, inv: 1, rage: 0, ecl: 1, xp: 1, ch: 1 };
+const ST0 = { fo: 1, pvm: PV_J, ar: 1, cad: 1, das: 1, vit: 1, crit: 0, croc: 0, mir: 0, inv: 1, rage: 0, xp: 1, ch: 1 };
 /* talents : un point par niveau, aucun plafond */
 const TALENTS = {
   force: { nom: 'Force', ico: 'epee', c: '#ffb457', desc: '+8 % de dégâts par point.' },
   vigueur: { nom: 'Vigueur', ico: 'coeur', c: '#ff5f7e', desc: '+10 % de vie par point.' },
   vivacite: { nom: 'Vivacité', ico: 'chrono', c: '#aef0c0', desc: 'Tu frappes plus souvent (jusqu’à une fois et demie plus vite).' },
   souffle: { nom: 'Souffle', ico: 'esquive', c: '#fff3b0', desc: 'Tes esquives reviennent plus vite (jusqu’à deux fois plus vite).' },
-  fortune: { nom: 'Fortune', ico: 'or', c: '#ffd84f', desc: '+5 % d’éclats et de plus belles armes.' },
+  fortune: { nom: 'Fortune', ico: 'or', c: '#ffd84f', desc: 'Les armes trouvées sont plus souvent rares.' },
 };
 /* reliques : une par maître vaincu ; la même relique trouvée deux fois devient plus forte */
 const RELIQUES = {
@@ -18,7 +18,7 @@ const RELIQUES = {
   croc: { nom: 'Croc', ico: 'crane', c: '#e8e0d0', desc: 'Chaque monstre tué rend un peu de vie.' },
   plume: { nom: 'Plume', ico: 'esquive', c: '#aef0ff', desc: 'Les esquives reviennent plus vite.' }, loupe: { nom: 'Loupe', ico: 'oeil', c: '#ffe14a', desc: 'Une chance de plus de faire double dégât.' },
   miroir: { nom: 'Éclat de miroir', ico: 'cristal', c: '#d8e8ff', desc: 'Le coup qui suit une esquive parfaite est encore plus fort.' }, talisman: { nom: 'Talisman', ico: 'sceau', c: '#c08aff', desc: 'Plus longtemps protégé après un coup reçu.' },
-  bourse: { nom: 'Bourse', ico: 'pillage', c: '#ffd84f', desc: '+8 % d’éclats.' }, grimoire: { nom: 'Grimoire', ico: 'livre', c: '#a6d67c', desc: '+6 % d’expérience.' },
+  bourse: { nom: 'Bourse', ico: 'pillage', c: '#ffd84f', desc: 'Les coffres et les monstres donnent de plus belles armes.' }, grimoire: { nom: 'Grimoire', ico: 'livre', c: '#a6d67c', desc: '+6 % d’expérience.' },
   bottes: { nom: 'Bottes', ico: 'fuite', c: '#d0b48a', desc: 'Tu cours un peu plus vite.' }, rage: { nom: 'Cœur de rage', ico: 'griffes', c: '#ff6a55', desc: 'Moins tu as de vie, plus tu frappes fort.' },
 };
 /* altérations : changent un étage du mode Infini, ou toute la partie du défi du jour */
@@ -30,26 +30,27 @@ const ALTER = {
   verre: { nom: 'Verre', ico: 'cristal', c: '#9fe8ff', desc: 'Tout le monde frappe une fois et demie plus fort, toi comme les monstres.' }, portails: { nom: 'Carrefour', ico: 'balise', c: '#62e0ff', desc: 'Six téléporteurs dans l’étage.' },
 };
 const BENED = { f: { nom: 'Force', c: '#ffb457', desc: '+10 % de dégâts' }, r: { nom: 'Vie', c: '#ff7f9a', desc: '+10 % de vie' }, s: { nom: 'Vitesse', c: '#aef0c0', desc: '+4 % de vitesse' } };
-const infNeuf = () => ({ niv: 1, xp: 0, ecl: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0, salles: 0 });
+const infNeuf = () => ({ niv: 1, xp: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0, salles: 0 });
 const valEtage = P => 100 * (1 + .1 * (P - 1));
 /* expérience pour passer au niveau suivant : toujours un peu plus, jamais de fin */
 const besoinInf = L => Math.round(valEtage(L) * (.9 + L / 13));
 const ptsInf = d => d.niv - 1 - Object.values(d.tal).reduce((a, b) => a + b, 0);
 function statsInf(d, mentor) {
   const t = k => d.tal[k] || 0, r = k => d.rel[k] || 0, sat = (x, k) => 1 - Math.exp(-x * k);
-  const s = { fo: (1 + .08 * t('force')) * (1 + .05 * r('sceptre')), pvm: Math.round(PV_J * (1 + .1 * t('vigueur')) * (1 + .06 * r('grenat'))), ar: 1, cad: 1 / (1 + .5 * sat(t('vivacite'), .02)), das: 1 + sat(t('souffle') + 2 * r('plume'), .02), vit: 1 + .15 * sat(r('bottes'), .08), crit: .4 * sat(r('loupe'), .06), croc: r('croc') ? .006 * r('croc') ** .7 : 0, mir: .2 * r('miroir') ** .8, inv: 1 + .6 * sat(r('talisman'), .1), rage: .2 * r('rage') ** .8, ecl: (1 + .05 * t('fortune')) * (1 + .08 * r('bourse')), xp: 1 + .06 * r('grimoire'), ch: 1 + .02 * t('fortune') };
+  const s = { fo: (1 + .08 * t('force')) * (1 + .05 * r('sceptre')), pvm: Math.round(PV_J * (1 + .1 * t('vigueur')) * (1 + .06 * r('grenat'))), ar: 1, cad: 1 / (1 + .5 * sat(t('vivacite'), .02)), das: 1 + sat(t('souffle') + 2 * r('plume'), .02), vit: 1 + .15 * sat(r('bottes'), .08), crit: .4 * sat(r('loupe'), .06), croc: r('croc') ? .006 * r('croc') ** .7 : 0, mir: .2 * r('miroir') ** .8, inv: 1 + .6 * sat(r('talisman'), .1), rage: .2 * r('rage') ** .8, xp: 1 + .06 * r('grimoire'), ch: 1 + .04 * t('fortune') + .06 * r('bourse') };
   /* un ami débutant est porté par le plus avancé de l'équipe */
   if (mentor) { s.fo = Math.max(s.fo, mentor.fo * .8); s.pvm = Math.max(s.pvm, Math.round(mentor.pvm * .85)); }
   for (const k in s) s[k] = Math.round(s[k] * 1e4) / 1e4; return s;
 }
 /* répartition automatique : équilibrée, avec un peu de tout */
 function repartirInf(d) { const P = { force: 3, vigueur: 3, vivacite: .7, souffle: .5, fortune: .6 }; while (ptsInf(d) > 0) { let b = null, bn = 1e9; for (const k in P) { const n = ((d.tal[k] || 0) + 1) / P[k]; if (n < bn) { bn = n; b = k; } } d.tal[b] = (d.tal[b] || 0) + 1; } }
-/* donne de l'expérience et des éclats ; renvoie le nombre de niveaux gagnés */
-function gainInf(d, x, e, s) { const n = d.niv; d.xp += x * s.xp; d.ecl += e * s.ecl; while (d.xp >= besoinInf(d.niv)) { d.xp -= besoinInf(d.niv); d.niv++; } return d.niv - n; }
-const coutArme = p => Math.round(18 * (1 + p) ** 1.55), gainArme = .06;
-const armeInf = (d, k, n) => { const a = d.arme[k] || {}; return { k, n, r: a.r || 0, w: a.w || [], p: a.p || 0 }; };
-/* on garde d'une partie à l'autre les deux armes qu'on a en main. L'amélioration appartient à la main : elle reste quand l'arme change */
-function garderArmes(d, l) { const p = d.main.map(k => (d.arme[k] || {}).p || 0); d.main = l.map(a => a.k); d.arme = Object.fromEntries(l.map((a, i) => [a.k, { r: a.r || 0, w: a.w || [], p: p[i] || 0 }])); }
+/* donne de l'expérience ; renvoie le nombre de niveaux gagnés */
+function gainInf(d, x, s) { const n = d.niv; d.xp += x * s.xp; while (d.xp >= besoinInf(d.niv)) { d.xp -= besoinInf(d.niv); d.niv++; } return d.niv - n; }
+/* anciennes parties : les éclats et les améliorations d'arme n'existent plus, tout devient de l'expérience */
+function sansEclats(d) { let e = d.ecl || 0; for (const a of Object.values(d.arme || {})) { for (let i = 0; i < (a.p || 0); i++) e += Math.round(18 * (1 + i) ** 1.55); delete a.p; } delete d.ecl; if (e > 0) gainInf(d, e * 2.5, ST0); return d; }
+const armeInf = (d, k, n) => { const a = d.arme[k] || {}; return { k, n, r: a.r || 0, w: a.w || [] }; };
+/* on garde d'une partie à l'autre les deux armes qu'on a en main */
+function garderArmes(d, l) { d.main = l.map(a => a.k); d.arme = Object.fromEntries(l.map(a => [a.k, { r: a.r || 0, w: a.w || [] }])); }
 /* tant qu'on n'a jamais joué en Infini, les armes sont celles de la classe */
 function armesClasse(d, cl) { if (d.max <= 1 && d.niv <= 1 && CLASSES[cl]) garderArmes(d, CLASSES[cl].arm.map(k => ({ k }))); }
 
@@ -62,9 +63,9 @@ function defiJour(cle) {
 
 /* ───── salles spéciales du mode Infini ───── coffre, autel, stèle : tout se fait en restant à côté */
 Object.assign(Monde.prototype, {
-  gagne(x, e) { if (this.mode !== 'infini') return; this.gx = (this.gx || 0) + x; this.ge = (this.ge || 0) + e; /* versé souvent : quitter ou perdre la connexion ne fait presque rien perdre */ if (this.T - (this.tGain || 0) > 10) { this.tGain = this.T; this.verser(); } },
-  verser() { if (this.gx > 0 || this.ge > 0) this.tous({ t: 'gain', x: Math.round(this.gx || 0), e: Math.round((this.ge || 0) * 10) / 10 }); this.gx = this.ge = 0; },
-  /* toutes les dix salles finies, même en plusieurs parties, les deux armes changent au hasard ; rareté, pouvoirs et améliorations restent */
+  gagne(x) { if (this.mode !== 'infini') return; this.gx = (this.gx || 0) + x; /* versé souvent : quitter ou perdre la connexion ne fait presque rien perdre */ if (this.T - (this.tGain || 0) > 10) { this.tGain = this.T; this.verser(); } },
+  verser() { if (this.gx > 0) this.tous({ t: 'gain', x: Math.round(this.gx) }); this.gx = 0; },
+  /* toutes les dix salles finies, même en plusieurs parties, les deux armes changent au hasard ; rareté et pouvoirs restent */
   brasser(prem) { if (this.mode !== 'infini' || prem) return; this.salles = (this.salles || 0) + 1; if (this.salles < SALLES_ARMES) return; this.salles = 0; for (const p of this.j) { const l = this.hz.melange(LISTE_ARMES.filter(k => !p.armes.some(a => a && a.k === k))).slice(0, 2); this.ev(p.id, { t: 'brasse', l }); } this.tous({ t: 'msg', k: 'brasse' }); },
   /* les nouveautés arrivent petit à petit, jusqu'à l'étage 50 */
   sallesInf(prend, pose, r) {
@@ -73,8 +74,8 @@ Object.assign(Monde.prototype, {
   },
   majSalle(o, k, pr, dt) {
     const P = this.prof;
-    if (o.k === 'coffre') { o.av = borne((o.av || 0) + (pr ? dt / .8 : -dt), 0, 1); if (o.av < 1) return; const v = Math.round(14 * (1 + .07 * (P - 1))); this.gagne(0, v); this.ote(o, pr); this.fx('depot', o.x, o.y); if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x, y: o.y }); return; }
-    if (o.act) { if (this.mo.some(m => m.stele === o.id)) return; if (this.T < o.act + 2) return; const v = Math.round(24 * (1 + .07 * (P - 1))); this.gagne(valEtage(P) * .5, v); this.ajoute({ k: 'coeur', x: o.x, y: o.y }); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'stele' }); this.ote(o); return; }
+    if (o.k === 'coffre') { o.av = borne((o.av || 0) + (pr ? dt / .8 : -dt), 0, 1); if (o.av < 1) return; this.gagne(valEtage(P) * .4); this.ote(o, pr); this.fx('depot', o.x, o.y); if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x, y: o.y }); return; }
+    if (o.act) { if (this.mo.some(m => m.stele === o.id)) return; if (this.T < o.act + 2) return; this.gagne(valEtage(P) * .7); this.ajoute({ k: 'coeur', x: o.x, y: o.y }); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'stele' }); this.ote(o); return; }
     o.av = borne((o.av || 0) + (pr ? dt / 1.1 : -dt * .5), 0, 1); if (o.av < 1) return;
     if (o.k === 'autel') { this.tous({ t: 'ben', k: o.b }); for (const p of this.j) this.ev(p.id, { t: 'ben', k: o.b }); this.fx('secours', o.x, o.y); this.failleVers(o, 2 + this.pN * .3); this.ote(o); return; }
     o.act = this.T; o.av = 0; this.maj(o); this.fx('assaut', o.x, o.y, { ty: 2 }); const L = this.L; this.plus.push({ t: 1, f: () => { if (this.L !== L) return; const F = LIEUX[this.lieu].p, ok = Object.keys(F).filter(k => MONSTRES[k].prof <= Math.ceil(this.force) && !['nuee', 'mimic', 'jumeau', 'sangsue', 'voleur', 'sonneur'].includes(k)); for (let i = 0; i < 2 + (this.nb > 2 ? 1 : 0); i++) { const a = i * TAU / 3 + 1; this.creer(ok.length ? this.hz.choix(ok) : 'rampant', o.x + Math.cos(a) * 60, o.y + Math.sin(a) * 60, { el: this.hz.ent(1, 6), chasse: 1, cd: 1, stele: o.id }); } } });
