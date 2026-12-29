@@ -543,6 +543,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <input type="range" id="visLumIn" min="40" max="130" step="5" value="100" style="flex:1;">
         <span id="visLumVal" style="min-width:56px;text-align:right;">100%</span>
       </div>
+      <div class="kb-row"><span>⚡ Affichage immédiat : moins de retard entre le clic et l'image. À décocher seulement si l'image paraît coupée en deux (il faut ensuite recharger la page).</span><input type="checkbox" id="visDirect"></div>
       <div class="modal-actions"><button id="visReset">Réinitialiser</button></div>
       </div>
       <div class="stab" data-tab="diff" hidden>
@@ -557,7 +558,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=37"></script>
+<script src="spectacle.js?v=38"></script>
 <script>
 (function(){
 "use strict";
@@ -3050,7 +3051,7 @@ function lookActes(){
 function acteAt(x){ for(let i=spActs.length-1;i>=0;i--) if(x>=spActs[i].x0) return spActs[i]; return spActs[0]; }
 function showReady(){
   if(!level.look || !level.look.on || showQual==='off' || !window.Spectacle) return false;
-  if(!spTried){ spTried = true; try{ spEngine = Spectacle.creer(glcv); }catch(e){ spEngine = null; } }
+  if(!spTried){ spTried = true; try{ spEngine = Spectacle.creer(glcv, localStorage.getItem('geodash_direct')!=='0'); }catch(e){ spEngine = null; } }
   if(!spEngine) return false;
   const l = level.look.actes && level.look.actes.length ? level.look.actes : [{s:'couronne'}], noms = [...new Set(l.map(a=>a.s))].filter(n=>Spectacle.BASE[n]);
   const motifs = [...new Set(l.filter(a=>Spectacle.BASE[a.s]).map(a=>typeof a.m==='number' ? a.m : Spectacle.BASE[a.s][4]))];
@@ -3667,10 +3668,28 @@ let heldKeys = new Set();
 let mouseHeld = false;
 // ce qui était enfoncé au moment de (re)lancer la partie ne compte pas tant qu'on ne l'a pas relâché
 const avalees = new Set(); let sourisAvalee = false;
-let pressedEdge = false;
 let rafId = null;
 
 function isHeld(){ return heldKeys.size>0 || mouseHeld; }
+// File des appuis et relâchements, avec leur heure exacte. Le premier agit dès le tout prochain pas de physique (jamais
+// plus tard) ; les suivants gardent leur écart réel : même un clic plus court qu'une image compte, et rien ne se perd.
+let appuis = [], tenuJeu = false, tenuVu = false, appuiSub = 0, appuiT = null;
+function viderAppuis(){ appuis = []; tenuJeu = tenuVu = false; appuiT = null; }
+function noterAppui(e){
+  const h = isHeld(); if(h===tenuVu) return; tenuVu = h;
+  if(mode!=='play' || botSeq) return;
+  appuis.push({h, t:e && e.timeStamp || performance.now()});
+  if(!paused) botTic(h);   // le « tic » part tout de suite, sans attendre l'image suivante
+}
+// appelé une fois par pas de physique : renvoie vrai à l'instant d'un nouvel appui
+function prochainAppui(){
+  if(!appuis.length){ appuiT = null; return false; }
+  const a = appuis[0], pas = appuiT===null ? 0 : (a.t-appuiT)*gameSpeed/SUB_MS;
+  if(appuiT!==null && subTotal-appuiSub < Math.max(1, Math.floor(pas))) return false;
+  if(appuiT===null){ appuiT = a.t; appuiSub = subTotal; }
+  appuis.shift(); tenuJeu = a.h; return a.h;
+}
+let subTotal = 0;
 
 // parcourt tous les portails du niveau situés avant targetX pour déduire l'état (forme,
 // gravité, vitesse, taille) qu'un joueur aurait "normalement" à cet endroit — les portails
@@ -3844,9 +3863,9 @@ function startPlay(){
   if(chunkLevelRef!==level || mode!=='play' || !chunkFresh){ clearChunkCache(); chunkLevelRef = level; chunkFresh = true; }
   fxCheckpointXs = allCheckpoints().map(cp=>cp.x).sort((a,b)=>a-b); fxNextCp = 0; fxSparks = []; fxFlashes = []; fxDebris = []; fxPous = [];
   for(const k of heldKeys) avalees.add(k); if(mouseHeld) sourisAvalee = true;
-  heldKeys.clear(); mouseHeld = false; pressedEdge = false;
+  heldKeys.clear(); mouseHeld = false; viderAppuis(); if(botClicOn) audioCtx();   // son prêt d'avance
   const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0; defiEntier = cpVal===0 && gameSpeed===1;
-  enreg = !botSeq && !noDeathRun && cpVal===0 ? [] : null; clicPrec = 0;
+  enreg = !botSeq && !noDeathRun && cpVal===0 ? [] : null;
   if(cpVal>0){
     const list = allCheckpoints();
     const cp = list[cpVal-1];
@@ -3913,11 +3932,9 @@ document.getElementById('deathsCopy').addEventListener('click', ()=>{
 document.getElementById('quitBtn').addEventListener('click', backToEdit);
 document.getElementById('restartBtn').addEventListener('click', startPlay);
 
-function triggerPress(deja){
-  if(mode==='play'){
-    if(botSeq) return;   // c'est le robot qui joue
-    if(!deja) pressedEdge = true;
-  } else if(mode==='win' || (mode==='dead' && performance.now()-deadAt >= 500)){
+function triggerPress(e){
+  if(mode==='play') noterAppui(e);
+  else if(mode==='win' || (mode==='dead' && performance.now()-deadAt >= 500)){
     startPlay();
   }
 }
@@ -3962,28 +3979,29 @@ window.addEventListener('keydown', e=>{
   // laissant une touche enfoncée relançait tout seul la partie via la répétition automatique
   // du clavier (le système renvoie des "keydown" en rafale tant qu'on ne relâche pas).
   if(!heldKeys.has(e.code) && !avalees.has(e.code)){
-    const deja = isHeld();
     heldKeys.add(e.code);
-    triggerPress(deja);
+    triggerPress(e);
   }
   if(mode==='play') e.preventDefault();
 });
 window.addEventListener('keyup', e=>{
   avalees.delete(e.code);
   if(mode==='edit') return;
-  heldKeys.delete(e.code);
+  heldKeys.delete(e.code); noterAppui(e);
 });
-cv.addEventListener('mousedown', e=>{
-  if(mode==='edit' || paused) return;
-  if(!mouseHeld && !sourisAvalee){ const deja = isHeld(); mouseHeld = true; triggerPress(deja); }
+// tout l'écran de jeu répond, bandes noires du plein écran comprises (sauf les boutons et les fenêtres)
+const horsJeu = e=>mode==='edit' || paused || !!e.target.closest('button,input,a,iframe,#pauseMenu,#msg,#botWait');
+fsWrap.addEventListener('mousedown', e=>{
+  if(horsJeu(e)) return;
+  if(!mouseHeld && !sourisAvalee){ mouseHeld = true; triggerPress(e); }
 });
-window.addEventListener('mouseup', ()=>{ sourisAvalee = false; if(mode!=='edit') mouseHeld=false; });
-cv.addEventListener('touchstart', e=>{
-  if(mode==='edit' || paused) return;
+window.addEventListener('mouseup', e=>{ sourisAvalee = false; if(mode!=='edit'){ mouseHeld = false; noterAppui(e); } });
+fsWrap.addEventListener('touchstart', e=>{
+  if(horsJeu(e)) return;
   e.preventDefault();
-  if(!mouseHeld && !sourisAvalee){ const deja = isHeld(); mouseHeld = true; triggerPress(deja); }
+  if(!mouseHeld && !sourisAvalee){ mouseHeld = true; triggerPress(e); }
 }, {passive:false});
-window.addEventListener('touchend', ()=>{ sourisAvalee = false; if(mode!=='edit') mouseHeld=false; });
+window.addEventListener('touchend', e=>{ sourisAvalee = false; if(mode!=='edit'){ mouseHeld = false; noterAppui(e); } });
 
 // solide (bloc placé, sol ou plafond, qui sont désormais de simples blocs comme les autres) ?
 function isSolidCell(c,r){
@@ -4651,7 +4669,7 @@ let hitCount = 0, wasHit = false;
 var hitFlashT = null;
 var hitMarks = [];   // croix rouges laissées un instant là où on serait mort (mode Sans mort)
 function update(){
-  let held = isHeld(), edge = pressedEdge;
+  let held, edge;
   if(botSeq){
     // trajet encore en calcul et vidéo arrivée au bout de la partie sûre : elle attend
     if(!botFini && (botSeq.sub ? botSub : Math.floor(botSub/SUBSTEPS)) >= botSeq.length-(botSeq.sub ? 4 : 1)){ botAttente = true; return false; }
@@ -4669,8 +4687,8 @@ function update(){
     }
     botSub++;
   } else {
-    // le joueur : on entend ses clics, et la partie est enregistrée
-    if(edge || held && !clicPrec) botTic(true); else if(!held && clicPrec) botTic(false); clicPrec = held ? 1 : 0;
+    // le joueur (ses clics s'entendent dès l'appui, voir noterAppui) ; la partie est enregistrée
+    edge = prochainAppui(); held = tenuJeu; subTotal++;
     if(enreg) enreg.push((held?1:0)|(edge?2:0));
   }
   simNoDeath = noDeathRun; vieillePhys = !!(botSeq && botSeq.vieux);
@@ -4690,7 +4708,6 @@ function update(){
   }
   wasHit = !!r.hit;
   showEvents(edge, r.dead);
-  pressedEdge = false;
   if(edge) frameEdge = true;
   subCount++;
   if(subCount%SUBSTEPS===0 || r.dead || r.won){
@@ -5617,7 +5634,7 @@ const BOT_VITS = [1, 0.5, 0.25, 0.1]; let botVit = 1;
 // ---------- 🔊 le « tic » des clics du robot pendant la vidéo (pour entendre le rythme) ----------
 const BOT_CLIC_KEY = 'geodash_clics_robot';
 const CLIC_KEY = 'geodash_clic_volume_100';   // 1 = 100 % = l'intensité des anciens 400 %
-let clicVol = (v=>isFinite(v) && v>=0 ? Math.min(1,v) : (a=>isFinite(a) && a>=0 ? Math.min(1,a/4) : 0.25)(parseFloat(localStorage.getItem('geodash_clic_volume'))))(parseFloat(localStorage.getItem(CLIC_KEY))); let botClicOn = localStorage.getItem(BOT_CLIC_KEY)!=='0', botSaute = false, ticCtx = null, clicPrec = 0, enreg = null;
+let clicVol = (v=>isFinite(v) && v>=0 ? Math.min(1,v) : (a=>isFinite(a) && a>=0 ? Math.min(1,a/4) : 0.25)(parseFloat(localStorage.getItem('geodash_clic_volume'))))(parseFloat(localStorage.getItem(CLIC_KEY))); let botClicOn = localStorage.getItem(BOT_CLIC_KEY)!=='0', botSaute = false, ticCtx = null, enreg = null;
 function botClicMaj(){ const b = document.getElementById('botClicBtn'); b.textContent = botClicOn ? '🔊 Clics' : '🔇 Clics'; }
 function botTic(appui){
   if(!botClicOn || document.hidden) return;
@@ -5629,7 +5646,7 @@ function botTic(appui){
     o.type = 'triangle'; o.frequency.setValueAtTime(appui ? 1900 : 900, t); o.frequency.exponentialRampToValueAtTime(appui ? 1100 : 600, t+0.03);
     f.type = 'highpass'; f.frequency.value = 300;
     const v = (appui ? 0.28 : 0.1)*clicVol; if(v<0.0002) return;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t+0.003); g.gain.exponentialRampToValueAtTime(0.0001, t+(appui ? 0.045 : 0.03));
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t+0.001); g.gain.exponentialRampToValueAtTime(0.0001, t+(appui ? 0.045 : 0.03));
     o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.06);
   }catch(e){}
 }
@@ -7469,6 +7486,7 @@ function applyVis(){
 }
 document.getElementById('visDouxBtn').addEventListener('click', ()=>{ visDoux = !visDoux; applyVis(); });
 document.getElementById('visLumIn').addEventListener('input', e=>{ visLum = parseInt(e.target.value,10); applyVis(); });
+{ const b = document.getElementById('visDirect'); b.checked = localStorage.getItem('geodash_direct')!=='0'; b.addEventListener('change', ()=>{ try{ localStorage.setItem('geodash_direct', b.checked ? '1' : '0'); }catch(e){} }); }
 document.getElementById('visReset').addEventListener('click', ()=>{ visDoux = false; visLum = 100; applyVis(); });
 try{ const v = JSON.parse(localStorage.getItem('geodash_vue')||'null'); if(v){ visDoux = !!v.doux; visLum = Math.max(40,Math.min(130,+v.lum||100)); } }catch(e){}
 applyVis();

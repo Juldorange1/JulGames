@@ -1107,8 +1107,8 @@ const BASE = {
   tisse:['#c6d4ff','#56509a','#0b0a1c','#ffa63a',13], epave:['#8af0d8','#1f7f8c','#04181f','#ffb03a',3], gueule:['#ffb3a0','#c22a4a','#26040e','#ffe9b0',1] };
 const rgb = h=>{ const v=parseInt(h.slice(1),16); return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]; };
 
-function creer(canvas){
-  const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
+function creer(canvas, direct){   // direct : l'image va à l'écran sans attendre la file du navigateur (la dernière passe dessine tout d'un coup)
+  const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,desynchronized:!!direct,powerPreference:'high-performance'});
   if(!gl) return null;
   const hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
   const par = gl.getExtension('KHR_parallel_shader_compile');
