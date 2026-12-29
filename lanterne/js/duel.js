@@ -24,7 +24,7 @@ const EQUIPE = [{ nom: 'Équipe bleue', c: '#62b4ff', j: ['#62b4ff', '#7ff0e0'],
 /* les deux façons de gagner, en plus de mettre toute l'équipe d'en face à terre */
 const DUELS = {
   cristal: { nom: 'Cristaux', ico: 'cristal', c: '#9fd0ff', regle: 'Détruis le cristal d’en face, qui bouge sans arrêt, ou mets tous les adversaires à terre en même temps.' },
-  ballon: { nom: 'Ballon-lanterne', ico: 'flamme', c: '#ffb457', regle: 'Une flamme est au centre. Porte-la dans le camp d’en face, qui se déplace, ou mets tous les adversaires à terre en même temps.' },
+  ballon: { nom: 'Ballon-lanterne', ico: 'flamme', c: '#ffb457', regle: 'Porte la flamme dans le camp d’en face, ou mets tous les adversaires à terre.' },
 };
 /* composition des équipes : [[0, 'b'], [1]] = le premier joueur et un bot contre le deuxième. h : nombre d'humains présents */
 function duelCompo(h, c) {
