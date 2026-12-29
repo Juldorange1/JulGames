@@ -20,7 +20,7 @@ const CAMPS_D = {
 };
 /* au centre : grande salle, croix, couloir dans un sens ou dans l'autre, ou simple case */
 const CENTRES_D = [[[-1, -1, 3, 3]], [[-1, 0, 3, 1], [0, -1, 1, 3]], [[-2, 0, 5, 1]], [[-1, -1, 2, 2], [0, 0, 2, 2]], [[-1, -1, 3, 1], [-1, 1, 3, 1], [0, -1, 1, 3]]];
-const EQUIPE = [{ nom: 'Équipe bleue', c: '#62b4ff', j: ['#62b4ff', '#7ff0e0'] }, { nom: 'Équipe rouge', c: '#ff6a5a', j: ['#ff6a5a', '#ffb04a'] }];
+const EQUIPE = [{ nom: 'Équipe bleue', c: '#62b4ff', j: ['#62b4ff', '#7ff0e0'], n: ['Bleu', 'Turquoise'] }, { nom: 'Équipe rouge', c: '#ff6a5a', j: ['#ff6a5a', '#ffb04a'], n: ['Rouge', 'Orange'] }];
 /* les deux façons de gagner, en plus de mettre toute l'équipe d'en face à terre */
 const DUELS = {
   cristal: { nom: 'Cristaux', ico: 'cristal', c: '#9fd0ff', regle: 'Détruis le cristal d’en face, qui bouge sans arrêt, ou mets tous les adversaires à terre en même temps.' },

@@ -181,7 +181,7 @@ class Monde {
       else { p.autoT = attente - p.tTombe; }
     }
     /* il ne reste que le traître debout : plus personne ne relèvera les autres */
-    if (this.tra && deb === 1 && this.j.length > 1 && this.j.every(p => p.id === this.tra ? !p.tombe : p.tombe && p.tTombe > 1.2)) return this.fin('seulT', this.tra);
+    if (this.tra && deb === 1 && this.j.length > 1 && this.j.every(p => p.id === this.tra ? !p.tombe : p.tombe && p.tTombe > .3)) return this.fin('seulT', this.tra);
     if (!deb && this.j.length) { if (this.mode === 'tuto') { for (const p of this.j) if (p.tTombe > 1.5) this.relever(p, 100, this.dep); } else if (this.nb === 1 && this.secours > 0) { const p = this.j[0]; if (p.tTombe > 1.1) this.flammeSecours(p); } else if (this.j.every(p => p.tTombe > 1.2)) this.fin('mort'); }
   }
   majDangers(dt) { const L = this.L; for (const h of this.dangers) { const av = h.t; h.t -= dt; if (av > 0 && h.t <= 0) { this.fx('zone', h.x, h.y, { h: h.k, r: h.r || h.w, f: h.f, a: h.a, l: h.l }); if (h.casse === 2) this.percer(h.x, h.y, h.r); else if (h.casse) this.casser(h.x, h.y, h.r); if (h.mo) for (const m of this.mo.slice()) if (m.id !== h.m && zoneM(h, m) && L.vue(h.x, h.y, m.x, m.y)) this.frapper(m, h.mo, h.pj ? this.j.find(q => q.id === h.pj) : null, { x: h.x, y: h.y, kb: 200, k: h.pj ? h.arme || 'bombes' : undefined, w: h.pw, zone: 1, pou: h.pou }); } }

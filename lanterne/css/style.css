@@ -220,3 +220,6 @@ html,body,input,textarea{cursor:var(--cMain)}
 body.traitre[data-ecran=jeu] #hud::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 90px rgba(255,30,70,.38),inset 0 0 0 4px rgba(255,60,95,.75);animation:bordT 3.2s ease-in-out infinite}@keyframes bordT{50%{opacity:.6}}
 @media (max-width:760px),(max-height:560px){#htra .moiT{font-size:17px;padding:3px 10px 3px 7px}#htra{gap:8px}}
 .traitre .va2{animation-duration:4.6s}
+/* le bouton de classe reste toujours dans le menu */
+.rg{grid-template-columns:92px minmax(0,1fr)}.rg .cls{max-width:100%;box-sizing:border-box;white-space:normal;text-align:left}.rg .cls em{white-space:nowrap}
+@media (max-width:560px){.rg{grid-template-columns:72px minmax(0,1fr)}}
