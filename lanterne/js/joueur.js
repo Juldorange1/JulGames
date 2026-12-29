@@ -204,5 +204,5 @@ function recevoirJoueur(M, p, e, act) {
     if (ici >= 0) { const v = p.armes[ici]; s = ici; if (v.r > N.r) { N.r = v.r; N.w = v.w; } N.n = Math.max(v.n, N.n) + 1; act({ t: 'fx', k: 'fusion', x: p.x, y: p.y, v: N.r }); }
     const v = p.armes[s]; p.armes[s] = N; p.h[s] = mainNeuve(); p.maxRar = Math.max(p.maxRar || 0, N.r); if (v && ici < 0) act({ t: 'jette', a: v.k, n: v.n, r: v.r, w: v.w });
   } else if (e.t === 'forge') { for (const a of p.armes) if (a) a.n += e.v; p.forgeT = p.tps;
-  } else if (e.t === 'place') { const g = { pv: p.pv, tombe: p.tombe }; p.neuf(); p.x = e.x; p.y = e.y; p.inv = 1.5; p.pv = e.debut ? p.pvm : Math.min(p.pvm, (g.tombe ? p.pvm * .3 : g.pv) + p.pvm * .12); p.tpSur = 0; if (!e.debut) p.fusees = Math.min(4, p.fusees + 1); /* traître éliminé : il reste spectateur */ if (e.elim) { p.elim = 1; p.tombe = true; p.pv = 0; } }
+  } else if (e.t === 'place') { const g = { pv: p.pv, tombe: p.tombe }; p.neuf(); p.x = e.x; p.y = e.y; p.inv = 1.5; p.pv = e.debut ? p.pvm : Math.min(p.pvm, (g.tombe ? p.pvm * .3 : g.pv) + p.pvm * .12); p.tpSur = 0; if (!e.debut) p.fusees = Math.min(4, p.fusees + 1); }
 }

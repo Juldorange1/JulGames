@@ -49,7 +49,7 @@ class Monde {
   vivants() { return this.j.filter(p => !p.tombe); }
   ajouter(p) { this.j.push(p); if (this.L) { const s = this.vivants().find(q => q !== p) || this.dep; this.placer(p, s.x, s.y, true); } }
   retirer(id) { const p = this.j.find(q => q.id === id); if (!p) return; this.j = this.j.filter(q => q !== p); }
-  placer(p, x, y, debut) { const i = this.j.indexOf(p), a = i * TAU / Math.max(4, this.nb) + .4; this.ev(p.id, { t: 'place', x: x + Math.cos(a) * 40, y: y + Math.sin(a) * 40, debut, elim: p.elim }); }
+  placer(p, x, y, debut) { const i = this.j.indexOf(p), a = i * TAU / Math.max(4, this.nb) + .4; this.ev(p.id, { t: 'place', x: x + Math.cos(a) * 40, y: y + Math.sin(a) * 40, debut }); }
 
   /* ───── création d'un étage ───── */
   etage() {
@@ -175,11 +175,11 @@ class Monde {
     else if (this.mode === 'veillee') this.vagues(dt);
     /* soin au calme, relever, fin */
     let deb = 0; for (const p of this.j) {
-      /* un traître éliminé regarde la suite sans pouvoir revenir */ if (p.elim) continue; if (!p.tombe) { deb++; p.relT = 0; p.perT = 0; if (p.soinT > 4 && p.pv < p.pvm && this.huile > 0 && (this.mode !== 'veillee' || dist(p.x, p.y, this.lant.x, this.lant.y) < 150)) { p.sA = (p.sA || 0) + dt; if (p.sA >= 2.5) { p.sA = 0; this.soigne(p, 4); } } continue; }
+      if (!p.tombe) { deb++; p.relT = 0; p.perT = 0; if (p.soinT > 4 && p.pv < p.pvm && this.huile > 0 && (this.mode !== 'veillee' || dist(p.x, p.y, this.lant.x, this.lant.y) < 150)) { p.sA = (p.sA || 0) + dt; if (p.sA >= 2.5) { p.sA = 0; this.soigne(p, 4); } } continue; }
       p.relT = p.relT || 0; let k = 0; /* un bot traître ne relève que son complice */ for (const q of viv) if (q !== p && !(q.robot && this.estTra(q) && !this.estTra(p)) && dist(p.x, p.y, q.x, q.y) < REL_R) { k += q.k.rel; p.relP = q; }
       p.relT = Math.max(0, p.relT + dt * (k ? k / 1.05 : -.3)); if (p.relT >= 1) { this.st.releves++; if (p.relP) p.relP.relN = (p.relP.relN || 0) + 1; this.relever(p, 45, null, 'ami', p.relP && p.relP.id); continue; }
       /* le compte à rebours s'arrête pendant qu'on relève */
-      const attente = this.attente; if (this.seulH === p) p.autoT = undefined; else if (this.limite) { if (!k) p.perT = (p.perT || 0) + dt; p.autoT = attente - p.perT; if (p.perT > attente) { /* personne n'a relevé le traître : le groupe est débarrassé de lui */ if (!this.estTra(p)) return this.fin('oubli', p.id); p.elim = 1; p.autoT = undefined; if (this.j.every(q => !this.estTra(q) || q.elim)) return this.fin('traitre', p.id); this.tous({ t: 'msg', k: 'elimT', p: p.id }); continue; } }
+      const attente = this.attente; if (this.seulH === p) p.autoT = undefined; else if (this.limite) { if (!k) p.perT = (p.perT || 0) + dt; p.autoT = attente - p.perT; if (p.perT > attente) { /* personne n'a relevé le traître : le groupe est débarrassé de lui */ return this.fin(this.estTra(p) ? 'traitre' : 'oubli', p.id); } }
       else { p.autoT = attente - p.tTombe; }
     }
     /* il ne reste que le traître debout : plus personne ne relèvera les autres */
@@ -194,8 +194,8 @@ class Monde {
   /* vraiment seul : des vies en réserve remplacent les amis */
   get seulH() { return this.j.length === 1 && !this.j[0].robot ? this.j[0] : null; }
   flammeSecours(p) { this.secours--; this.relever(p, 70, null, 'secours'); this.fx('secours', p.x, p.y); for (const m of this.mo) if (dist(m.x, m.y, p.x, p.y) < 260) { this.pousserM(m, p.x, p.y, 500); m.eto = 1.6; } this.dangers = []; }
-  relever(p, v, ou, c, par) { if (p.elim) return; v = Math.round(v / 100 * p.pvm); if (c) this.tous({ t: 'msg', k: 'releve', c, p: p.id, par, n: this.secours }); p.relT = 0; if (p.tombe) { p.tombe = false; p.pv = v; p.tTombe = 0; } this.ev(p.id, { t: 'releve', v, ...(ou ? { x: ou.x + 20, y: ou.y + 20 } : {}) }); this.fx('releve', ou ? ou.x : p.x, ou ? ou.y : p.y); }
-  fin(c, qui) { if (this.mode === 'duel' && (this.gag === undefined || c === 'abandon')) this.gag = 1 - ((this.j.find(p => p.id === qui) || {}).eq || 0); this.fini = c; this.verser(); if (this.mode !== 'tuto') this.st.or = this.or; this.tous({ t: 'fin', c, qui, gag: this.gag, sc: this.sc, tra: this.tra, tras: this.tras, gt: this.tra ? c === 'but' || c === 'traitre' || c === 'abandon' && (this.tras || [this.tra]).includes(qui) ? 0 : 1 : undefined, prof: this.prof, T: this.T / VIT, pts: Math.round(this.pts), or: this.or, st: this.st, js: this.j.map(p => ({ id: p.id, eq: p.eq, nom: p.nom, coul: p.coul, robot: !!p.robot, tues: p.tues || 0, dmg: Math.round(p.dmgT || 0), parf: p.parfT || 0, div: p.divT || 0, serie: p.maxS || 0, rel: p.relN || 0, recu: p.recu || 0, sf: p.maxSf || 0, np: p.nParf || 0, bal: p.balN || 0, nPi: this.tra ? p.nPi || 0 : undefined, npo: p.nPou || 0 })) }); }
+  relever(p, v, ou, c, par) { v = Math.round(v / 100 * p.pvm); if (c) this.tous({ t: 'msg', k: 'releve', c, p: p.id, par, n: this.secours }); p.relT = 0; if (p.tombe) { p.tombe = false; p.pv = v; p.tTombe = 0; } this.ev(p.id, { t: 'releve', v, ...(ou ? { x: ou.x + 20, y: ou.y + 20 } : {}) }); this.fx('releve', ou ? ou.x : p.x, ou ? ou.y : p.y); }
+  fin(c, qui) { if (this.mode === 'duel' && (this.gag === undefined || c === 'abandon')) this.gag = 1 - ((this.j.find(p => p.id === qui) || {}).eq || 0); this.fini = c; this.verser(); if (this.mode !== 'tuto') this.st.or = this.or; this.tous({ t: 'fin', c, qui, gag: this.gag, sc: this.sc, tra: this.tra, tras: this.tras, gt: this.tra ? c === 'but' || c === 'traitre' || c === 'abandon' && (this.tras || [this.tra]).includes(qui) ? 0 : 1 : undefined, prof: this.prof, T: this.T / VIT, pts: Math.round(this.pts), or: this.or, st: this.st, js: this.j.map(p => ({ id: p.id, eq: p.eq, nom: p.nom, coul: p.coul, robot: !!p.robot, tues: p.tues || 0, dmg: Math.round(p.dmgT || 0), parf: p.parfT || 0, div: p.divT || 0, serie: p.maxS || 0, rel: p.relN || 0, recu: p.recu || 0, sf: p.maxSf || 0, np: p.nParf || 0, bal: p.balN || 0, nPi: this.tra ? p.nPi || 0 : undefined, ro: p.role, lan: this.tra && this.mode === 'veillee' ? Math.round(p.lantN || 0) : undefined, npo: p.nPou || 0 })) }); }
   fx(k, x, y, o) { this.tous({ t: 'fx', k, x: Math.round(x), y: Math.round(y), ...o }); }
   score() { return this.mode === 'veillee' ? Math.floor(this.T / VIT) : this.prof; }
 
