@@ -82,6 +82,7 @@ const ICO = {
   lune: 'M20 14A8.500 8.500 0 0 1 10 4a8.500 8.500 0 1 0 10 10z',
   voute: 'M3 21V11a9 9 0 0 1 18 0v10M8 21v-9a4 4 0 0 1 8 0v9M3 21h18',
   cornes: 'M3 3c0 5 2 7 5 7M21 3c0 5-2 7-5 7M8 10h8l-1 8-3 3-3-3zM10 13h.01M14 13h.01',
+  retour: 'M4.500 4v5h5M4.900 9a8.300 8.300 0 1 1-1 5M12.300 8.500V13l3.400 2',
   infini: 'M8 8.500c-6.500 0-6.500 7 0 7 4 0 4-7 8-7 6.500 0 6.500 7 0 7-4 0-4-7-8-7z',
   robot: 'M5 9h14v10H5zM12 9V5M12 3.500v.01M9 13v2M15 13v2M2.500 12v4M21.500 12v4',
 };
@@ -104,19 +105,19 @@ Object.assign(ARMES, {
   faux: { nom: 'Faux', c: '#b8f0d8', dmg: 68, cd: .62, portee: 152, r0: 84, dif: 2, desc: 'Tourne tout autour de toi, mais seul le bord de la lame coupe. Trop près : rien.', art: 'Garde les monstres juste au bout de la lame.' },
   katana: { nom: 'Lame éclair', c: '#ff9ecb', dmg: 120, cd: .5, charge: .34, portee: 250, larg: 40, dif: 3, desc: 'Maintiens, relâche : tu traverses tout en tranchant. Tu n’es pas protégé à l’arrivée.', art: 'Chaque monstre tué la recharge aussitôt : enchaîne les bonds.' },
   griffes: { nom: 'Griffes de sang', c: '#ff4b5c', dmg: 48, cd: .19, portee: 72, arc: 1.7, dif: 3, desc: 'Chaque coup te coûte 2 points de vie. Chaque mort t’en rend 6.', art: 'Achève les monstres blessés : c’est là que tu regagnes ta vie.' },
-  poings: { nom: 'Poings', c: '#ffc48a', dmg: 20, cd: .15, portee: 58, arc: 1.7, dif: 3, desc: 'Chaque coup de suite fait +8 % de dégâts, sans limite. Une seconde sans toucher, ou un coup reçu, et tout est perdu.', art: 'Passe d’un monstre à l’autre sans jamais t’arrêter de frapper.' },
+  poings: { nom: 'Poings', c: '#ffc48a', dmg: 20, cd: .15, portee: 58, arc: 1.7, dif: 3, desc: 'Chaque coup de suite fait +8 % de dégâts, jusqu’à vingt coups. Une seconde sans toucher, ou un coup reçu, et tout est perdu.', art: 'Passe d’un monstre à l’autre sans jamais t’arrêter de frapper.' },
   toupie: { nom: 'Toupie', c: '#ffe95c', dmg: 31, cd: .9, dif: 3, desc: 'Rebondit partout, de plus en plus vite. Après un rebond, elle te blesse aussi.', art: 'Lance-la dans un couloir étroit et reste derrière un angle.' },
   tromblon: { nom: 'Tromblon', c: '#d9a066', dmg: 18.4, cd: .26, dif: 2, desc: 'Deux tirs dévastateurs de près, puis une longue recharge. Le recul te projette en arrière.', art: 'Tire en reculant : le recul te sort du danger.' },
   lentille: { nom: 'Lentille', c: '#fff0a8', dmg: 5.5, cd: .08, portee: 620, larg: 10, dif: 2, desc: 'Rayon fin et précis. Plus tu le tiens, plus il fait mal ; trop longtemps, il surchauffe.', art: 'Lâche juste avant la surchauffe.' },
   mines: { nom: 'Mines', c: '#8df06a', dmg: 160, cd: .4, dif: 2, desc: 'Pose jusqu’à 5 mines à tes pieds. Elles explosent sous les monstres.', art: 'Prépare le couloir, puis attire tout le monde dessus.' },
   fleau: { nom: 'Fléau', c: '#c4b2ff', dmg: 40, cd: .1, portee: 150, dif: 3, desc: 'Une boule au bout d’une chaîne. Maintiens pour l’allonger et tourne ta visée : plus elle va vite, plus elle fait mal.', art: 'Fais de grands cercles avec la souris sans jamais t’arrêter.' },
   /* armes qui demandent un vrai entraînement */
-  tambour: { nom: 'Tambour de guerre', c: '#ff8f5a', dmg: 44, cd: .2, portee: 118, dif: 3, desc: 'Frappe tout autour de toi. Appuie en rythme, quand l’anneau touche ton personnage : chaque coup juste ajoute 15 % de dégâts, sans limite. Hors rythme, ou touché : tout est perdu.', art: 'Ne maintiens pas la touche : un appui par battement, même pendant les esquives.' },
+  tambour: { nom: 'Tambour de guerre', c: '#ff8f5a', dmg: 44, cd: .2, portee: 118, dif: 3, desc: 'Frappe tout autour de toi. Appuie en rythme, quand l’anneau touche ton personnage : chaque coup juste ajoute 15 % de dégâts, jusqu’à douze coups. Hors rythme, ou touché : tout est perdu.', art: 'Ne maintiens pas la touche : un appui par battement, même pendant les esquives.' },
   aiguille: { nom: 'Long fusil', c: '#9fe0ff', dmg: 142, cd: .25, charge: .95, portee: 640, larg: 10, dif: 3, desc: 'Maintiens pour viser, relâche pour tirer un trait très fin. Plus le monstre est loin, plus il fait mal ; de près, presque rien.', art: 'Relâche pile à la fin de la charge : dégâts ×1,35.' },
   disque: { nom: 'Disque', c: '#5fe8c8', dmg: 68, cd: .12, dif: 3, desc: 'Un seul disque, qui rebondit partout. Rattrape-le au vol : +25 % de dégâts à chaque fois, sans limite. Raté : il met du temps à revenir et tout est perdu.', art: 'Lance-le de biais et cours là où il va revenir.' },
   lamevol: { nom: 'Lame fantôme', c: '#c89bff', dmg: 47, cd: .7, portee: 520, dif: 3, desc: 'Lance la lame, puis appuie encore : tu apparais là où elle est et tu tranches tout autour. Plus tu viens de loin, plus tu fais mal.', art: 'Lance-la derrière les monstres, puis repars avec une esquive.' },
   fouet: { nom: 'Fouet', c: '#f0a878', dmg: 30, cd: .5, portee: 300, dif: 3, desc: 'Seul le bout du fouet claque : il frappe à l’endroit exact que tu vises et fait trois fois plus mal. Le reste de la lanière effleure à peine.', art: 'Pose le petit cercle pile sur le monstre, pas devant ni derrière.' },
-  javelot: { nom: 'Javelot', c: '#ffcf6a', dmg: 205, cd: .2, dif: 3, desc: 'Un seul javelot, qui transperce tout et se plante. Va le ramasser : chaque lancer de suite fait +20 % de dégâts, sans limite. Si tu l’oublies, il revient seul et tout est perdu.', art: 'Lance-le là où tu voulais aller, pas derrière toi.' },
+  javelot: { nom: 'Javelot', c: '#ffcf6a', dmg: 205, cd: .2, dif: 3, desc: 'Un seul javelot, qui transperce tout et se plante. Va le ramasser : chaque lancer de suite fait +20 % de dégâts, jusqu’à doubler. Si tu l’oublies, il revient seul et tout est perdu.', art: 'Lance-le là où tu voulais aller, pas derrière toi.' },
   fronde: { nom: 'Fronde', c: '#d8c4a0', dmg: 62, cd: .18, dif: 2, desc: 'Maintiens : la pierre tourne autour de toi. Relâche quand elle est dans le grand arc devant toi : tir parfait. Sinon, elle part moins fort.', art: 'Chaque tour ajoute 20 % de dégâts, jusqu’à 5 tours.' },
   fil: { nom: 'Fil tranchant', c: '#e6ecff', dmg: 104, cd: .3, portee: 380, dif: 3, desc: 'Plante un crochet : un fil te relie à lui et coupe les monstres quand il les balaie. Plus tu bouges vite en travers, plus il coupe. Appuie encore : il se referme d’un coup.', art: 'Une esquive de côté fait passer le fil à toute vitesse.' },
   revolver: { nom: 'Revolver', c: '#ffb070', dmg: 31, cd: .2, dif: 3, desc: 'Six balles, puis il recharge. Pendant la recharge, appuie quand l’aiguille passe dans la zone claire : c’est instantané et les six suivantes font +60 %. Raté : la recharge dure plus longtemps.', art: 'Ne maintiens pas la touche en fin de chargeur : prépare ton appui.' },
@@ -143,8 +144,8 @@ const texteRar = a => a.r ? `+${pourcRar(a.r)} % ${(a.w || []).includes('vif') ?
 const multArme = a => (1 + .15 * (a.n - 1)) * ((a.w || []).includes('vif') ? 1 : RARETES[a.r || 0].m);
 const valArme = a => a ? (1 + .15 * (a.n - 1)) * RARETES[a.r || 0].m : 0;
 /* tirage d'une arme : la chance d'une belle rareté monte avec la profondeur */
-function tirerArme(hz, n, min = 0, ch = 1) {
-  const f = (1 + n * .09) * ch, r = Math.max(min, +hz.poids({ 0: 56, 1: 27 * f, 2: 11 * f, 3: 3.2 * f * f, 4: .7 * f * f })), a = hz.choix(LISTE_ARMES);
+function tirerArme(hz, n, min = 0, ch = 1, max = 4) {
+  const f = (1 + n * .09) * ch, r = Math.min(max, Math.max(min, +hz.poids({ 0: 56, 1: 27 * f, 2: 11 * f, 3: 3.2 * f * f, 4: .7 * f * f }))), a = hz.choix(LISTE_ARMES);
   return { a, n: Math.max(1, n), r, w: typeRar(a, r, hz.chance(.5) ? ['vif'] : null) };
 }
 const LISTE_ARMES = Object.keys(ARMES);
@@ -207,7 +208,7 @@ const MODES = {
   fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Monter fait gagner du temps', regle: 'Le temps qui reste est gardé d’un étage à l’autre, et chaque étage atteint en rajoute, de moins en moins. À zéro, vous perdez de la vie chaque seconde.', unite: 'étage' },
   veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'La grande lanterne est au centre. Elle a 100 points de vie, affichés en haut de l’écran. Seuls les monstres qui la frappent lui en enlèvent. À 0, elle s’éteint et la partie est perdue.', unite: 's' },
   maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, prends son arme, trouve la porte et passe au suivant.', unite: 'maître' },
-  duel: { nom: 'Affrontement', ico: 'duel', c: '#c79bff', court: 'Une équipe contre une autre', regle: 'Deux équipes d’un ou deux joueurs. Place chacun où tu veux, et ajoute des bots. Pas de record, mais tes sorts avancent.', unite: 's' },
+  duel: { nom: 'Affrontement', ico: 'duel', c: '#c79bff', court: 'Une équipe contre une autre', regle: 'Deux équipes d’un ou deux joueurs. La première à deux manches gagne. Place chacun où tu veux, et ajoute des bots. Pas de record, mais tes sorts avancent.', unite: 's' },
   infini: { nom: 'Infini', ico: 'infini', c: '#ff9ae0', court: 'Un personnage qui grandit pour toujours', regle: 'Tes niveaux et reliques restent, même si tu tombes. Tes armes changent toutes les dix salles.', unite: 'étage' },
   jour: { nom: 'Défi du jour', ico: 'jour', c: '#9be28a', court: 'Le même défi pour tous', regle: 'L’équipe, les armes, la difficulté et les labyrinthes sont fixés pour la journée. Chacun a exactement la même partie.', unite: 'étage' },
 };

@@ -5,7 +5,7 @@ const R_J = 15, V_J = 284;
 const mainNeuve = () => ({ cd: 0, ch: 0, chT: 0, g: 0, s: 0, t: 0, att: 9, mun: 2, lock: 0 });
 class Joueur {
   constructor(id, nom, coul) { Object.assign(this, { id, nom, coul, x: 0, y: 0, a: 0, vx: 0, vy: 0, pv: PV_J, pvm: PV_J, s: { ...ST0 }, ben: { f: 0, r: 0, s: 0 }, armes: [{ k: 'lucioles', n: 1, r: 0 }, null], fusees: 2, or: 0, serie: 0, tps: 0, chg: 0, buf: {}, bul: 0 }); classer(this, 'furie'); this.neuf(); }
-  neuf() { Object.assign(this, { dashs: 2, dashR: 0, dashT: 0, dashA: 0, inv: 0, h: [mainNeuve(), mainNeuve()], boost: 0, tombe: false, tTombe: 0, inc: null, tp: 0, tpCd: 0, tire: null, buf: {}, choixM: 0, vusH: new Map(), kx: 0, ky: 0, soinT: 0, sang: 0, sangT: 0, derT: -9 }); }
+  neuf() { Object.assign(this, { dashs: 2, dashR: 0, dashT: 0, dashA: 0, inv: 0, h: [mainNeuve(), mainNeuve()], boost: 0, tombe: false, tTombe: 0, inc: null, tp: 0, tpCd: 0, tire: null, buf: {}, vusH: new Map(), kx: 0, ky: 0, soinT: 0, sang: 0, sangT: 0, derT: -9 }); }
   get arme() { return this.armes[0]; }
   /* les deux mains servent en même temps : la charge et la garde sont propres à chacune */
   get ch() { return Math.max(this.h[0].ch, this.h[1].ch); }
@@ -46,12 +46,10 @@ function majJoueur(M, p, I, dt, act) {
   if (I.piege) act({ t: 'piege', x: p.x, y: p.y });
   if (I.fusee && M.ballon) { if (porte) act({ t: 'lance', x: p.x, y: p.y, a: p.a }); }
   else if (I.fusee && p.fusees > 0) { p.fusees--; act({ t: 'fusee', x: p.x, y: p.y, a: p.a }); }
-  /* près d'une arme au sol, la touche du pouvoir choisit laquelle des deux on lui laisse */
   { const lance = q => { p.inc = null; p.tPouv = M.T; act({ t: 'pouv', x: p.x, y: p.y, a: p.a, v: p.vise, q }); p.chg = 0; }, G = RANGS[rangSort(p.so)];
     /* sorts exigeants : un cercle se referme sur l'anneau doré ; il faut appuyer de nouveau pile à ce moment */
     if (p.inc) { p.inc.t += dt; const e = p.inc.t - p.inc.d; if (p.chg < .999) p.inc = null; else if (I.pouvoir) lance(Math.abs(e) <= G.marge ? 1 : 0); else if (e > G.marge) lance(0); }
-    else if (I.pouvoir) { const o = armeSol(M, p); if (o && !p.robot && calme(M, p)) p.choixM ^= 1; else if (p.chg >= .999) { if (!G.d) lance(1); else p.inc = { t: 0, d: G.d[0] + Math.random() * (G.d[1] - G.d[0]) }; } } }
-  if (p.choixM && !armeSol(M, p)) p.choixM = 0;
+    else if (I.pouvoir && p.chg >= .999) { if (!G.d) lance(1); else p.inc = { t: 0, d: G.d[0] + Math.random() * (G.d[1] - G.d[0]) }; } }
 
   /* marcher sur un téléporteur allumé mène au suivant ; il faut en descendre avant de repartir */
   if (!p.robot || I.tp) { let b = null; for (const o of M.objets) if (o.k === 'balise' && dist(o.x, o.y, p.x, p.y) < 74) b = o; if (!b) p.tpSur = 0; else if (!b.on) p.tpSur = b.id; else if (p.tpSur !== b.id && p.tp <= 0 && p.tpCd <= 0 && dist(b.x, b.y, p.x, p.y) < 42) { const l = M.objets.filter(estRelais), q = l[(l.indexOf(b) + 1) % l.length]; if (q !== b) { p.tp = .3; p.tpB = q.id; p.tpSur = b.id; act({ t: 'fx', k: 'tpdeb', x: p.x, y: p.y }); } } }
@@ -59,10 +57,8 @@ function majJoueur(M, p, I, dt, act) {
   verifDegats(M, p, act);
 }
 /* une arme trouvée remplace la moins bonne des deux ; à égalité, celle qu'on n'utilise pas */
-const calme = (M, p) => !M.mo.some(m => !m.dort && !m.nt && dist(m.x, m.y, p.x, p.y) < 280);
 const armeSol = (M, p) => { let b = null, bd = 150; for (const o of M.objets) if (o.k === 'arme' && o.de !== p.id) { const d = dist(o.x, o.y, p.x, p.y); if (d < bd) { bd = d; b = o; } } return b && !p.armes.some(a => a && a.k === b.a) && p.armes[1] ? b : null; };
-function mainRemplacee(p) { const m = mainPire(p); return p.choixM && p.armes[1] ? 1 - m : m; }
-function mainPire(p) { if (!p.armes[1]) return 1; const a = valArme(p.armes[0]), b = valArme(p.armes[1]); return Math.abs(a - b) < .02 * a ? (p.derM === 0 ? 1 : 0) : a < b ? 0 : 1; }
+function mainRemplacee(p) { if (!p.armes[1]) return 1; const a = valArme(p.armes[0]), b = valArme(p.armes[1]); return Math.abs(a - b) < .02 * a ? (p.derM === 0 ? 1 : 0) : a < b ? 0 : 1; }
 /* téléporteur allumé */
 const estRelais = o => o.k === 'balise' && !!o.on;
 /* perte de vie sans choc (sangsue, griffes) */
@@ -86,7 +82,7 @@ function attaquer(M, p, i, feu, dt, act) {
   if (k === 'gravite') { const b = M.tirs.find(q => q.k === 'gravite' && q.p === p.id); h.t = b ? 1 : 0; if (neuf && h.cd <= 0) { h.cd = (b ? W.cd : .16) * cad; tire(b ? { ph: 1 } : {}); } return; }
   /* javelot : planté quelque part, il faut aller le chercher */
   if (k === 'javelot') {
-    if (h.out > 0) { h.out -= dt; const b = M.tirs.find(q => q.k === 'javelot' && q.p === p.id); if (b && h.out < 2.6 && Math.abs(b.vx) + Math.abs(b.vy) < 1 && dist(b.x, b.y, p.x, p.y) < 38) { h.out = h.t = 0; h.s++; h.cd = .08; act({ t: 'prend', k, v: h.s }); } else if (h.out <= 0) { h.t = 0; h.s = 0; h.cd = .5; act({ t: 'prend', k, v: 0 }); } return; }
+    if (h.out > 0) { h.out -= dt; const b = M.tirs.find(q => q.k === 'javelot' && q.p === p.id); if (b && h.out < 2.6 && Math.abs(b.vx) + Math.abs(b.vy) < 1 && dist(b.x, b.y, p.x, p.y) < 38) { h.out = h.t = 0; h.s = Math.min(5, h.s + 1); h.cd = .08; act({ t: 'prend', k, v: h.s }); } else if (h.out <= 0) { h.t = 0; h.s = 0; h.cd = .5; act({ t: 'prend', k, v: 0 }); } return; }
     if (feu && h.cd <= 0) { h.out = 2.8; h.t = 1; tire({ s: h.s }); } return;
   }
   /* fronde : la pierre tourne toujours à la même vitesse ; un tiers du tour est bon pour lâcher */
@@ -166,7 +162,7 @@ function blesser(M, p, dmg, x, y, act, id, tir) {
   if (p.inv > 0) {
     if (p.dashD !== undefined && p.tps - p.dashD < .12 && p.dernParf !== p.dashD) { /* esquive parfaite : l'esquive est rendue et le prochain coup est doublé */
       /* esquive divine : à la toute dernière image, en fonçant droit dans le coup. Les deux esquives et le sort reviennent d'un seul coup */
-      const div = p.tps - p.dashD < .018 && dist(x, y, p.x, p.y) > 6 && Math.abs(angDiff(p.dashA, Math.atan2(y - p.y, x - p.x))) < .3 ? 1 : 0;
+      const div = p.tps - p.dashD < .014 && dist(x, y, p.x, p.y) > 6 && Math.abs(angDiff(p.dashA, Math.atan2(y - p.y, x - p.x))) < .3 ? 1 : 0;
       p.dernParf = p.dashD; p.dashs = div ? 2 : Math.min(2, p.dashs + 1); p.boost = div ? 3.2 : 1.6; if (div) p.chg = 1; act({ t: 'parfait', x: p.x, y: p.y, d: div }); return true;
     }
     return false;
@@ -186,7 +182,7 @@ function recevoirJoueur(M, p, e, act) {
   else if (e.t === 'perd') { if (!p.tombe) { p.pv -= e.v; p.soinT = 0; act({ t: 'fx', k: 'mal', x: p.x, y: p.y, v: e.v }); if (p.pv <= 0) choir(p, act); } }
   else if (e.t === 'bulle') p.bul = e.v;
   else if (e.t === 'souffle') p.dashs = 2;
-  else if (e.t === 'brasse') { p.choixM = 0; e.l.forEach((k, i) => { const a = p.armes[i]; if (a) { p.armes[i] = { ...a, k, w: typeRar(k, a.r, a.w) }; p.h[i] = mainNeuve(); } }); }
+  else if (e.t === 'brasse') { e.l.forEach((k, i) => { const a = p.armes[i]; if (a) { p.armes[i] = { ...a, k, w: typeRar(k, a.r, a.w) }; p.h[i] = mainNeuve(); } }); }
   else if (e.t === 'releve') { p.tombe = false; p.pv = e.v; p.inv = 2; if (e.x !== undefined) { p.x = e.x; p.y = e.y; } }
   else if (e.t === 'tue') { p.serie++; p.dashR += .3; if (p.s.croc && !p.tombe) p.pv = Math.min(p.pvm, p.pv + p.pvm * p.s.croc); if (actif(M, p, 'moisson') && !p.tombe) p.pv = Math.min(p.pvm, p.pv + p.pvm * .05); p.h.forEach((h, i) => { if (p.armes[i] && p.armes[i].k === 'katana') h.cd = 0; }); p.maxSerie = Math.max(p.maxSerie || 0, p.serie); }
   else if (e.t === 'sang') p.sang = Math.min(3, p.sang + 1);
@@ -199,7 +195,7 @@ function recevoirJoueur(M, p, e, act) {
     /* même arme : elles fusionnent (+1 niveau). Sinon elle va dans la main choisie, et l'ancienne tombe au sol */
     const N = { k: e.k, n: e.n, r: e.r || 0, w: e.w || [], p: 0 }, ici = p.armes.findIndex(a => a && a.k === e.k); let s = mainRemplacee(p);
     if (ici >= 0) { const v = p.armes[ici]; s = ici; if (v.r > N.r) { N.r = v.r; N.w = v.w; } N.n = Math.max(v.n, N.n) + 1; act({ t: 'fx', k: 'fusion', x: p.x, y: p.y, v: N.r }); }
-    const v = p.armes[s]; p.choixM = 0; p.armes[s] = N; p.h[s] = mainNeuve(); p.maxRar = Math.max(p.maxRar || 0, N.r); if (v && ici < 0) act({ t: 'jette', a: v.k, n: v.n, r: v.r, w: v.w });
+    const v = p.armes[s]; p.armes[s] = N; p.h[s] = mainNeuve(); p.maxRar = Math.max(p.maxRar || 0, N.r); if (v && ici < 0) act({ t: 'jette', a: v.k, n: v.n, r: v.r, w: v.w });
   } else if (e.t === 'forge') { for (const a of p.armes) if (a) a.n += e.v; p.forgeT = p.tps;
   } else if (e.t === 'place') { const g = { pv: p.pv, tombe: p.tombe }; p.neuf(); p.x = e.x; p.y = e.y; p.inv = 1.5; p.pv = e.debut ? p.pvm : Math.min(p.pvm, (g.tombe ? p.pvm * .3 : g.pv) + p.pvm * .12); p.tpSur = 0; if (!e.debut) p.fusees = Math.min(4, p.fusees + 1); }
 }
