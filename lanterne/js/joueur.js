@@ -34,7 +34,7 @@ function majJoueur(M, p, I, dt, act) {
   /* sangsue accrochée : boit la vie jusqu'à la prochaine esquive */
   if (p.sang) { p.sangT += dt; if (p.sangT > .5) { p.sangT = 0; perdre(p, Math.ceil(3 * p.sang * p.pvm / PV_J), act); } }
   /* esquive : traverse tout pendant un instant */
-  if (I.dash && p.dashs > 0 && p.dashT <= 0) { p.dashs--; p.dashT = .17; p.dashA = q > .1 ? Math.atan2(my, mx) : p.a; p.inv = Math.max(p.inv, .21); p.dashD = p.tps; for (const h of p.h) h.ch = 0; p.tire = null; if (p.sang) { p.sang = 0; act({ t: 'fx', k: 'arrache', x: p.x, y: p.y }); } act({ t: 'fx', k: 'dash', x: p.x, y: p.y, a: p.dashA }); }
+  if (I.dash && p.dashs > 0 && p.dashT <= 0) { p.dashs--; p.dashT = .17; p.dashA = q > .1 ? Math.atan2(my, mx) : p.a; p.inv = Math.max(p.inv, .21); p.dashD = p.tps; p.dashX = p.x; p.dashY = p.y; for (const h of p.h) h.ch = 0; p.tire = null; if (p.sang) { p.sang = 0; act({ t: 'fx', k: 'arrache', x: p.x, y: p.y }); } act({ t: 'fx', k: 'dash', x: p.x, y: p.y, a: p.dashA }); }
   if (p.dashT > 0) { p.dashT -= dt; p.x += Math.cos(p.dashA) * 960 * dt; p.y += Math.sin(p.dashA) * 960 * dt; p.vx = Math.cos(p.dashA) * v; p.vy = Math.sin(p.dashA) * v; }
   else if (p.tire) { const T = p.tire, d = dist(p.x, p.y, T.x, T.y), w = T.v || 980; T.t -= dt; if (d < 26 || T.t < 0) { p.vx = T.dx * 420; p.vy = T.dy * 420; p.tire = null; } else { p.x += T.dx * w * dt; p.y += T.dy * w * dt; } }
   else { /* sur la glace, on freine mal */ const f = 1 - Math.exp(-dt * (LIEUX[M.lieu] && LIEUX[M.lieu].glisse ? 4.5 : 20)); p.vx += (mx * v - p.vx) * f; p.vy += (my * v - p.vy) * f; p.x += (p.vx + p.kx) * dt; p.y += (p.vy + p.ky) * dt; }
@@ -150,19 +150,26 @@ function toucheZone(h, x, y, r) {
   const c = Math.cos(h.a), s = Math.sin(h.a), u = dx * c + dy * s, v = -dx * s + dy * c;
   const px = borne(u, 0, h.l), py = borne(v, -h.w / 2, h.w / 2); return (u - px) ** 2 + (v - py) ** 2 < r * r;
 }
+/* le point d'une zone le plus proche d'un endroit */
+function presZone(h, x, y) {
+  const dx = x - h.x, dy = y - h.y; if (h.f === 'c') { const d = Math.hypot(dx, dy) || 1, e = borne(d, h.r0 || 0, h.r); return [h.x + dx / d * e, h.y + dy / d * e]; }
+  const c = Math.cos(h.a), s = Math.sin(h.a), u = borne(dx * c + dy * s, 0, h.l), v = borne(-dx * s + dy * c, -h.w / 2, h.w / 2); return [h.x + u * c - v * s, h.y + u * s + v * c];
+}
 function verifDegats(M, p, act) {
   for (const h of M.dangers) if (!h.ami && !h.adv && h.t <= 0 && !p.vusH.has(h.id) && toucheZone(h, p.x, p.y, R_J) && (h.libre || M.L.vue(h.x, h.y, p.x, p.y))) { if (blesser(M, p, h.dmg, h.x, h.y, act, h.id)) p.vusH.set(h.id, p.tps); }
-  for (const q of M.pieges || []) { const f = formePiege(q, M.T); if (f.on && p.inv <= 0 && toucheZone(f, p.x, p.y, R_J)) blesser(M, p, q.dmg, f.f === 'c' ? f.x : q.x, f.f === 'c' ? f.y : q.y, act, 'p' + q.id); }
+  for (const q of M.pieges || []) { const f = formePiege(q, M.T); if (!f.on || !toucheZone(f, p.x, p.y, R_J)) continue; if (p.inv <= 0) blesser(M, p, q.dmg, f.f === 'c' ? f.x : q.x, f.f === 'c' ? f.y : q.y, act, 'p' + q.id);
+    /* un piège aussi s'esquive à la perfection : une fois toutes les 3 secondes par piège, et pas juste après s'être fait toucher */
+    else if (p.dashD !== undefined && p.tps - p.dashD < .12 && p.dernParf !== p.dashD && p.tps - (p.degT ?? -9) > .6) { const c = 'g' + q.id; if (p.tps - (p.vusP ? p.vusP[c] ?? -9 : -9) < 3) continue; const [x, y] = f.f === 'c' && !f.r0 ? [f.x, f.y] : presZone(f, p.dashX, p.dashY); if (blesser(M, p, q.dmg, x, y, act, 'p' + q.id, 0, f)) (p.vusP = p.vusP || {})[c] = p.tps; } }
   for (const b of M.tirs) if (!b.adv && (!b.ami || b.soi === p.id) && !p.vusH.has('b' + b.id) && dist(b.x, b.y, p.x, p.y) < b.r + R_J) { const id = 'b' + b.id; if (blesser(M, p, b.ami ? 9 : b.dmg, b.x - b.vx * .1, b.y - b.vy * .1, act, id, b)) { p.vusH.set(id, p.tps); } }
   for (const m of M.mo) if (m.fr > 0 && dm(m, p.x, p.y) < m.r + R_J) { const id = 'm' + m.id + ':' + (m.nf || 0); const av = p.pv; if (!p.vusH.has(id) && blesser(M, p, m.fr, m.x, m.y, act, id)) { p.vusH.set(id, p.tps); act({ t: 'contact', m: m.id, ok: p.pv < av ? 1 : 0 }); } }
 }
 /* renvoie vrai si le danger est réglé (touché, bloqué ou esquivé) */
-function blesser(M, p, dmg, x, y, act, id, tir) {
+function blesser(M, p, dmg, x, y, act, id, tir, piege) {
   if (p.tombe || actif(M, p, 'phase')) return false;
   if (p.inv > 0) {
     if (p.dashD !== undefined && p.tps - p.dashD < .12 && p.dernParf !== p.dashD) { /* esquive parfaite : l'esquive est rendue et le prochain coup est doublé */
       /* esquive divine : à la toute dernière image, en fonçant droit dans le coup. Les deux esquives et le sort reviennent d'un seul coup */
-      const div = p.tps - p.dashD < .014 && dist(x, y, p.x, p.y) > 6 && Math.abs(angDiff(p.dashA, Math.atan2(y - p.y, x - p.x))) < .3 ? 1 : 0;
+      /* contre un piège, il devait déjà arriver sur nous au départ du bond. Un bot n'en fait jamais */ const ox = piege ? p.dashX : p.x, oy = piege ? p.dashY : p.y, div = !p.robot && p.tps - p.dashD < .014 && (!piege || toucheZone(piege, ox, oy, R_J + 5)) && dist(x, y, ox, oy) > 6 && Math.abs(angDiff(p.dashA, Math.atan2(y - oy, x - ox))) < .3 ? 1 : 0;
       p.dernParf = p.dashD; p.dashs = div ? 2 : Math.min(2, p.dashs + 1); p.boost = div ? 3.2 : 1.6; if (div) p.chg = 1; act({ t: 'parfait', x: p.x, y: p.y, d: div }); return true;
     }
     return false;

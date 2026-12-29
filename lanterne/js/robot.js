@@ -3,17 +3,26 @@
    niv = 1 : compagnon presque parfait. Plus bas : il réagit plus tard et vise moins bien. */
 'use strict';
 /* un bot qui joue avec des humains a un peu moins de vie et de force qu'eux */
-const BOT_PV = .65, BOT_FO = .55, affaiblir = (p, v = BOT_PV, f = BOT_FO) => { p.s = { ...p.s, fo: p.s.fo * f, pvm: Math.round(p.s.pvm * v) }; p.pvm = p.pv = p.s.pvm; return p; };
+const BOT_PV = .85, BOT_FO = .65, affaiblir = (p, v = BOT_PV, f = BOT_FO) => { p.s = { ...p.s, fo: p.s.fo * f, pvm: Math.round(p.s.pvm * v) }; p.pvm = p.pv = p.s.pvm; return p; };
 const PRIO = { sonneur: 260, chaman: 230, oeuf: 120, mortier: 70, cracheur: 70, oeil: 80, sangsue: 90, boutefeu: 60, nuee: 20, ombre: -40, statue: -30 };
 const PORT = { arc: 270, ricochet: 260, boomerang: 230, bombes: 230, foudre: 260, lentille: 300, toupie: 230, tromblon: 130, mines: 60, tambour: 100, aiguille: 420, disque: 210, lamevol: 230, rapiere: 88, fouet: 270, javelot: 300, fronde: 290, fil: 150, revolver: 280, aimant: 135, lucioles: 290, givre: 280, flammes: 130, trident: 112, gravite: 250, prisme: 330, graines: 170, meteore: 300, cartes: 290, bulles: 210, cor: 160, guidee: 330, paratonnerre: 190, marteau: 84, faux: 128, fleau: 125, katana: 190 };
 /* armes qu'on pose : elles ne dictent pas la distance de combat */
 const POSEES = { mines: 1, graines: 1, paratonnerre: 1 };
 const portee = k => PORT[k] || (ARMES[k].portee || 90) * .86;
 /* les bots du jeu esquivent comme un joueur moyen : ils réagissent tard, ne remarquent pas toutes les attaques et ratent souvent l'instant du bond */
-const ESQ_BOT = { rt: .3, rate: .3, bond: .1 }, botDe = niv => Object.assign(new Robot(niv), ESQ_BOT);
+const ESQ_MODE = { maitres: { rt: .22, rate: .18, bond: .3 } };
+const ESQ_BOT = { rt: .3, rate: .3, bond: .1 }, botDe = (niv, mode) => Object.assign(new Robot(niv), ESQ_BOT, ESQ_MODE[mode]);
 class Robot {
   constructor(niv = .7) { this.niv = niv; this.I = { dx: 0, dy: 0, a: 0, vise: 200 }; this.t = 0; this.hz = new Hasard(Math.floor(Math.random() * 1e9)); this.vus = new Map(); this.vit = new Map(); this.dir = null; this.bloc = 0; }
-  jouer(M, p, dt) {
+  jouer(M, p, dt) { const I = this.penser(M, p, dt); return this.rate && !p.tombe ? this.humain(M, p, I, dt) : I; }
+  /* un bot du jeu vise et réagit comme quelqu'un : un temps pour remarquer une cible, une main qui tremble un peu, de courtes pauses entre deux séries de coups */
+  humain(M, p, I, dt) {
+    const h = this.hu = this.hu || { t: 2, e: 0, v: 0, r: 0, te: 0 }, c = this.cib, n = () => this.hz.n(); if (c !== h.c) { h.c = c; h.r = c ? .18 + n() * .27 : 0; } if (!c) return I; h.r -= dt;
+    if ((h.te -= dt) <= 0) { h.te = .35 + n() * .5; h.v = (n() - .5) * 2; } h.e += (h.v - h.e) * (1 - Math.exp(-dt * 6)); I.a += h.e * Math.min(.2, (c.r * .8 + 14) / Math.max(60, this.dm));
+    if ((h.t -= dt) <= 0 && !(h.p === 0 && p.h.some(q => q && q.ch > 0 && q.ch < 1))) { h.p = h.p ? 0 : 1; h.t = h.p ? .3 + n() * .5 : 1.5 + n() * 1.8; }
+    if (h.r > 0 || h.p) I.tir = I.tir2 = false; return I;
+  }
+  penser(M, p, dt) {
     const I = this.I = { dx: 0, dy: 0, a: this.I.a, vise: 200, tir: false, tir2: false }; if (p.tombe) return I; this.t -= dt; this.suivre(M, dt);
     const but = this.choisir(M, p), m = this.cibler(M, p); this.ancre = null; p.prend = but && but.ob ? but.ob.id : 0; p.butR = but; if (but) { const d = dist(but.x, but.y, p.x, p.y); if (but.r && d < but.r + 60) this.ancre = but; if (but.ami && d < 72) { this.ancre = { x: but.x, y: but.y, r: 52 }; } I.tp = !!but.tp; }
     /* ce qu'on veut : avancer vers le but, ou garder la bonne distance avec la cible */
@@ -100,7 +109,7 @@ class Robot {
     /* un téléporteur allumé et tout proche qui rapproche beaucoup d'un point : il marche dessus, et arrive au suivant */
     const saut = o => { if (p.tpCd > 0 || dd(o) < 9 || this.cib && !o.tombe) return 0; const l = M.objets.filter(estRelais); if (l.length < 2) return 0; const E = M.fluxDe(o); let b = 0, bn = dd(o) - 5; l.forEach((r, i) => { const s = l[(i + 1) % l.length], v = dd(r) + 1 + E[L.id(caseDe(s.x), caseDe(s.y))]; if (v < bn) { bn = v; b = r; } }); return b; };
     /* relever : le plus pressé d'abord. Tous les robots y vont, sauf si quelqu'un s'en occupe déjà au calme */
-    const tr = M.tra === p.id, ko = tr ? null : M.j.filter(q => q.tombe && q !== p && dd(q) < 9999 && !(M.tra && M.mefie(p, q))).sort((a, b) => dd(a) - (15 - (a.autoT || 0)) - dd(b) + (15 - (b.autoT || 0)))[0]; if (ko && !M.j.some(q => q !== p && !q.tombe && q.id !== M.tra && !M.mo.some(m => !m.dort && dist(m.x, m.y, ko.x, ko.y) < 160) && dist(q.x, q.y, ko.x, ko.y) < 60)) return but(ko, { ami: ko, tp: saut(ko) });
+    const tr = M.tra === p.id && !this.feint, ko = tr ? null : M.j.filter(q => q.tombe && q !== p && dd(q) < 9999 && !(M.tra && M.mefie(p, q))).sort((a, b) => dd(a) - (15 - (a.autoT || 0)) - dd(b) + (15 - (b.autoT || 0)))[0]; if (ko && !M.j.some(q => q !== p && !q.tombe && q.id !== M.tra && !M.mo.some(m => !m.dort && dist(m.x, m.y, ko.x, ko.y) < 160) && dist(q.x, q.y, ko.x, ko.y) < 60)) return but(ko, { ami: ko, tp: saut(ko) });
     const sc = !tr && M.objets.find(o => o.k === 'sceau' && o.act && !o.on && dd(o) < 14 && /* sceau bleu : deux personnes suffisent */ (o.ty !== 1 || M.j.filter(q => q !== p && !q.tombe && (q.robot ? q.butR && q.butR.x === o.x && q.butR.y === o.y : dist(q.x, q.y, o.x, o.y) < 120) && dist(q.x, q.y, o.x, o.y) <= dist(p.x, p.y, o.x, o.y)).length < 2)); if (sc) return but(sc, { r: sc.ty === 1 ? 92 : 170 });
     if (M.mode === 'veillee') { let b = null, bn = 5; for (const o of M.objets) if (['huile', 'coeur', 'arme'].includes(o.k) && dd(o) < bn && (o.k !== 'coeur' || p.pv < p.pvm * .65) && (o.k !== 'arme' || this.veutArme(M, p, o)) && !pris(o)) { bn = dd(o); b = o; } return b ? but(b, { ob: b, r: b.k === 'arme' ? 40 : 0 }) : but({ x: M.lant.x + Math.cos(M.j.indexOf(p) * 1.6) * 90, y: M.lant.y + Math.sin(M.j.indexOf(p) * 1.6) * 90 }, { r: 60 }); }
     if (p.pv < p.pvm * .6) { const c = M.objets.filter(o => o.k === 'coeur' && connu(o) && dd(o) < 9 && !(hum && hum.pv < hum.pvm * .5)).sort((a, b) => dd(a) - dd(b))[0]; if (c) return but(c, { ob: c }); }
