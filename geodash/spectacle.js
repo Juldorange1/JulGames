@@ -375,7 +375,6 @@ vec4 parts(vec3 q){ // peau, poil, étoffe, objets ; chaque partie n'est calcul�
   if(q.x<.55) d.w=min(manche(q),lame(q)); else { float bs=length(sab(q))-.27; d.w=bs>.06?bs:min(cadre(q),verre(q)); }
   d.w=min(d.w,(length(vec3(abs(h.x),h.yz)-OE)-.041)*KT); return d;
 }
-float monde(vec3 q){ vec4 d=parts(q); return min(min(d.x,d.y),min(d.z,d.w)); }
 // une aile : rémiges puis deux rangs de couvertures, chaque plume a sa hampe, ses barbes et son ombre
 vec3 ailes(vec2 b,vec3 col,vec3 cl,vec3 cr){
   float bat=.07*sin(uT*.9)+.05*uBeat; vec2 m=vec2(abs(b.x),b.y); if(m.x<.12||m.x>2.35) return col;
@@ -413,11 +412,18 @@ vec3 scene(vec2 p){
     float ty=.16*sin(uT*.31+1.)+.16, tx=.09+.05*sin(uT*.27); TA=rot(ty); TB=rot(tx);
     mat2 A=rot(ry); vec3 ro=vec3(b,-1.25), rd=normalize(vec3(b*.10,1.)); ro.xz=A*ro.xz; rd.xz=A*rd.xz;
     vec3 L1=normalize(vec3(-.60,.58,-.56)), L2=normalize(vec3(.85,.34,.42)); L1.xz=A*L1.xz; L2.xz=A*L2.xz;
-    float t=.50, d=1.; for(int i=0;i<64;i++){ d=monde(ro+rd*t); if(d<.0014||t>1.75) break; t+=d*.78; }
-    if(d<.007){ vec3 q=ro+rd*t; vec4 pa=parts(q); float mi=min(min(pa.x,pa.y),min(pa.z,pa.w)); vec3 h=tete(q); vec3 s0=vec3(abs(h.x),h.yz); float doe=(length(s0-OE)-.041)*KT; float visage=smoothstep(-.17,-.10,h.y)*smoothstep(.30,.24,abs(h.x));
-      vec2 e=vec2(1.,-1.)*.0018; vec3 N=normalize(e.xyy*monde(q+e.xyy)+e.yyx*monde(q+e.yyx)+e.yxy*monde(q+e.yxy)+e.xxx*monde(q+e.xxx));
-      float ao=clamp(monde(q+N*.028)/.028,0.,1.)*.45+clamp(monde(q+N*.10)/.10,0.,1.)*.55;
-      float om=1., u=.014; for(int i=0;i<14;i++){ float hh=monde(q+L1*u); om=min(om,.5+7.*hh/u*.5); if(om<.02) break; u+=clamp(hh,.014,.08); if(u>.75) break; } om=clamp(om,0.,1.); om=om*om*(3.-2.*om);
+    // une seule boucle pour tout (0 : surface, 1 : relief, 2 : creux, 3 : ombre) : « parts » n'est écrit qu'une fois dans le
+    // programme, sinon la carte graphique met plus de 30 s à le préparer
+    float t=.50, d=1., ao=0., om=1., u=.014; int ph=0, kk=0; vec3 q=ro, N=vec3(0.); vec4 pa=vec4(9.);
+    for(int i=0;i<90;i++){
+      vec3 sn=kk==0?vec3(1.,-1.,-1.):kk==1?vec3(-1.,-1.,1.):kk==2?vec3(-1.,1.,-1.):vec3(1.);
+      vec4 w=parts(ph==0?ro+rd*t:q+(ph==1?sn*.0018:ph==2?N*(kk==0?.028:.10):L1*u)); float hh=min(min(w.x,w.y),min(w.z,w.w));
+      if(ph==0){ d=hh; kk++; if(d<.0014||t>1.75||kk>63){ if(d>=.007) break; q=ro+rd*t; pa=w; ph=1; kk=0; } else t+=d*.78; }
+      else if(ph==1){ N+=sn*hh; kk++; if(kk>3){ N=normalize(N); ph=2; kk=0; } }
+      else if(ph==2){ ao+=kk==0?clamp(hh/.028,0.,1.)*.45:clamp(hh/.10,0.,1.)*.55; kk++; if(kk>1){ ph=3; kk=0; } }
+      else { om=min(om,.5+7.*hh/u*.5); if(om<.02) break; u+=clamp(hh,.014,.08); kk++; if(u>.75||kk>13) break; } }
+    if(d<.007){ float mi=min(min(pa.x,pa.y),min(pa.z,pa.w)); vec3 h=tete(q); vec3 s0=vec3(abs(h.x),h.yz); float doe=(length(s0-OE)-.041)*KT; float visage=smoothstep(-.17,-.10,h.y)*smoothstep(.30,.24,abs(h.x));
+      om=clamp(om,0.,1.); om=om*om*(3.-2.*om);
       float dif=max(dot(N,L1),0.)*om, enr=max(dot(N,L2),0.), fr=pow(1.-max(-dot(N,rd),0.),3.); vec3 H=normalize(L1-rd); float nh=max(dot(N,H),0.);
       vec3 amb=mix(uB,vec3(.5),.40)*(.30+.20*N.y); vec3 k;
       if(mi==doe){ // l'œil : blanc veiné, iris d'horloge lumineux, pupille, reflet
@@ -1107,8 +1113,8 @@ const BASE = {
   tisse:['#c6d4ff','#56509a','#0b0a1c','#ffa63a',13], epave:['#8af0d8','#1f7f8c','#04181f','#ffb03a',3], gueule:['#ffb3a0','#c22a4a','#26040e','#ffe9b0',1] };
 const rgb = h=>{ const v=parseInt(h.slice(1),16); return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]; };
 
-function creer(canvas){
-  const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
+function creer(canvas, direct){   // direct : l'image va à l'écran sans attendre la file du navigateur (la dernière passe dessine tout d'un coup)
+  const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,desynchronized:!!direct,powerPreference:'high-performance'});
   if(!gl) return null;
   const hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
   const par = gl.getExtension('KHR_parallel_shader_compile');
@@ -1142,11 +1148,25 @@ function creer(canvas){
   const vers = c=>{ gl.bindFramebuffer(gl.FRAMEBUFFER,c?c.f:null); gl.viewport(0,0,c?c.w:canvas.width,c?c.h:canvas.height); };
   const lier = (q,k,t,i)=>{ gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,t); gl.uniform1i(U(q,k),i); };
   const tri = ()=>gl.drawArrays(gl.TRIANGLES,0,3);
+  // premier dessin d'un programme : la carte graphique finit de le calculer à ce moment-là (jusqu'à 0,3 s de gel).
+  // On le fait donc d'avance, sur une image minuscule et invisible, un programme à la fois.
+  const essai = cible(); let attente = null, voulus = [];
+  const chauffe = (q,genre)=>{ if(q.chaud) return true;
+    if(attente){ const r=gl.clientWaitSync(attente.s,gl.SYNC_FLUSH_COMMANDS_BIT,0); if(r===gl.TIMEOUT_EXPIRED) return false; gl.deleteSync(attente.s); attente.q.chaud=true; attente=null; if(q.chaud) return true; }
+    taille(essai,4,4); gl.useProgram(q.p); for(let i=0;i<5;i++){ gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,bruit); } vers(essai); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
+    if(genre===1){ gl.bindVertexArray(vaoD); gl.bindBuffer(gl.ARRAY_BUFFER,bufD); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(11),gl.STREAM_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,1); }
+    else if(genre===2){ gl.bindVertexArray(vaoS); gl.bindBuffer(gl.ARRAY_BUFFER,bufS); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(28),gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+    else tri();
+    gl.bindVertexArray(vao0); attente={q,s:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)}; gl.flush(); return false; };
   return {
     erreurs, gl,
+    avance(){ return voulus.length ? voulus.reduce((a,[q])=>a+(q.chaud?1:q.ok?.6:0),0)/voulus.length : 1; },
+    marque(){ const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0); gl.flush(); return ()=>perdu||gl.clientWaitSync(f,0,0)!==gl.TIMEOUT_EXPIRED; },   // tout ce qui est demandé est-il dessiné ?
+    rate(){ return perdu || voulus.some(([q])=>q.ko); },
     preparer(noms,motifs,serpent,betes){ if(serpent) pSerp(); for(const b of betes||[]) pBete(b); for(const n of noms) if(SCENES[n]) decor(n); for(const m of motifs){ pMurs(m); pDang(m); } },
     // tout est-il compilé ? (rien ne bloque : en attendant, l'ancien affichage sert)
-    pret(noms,motifs,serpent,betes){ if(perdu) return false; let ok=!serpent||pret(pSerp()); for(const b of betes||[]) ok=pret(pBete(b))&&ok; for(const k in P) ok=pret(P[k])&&ok; for(const n of noms) if(SCENES[n]) ok=pret(decor(n))&&ok; for(const m of motifs) ok=pret(pMurs(m))&&pret(pDang(m))&&ok; return ok; },
+    pret(noms,motifs,serpent,betes){ if(perdu) return false; voulus=[]; for(const k in P) voulus.push([P[k],0]); for(const n of noms) if(SCENES[n]) voulus.push([decor(n),0]); for(const m of motifs) voulus.push([pMurs(m),0],[pDang(m),1]); if(serpent) voulus.push([pSerp(),2]); for(const b of betes||[]) voulus.push([pBete(b),2]);
+      let ok=true; for(const [q] of voulus) ok=pret(q)&&ok; if(!ok) return false; for(const [q,g] of voulus) if(!chauffe(q,g)) return false; return true; },
     grille(d,w,h,xa,xb){ gW=w; gH=h; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tGrille); gl.pixelStorei(gl.UNPACK_ALIGNMENT,1); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,d);
       // profondeur dans les murs (distance au passage le plus proche), recalculée seulement si un mur a changé
       if(xa===undefined && gVieux && gVieux.length===d.length && gVieux.every((v,i)=>v===d[i])) return; gVieux = d.slice();

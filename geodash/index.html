@@ -82,6 +82,7 @@
   body.sansCurseur, body.sansCurseur *{cursor:none !important;}
   #hud{position:absolute;top:6px;left:8px;font-size:.8em;color:#fff;text-shadow:0 1px 2px #000;
     pointer-events:none;line-height:1.5;}
+  #prepa{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:24px;color:#fff;background:#0a0812;z-index:6;}
   #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
     flex-direction:column;background:rgba(0,0,0,.55);color:#fff;font-size:1.4em;text-align:center;gap:10px;}
   #msg button{font-size:.6em;}
@@ -370,7 +371,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     <div id="fsWrap">
       <div id="stage">
         <canvas id="cv" width="960" height="400"></canvas>
-        <div id="chapitre"></div><canvas id="glcv" width="960" height="400"></canvas>
+        <div id="chapitre"></div><div id="prepa"></div><canvas id="glcv" width="960" height="400"></canvas>
         <div id="hud"></div>
         <div id="playHint">N'importe quelle touche / clic / tap = sauter — Échap ou ⏸ = pause</div>
         <div id="musicSlotPlay"></div>
@@ -543,6 +544,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <input type="range" id="visLumIn" min="40" max="130" step="5" value="100" style="flex:1;">
         <span id="visLumVal" style="min-width:56px;text-align:right;">100%</span>
       </div>
+      <div class="kb-row"><span>⚡ Affichage immédiat : moins de retard entre le clic et l'image. À décocher seulement si l'image paraît coupée en deux (il faut ensuite recharger la page).</span><input type="checkbox" id="visDirect"></div>
       <div class="modal-actions"><button id="visReset">Réinitialiser</button></div>
       </div>
       <div class="stab" data-tab="diff" hidden>
@@ -557,7 +559,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=37"></script>
+<script src="spectacle.js?v=39"></script>
 <script>
 (function(){
 "use strict";
@@ -1609,7 +1611,7 @@ function moverShapes(o, c, r, px, zone){
 // contours de la tête (en rayons de corps ; x vers l'avant, y vers le dos), partagés avec le dessin
 const TETE = { X:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.05,2.25,2.36], H:[.74,.77,.85,.94,.97,1.0,.84,.68,.56,.42,.16], B:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.09,.02],
   LX:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.0,2.15], LH:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.16], LB:[-.74,-.76,-.75,-.67,-.59,-.52,-.46,-.40,-.33,-.22], PX:.22, PY:-.11 };
-const snakeGeos = new Map(), snakeYs = new WeakMap();
+const snakeGeos = new Map(), snakeYs = new WeakMap(), snakeVite = new WeakMap();
 // pas réguliers, lissage, léger balancement ; points rangés par colonne pour des collisions rapides
 function snakeTrack(raw, cx, R, sol, amp){
   const pts = []; let left = 0;
@@ -1630,7 +1632,9 @@ function snakeGeo(o, c, r){
     if(o.inv) raw.reverse();
     const g = snakeTrack(raw, x0, R, PLAYH-CELL); snakeYs.set(o, {c, ox:o.ox||0, R:o.R, ys:o.ys, inv:!!o.inv, g}); return g;
   }
-  const key = [o.k,o.inv?1:0,o.rot||0,o.mv,o.mp,o.R,c,o.ox||0].join(); let g = snakeGeos.get(key); if(g) return g;
+  const v0 = snakeVite.get(o); if(v0 && v0.c===c && v0.ox===o.ox && v0.k===o.k && v0.inv===o.inv && v0.rot===o.rot && v0.mv===o.mv && v0.mp===o.mp && v0.R===o.R) return v0.g;
+  const range = g=>{ snakeVite.set(o, {c, ox:o.ox, k:o.k, inv:o.inv, rot:o.rot, mv:o.mv, mp:o.mp, R:o.R, g}); return g; };
+  const key = [o.k,o.inv?1:0,o.rot||0,o.mv,o.mp,o.R,c,o.ox||0].join(); let g = snakeGeos.get(key); if(g) return range(g);
   if(snakeGeos.size>400) snakeGeos.clear();
   const cx = c*CELL+CELL/2+(o.ox||0), w = Math.max(3,o.mp||7)*CELL, H = o.mv||150, R = o.R||30, raw = [], sol = PLAYH-CELL;
   const pose = (x,h)=>raw.push([cx+x, sol-h]);
@@ -1642,7 +1646,7 @@ function snakeGeo(o, c, r){
   if(o.k==='traverse') for(let i=1;i<=8;i++) pose(w/2, 8*CELL+R*2+i*20);
   if(o.inv) for(const p of raw) p[0] = 2*cx-p[0];
   if(o.rot===2) for(const p of raw) p[1] = PLAYH-p[1];
-  g = snakeTrack(raw, cx, R, sol, 9); snakeGeos.set(key,g); return g;
+  g = snakeTrack(raw, cx, R, sol, 9); snakeGeos.set(key,g); return range(g);
 }
 function snakeAt(g, d){
   const P = g.pts, n = P.length-1, f = d/SNAKE_STEP;
@@ -2515,7 +2519,9 @@ function drawCheckpoint(x,y,color,color2,num){
   ctx.restore();
 }
 // numéro d'ordre (gauche → droite) d'un point de sauvegarde parmi tous ceux du niveau
+let cpGarde = null;   // gardée pendant toute la partie
 function allCheckpoints(){
+  if(mode!=='edit' && cpGarde && cpGarde.m===level.objects) return cpGarde.l;
   const list = [];
   for(const [k,arr] of level.objects.entries()){
     const [c] = k.split(',').map(Number);
@@ -2523,6 +2529,7 @@ function allCheckpoints(){
     for(const o of arr) if(o.type==='checkpoint') list.push({o, x:c*CELL+(o.ox||0), cy:r*CELL+CELL/2+(o.oy||0)});
   }
   list.sort((a,b)=>a.x-b.x);
+  cpGarde = {m:level.objects, l:list};
   return list;
 }
 function checkpointNumberFor(o){
@@ -3050,7 +3057,7 @@ function lookActes(){
 function acteAt(x){ for(let i=spActs.length-1;i>=0;i--) if(x>=spActs[i].x0) return spActs[i]; return spActs[0]; }
 function showReady(){
   if(!level.look || !level.look.on || showQual==='off' || !window.Spectacle) return false;
-  if(!spTried){ spTried = true; try{ spEngine = Spectacle.creer(glcv); }catch(e){ spEngine = null; } }
+  if(!spTried){ spTried = true; try{ spEngine = Spectacle.creer(glcv, localStorage.getItem('geodash_direct')!=='0'); }catch(e){ spEngine = null; } }
   if(!spEngine) return false;
   const l = level.look.actes && level.look.actes.length ? level.look.actes : [{s:'couronne'}], noms = [...new Set(l.map(a=>a.s))].filter(n=>Spectacle.BASE[n]);
   const motifs = [...new Set(l.filter(a=>Spectacle.BASE[a.s]).map(a=>typeof a.m==='number' ? a.m : Spectacle.BASE[a.s][4]))];
@@ -3128,11 +3135,11 @@ function showEnd(){
   // qualité automatique : si les images n'arrivent plus à temps, on baisse la finesse
   if(showQual==='auto' && mode==='play' && !document.hidden){
     const d = now-showSlow.t; showSlow.t = now;
-    if(d<200){ showSlow.s += d; if(++showSlow.n>=120){
+    if(d<70){ showSlow.s += d; if(++showSlow.n>=60){
       const m = showSlow.s/showSlow.n; showSlow.n = 0; showSlow.s = 0;
       // baisser n'a rien changé : c'est l'écran ou le navigateur qui limite, on remet la finesse d'avant
       if(showSlow.avant && m>showSlow.avant*0.92){ showAutoK = showAutoK<0.6 ? 0.7 : 1; showSlow.fini = true; showSlow.avant = 0; }
-      else if(m>21 && showAutoK>0.5 && !showSlow.fini){ showSlow.avant = m; showAutoK = showAutoK>0.75 ? 0.7 : 0.5; }
+      else if(m>19 && showAutoK>0.5 && !showSlow.fini){ showSlow.avant = m; showAutoK = showAutoK>0.75 ? 0.7 : 0.5; }
       else showSlow.avant = 0;
     } }
   }
@@ -3644,9 +3651,9 @@ function renderCore(){
   // HUD
   if(mode==='play' || mode==='dead' || mode==='win'){
     const pct = progressPercentAt(player.x);
-    hud.textContent = (botSeq ? (botAttente ? '🤖 Robot (suite en calcul…)  —  ' : '🤖 Robot  —  ')+(botVit!==1 ? '🐢 ×'+String(botVit).replace('.',',')+'  —  ' : '') : '') + (gameSpeed!==1 ? '⏱ '+Math.round(gameSpeed*100)+' %  —  ' : '') + pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : '');
+    const ht = (botSeq ? (botAttente ? '🤖 Robot (suite en calcul…)  —  ' : '🤖 Robot  —  ')+(botVit!==1 ? '🐢 ×'+String(botVit).replace('.',',')+'  —  ' : '') : '') + (gameSpeed!==1 ? '⏱ '+Math.round(gameSpeed*100)+' %  —  ' : '') + pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : ''); if(ht!==hudVu) hud.textContent = hudVu = ht;
   } else {
-    hud.textContent = 'Édition — '+level.length+' cases';
+    hudVu = ''; hud.textContent = 'Édition — '+level.length+' cases';
     const ld = document.getElementById('lenInput');
     // ne pas écraser ce que l'utilisateur est en train de taper dans le champ
     if(ld && document.activeElement!==ld) ld.value = level.length;
@@ -3656,7 +3663,7 @@ function renderCore(){
 }
 
 // ---------- Moteur de jeu ----------
-const hud = document.getElementById('hud');
+const hud = document.getElementById('hud'); let hudVu = '';
 const msg = document.getElementById('msg');
 const msgText = document.getElementById('msgText');
 const msgBtn = document.getElementById('msgBtn');
@@ -3667,10 +3674,28 @@ let heldKeys = new Set();
 let mouseHeld = false;
 // ce qui était enfoncé au moment de (re)lancer la partie ne compte pas tant qu'on ne l'a pas relâché
 const avalees = new Set(); let sourisAvalee = false;
-let pressedEdge = false;
 let rafId = null;
 
 function isHeld(){ return heldKeys.size>0 || mouseHeld; }
+// File des appuis et relâchements, avec leur heure exacte. Le premier agit dès le tout prochain pas de physique (jamais
+// plus tard) ; les suivants gardent leur écart réel : même un clic plus court qu'une image compte, et rien ne se perd.
+let appuis = [], tenuJeu = false, tenuVu = false, appuiSub = 0, appuiT = null;
+function viderAppuis(){ appuis = []; tenuJeu = tenuVu = false; appuiT = null; }
+function noterAppui(e){
+  const h = isHeld(); if(h===tenuVu) return; tenuVu = h;
+  if(mode!=='play' || botSeq) return;
+  appuis.push({h, t:e && e.timeStamp || performance.now()});
+  if(!paused) botTic(h);   // le « tic » part tout de suite, sans attendre l'image suivante
+}
+// appelé une fois par pas de physique : renvoie vrai à l'instant d'un nouvel appui
+function prochainAppui(){
+  if(!appuis.length){ appuiT = null; return false; }
+  const a = appuis[0], pas = appuiT===null ? 0 : (a.t-appuiT)*gameSpeed/SUB_MS;
+  if(appuiT!==null && subTotal-appuiSub < Math.max(1, Math.floor(pas))) return false;
+  if(appuiT===null){ appuiT = a.t; appuiSub = subTotal; }
+  appuis.shift(); tenuJeu = a.h; return a.h;
+}
+let subTotal = 0;
 
 // parcourt tous les portails du niveau situés avant targetX pour déduire l'état (forme,
 // gravité, vitesse, taille) qu'un joueur aurait "normalement" à cet endroit — les portails
@@ -3705,18 +3730,17 @@ function progressPercentAt(x){
   if(total<=0) return 0;
   return Math.max(0, Math.min(100, Math.round(estimateFramesToX(Math.min(x, level.length*CELL))/total*100)));
 }
+// relire tout le niveau à chaque image coûtait plus cher que tout le reste : en partie, la liste est gardée
+let vitGarde = null;
+function portailsVitesse(){
+  if(mode!=='edit' && vitGarde && vitGarde.m===level.objects) return vitGarde.l;
+  const l = [];
+  for(const [k,arr] of level.objects) for(const o of arr) if(o.type==='portal' && PORTAL_INFO[o.portal].kind==='speed')
+    l.push({x:parseInt(k,10)*CELL+(o.ox||0), value:(typeof o.speedValue==='number') ? o.speedValue : PORTAL_INFO[o.portal].value});
+  l.sort((a,b)=>a.x-b.x); vitGarde = {m:level.objects, l}; return l;
+}
 function estimateFramesToX(endX){
-  const speedPortals = [];
-  for(const [k,arr] of level.objects.entries()){
-    const c = parseInt(k.split(',')[0],10);
-    for(const o of arr){
-      if(o.type==='portal' && PORTAL_INFO[o.portal].kind==='speed'){
-        const v = (typeof o.speedValue==='number') ? o.speedValue : PORTAL_INFO[o.portal].value;
-        speedPortals.push({x:c*CELL+(o.ox||0), value:v});
-      }
-    }
-  }
-  speedPortals.sort((a,b)=>a.x-b.x);
+  const speedPortals = portailsVitesse();
   let frames = 0, cursor = 0, speedMult = 1;
   for(const p of speedPortals){
     if(p.x >= endX) break;
@@ -3833,7 +3857,38 @@ document.getElementById('quitFromPause').addEventListener('click', ()=>{
 });
 
 let chunkLevelRef = null, chunkFresh = false;   // les tranches restent valables d'un essai à l'autre
+// Décors préparés AVANT la partie (calculs de la carte graphique compris) : plus aucun gel en jouant. Instantané les fois suivantes.
+let prepaN = 0;
+function prepareDecors(){   // vrai : la partie partira toute seule dès que tout est prêt
+  vitGarde = cpGarde = null; const n = ++prepaN, el = document.getElementById('prepa'); el.style.display = 'none';
+  if(!level.look || !level.look.on || showQual==='off') return false;
+  buildCellCache(); const pret0 = showReady(); if(!spEngine || spEngine.rate() || pret0 && visites.has(level.objects)) return false;
+  enterFullscreen(); el.style.display = 'flex'; const t0 = performance.now(); let plein = false, vu = 0, fin = null;
+  const suite = ()=>{
+    if(n!==prepaN) return;
+    const fs = !!(document.fullscreenElement || document.webkitFullscreenElement); if(plein && !fs){ arretPrepa(); if(mode!=='edit') backToEdit(); return; } plein = fs;
+    const ok = showReady(), nv = Math.ceil(level.length/25);
+    // puis visite rapide de tout le niveau : chaque dessin est fait une première fois ici, jamais en pleine partie
+    if(ok && !visites.has(level.objects)){
+      const t = performance.now(); while(vu<=nv && performance.now()-t<20) visiteDecor(Math.min(level.length-2, 2+vu++*25));
+      if(vu>nv){ visites.add(level.objects); fin = spEngine.marque(); }
+    }
+    el.textContent = 'Préparation du niveau… '+Math.round(spEngine.avance()*70+Math.min(1,vu/nv)*30)+' %';
+    if(ok && visites.has(level.objects) && (!fin || fin()) || spEngine.rate() || performance.now()-t0>30000){ arretPrepa(); prepaFait = true; try{ startPlay(); } finally { prepaFait = false; } return; }
+    setTimeout(suite, 16);
+  };
+  setTimeout(suite, 16); return true;
+}
+let prepaFait = false; const visites = new WeakSet();   // niveaux déjà visités
+function visiteDecor(c){   // dessine une vraie image de partie à la case c (cachée par l'écran de préparation)
+  const m = mode, P = player, sx = scrollX, L = lastRunPath;
+  try{ mode = 'play'; resetPlayer(c*CELL, computeStateAtX(c*CELL)); player.y = 4*CELL; scrollX = Math.max(0, player.x-placeJoueur());
+    lastRunPath = []; for(let i=60;i>0;i--) lastRunPath.push(Object.assign({}, player, {x:player.x-i*4})); fxBurst(player.x, player.y, '#ffffff', 6); render(); }
+  finally{ mode = m; player = P; scrollX = sx; lastRunPath = L; spGridFor = null; fxSparks = []; hudVu = ''; }
+}
+function arretPrepa(){ prepaN++; document.getElementById('prepa').style.display = 'none'; }
 function startPlay(){
+  if(!prepaFait && prepareDecors()) return;
   finale = null;
   mode = 'play';
   paused = false;
@@ -3844,9 +3899,9 @@ function startPlay(){
   if(chunkLevelRef!==level || mode!=='play' || !chunkFresh){ clearChunkCache(); chunkLevelRef = level; chunkFresh = true; }
   fxCheckpointXs = allCheckpoints().map(cp=>cp.x).sort((a,b)=>a-b); fxNextCp = 0; fxSparks = []; fxFlashes = []; fxDebris = []; fxPous = [];
   for(const k of heldKeys) avalees.add(k); if(mouseHeld) sourisAvalee = true;
-  heldKeys.clear(); mouseHeld = false; pressedEdge = false;
+  heldKeys.clear(); mouseHeld = false; viderAppuis(); if(botClicOn) audioCtx();   // son prêt d'avance
   const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0; defiEntier = cpVal===0 && gameSpeed===1;
-  enreg = !botSeq && !noDeathRun && cpVal===0 ? [] : null; clicPrec = 0;
+  enreg = !botSeq && !noDeathRun && cpVal===0 ? [] : null;
   if(cpVal>0){
     const list = allCheckpoints();
     const cp = list[cpVal-1];
@@ -3874,6 +3929,7 @@ function startPlay(){
   loop();
 }
 function backToEdit(plein){   // plein===true : on reste en plein écran (une partie suit)
+  arretPrepa();
   finale = null;
   mode = 'edit';
   chunkFresh = false;
@@ -3913,11 +3969,9 @@ document.getElementById('deathsCopy').addEventListener('click', ()=>{
 document.getElementById('quitBtn').addEventListener('click', backToEdit);
 document.getElementById('restartBtn').addEventListener('click', startPlay);
 
-function triggerPress(deja){
-  if(mode==='play'){
-    if(botSeq) return;   // c'est le robot qui joue
-    if(!deja) pressedEdge = true;
-  } else if(mode==='win' || (mode==='dead' && performance.now()-deadAt >= 500)){
+function triggerPress(e){
+  if(mode==='play') noterAppui(e);
+  else if(mode==='win' || (mode==='dead' && performance.now()-deadAt >= 500)){
     startPlay();
   }
 }
@@ -3962,28 +4016,29 @@ window.addEventListener('keydown', e=>{
   // laissant une touche enfoncée relançait tout seul la partie via la répétition automatique
   // du clavier (le système renvoie des "keydown" en rafale tant qu'on ne relâche pas).
   if(!heldKeys.has(e.code) && !avalees.has(e.code)){
-    const deja = isHeld();
     heldKeys.add(e.code);
-    triggerPress(deja);
+    triggerPress(e);
   }
   if(mode==='play') e.preventDefault();
 });
 window.addEventListener('keyup', e=>{
   avalees.delete(e.code);
   if(mode==='edit') return;
-  heldKeys.delete(e.code);
+  heldKeys.delete(e.code); noterAppui(e);
 });
-cv.addEventListener('mousedown', e=>{
-  if(mode==='edit' || paused) return;
-  if(!mouseHeld && !sourisAvalee){ const deja = isHeld(); mouseHeld = true; triggerPress(deja); }
+// tout l'écran de jeu répond, bandes noires du plein écran comprises (sauf les boutons et les fenêtres)
+const horsJeu = e=>mode==='edit' || paused || !!e.target.closest('button,input,a,iframe,#pauseMenu,#msg,#botWait');
+fsWrap.addEventListener('mousedown', e=>{
+  if(horsJeu(e)) return;
+  if(!mouseHeld && !sourisAvalee){ mouseHeld = true; triggerPress(e); }
 });
-window.addEventListener('mouseup', ()=>{ sourisAvalee = false; if(mode!=='edit') mouseHeld=false; });
-cv.addEventListener('touchstart', e=>{
-  if(mode==='edit' || paused) return;
+window.addEventListener('mouseup', e=>{ sourisAvalee = false; if(mode!=='edit'){ mouseHeld = false; noterAppui(e); } });
+fsWrap.addEventListener('touchstart', e=>{
+  if(horsJeu(e)) return;
   e.preventDefault();
-  if(!mouseHeld && !sourisAvalee){ const deja = isHeld(); mouseHeld = true; triggerPress(deja); }
+  if(!mouseHeld && !sourisAvalee){ mouseHeld = true; triggerPress(e); }
 }, {passive:false});
-window.addEventListener('touchend', ()=>{ sourisAvalee = false; if(mode!=='edit') mouseHeld=false; });
+window.addEventListener('touchend', e=>{ sourisAvalee = false; if(mode!=='edit'){ mouseHeld = false; noterAppui(e); } });
 
 // solide (bloc placé, sol ou plafond, qui sont désormais de simples blocs comme les autres) ?
 function isSolidCell(c,r){
@@ -4651,7 +4706,7 @@ let hitCount = 0, wasHit = false;
 var hitFlashT = null;
 var hitMarks = [];   // croix rouges laissées un instant là où on serait mort (mode Sans mort)
 function update(){
-  let held = isHeld(), edge = pressedEdge;
+  let held, edge;
   if(botSeq){
     // trajet encore en calcul et vidéo arrivée au bout de la partie sûre : elle attend
     if(!botFini && (botSeq.sub ? botSub : Math.floor(botSub/SUBSTEPS)) >= botSeq.length-(botSeq.sub ? 4 : 1)){ botAttente = true; return false; }
@@ -4669,8 +4724,8 @@ function update(){
     }
     botSub++;
   } else {
-    // le joueur : on entend ses clics, et la partie est enregistrée
-    if(edge || held && !clicPrec) botTic(true); else if(!held && clicPrec) botTic(false); clicPrec = held ? 1 : 0;
+    // le joueur (ses clics s'entendent dès l'appui, voir noterAppui) ; la partie est enregistrée
+    edge = prochainAppui(); held = tenuJeu; subTotal++;
     if(enreg) enreg.push((held?1:0)|(edge?2:0));
   }
   simNoDeath = noDeathRun; vieillePhys = !!(botSeq && botSeq.vieux);
@@ -4690,7 +4745,6 @@ function update(){
   }
   wasHit = !!r.hit;
   showEvents(edge, r.dead);
-  pressedEdge = false;
   if(edge) frameEdge = true;
   subCount++;
   if(subCount%SUBSTEPS===0 || r.dead || r.won){
@@ -5617,7 +5671,7 @@ const BOT_VITS = [1, 0.5, 0.25, 0.1]; let botVit = 1;
 // ---------- 🔊 le « tic » des clics du robot pendant la vidéo (pour entendre le rythme) ----------
 const BOT_CLIC_KEY = 'geodash_clics_robot';
 const CLIC_KEY = 'geodash_clic_volume_100';   // 1 = 100 % = l'intensité des anciens 400 %
-let clicVol = (v=>isFinite(v) && v>=0 ? Math.min(1,v) : (a=>isFinite(a) && a>=0 ? Math.min(1,a/4) : 0.25)(parseFloat(localStorage.getItem('geodash_clic_volume'))))(parseFloat(localStorage.getItem(CLIC_KEY))); let botClicOn = localStorage.getItem(BOT_CLIC_KEY)!=='0', botSaute = false, ticCtx = null, clicPrec = 0, enreg = null;
+let clicVol = (v=>isFinite(v) && v>=0 ? Math.min(1,v) : (a=>isFinite(a) && a>=0 ? Math.min(1,a/4) : 0.25)(parseFloat(localStorage.getItem('geodash_clic_volume'))))(parseFloat(localStorage.getItem(CLIC_KEY))); let botClicOn = localStorage.getItem(BOT_CLIC_KEY)!=='0', botSaute = false, ticCtx = null, enreg = null;
 function botClicMaj(){ const b = document.getElementById('botClicBtn'); b.textContent = botClicOn ? '🔊 Clics' : '🔇 Clics'; }
 function botTic(appui){
   if(!botClicOn || document.hidden) return;
@@ -5629,7 +5683,7 @@ function botTic(appui){
     o.type = 'triangle'; o.frequency.setValueAtTime(appui ? 1900 : 900, t); o.frequency.exponentialRampToValueAtTime(appui ? 1100 : 600, t+0.03);
     f.type = 'highpass'; f.frequency.value = 300;
     const v = (appui ? 0.28 : 0.1)*clicVol; if(v<0.0002) return;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t+0.003); g.gain.exponentialRampToValueAtTime(0.0001, t+(appui ? 0.045 : 0.03));
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t+0.001); g.gain.exponentialRampToValueAtTime(0.0001, t+(appui ? 0.045 : 0.03));
     o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.06);
   }catch(e){}
 }
@@ -7469,6 +7523,7 @@ function applyVis(){
 }
 document.getElementById('visDouxBtn').addEventListener('click', ()=>{ visDoux = !visDoux; applyVis(); });
 document.getElementById('visLumIn').addEventListener('input', e=>{ visLum = parseInt(e.target.value,10); applyVis(); });
+{ const b = document.getElementById('visDirect'); b.checked = localStorage.getItem('geodash_direct')!=='0'; b.addEventListener('change', ()=>{ try{ localStorage.setItem('geodash_direct', b.checked ? '1' : '0'); }catch(e){} }); }
 document.getElementById('visReset').addEventListener('click', ()=>{ visDoux = false; visLum = 100; applyVis(); });
 try{ const v = JSON.parse(localStorage.getItem('geodash_vue')||'null'); if(v){ visDoux = !!v.doux; visLum = Math.max(40,Math.min(130,+v.lum||100)); } }catch(e){}
 applyVis();
