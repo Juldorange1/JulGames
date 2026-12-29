@@ -155,7 +155,7 @@ Monde.prototype.preparer = function (p, a) {
     vus: (r, o = S) => M.mo.filter(m => !m.nt && !(m.k === 'mimic' && m.dort) && m.k !== 'veilleur' && dm(m, o.x, o.y) < r + m.r && L.vue(o.x, o.y, m.x, m.y)),
     pres: r => M.mo.filter(m => m.k !== 'veilleur' && dm(m, x, y) < r + m.r),
     amis: r => M.j.filter(q => q === p || dist(q.x, q.y, x, y) < r), debout: () => M.j.filter(q => !q.tombe),
-    soin(q, v) { v *= Q; M.soigne(q, v); M.fx('soin', q.x, q.y, { v: R(v * q.pvm / PV_J) }); },
+    soin(q, v) { v *= Q; M.soigne(q, v); M.fx('soin', q.x, q.y, { v: R(v * (M.mode === 'duel' ? DUEL.soin : 1) * q.pvm / PV_J) }); },
     leve(q) { M.st.releves++; p.relN = (p.relN || 0) + 1; M.relever(q, 50, null, 'ami', p.id); },
     buf: (q, k, d) => M.buffer(q, k, d * Q), equipe(k, d) { for (const q of S.debout()) M.buffer(q, k, d * Q); },
     plus(t, f) { M.plus.push({ t: Math.max(.001, t), f: () => { if (M.L === L) f(); } }); },

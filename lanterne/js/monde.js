@@ -40,7 +40,9 @@ class Monde {
   get nivA() { return this.mode === 'duel' ? 1 : this.mode === 'infini' ? 1 : this.mode === 'fuite' ? this.prof : this.mode === 'veillee' ? Math.floor(this.force) : Math.max(1, 2 * this.prof - 1); }
   /* les premiers maîtres rencontrés sont plus lents, pour qu'on ait le temps de lire leurs attaques. n : 0 pour le premier */
   lentB(n) { const l = this.mode === 'infini' ? [.78, .85, .92] : { tranquille: [.68, .74, .8, .86, .9], difficile: [.86, .93], cauchemar: [.95], enfer: [] }[this.diff]; return l[n] ?? (this.diff === 'tranquille' ? .9 : 1); }
-  get attente() { return 15 * VIT; }
+  get attente() { return (this.avecTra ? TRAITRE.releve : 15) * VIT; }
+  /* un traître est dans la partie (chez un invité, on sait qu'il y en a un, pas qui) */
+  get avecTra() { return !!this.tra || this.traMoi !== undefined; }
   /* à plusieurs (sauf en Pillage), un allié laissé à terre 15 vraies secondes fait perdre toute l'équipe */
   get limite() { return this.nb > 1 && this.mode !== 'tuto'; }
   vivants() { return this.j.filter(p => !p.tombe); }
