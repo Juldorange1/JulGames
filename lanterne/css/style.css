@@ -223,3 +223,7 @@ body.traitre[data-ecran=jeu] #hud::before{content:"";position:absolute;inset:0;b
 /* le bouton de classe reste toujours dans le menu */
 .rg{grid-template-columns:92px minmax(0,1fr)}.rg .cls{max-width:100%;box-sizing:border-box;white-space:normal;text-align:left}.rg .cls em{white-space:nowrap}
 @media (max-width:560px){.rg{grid-template-columns:72px minmax(0,1fr)}}
+
+/* fenêtre du traître : large, pour que rien ne rétrécisse */
+.boite:has(.objT){width:min(860px,96vw);max-width:none;gap:10px}.objT .pou{min-height:0;padding:10px 12px;gap:4px}.objT .pou p{margin:0}.msq{display:flex;justify-content:center;gap:4px}.objT .pou:disabled{opacity:.45}
+@media (max-height:560px){.boite:has(.objT){gap:5px;padding:8px 18px}.boite:has(.objT) .gico,.boite:has(.objT) h2,.boite:has(.objT)>p,.objT .pou>p{display:none}.objT .pou{flex-direction:row;justify-content:center;padding:6px 10px}.objT .pou svg{width:28px;height:28px}}

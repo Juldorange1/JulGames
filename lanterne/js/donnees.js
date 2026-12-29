@@ -218,4 +218,4 @@ const DIFFS = {
   cauchemar: { nom: 'Cauchemar', dmg: 1.3, pv: 1.25, nb: 1.15, huile: 1.1, av: 22, vit: 1.17, prep: .8, pts: 1.7, c: '#ff5f6e' },
   enfer: { nom: 'Enfer', dmg: 1.75, pv: 1.5, nb: 1.35, huile: 1.25, av: 26, vit: 1.27, prep: .68, pts: 3, traque: 4, sans: 1, c: '#c86bff' },
 };
-const COULEURS = ['#ffb457', '#62c8ff', '#8be27a', '#ff7fb6'];
+const COULEURS = ['#ffb457', '#62c8ff', '#8be27a', '#ff7fb6', '#b79bff'];

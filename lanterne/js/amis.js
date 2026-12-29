@@ -5,7 +5,8 @@
 'use strict';
 /* toutes les équipes possibles : [humains, bots] (jamais plus de bots que d'humains) */
 const EQUIPES = [[1, 0], [1, 1], [2, 0], [2, 1], [2, 2], [3, 0], [3, 1], [4, 0]], MODES_R = ['descente', 'fuite', 'veillee', 'maitres'];
-const maxBots = h => Math.max(0, Math.min(h, 4 - h)), pl = (n, t) => `${n} ${t}${n > 1 ? 's' : ''}`;
+/* cinq personnes au plus dans une salle. Avec des bots, quatre ; cinq avec deux traîtres */
+const PLACES = 5, maxBots = h => Math.max(0, Math.min(h, 4 - h)), pl = (n, t) => `${n} ${t}${n > 1 ? 's' : ''}`;
 const nomEq = (h, b) => (h === 1 ? 'Seul' : pl(h, 'joueur')) + (b ? ' + ' + pl(b, 'bot') : '');
 const Amis = {
   URL: 'https://textdb.dev/api/data/lanterne-fiche-v1-', muet: /[?&]muet\b/.test(location.search), lu: {},
@@ -110,7 +111,7 @@ Object.assign(Jeu, {
   /* qui manque pour continuer l'aventure en cours */
   manque() { const M = this.M, a = this.etat === 'jeu' && M && M.mode === 'infini' && Save.d.av && Amis.avs()[Save.d.av]; if (!a) return []; return a.m.filter(q => !M.j.some(p => p.ca === q.c)).map(q => (Amis.gens()[q.c] || {}).n || q.n); },
   /* chez l'hôte : raison de refuser un joueur qui arrive, ou rien */
-  refuse(d) { const f = Amis.propre(d.fiche); if (this.etat === 'jeu' && this.M.mode === 'infini') { const a = Amis.avs()[Save.d.av]; if (!a || !f || !a.m.some(q => q.c === f.c) || this.M.j.some(p => p.ca === f.c)) return 'Une aventure Infini est en cours avec d’autres joueurs.'; } if (this.etat === 'jeu' && this.M.tra && !this.fini) return 'Une partie avec un traître est en cours : réessaie dans quelques minutes.'; if (this.etat === 'jeu' && this.M.mode === 'duel' && !this.fini) return 'Un affrontement est en cours : réessaie dans une minute.'; if (this.nbPlaces() < 4) return ''; /* un bot laisse sa place à un vrai joueur */ const r = this.etat === 'jeu' ? Object.keys(this.robots).pop() : 0; if (!r) return 'Cette salle est déjà complète.'; delete this.robots[r]; this.M.retirer(r); return ''; },
+  refuse(d) { const f = Amis.propre(d.fiche); if (this.etat === 'jeu' && this.M.mode === 'infini') { const a = Amis.avs()[Save.d.av]; if (!a || !f || !a.m.some(q => q.c === f.c) || this.M.j.some(p => p.ca === f.c)) return 'Une aventure Infini est en cours avec d’autres joueurs.'; } if (this.etat === 'jeu' && this.M.tra && !this.fini) return 'Une partie avec un traître est en cours : réessaie dans quelques minutes.'; if (this.etat === 'jeu' && this.M.mode === 'duel' && !this.fini) return 'Un affrontement est en cours : réessaie dans une minute.'; if (this.nbPlaces() < PLACES) return ''; /* un bot laisse sa place à un vrai joueur */ const r = this.etat === 'jeu' ? Object.keys(this.robots).pop() : 0; if (!r) return 'Cette salle est déjà complète.'; delete this.robots[r]; this.M.retirer(r); return ''; },
   /* équipe la plus nombreuse vue pendant la partie : c'est elle qui compte pour le record */
   equipe() { const M = this.M, b = M.j.filter(p => p.robot).length, h = M.j.length - b, e = this.eq = this.eq || { h: 0, b: 0, c: new Set() }; e.h = Math.max(e.h, h); e.b = Math.max(e.b, b); for (const p of M.j) if (p.ca && p !== this.moi) e.c.add(p.ca); },
 });
