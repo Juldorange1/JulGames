@@ -3,12 +3,14 @@
    niv = 1 : compagnon presque parfait. Plus bas : il réagit plus tard et vise moins bien. */
 'use strict';
 /* un bot qui joue avec des humains a un peu moins de vie et de force qu'eux */
-const BOT_PV = .85, BOT_FO = .85, affaiblir = p => { p.s = { ...p.s, fo: p.s.fo * BOT_FO, pvm: Math.round(p.s.pvm * BOT_PV) }; p.pvm = p.pv = p.s.pvm; return p; };
+const BOT_PV = .65, BOT_FO = .55, affaiblir = (p, v = BOT_PV, f = BOT_FO) => { p.s = { ...p.s, fo: p.s.fo * f, pvm: Math.round(p.s.pvm * v) }; p.pvm = p.pv = p.s.pvm; return p; };
 const PRIO = { sonneur: 260, chaman: 230, oeuf: 120, mortier: 70, cracheur: 70, oeil: 80, sangsue: 90, boutefeu: 60, nuee: 20, ombre: -40, statue: -30 };
 const PORT = { arc: 270, ricochet: 260, boomerang: 230, bombes: 230, foudre: 260, lentille: 300, toupie: 230, tromblon: 130, mines: 60, tambour: 100, aiguille: 420, disque: 210, lamevol: 230, rapiere: 88, fouet: 270, javelot: 300, fronde: 290, fil: 150, revolver: 280, aimant: 135, lucioles: 290, givre: 280, flammes: 130, trident: 112, gravite: 250, prisme: 330, graines: 170, meteore: 300, cartes: 290, bulles: 210, cor: 160, guidee: 330, paratonnerre: 190, marteau: 84, faux: 128, fleau: 125, katana: 190 };
 /* armes qu'on pose : elles ne dictent pas la distance de combat */
 const POSEES = { mines: 1, graines: 1, paratonnerre: 1 };
 const portee = k => PORT[k] || (ARMES[k].portee || 90) * .86;
+/* les bots du jeu esquivent comme un joueur moyen : ils réagissent tard, ne remarquent pas toutes les attaques et ratent souvent l'instant du bond */
+const ESQ_BOT = { rt: .3, rate: .3, bond: .1 }, botDe = niv => Object.assign(new Robot(niv), ESQ_BOT);
 class Robot {
   constructor(niv = .7) { this.niv = niv; this.I = { dx: 0, dy: 0, a: 0, vise: 200 }; this.t = 0; this.hz = new Hasard(Math.floor(Math.random() * 1e9)); this.vus = new Map(); this.vit = new Map(); this.dir = null; this.bloc = 0; }
   jouer(M, p, dt) {
@@ -62,7 +64,7 @@ class Robot {
   }
   /* tout ce qui va blesser dans la prochaine seconde : [moment du début, moment de fin, forme, dégâts, long] */
   menaces(M, p) {
-    const l = [], T = M.T, rt = .03 + .32 * (1 - this.niv), neuf = k => { const v = this.vus.get(k); if (v === undefined) { this.vus.set(k, T); return rt < .05; } return T - v >= rt; }, R = R_J + 5;
+    const l = [], T = M.T, rt = this.rt ?? .03 + .32 * (1 - this.niv), neuf = k => { const v = this.vus.get(k); if (v === undefined) { this.vus.set(k, this.rate && this.hz.n() < this.rate ? T + 6 : T); return rt < .05; } return T - v >= rt; }, R = R_J + 5;
     if (this.vus.size > 300) for (const [k, t] of this.vus) if (t < T - 8) this.vus.delete(k);
     for (const h of M.dangers) if (!h.ami && h.t < .95 && Math.abs(h.x - p.x) < 900 && Math.abs(h.y - p.y) < 900 && !p.vusH.has(h.id) && neuf(h.id) && (h.libre || M.L.vue(h.x, h.y, p.x, p.y))) l.push([Math.max(0, h.t), h.t + h.d, (t, x, y) => toucheZone(h, x, y, R), h.dmg, 0]);
     for (const b of M.tirs) { if (b.ami && b.soi !== p.id || p.vusH.has('b' + b.id)) continue; const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy), v = Math.hypot(b.vx, b.vy) || 1; if (d > v * .8 + 190 || !neuf('b' + b.id)) continue; const f = b.reb > 0 ? 9 : M.L.rayon(b.x, b.y, b.vx / v, b.vy / v, v * .9).d / v; l.push([0, f, (t, x, y) => (b.x + b.vx * t - x) ** 2 + (b.y + b.vy * t - y) ** 2 < (b.r + R + 2) ** 2, b.ami ? 9 : b.dmg, 0]); }
@@ -86,7 +88,7 @@ class Robot {
     essai(0, 0); if (g) essai(gx, gy); for (let i = 0; i < N; i++) essai(Math.cos(i * TAU / N), Math.sin(i * TAU / N));
     this.dir = [best.ux, best.uy]; I.dx = best.ux; I.dy = best.uy; const immob = g && !combat && Math.hypot(p.x - (this.ox ?? p.x), p.y - (this.oy ?? p.y)) < 40; if (!immob) { this.ox = p.x; this.oy = p.y; this.bloc = 0; } else if (!this.ancre) { this.bloc += dt; if (this.bloc > 4) { this.bloc = 0; this.ox = undefined; } }
     /* coup impossible à éviter en marchant : esquive au tout dernier moment, vers l'endroit le plus sûr */
-    if (best.t1 <= .07 && p.dashs > 0 && p.dashT <= 0 && p.inv <= .02 && this.hz.n() < .25 + this.niv) { let b = null; for (let i = 0; i < N; i++) { const ux = Math.cos(i * TAU / N), uy = Math.sin(i * TAU / N), s = Math.min(163, Math.max(0, L.rayon(p.x, p.y, ux, uy, 200).d - R_J)), [, c] = this.risque(l, p.x + ux * s, p.y + uy * s, 0, 0, 0, 0, .21), n = c + envie(p.x + ux * s, p.y + uy * s, ux, uy) * .5; if (!b || n < b.n) b = { n, ux, uy }; } I.dash = true; I.dx = b.ux; I.dy = b.uy; }
+    if (best.t1 <= .07 && p.dashs > 0 && p.dashT <= 0 && p.inv <= .02 && this.hz.n() < (this.bond ?? .25 + this.niv)) { let b = null; for (let i = 0; i < N; i++) { const ux = Math.cos(i * TAU / N), uy = Math.sin(i * TAU / N), s = Math.min(163, Math.max(0, L.rayon(p.x, p.y, ux, uy, 200).d - R_J)), [, c] = this.risque(l, p.x + ux * s, p.y + uy * s, 0, 0, 0, 0, .21), n = c + envie(p.x + ux * s, p.y + uy * s, ux, uy) * .5; if (!b || n < b.n) b = { n, ux, uy }; } I.dash = true; I.dx = b.ux; I.dy = b.uy; }
     else if (g && !combat && !l.length && p.dashs === 2 && this.niv > .85 && this.presse(M, p)) { I.dash = true; I.dx = gx; I.dy = gy; }
   }
   presse(M, p) { return M.mode === 'fuite' || this.but && this.but.ami; }

@@ -44,6 +44,8 @@ function statsInf(d, mentor) {
   if (mentor) { s.fo = Math.max(s.fo, mentor.fo * .8); s.pvm = Math.max(s.pvm, Math.round(mentor.pvm * .85)); }
   for (const k in s) s[k] = Math.round(s[k] * 1e4) / 1e4; return s;
 }
+/* ce que vaut chaque talent en ce moment, reliques comprises */
+const valTalent = (k, s) => { const f = v => '×' + v.toFixed(2).replace('.', ','); return { force: 'Dégâts ' + f(s.fo), vigueur: 'Vie ' + s.pvm, vivacite: 'Cadence ' + f(1 / s.cad), souffle: 'Esquives ' + f(s.das), fortune: 'Rareté ' + f(s.ch) }[k]; };
 /* répartition automatique : équilibrée, avec un peu de tout */
 function repartirInf(d) { const P = { force: 3, vigueur: 3, vivacite: .7, souffle: .5, fortune: .6 }; while (ptsInf(d) > 0) { let b = null, bn = 1e9; for (const k in P) { const n = ((d.tal[k] || 0) + 1) / P[k]; if (n < bn) { bn = n; b = k; } } d.tal[b] = (d.tal[b] || 0) + 1; } }
 /* donne de l'expérience ; renvoie le nombre de niveaux gagnés */
