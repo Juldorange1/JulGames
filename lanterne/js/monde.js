@@ -88,7 +88,7 @@ class Monde {
     /* trésors */
     const T = (F.tresor || 1) * (this.a('tresor') ? 2 : 1), na = this.mode === 'tuto' ? 1 : this.mode === 'maitres' ? 0 : Math.floor(((P === 1 ? 1 : .5) + .3 * duo + (F.plusArmes || 0)) * T + r.n());
     /* au tout début : une arme commune par joueur, autour du départ */
-    if (prem && this.mode !== 'tuto' && this.mode !== 'infini') {
+    if (prem && this.mode !== 'tuto' && this.mode !== 'infini' && !(this.tra && this.mode === 'descente')) {
       const l = r.melange(LISTE_ARMES.slice()).slice(0, this.nb), R = this.mode === 'veillee' ? 150 : 112, x = this.dep.x, y = this.dep.y, v = DIRS.filter((d, i) => L.ouvert(caseDe(x), caseDe(y), i));
       l.forEach((a, i) => { const w = { a, n: 1, r: 0, w: [] }; if (v[i]) this.objets.push({ id: this.nid++, k: 'arme', x: x + v[i][0] * R, y: y + v[i][1] * R, ...w }); else pose('arme', prend(q => q.d >= 2, q => -q.d * 3), w); });
     }
@@ -114,6 +114,7 @@ class Monde {
     this.lant = { x: this.dep.x, y: this.dep.y + (this.mode === 'veillee' ? 30 : 0), g: this.mode === 'veillee' ? 1 : 0 };
     if (this.desc) { if (P > 1) this.huile = Math.min(HUILE_MAX, this.huile + 45); }
     if (this.mode !== 'veillee') this.pieges = creerPieges(this, cases, r, this.mode === 'tuto' ? 2 : Math.round((n * m / 8.1 + Pn * .95) * (F.pieges || 1) * (this.a('pieges') ? 2 : 1) * (this.mode === 'fuite' ? .8 : 1)));
+    if (prem && this.tra && this.mode === 'descente') this.armesTra(r);
     this.traque = 0; this.nVag = 0; this.tVag = prem ? 30 : Math.max(15, 26 - Pn * .6); this.visT = {};
     this.tErr = this.mode === 'veillee' ? 2.6 : 16; this.tFeu = 4; this.tGr = GRILLE_T; this.tObj = 14; /* le temps qui reste est gardé : seul un nouvel étage en rajoute */ this.tLim = Math.max(0, prem ? 0 : this.tLim || 0) + this.tempsMax(dmax); this.tTr = this.mode === 'fuite' ? 9 : 28;
     if (this.mode === 'veillee') { this.huile = 100; this.vl = 100; }
@@ -176,7 +177,7 @@ class Monde {
     /* soin au calme, relever, fin */
     let deb = 0; for (const p of this.j) {
       if (!p.tombe) { deb++; p.relT = 0; p.perT = 0; if (p.soinT > 4 && p.pv < p.pvm && this.huile > 0 && (this.mode !== 'veillee' || dist(p.x, p.y, this.lant.x, this.lant.y) < 150)) { p.sA = (p.sA || 0) + dt; if (p.sA >= 2.5) { p.sA = 0; this.soigne(p, 4); } } continue; }
-      p.relT = p.relT || 0; let k = 0; /* un bot traître ne relève que son complice */ for (const q of viv) if (q !== p && !(q.robot && this.estTra(q) && !this.estTra(p)) && dist(p.x, p.y, q.x, q.y) < REL_R) { k += q.k.rel; p.relP = q; }
+      p.relT = p.relT || 0; let k = 0; for (const q of viv) if (q !== p && dist(p.x, p.y, q.x, q.y) < REL_R) { k += q.k.rel; p.relP = q; }
       p.relT = Math.max(0, p.relT + dt * (k ? k / 1.05 : -.3)); if (p.relT >= 1) { this.st.releves++; if (p.relP) p.relP.relN = (p.relP.relN || 0) + 1; this.relever(p, 45, null, 'ami', p.relP && p.relP.id); continue; }
       /* le compte à rebours s'arrête pendant qu'on relève */
       const attente = this.attente; if (this.seulH === p) p.autoT = undefined; else if (this.limite) { if (!k) p.perT = (p.perT || 0) + dt; p.autoT = attente - p.perT; if (p.perT > attente) { /* personne n'a relevé le traître : le groupe est débarrassé de lui */ return this.fin(this.estTra(p) ? 'traitre' : 'oubli', p.id); } }
@@ -363,7 +364,7 @@ class Monde {
       case 'katana': { const l = a.v + R_J * 2, c = .4 + .6 * a.ch; for (const m of this.mo.slice()) { const u = surLigne(m, a.x, a.y, dx, dy, l, W.larg / 2, -1); if (u !== null && voit(m)) this.frapper(m, D * c * (a.pf ? 1.4 : 1), p, { ...a, crit: a.pf, x: m.x - dx * 30, y: m.y - dy * 30, kb: 40 }); } break; }
       case 'tambour': arc(W.portee, TAU, m => this.frapper(m, D * (.7 + .15 * Math.min(12, a.s)), p, { ...a, crit: a.s >= 6, kb: 70 + Math.min(120, a.s * 8) })); break;
       case 'aiguille': { const l = a.v; for (const m of this.mo.slice()) { if (m.nt && m.k !== 'duelliste') continue; const u = surLigne(m, a.x, a.y, dx, dy, l, W.larg / 2); if (u !== null) this.frapper(m, D * (a.ch < 1 ? .3 : 1) * (.35 + u / 620 * 2.4) * (a.pf ? 1.35 : 1), p, { ...a, crit: a.pf || u > 420, kb: 200 }); } break; }
-      case 'disque': T0({ k: 'disque', vx: dx * 600, vy: dy * 600, r: 16, dmg: D * (1 + .25 * a.s), perce: true, reb: 99, vie: 3.1, crit: a.s >= 4 }); break;
+      case 'disque': T0({ k: 'disque', vx: dx * 600, vy: dy * 600, r: 16, dmg: D * (1 + .25 * Math.min(DISQUE_MAX, a.s || 0)), perce: true, reb: 99, vie: 3.1, crit: a.s >= 4 }); break;
       case 'lamevol': if (!a.ph) { const v = 900, t = a.v / v; T0({ k: 'lamevol', vx: dx * v, vy: dy * v, r: 12, dmg: D * .5, perce: true, vie: 1.55, colle: t }); break; } for (const b of this.tirs) if (b.k === 'lamevol' && b.p === p.id) b.vie = 0; arc(102, TAU, m => this.frapper(m, D * (1 + a.v / 210), p, { ...a, crit: a.v > 320, kb: 150 })); break;
       case 'rapiere': if (a.rip) { arc(165, 1.7, m => this.frapper(m, D * 7 * (1 + .15 * a.s), p, { ...a, crit: 1, kb: 240, eto: .6 })); renv(165, 1.7); } else arc(W.portee, W.arc, m => this.frapper(m, D, p, { ...a, kb: 60 })); break;
       case 'fouet': { const l = a.v, x = a.x + dx * l, y = a.y + dy * l; for (const m of this.mo.slice()) { if (dm(m, x, y) < 30 + m.r && voit(m)) { this.frapper(m, D * 3, p, { ...a, crit: 1, kb: 120, eto: .25 }); continue; } const u = surLigne(m, a.x, a.y, dx, dy, l - 9, 9); if (u !== null && voit(m)) this.frapper(m, D * .6, p, { ...a, kb: 40 }); } renv(l, .3); break; }

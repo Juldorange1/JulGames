@@ -114,7 +114,7 @@ Object.assign(ARMES, {
   /* armes qui demandent un vrai entraînement */
   tambour: { nom: 'Tambour de guerre', c: '#ff8f5a', dmg: 44, cd: .2, portee: 118, dif: 3, desc: 'Frappe tout autour de toi. Appuie en rythme, quand l’anneau touche ton personnage : chaque coup juste ajoute 15 % de dégâts, jusqu’à douze coups. Hors rythme, ou touché : tout est perdu.', art: 'Ne maintiens pas la touche : un appui par battement, même pendant les esquives.' },
   aiguille: { nom: 'Long fusil', c: '#9fe0ff', dmg: 142, cd: .25, charge: .95, portee: 640, larg: 10, dif: 3, desc: 'Maintiens pour viser, relâche pour tirer. Plus le monstre est loin, plus il fait mal.', art: 'Relâche pile à la fin de la charge : dégâts ×1,35.' },
-  disque: { nom: 'Disque', c: '#5fe8c8', dmg: 68, cd: .12, dif: 3, desc: 'Un disque qui rebondit. Rattrape-le au vol : +25 % de dégâts à chaque fois. Raté : tout est perdu.', art: 'Lance-le de biais et cours là où il va revenir.' },
+  disque: { nom: 'Disque', c: '#5fe8c8', dmg: 68, cd: .12, dif: 3, desc: 'Un disque qui rebondit. Rattrape-le au vol : +25 % de dégâts, jusqu’à ×2,5. Raté : tout est perdu.', art: 'Lance-le de biais et cours là où il va revenir.' },
   lamevol: { nom: 'Lame fantôme', c: '#c89bff', dmg: 47, cd: .7, portee: 520, dif: 3, desc: 'Lance la lame, appuie encore : tu apparais où elle est et tu tranches autour.', art: 'Lance-la derrière les monstres, puis repars avec une esquive.' },
   fouet: { nom: 'Fouet', c: '#f0a878', dmg: 30, cd: .5, portee: 300, dif: 3, desc: 'Seul le bout claque, à l’endroit exact que tu vises : trois fois plus mal.', art: 'Pose le petit cercle pile sur le monstre, pas devant ni derrière.' },
   javelot: { nom: 'Javelot', c: '#ffcf6a', dmg: 205, cd: .2, dif: 3, desc: 'Un javelot qui transperce tout. Va le ramasser : +20 % de dégâts à chaque lancer, jusqu’à doubler.', art: 'Lance-le là où tu voulais aller, pas derrière toi.' },
@@ -136,6 +136,7 @@ const POUVOIRS = {
   fort: { nom: 'Puissante', ico: 'epee', c: '#ff9a50', desc: 'Sa rareté augmente ses dégâts.' }, vif: { nom: 'Rapide', ico: 'esquive', c: '#aef0c0', desc: 'Sa rareté la fait frapper plus vite.' },
 };
 /* armes dont le rythme ne dépend que du joueur : leur rareté donne toujours des dégâts */
+/* rattrapages comptés : 1 + 6 × 0,25 = ×2,5 au plus */ const DISQUE_MAX = 6;
 const LENTES = new Set(['fleau', 'tambour', 'disque', 'fil', 'javelot', 'gravite', 'aimant', 'rapiere', 'bouclier', 'fronde', 'lamevol', 'boomerang']);
 const typeRar = (k, r, w) => !r ? [] : [w && w.includes('vif') && !LENTES.has(k) ? 'vif' : 'fort'];
 const pourcRar = r => Math.round((RARETES[r || 0].m - 1) * 100);

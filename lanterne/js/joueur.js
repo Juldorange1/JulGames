@@ -105,7 +105,7 @@ function attaquer(M, p, i, feu, dt, act) {
   }
   /* disque : il faut le rattraper au vol */
   if (k === 'disque') {
-    if (h.out > 0) { h.out -= dt; const b = M.tirs.find(q => q.k === 'disque' && q.p === p.id); if (b && h.out < 2.85 && dist(b.x, b.y, p.x, p.y) < b.r + R_J + 8) { h.out = h.t = 0; h.s++; h.cd = W.cd; act({ t: 'prend', v: h.s }); } else if (h.out <= 0) { h.t = 0; h.s = 0; h.cd = 1.2; } return; }
+    if (h.out > 0) { h.out -= dt; const b = M.tirs.find(q => q.k === 'disque' && q.p === p.id); if (b && h.out < 2.85 && dist(b.x, b.y, p.x, p.y) < b.r + R_J + 8) { h.out = h.t = 0; h.s = Math.min(DISQUE_MAX, h.s + 1); h.cd = W.cd; act({ t: 'prend', v: h.s }); } else if (h.out <= 0) { h.t = 0; h.s = 0; h.cd = 1.2; } return; }
     if (feu && h.cd <= 0) { h.out = 3.1; h.t = 1; tire({ s: h.s }); } return;
   }
   /* lame fantôme : le deuxième appui emmène le joueur jusqu'à elle */
