@@ -242,10 +242,10 @@ const Tuto = {
       ['Descends du losange, puis remonte dessus : il te mène à l’autre.', () => Jeu.moi.tpCd > 0],
       ['En partie, ne traîne pas : des vagues arrivent. À la cinquième, le Veilleur entre.'],
       ['Si tu tombes, un ami reste dans ton cercle vert. Après 15 secondes, c’est perdu pour tous. Seul, une vie en réserve te relève.'],
-      ['Des sceaux ferment la porte. Il y en a trois sortes. Voici un <em style="color:#ffe08a">sceau jaune</em> : la carte le montre, va le trouver.', () => O('sceau', o => o.on), 0],
+      ['Des sceaux ferment l’escalier. Il y en a trois sortes. Voici un <em style="color:#ffe08a">sceau jaune</em> : la carte le montre, va le trouver.', () => O('sceau', o => o.on), 0],
       ['Maintenant, un <em style="color:#7fc0ff">sceau bleu</em>. La carte le montre, va le trouver.', () => O('sceau', o => o.on), 1],
       ['Le dernier : un <em style="color:#ff8a96">sceau rouge</em>. La carte le montre, va le trouver.', () => O('sceau', o => o.on), 2],
-      ['Les trois sceaux sont allumés : la porte est ouverte. Va dessus pour finir.', () => false, 3]];
+      ['Les trois sceaux sont allumés : l’escalier est ouvert. Va dessus pour finir.', () => false, 3]];
     /* les sceaux puis la porte n'apparaissent qu'à leur tour */ { const M = Jeu.M, S = M.objets.filter(o => o.k === 'sceau').sort((a, b) => a.ty - b.ty); this.att = [...S.map(o => [o]), M.objets.filter(o => o.k === 'porte')]; M.objets = M.objets.filter(o => o.k !== 'sceau' && o.k !== 'porte'); }
     this.debut();
   },

@@ -231,3 +231,4 @@ body.traitre[data-ecran=jeu] #hud::before{content:"";position:absolute;inset:0;b
 /* après dix secondes, le rappel du rôle devient tout petit et le bord rouge disparaît */
 body.discret #htra{font-size:17px;opacity:.62;gap:6px}body.discret #htra span{color:var(--doux)}body.traitre.discret[data-ecran=jeu] #hud::before{animation:none;opacity:0;transition:opacity 1.5s}
 .persB{display:grid;grid-template-columns:auto auto;gap:4px 18px;justify-content:center;font-size:18px;font-weight:700}.persB i{font-style:normal;font-weight:400;color:#d8cfe4}
+#hsc:has(.duo){display:grid;grid-template-columns:auto auto auto;justify-items:center;align-items:center;gap:6px 4px}#hsc .duo{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:8px;white-space:nowrap}

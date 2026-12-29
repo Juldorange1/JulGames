@@ -54,7 +54,7 @@ const ICO = {
   fusee: 'M12 2v6M5 5l4 4M19 5l-4 4M12 12v10M9.500 12h5M4 12h2M18 12h2',
   balise: 'M12 3l5 9-5 9-5-9zM3 12h2M19 12h2M12 9v6',
   sceau: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7l4.500 8h-9z',
-  porte: 'M5 21V10a7 7 0 0 1 14 0v11zM12 21V9M9 14h.01M15 14h.01',
+  porte: 'M3 21v-4.500h4.500V12H12V7.500h4.500V3H21v18z',
   descente: 'M4 4h5v5h5v5h5v6M19 20l-3-3M19 20l3-3',
   fuite: 'M13 4a2 2 0 1 0 .01 0M7 11l4-3 4 3 4 0M12 9l-1 6 4 2 1 5M11 15l-3 2-4-1',
   pillage: 'M8 8h8l3 9c.5 3-1 4-3 4H8c-2 0-3.500-1-3-4zM8 8L7 4h10l-1 4M12 12v5M10 14.500h4',
@@ -201,14 +201,14 @@ const LIEUX = {
   corail: { nom: 'Récif', ico: 'corail', min: 2, sol: [62, 148, 152], mur: [226, 116, 112], c: '#7af0e0', amb: [25, 44, 48], poudre: ['#c8fff8', 2], eau: .3, desc: 'Des flaques qui ralentissent, où la foudre est terrible.', p: { cracheur: 5, gelee: 4, sangsue: 4, meduse: 4, voleur: 2, rampant: 3, fantome: 2 } },
   champi: { nom: 'Bois aux champignons', ico: 'champi', sol: [92, 66, 122], mur: [150, 92, 164], c: '#ff9af0', amb: [33, 21, 42], poudre: ['#ffb0f4', 2], fissures: 2, desc: 'Des champignons géants qui brillent, et des murs fragiles.', p: { chaman: 4, tisseuse: 4, gelee: 4, nuee: 3, boutefeu: 3, fantome: 2, sonneur: 2, cracheur: 2 } },
   cerisier: { nom: 'Cerisaie', ico: 'fleur', min: 3, sol: [168, 118, 92], mur: [198, 96, 112], c: '#ffb8d0', amb: [47, 36, 38], poudre: ['#ffb8d4', 3], desc: 'Calme et rose. Les duellistes y attendent des adversaires.', p: { duelliste: 6, jumeau: 4, voleur: 3, lancier: 4, ombre: 1, rampant: 3, assassin: 2 } },
-  antre: { nom: 'Antre', ico: 'cornes', sol: [86, 46, 58], mur: [146, 72, 88], c: '#ff8f9a', amb: [27, 11, 14], desc: 'Un maître garde la porte.', p: { rampant: 4, nuee: 3, cracheur: 2 } },
+  antre: { nom: 'Antre', ico: 'cornes', sol: [86, 46, 58], mur: [146, 72, 88], c: '#ff8f9a', amb: [27, 11, 14], desc: 'Un maître garde l’escalier.', p: { rampant: 4, nuee: 3, cracheur: 2 } },
 };
 /* ───── MODES ───── */
 const MODES = {
-  descente: { nom: 'Descente', ico: 'descente', c: '#ffb457', court: 'Le plus profond possible', regle: 'Allume les sceaux, puis passe la porte, sans traîner. Un maître tous les 5 étages.', unite: 'étage' },
+  descente: { nom: 'Descente', ico: 'descente', c: '#ffb457', court: 'Le plus profond possible', regle: 'Allume les sceaux, puis prends l’escalier, sans traîner. Un maître tous les 5 étages.', unite: 'étage' },
   fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Monter fait gagner du temps', regle: 'Chaque étage atteint rajoute du temps. À zéro, vous perdez de la vie chaque seconde.', unite: 'étage' },
   veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'Protège la grande lanterne des monstres. À 0 point de vie, elle s’éteint et c’est perdu.', unite: 's' },
-  maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, prends son arme, trouve la porte et passe au suivant.', unite: 'maître' },
+  maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, prends son arme, trouve l’escalier et passe au suivant.', unite: 'maître' },
   duel: { nom: 'Affrontement', ico: 'duel', c: '#c79bff', court: 'Une équipe contre une autre', regle: 'Deux équipes d’un ou deux joueurs. La première à deux manches gagne.', unite: 's' },
   infini: { nom: 'Infini', ico: 'infini', c: '#ff9ae0', court: 'Un personnage qui grandit pour toujours', regle: 'Tes niveaux et reliques restent, même si tu tombes. Tes armes changent toutes les dix salles.', unite: 'étage' },
   jour: { nom: 'Défi du jour', ico: 'jour', c: '#9be28a', court: 'Le même défi pour tous', regle: 'L’équipe, les armes, la difficulté et les labyrinthes sont fixés pour la journée. Chacun a exactement la même partie.', unite: 'étage' },
