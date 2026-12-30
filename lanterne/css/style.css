@@ -238,4 +238,4 @@ body.discret #htra{font-size:17px;opacity:.62;gap:6px}body.discret #htra span{co
 .pmT{display:flex;gap:8px;width:100%;justify-content:center}.pmT .plusT{flex:1;max-width:52px;min-width:0}.att{opacity:.65}
 .g-cl.six,.g-classes.six{grid-template-columns:repeat(6,1fr)!important}#hud:has(#harmes>:nth-child(3)) #hpou{transform:translateX(-71px)}#tact .t3{display:none}.jeu3 #tact .t3{display:block;left:50%;bottom:74px;margin-left:50px}
 .duR{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.duR .puce{padding:5px 13px;font-size:16px;min-height:0}
-.g-exp{grid-template-columns:repeat(5,1fr);gap:10px}.g-exp .tuile{padding:11px 6px}@media (max-height:560px){.g-exp{gap:6px}.g-exp .tuile{padding:4px 4px}.g-exp .tuile svg{width:22px;height:22px}}
+.g-exp{grid-template-columns:repeat(4,1fr);gap:10px}.g-exp .tuile{padding:11px 6px}@media (max-height:560px){.g-exp{gap:6px}.g-exp .tuile{padding:4px 4px}.g-exp .tuile svg{width:22px;height:22px}}

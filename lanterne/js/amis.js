@@ -56,8 +56,6 @@ Object.assign(UI, {
     this.page('Tes records', [['tout', 'Tous'], ...MODES_R.map(k => [k, MODES[k].nom]), ['autres', 'Infini et défi'], ['exploits', 'Exploits']], m, c, 'records');
   },
   exploits: [
-    ['tps', 'chrono', '#9fd0ff', 'Temps joué', 'Tout le temps passé en partie depuis cette version.', s => s.tps ? (s.tps < 3600 ? Math.max(1, Math.floor(s.tps / 60)) + ' min' : Math.floor(s.tps / 3600) + ' h ' + String(Math.floor(s.tps % 3600 / 60)).padStart(2, '0')) : 0],
-    ['parties', 'lanterne', '#ffb457', 'Parties jouées', 'Dans tous les modes.'],
     ['tues', 'crane', '#c08aff', 'Monstres vaincus', 'Toutes parties confondues.'],
     ['boss', 'cornes', '#ff7a5a', 'Maîtres vaincus', 'Toutes parties confondues.'],
     ['dmg', 'epee', '#ff9a66', 'Dégâts infligés', 'Toutes parties confondues.', s => s.dmg >= 1e6 ? (s.dmg / 1e6).toFixed(1).replace('.', ',') + ' M' : Math.round(s.dmg || 0)],
@@ -69,7 +67,6 @@ Object.assign(UI, {
     ['duelG', 'duel', '#c79bff', 'Affrontements gagnés', 'Contre des joueurs ou des bots, depuis cette version.'],
     ['traG', 'masque', '#ff7a8a', 'Victoires à rôles', 'Les parties avec un traître que tu as gagnées, depuis cette version.'],
     ['so', 'c_furie', '#ff9f7a', 'Sorts ouverts', 'Joue avec une classe pour ouvrir ses sorts.', () => { const l = classesVues(); return l.reduce((n, k) => n + livre(k).l.length, 0) + ' / ' + l.reduce((n, k) => n + SORTS[k].length, 0); }],
-    ['arm', 'arc', '#ffe2a0', 'Armes découvertes', 'Elles se rangent toutes seules dans le carnet.', () => LISTE_ARMES.filter(k => Vus.a('armes', k)).length + ' / ' + LISTE_ARMES.length],
     ['div', 'divin', '#ffd84f', 'Esquives divines', 'S’élancer droit dans un coup, à l’instant même où il touche.'],
   ],
   /* ───── amis ───── */
