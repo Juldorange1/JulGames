@@ -22,7 +22,7 @@ Object.assign(Monde.prototype, {
   caracteres() { const h = new Hasard(String(Math.random())), l = h.melange(Object.keys(PERSOS)); let i = 0; for (const p of this.j) if (p.robot) p.pe = l[i++ % l.length]; },
   soupcon(p, q, v) { this.sus = this.sus || {}; const k = p.id + '>' + q.id; this.sus[k] = (this.sus[k] || 0) + v * peDe(p).mef; },
   /* quelqu'un vient d'être touché par un autre joueur : un bot s'en souvient, plus ou moins selon la mêlée */
-  heurt(v, p, f) { v.agr = (v.agr || 0) + f; if (!v.robot) return; const c = v.col = v.col || {}; c[p.id] = (c[p.id] || 0) + f; this.soupcon(v, p, f * (this.mo.some(e => e.k !== 'rival' && !e.dort && dist(e.x, e.y, v.x, v.y) < 260) ? .6 : 1.4)); },
+  heurt(v, p, f) { v.agr = (v.agr || 0) + f; (p.surH = p.surH || {})[v.id] = (p.surH[v.id] || 0) + f; if (!v.robot) return; const c = v.col = v.col || {}; c[p.id] = (c[p.id] || 0) + f; /* celui qui a commencé la bagarre ne peut pas s'en plaindre, et une même bagarre ne compte que jusqu'à un certain point */ const B = v.bag = v.bag || {}, b = B[p.id] = B[p.id] && this.T - B[p.id].t < 12 ? B[p.id] : { s: 0, moi: ((p.bag || {})[v.id] || { t: -99 }).t > this.T - 12 }; b.t = this.T; if (b.moi) return; const g = Math.min(.26 - b.s, f * (this.mo.some(e => e.k !== 'rival' && !e.dort && dist(e.x, e.y, v.x, v.y) < 260) ? .6 : 1.4)); if (g > 0) { b.s += g; this.soupcon(v, p, g); } },
 });
 { const P = Monde.prototype, tr0 = P.trahir, pa0 = P.pas, jo0 = Robot.prototype.jouer, ch0 = Robot.prototype.choisir, ci0 = Robot.prototype.cibler;
   P.trahir = function (...a) { tr0.apply(this, a); this.caracteres(); };
@@ -33,10 +33,10 @@ Object.assign(Monde.prototype, {
   /* ce que font tous les bots, traîtres ou pas : se fâcher contre celui qui les touche trop, et donner parfois un coup de travers */
   Robot.prototype.humeur = function (M, p) {
     const C = peDe(p), n = () => this.hz.n(), T = M.T, a = this.act; if (a && (a.k === 'perdu' || a.k === 'enerve')) { if (T > a.fin || a.q.tombe || a.k === 'enerve' && (a.q.pv < a.q.pvm * .35 || p.pv < p.pvm * .2)) { this.act = p.act = null; this.t = 0; } return this.act; }
-    if (p.col) for (const q of M.j) if (q !== p && !q.tombe && p.col[q.id] > C.col && T > (this.tEn || 0) && p.pv > p.pvm * .25 && dist(q.x, q.y, p.x, p.y) < 620) { p.col[q.id] *= .3; note(M, 'enerve'); this.tEn = T + 11 + n() * 8; return this.act = p.act = { k: 'enerve', q, fin: T + 2.5 + n() * 3.5 }; }
-    if (a) return a; if (this.tPe === undefined) this.tPe = T + 6 + n() * 25; if (T < this.tPe) return null;
+    if (p.col) for (const q of M.j) if (q !== p && !q.tombe && p.col[q.id] > C.col * 1.5 && T > (this.tEn || 0) && p.pv > p.pvm * .25 && dist(q.x, q.y, p.x, p.y) < 620) { p.col[q.id] *= .3; note(M, 'enerve'); this.tEn = T + 11 + n() * 8; return this.act = p.act = { k: 'enerve', q, fin: T + 2.5 + n() * 3.5 }; }
+    if (a) return a; if (this.tPe === undefined) this.tPe = T + 20 + n() * 45; if (T < this.tPe) return null;
     const l = M.j.filter(q => q !== p && !q.tombe && q.pv > q.pvm * .4 && dist(q.x, q.y, p.x, p.y) < 330 && M.L.vue(q.x, q.y, p.x, p.y)); if (!l.length || !melee(M, p) && n() < .6) { this.tPe = T + 2; return null; }
-    this.tPe = T + (22 + n() * 34) * (1.4 - C.mal); note(M, 'perdu'); return this.act = p.act = { k: 'perdu', q: this.hz.choix(l), fin: T + .65 + n() * .6 };
+    this.tPe = T + (60 + n() * 80) * (1.4 - C.mal); note(M, 'perdu'); return this.act = p.act = { k: 'perdu', q: this.hz.choix(l), fin: T + .5 + n() * .4 };
   };
   /* le prochain mauvais coup d'un bot traître : un piège ou une embuscade */
   Robot.prototype.coup = function (M, p) {
@@ -61,6 +61,8 @@ Object.assign(Monde.prototype, {
   };
   Robot.prototype.choisir = function (M, p) {
     if (!M.tra || !p.robot) return ch0.call(this, M, p); const C = peDe(p), T = M.T, n = () => this.hz.n(), bas = M.j.some(q => q.tombe && q !== p), t = M.estTra(p);
+    /* démasqué : plus de comédie. Il va droit sur le plus proche ou le plus faible, et sème des pièges en chemin */
+    if (t && p.dem) { this.act = p.act = this.vol = null; this.feint = false; const D = M.fluxDe(p), i = q => M.L.id(borne(caseDe(q.x), 0, M.L.n - 1), borne(caseDe(q.y), 0, M.L.m - 1)), V = M.j.filter(q => !M.allie(p, q)), k = V.some(q => q.tombe), v = V.filter(q => !q.tombe).sort((a, b) => D[i(a)] + a.pv / a.pvm * 4 - D[i(b)] - b.pv / b.pvm * 4)[0], c = p.pv < p.pvm * .4 && !k && M.objets.filter(o => o.k === 'coeur' && M.vu[i(o)] && D[i(o)] < 8).sort((a, b) => D[i(a)] - D[i(b)])[0]; if (c) return this.but = { x: c.x, y: c.y, ob: c, r: 0 }; if (v && T > (this.tDe || 0) && !(p.traR > 0) && D[i(v)] > 2) { if (!this.pl || (this.tPl = (this.tPl || 0) - 1) < 0) { this.tPl = 25; this.pl = this.plan(M, p); } if (this.pl) return this.but = { x: this.pl.x, y: this.pl.y, pi: 1 }; } else this.pl = null; if (v) return this.but = { x: v.x, y: v.y, r: 90 }; }
     /* de temps en temps, il part voir ailleurs, traître ou pas */
     if (T > (this.tLib ??= T + 10 + n() * 15)) { this.tLib = T + 22 + n() * 18; if (n() < C.libre && !bas) p.libT = T + 8 + n() * 9; }
     /* par moments, il laisse les sceaux et l'escalier aux autres : surtout un traître, et un Chasseur qui a mieux à faire */
@@ -80,12 +82,12 @@ Object.assign(Monde.prototype, {
     return ch0.call(this, M, p);
   };
   Robot.prototype.cibler = function (M, p) {
-    const b = ci0.call(this, M, p), a = M.tra && this.act; if (!a || !a.q || a.q.tombe || a.k !== 'perdu' && b && b.k !== 'rival' && this.dm < 70 || !M.L.vue(a.q.x, a.q.y, p.x, p.y) || dist(a.q.x, a.q.y, p.x, p.y) > 430) return b;
+    const b = ci0.call(this, M, p), a = M.tra && this.act; if (p.dem && !(b && b.k !== 'rival' && this.dm < 70)) { const v = M.j.filter(q => !q.tombe && !M.allie(p, q) && dist(q.x, q.y, p.x, p.y) < 430 && M.L.vue(q.x, q.y, p.x, p.y)).sort((x, y) => x.pv - y.pv)[0], m = v && M.doublures().find(m => m.pid === v.id); if (m && !m.nt) { this.cib = m; this.dm = dm(m, p.x, p.y); this.vm = true; return m; } } if (!a || !a.q || a.q.tombe || a.k !== 'perdu' && b && b.k !== 'rival' && this.dm < 70 || !M.L.vue(a.q.x, a.q.y, p.x, p.y) || dist(a.q.x, a.q.y, p.x, p.y) > 430) return b;
     const m = M.doublures().find(m => m.pid === a.q.id); if (!m || m.nt) return b; this.cib = m; this.dm = dm(m, p.x, p.y); this.vm = true; return m;
   };
   Robot.prototype.jouer = function (M, p, dt) {
-    if (M.tra && p.robot && M.T > (this.tMal || 0)) { this.tMal = M.T + 2.5; this.oubli = this.hz.n() < peDe(p).mal * .3; }
-    const I = jo0.call(this, M, p, dt); if (!M.tra || !p.robot || p.tombe) return I;
+    if (M.tra && p.robot && M.T > (this.tMal || 0)) { this.tMal = M.T + 2.5; this.oubli = this.hz.n() < peDe(p).mal * .1; }
+    const I = jo0.call(this, M, p, dt); if (M.tra && this.cib && this.cib.k === 'rival') p.exp9 = M.T; if (!M.tra || !p.robot || p.tombe) return I;
     /* hors du danger, il s'arrête un instant et regarde autour de lui, comme quelqu'un qui cherche son chemin */
     if (this.cib || this.act && this.act.k !== 'piege' || I.dash || M.j.some(q => q.tombe) || M.mode === 'veillee') { this.hes = 0; return I; }
     if ((this.tHe = (this.tHe ?? 3) - dt) < 0) { this.tHe = 2.5 + this.hz.n() * 5; this.hes = (.25 + this.hz.n() * .75) * peDe(p).pause; this.aH = I.a + (this.hz.n() - .5) * 3; }
