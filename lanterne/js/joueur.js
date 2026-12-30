@@ -48,7 +48,7 @@ function majJoueur(M, p, I, dt, act) {
   else if (I.fusee && p.fusees > 0) { p.fusees--; act({ t: 'fusee', x: p.x, y: p.y, a: p.a }); }
   { const lance = q => { p.inc = null; p.tPouv = M.T; act({ t: 'pouv', x: p.x, y: p.y, a: p.a, v: p.vise, q }); p.chg = 0; }, G = RANGS[rangSort(p.so)];
     /* sorts exigeants : un cercle se referme sur l'anneau doré ; il faut appuyer de nouveau pile à ce moment */
-    if (p.inc) { p.inc.t += dt; const e = p.inc.t - p.inc.d; if (p.chg < .999) p.inc = null; else if (I.pouvoir) lance(Math.abs(e) <= G.marge ? 1 : 0); else if (e > G.marge) lance(0); }
+    if (p.inc) { p.inc.t += dt; const e = p.inc.t - p.inc.d; if (p.chg < .999) p.inc = null; else if (I.pouvoir && p.inc.t > .2) { p.ecS = e; lance(Math.abs(e) <= G.marge ? 1 : 0); } /* un double appui involontaire ne compte pas */ else if (e > G.marge) { p.ecS = 1; lance(0); } }
     else if (I.pouvoir && p.chg >= .999) { if (!G.d) lance(1); else p.inc = { t: 0, d: G.d[0] + Math.random() * (G.d[1] - G.d[0]) }; } }
 
   /* marcher sur un téléporteur allumé mène au suivant ; il faut en descendre avant de repartir */

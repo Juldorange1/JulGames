@@ -53,7 +53,7 @@ class Monde {
 
   /* ───── création d'un étage ───── */
   etage() {
-    const prem = !this.L; this.prof++; this.vide(); this.tEt = 0; this.souffle = 0; const P = this.prof, Pn = this.pN, r = new Hasard(this.graine + ':' + P), duo = this.nb - 1; this.r = r; if (this.mode === 'infini') this.muts = P < 3 || P % 5 === 0 || r.chance(.35) ? [] : r.melange(Object.keys(ALTER)).slice(0, Math.min(2, 1 + Math.floor(P / 60)));
+    const prem = !this.L; this.prof++; this.vide(); this.tEt = 0; this.souffle = 0; const P = this.prof, Pn = this.pN, r = new Hasard(this.graine + ':' + P), duo = this.nb - 1; this.r = r; if (this.mode === 'infini') this.muts = P < 3 || P % 5 === 0 || r.chance(.35) ? [] : r.melange(Object.keys(ALTER)).slice(0, Math.min(3, 1 + Math.floor(P / 60)));
     const antre = this.desc ? P % 5 === 0 : this.mode === 'maitres'; if (antre) this.lieu = 'antre';
     if (this.mode === 'fuite' && P === 1 && !this.demo) this.lieu = 'crypte';
     const F = LIEUX[this.lieu], o = { fissures: (F.fissures || 1) * (this.a('fragile') ? 4 : 1), eau: F.eau, grilles: F.grilles };
@@ -127,7 +127,7 @@ class Monde {
   groupe(q, budget, r) {
     const F = LIEUX[this.lieu], ok = {}; for (const k in F.p) if (MONSTRES[k].prof <= this.app && k !== 'mimic') ok[k] = F.p[k]; if (!Object.keys(ok).length) ok.rampant = 1;
     let g = 0; while (budget > .4 && g < 9) { let k = r.poids(ok); let c = MONSTRES[k].pts / 10; if (c > budget + 1) { k = 'rampant'; c = 1; if (!ok.rampant && g) break; } let nb = k === 'nuee' ? 4 : 1; if (k === 'nuee') c = 1.6; if (k === 'jumeau') { const u = this.creer(k, centre(q.c) - 34, centre(q.l), { dort: 1 }), v = this.creer(k, centre(q.c) + 34, centre(q.l), { dort: 1 }); u.lien = v.id; v.lien = u.id; budget -= c * 1.7; g++; continue; } if (k === 'sangsue') nb = 2;
-      const el = nb === 1 && this.hz.chance(Math.min(.3, .02 + .014 * this.force) * this.D.nb + (this.a('elites') ? .45 : 0)) ? this.hz.ent(1, 6) : 0; if (el) c *= 1.6; for (let i = 0; i < nb; i++) { const a = r.n() * TAU, d = r.entre(10, 58); this.creer(k, centre(q.c) + Math.cos(a) * d, centre(q.l) + Math.sin(a) * d, { dort: 1, el }); } budget -= c; g++; }
+      const el = nb === 1 && this.hz.chance(Math.min(.3, .02 + .014 * this.force) * this.D.nb + /* Infini : de plus en plus d'élites */ (this.mode === 'infini' ? Math.min(.3, plusInf(this.prof, 2) - 1) : 0) + (this.a('elites') ? .45 : 0)) ? this.hz.ent(1, 6) : 0; if (el) c *= 1.6; for (let i = 0; i < nb; i++) { const a = r.n() * TAU, d = r.entre(10, 58); this.creer(k, centre(q.c) + Math.cos(a) * d, centre(q.l) + Math.sin(a) * d, { dort: 1, el }); } budget -= c; g++; }
   }
   creer(k, x, y, o = {}) {
     const B = MONSTRES[k], f = Math.max(1, this.force), pv = k === 'veilleur' ? 1e9 : Math.round(B.pv * (B.boss ? 2.4 : 1.75) * this.kPv * this.D.pv * (B.boss ? 1 : (this.a('geants') ? 2.2 : 1) * (this.a('doubles') ? .5 : 1) * (this.a('rapides') ? .7 : 1)));

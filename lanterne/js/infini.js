@@ -1,8 +1,8 @@
 /* Mode Infini : un personnage gardé pour toujours, sans niveau maximum. Ici, seulement les règles (aucun accès à l'écran). */
 'use strict';
 const PV_J = 150, REL_R = 75, SALLES_ARMES = 10;
-/* force des monstres selon l'étage du mode Infini : monte doucement, sans jamais s'arrêter */
-const pvInf = P => (1 + .06 * (P - 1)) * (1 + .003 * (P - 1)), dgInf = P => 1 + .036 * (P - 1) + .00012 * (P - 1) ** 2;
+/* force des monstres selon l'étage du mode Infini : doucement jusqu'à l'étage 20, puis un peu plus vite que le personnage */
+const DURINF = [.005, .004, .002], plusInf = (P, k) => 1 + DURINF[k] * Math.max(0, P - 20), pvInf = P => (1 + .06 * (P - 1)) * (1 + .003 * (P - 1)) * plusInf(P, 0), dgInf = P => (1 + .036 * (P - 1) + .00012 * (P - 1) ** 2) * plusInf(P, 1);
 const ST0 = { fo: 1, pvm: PV_J, ar: 1, cad: 1, das: 1, vit: 1, crit: 0, croc: 0, mir: 0, inv: 1, rage: 0, xp: 1, ch: 1, tro: 0, sab: 0, eti: 0, her: 0 };
 /* talents : un point par niveau, aucun plafond */
 const TALENTS = {
