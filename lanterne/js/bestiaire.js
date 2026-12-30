@@ -18,7 +18,7 @@ Object.assign(Monde.prototype, {
   ia_fantome(m, dt, o) {
     if (m.sol > 0) { m.sol -= dt; m.nt = m.sol > 0 ? 0 : 1; m.fr = 0; m.s = 'va'; return; }
     m.nt = 1; if (m.s === 'prep') { m.t -= dt; if (m.t > .14) m.a += borne(angDiff(m.a, o.A), -dt * 7, dt * 7); if (m.t <= 0) { m.s = 'fr'; m.t = .34; m.fr = this.dg(m, 24); m.nf++; } return; }
-    if (m.s === 'fr') { m.t -= dt; m.x += Math.cos(m.a) * 600 * dt; m.y += Math.sin(m.a) * 600 * dt; if (m.t <= 0) { m.fr = 0; m.s = 'va'; m.sol = 1.5; m.nt = 0; m.cd = 1.9; this.L.pousse(m, m.r); if (o.c.lantC && o.d < 70) this.mord(m); } return; }
+    if (m.s === 'fr') { m.t -= dt; m.x += Math.cos(m.a) * 600 * dt; m.y += Math.sin(m.a) * 600 * dt; if (m.t <= 0) { m.fr = 0; m.s = 'va'; m.sol = 1.5; m.nt = 0; m.cd = 1.9; this.L.pousse(m, m.r); } return; }
     m.a += borne(angDiff(m.a, o.A), -dt * 5, dt * 5); if (o.d < 165 && m.cd <= 0) { m.a = o.A; return o.prep(.52); }
     const v = o.v * (this.eclaire(m.x, m.y) ? .75 : 1.15); if (o.d > 60) { m.x += Math.cos(o.A) * v * dt; m.y += Math.sin(o.A) * v * dt; }
   },
@@ -30,7 +30,7 @@ Object.assign(Monde.prototype, {
   /* Fouisseur : intouchable sous terre, jaillit sous la cible, puis reste dehors un moment */
   ia_taupe(m, dt, o) {
     if (m.hs > 0) { m.hs -= dt; m.nt = 0; m.a += borne(angDiff(m.a, o.A), -dt * 4, dt * 4); if (m.hs <= 0) { m.cd = .7; m.nt = 1; this.fx('terre', m.x, m.y); } return; }
-    m.nt = 1; if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.hs = 1.5; m.nt = 0; if (o.c.lantC) this.mord(m); this.fx('terre', m.x, m.y); } return; }
+    m.nt = 1; if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.hs = 1.5; m.nt = 0; this.fx('terre', m.x, m.y); } return; }
     if (o.d < 34 && m.cd <= 0) { this.danger({ x: m.x, y: m.y, r: 70, t: .62, dmg: this.dg(m, 26), k: 'choc', m: m.id }); return o.prep(.62); }
     this.aller(m, o.c.x + (o.c.vx || 0) * .12, o.c.y + (o.c.vy || 0) * .12, o.v, dt);
   },
@@ -38,13 +38,13 @@ Object.assign(Monde.prototype, {
   ia_sangsue(m, dt, o) { if (!this.elan(m, dt, o, { porte: 170, prep: .36, v: 600, dur: .34, dmg: 4, repos: .5 })) { const s = Math.sin(m.ph * 4) * 60; this.aller(m, o.c.x + (o.vue ? Math.cos(o.A + 1.57) * s : 0), o.c.y + (o.vue ? Math.sin(o.A + 1.57) * s : 0), o.v, dt); } },
   /* Mortier : tire par-dessus les murs, là où la cible va */
   ia_mortier(m, dt, o) {
-    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.6; const c = o.c, L = this.L; if (c.lantC) { /* contre la grande lanterne : un seul obus, dont on voit la cible, et qui la blesse quand il éclate */ const h = this.danger({ x: c.x, y: c.y, r: 62, t: 1.05, dmg: this.dg(m, 22), k: 'explo', libre: 1, mo: 30, m: m.id }); this.plus.push({ t: h.t, f: () => { if (this.L === L) this.mord(m); } }); } else for (let i = 0; i < 3; i++) this.plus.push({ t: i * .28 + .01, f: () => { if (this.L !== L || c.tombe) return; const k = .55 + i * .25, q = { x: c.x + (c.vx || 0) * k, y: c.y + (c.vy || 0) * k }; L.pousse(q, 20); this.danger({ x: q.x, y: q.y, r: 62, t: 1.05, dmg: this.dg(m, 22), k: 'explo', libre: 1, mo: 30, m: m.id }); } }); this.fx('crache', m.x, m.y); } return; }
+    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.6; const c = o.c, L = this.L; if (c.lantC) { /* contre la grande lanterne : un seul obus, dont on voit la cible, et qui la blesse quand il éclate */ this.danger({ x: c.x, y: c.y, r: 62, t: 1.05, dmg: this.dg(m, 22), k: 'explo', libre: 1, mo: 30, m: m.id }); } else for (let i = 0; i < 3; i++) this.plus.push({ t: i * .28 + .01, f: () => { if (this.L !== L || c.tombe) return; const k = .55 + i * .25, q = { x: c.x + (c.vx || 0) * k, y: c.y + (c.vy || 0) * k }; L.pousse(q, 20); this.danger({ x: q.x, y: q.y, r: 62, t: 1.05, dmg: this.dg(m, 22), k: 'explo', libre: 1, mo: 30, m: m.id }); } }); this.fx('crache', m.x, m.y); } return; }
     if (o.d < 760 && m.cd <= 0) { m.a = o.A; return o.prep(.6); } if (o.vue && o.d < 240) { m.a = o.A; m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 620) this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
   /* Duelliste : garde → trois assauts → épuisé. Le frapper en garde déclenche la riposte (voir « frapper ») */
   ia_duelliste(m, dt, o) {
     if (m.s === 'prep') { m.nt = 0; m.t -= dt; if (m.t > .1) m.a += borne(angDiff(m.a, o.A), -dt * 9, dt * 9); if (m.t <= 0) { m.s = 'fr'; m.t = .24; m.fr = this.dg(m, 20); m.nf++; } return; }
-    if (m.s === 'fr') { m.t -= dt; m.x += Math.cos(m.a) * 760 * dt; m.y += Math.sin(m.a) * 760 * dt; if (o.c.lantC && o.d < 60 && !m.mordu) { m.mordu = 1; this.mord(m); } if (m.t <= 0) { m.fr = 0; m.mordu = 0; if (--m.cp > 0) { m.s = 'prep'; m.t = m.t0 = .32 * this.D.prep; } else { m.s = 'rec'; m.t = 1.15; } } return; }
+    if (m.s === 'fr') { m.t -= dt; m.x += Math.cos(m.a) * 760 * dt; m.y += Math.sin(m.a) * 760 * dt; if (m.t <= 0) { m.fr = 0; if (--m.cp > 0) { m.s = 'prep'; m.t = m.t0 = .32 * this.D.prep; } else { m.s = 'rec'; m.t = 1.15; } } return; }
     if (m.s === 'rec') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.gd = 1.3; } return; }
     if (o.vue && o.d < 240) { m.nt = 1; m.gd = (m.gd ?? 1.1) - dt; m.a += borne(angDiff(m.a, o.A), -dt * 8, dt * 8); const s = m.id % 2 ? 1 : -1, k = o.d < 130 ? -.6 : .2; m.x += (Math.cos(o.A + 1.57 * s) * .6 + Math.cos(o.A) * k) * o.v * dt; m.y += (Math.sin(o.A + 1.57 * s) * .6 + Math.sin(o.A) * k) * o.v * dt; if (m.gd <= 0) { m.nt = 0; m.cp = 3; m.a = o.A; return o.prep(.4); } }
     else { m.nt = 0; this.aller(m, o.c.x, o.c.y, o.v, dt); }

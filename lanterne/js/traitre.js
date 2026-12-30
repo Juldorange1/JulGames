@@ -17,7 +17,7 @@ const roleTra = p => p && p.robot ? 'g' : 't';
 const botsTra = M => M.nTra > 1 ? TRAITRE.bot2 : TRAITRE.bot, perceTra = (M, p) => (M.mode === 'veillee' ? p.robot ? 1 : TRAITRE.veilT[M.diff] : 1) * (M.mode === 'veillee' && M.traL ? .75 : 1) * (M.nTra > 1 ? TRAITRE.perce2[roleTra(p)][M.diff][M.traL] : TRAITRE.perce[roleTra(p)][M.diff][M.traL]);
 const aTerre = q => q.tombe;
 /* le traître existe en Descente (atteindre un étage) et en Veillée (tenir un temps) ; chaque mode garde son réglage */
-const traDe = (d, m = d.mode) => m === 'descente' ? d.tra || 0 : m === 'veillee' ? d.traV || 0 : 0;
+const traDe = (d, m = d.mode) => m === 'descente' ? d.tra || 0 : 0;
 const butTra = (m, diff, loin) => (m === 'veillee' ? TRAITRE.nuit : TRAITRE.but)[loin ? 1 : 0][diff];
 /* rôles secrets, un de chaque au plus et jamais deux pour la même personne */
 const ROLES = { fuite: { nom: 'Fugitif', c: '#7fd0ff', ico: 'fuite' }, chasse: { nom: 'Chasseur', c: '#ffb457', ico: 'epee' } };

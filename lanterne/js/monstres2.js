@@ -27,19 +27,19 @@ for (const [l, o] of Object.entries({ crypte: { golem: 2, lancier: 2, necro: 2 }
 Object.assign(BONDS, { miroir: 168, assassin: 210 });
 Object.assign(Monde.prototype, {
   ia_golem(m, dt, o) {
-    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'rec'; m.t = 1.7; m.cd = 2.1; if (o.c.lantC) this.mord(m); this.fx('choc', m.x + Math.cos(m.a) * 40, m.y + Math.sin(m.a) * 40); } return; }
+    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'rec'; m.t = 1.7; m.cd = 2.1; this.fx('choc', m.x + Math.cos(m.a) * 40, m.y + Math.sin(m.a) * 40); } return; }
     if (m.s === 'rec') { m.t -= dt; if (m.t <= 0) m.s = 'va'; return; }
     if (o.vue && o.d < 310 && m.cd <= 0) { m.a = o.A; for (let i = 0; i < 4; i++) this.danger({ x: m.x + Math.cos(m.a) * (66 + i * 76), y: m.y + Math.sin(m.a) * (66 + i * 76), r: 50, t: .7 + i * .13, dmg: this.dg(m, 30), k: 'choc', m: m.id }); return o.prep(.72); }
     this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
   ia_lancier(m, dt, o) {
-    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'rec'; m.t = 1.2; m.cd = 2.2; if (o.c.lantC && o.d < 400) this.mord(m); m.tire = { x: m.x + Math.cos(m.a) * m.lg, y: m.y + Math.sin(m.a) * m.lg, t: .7 }; } return; }
+    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'rec'; m.t = 1.2; m.cd = 2.2; m.tire = { x: m.x + Math.cos(m.a) * m.lg, y: m.y + Math.sin(m.a) * m.lg, t: .7 }; } return; }
     if (m.s === 'rec') { m.t -= dt; if (m.t <= 0) m.s = 'va'; return; }
     if (o.vue && o.d < 480 && m.cd <= 0) { m.a = o.A; const r = this.L.rayon(m.x, m.y, Math.cos(m.a), Math.sin(m.a), 620); m.lg = Math.max(0, r.d - m.r - 4); this.danger({ f: 'r', x: m.x, y: m.y, a: m.a, l: r.d, w: 30, t: .74, d: .16, dmg: this.dg(m, 24), k: 'rayon', m: m.id }); return o.prep(.76); }
     if (o.vue && o.d < 200) { m.a = o.A; m.x -= Math.cos(o.A) * o.v * .7 * dt; m.y -= Math.sin(o.A) * o.v * .7 * dt; } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
   ia_meduse(m, dt, o) {
-    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.2; if (o.c.lantC && o.d < 190) this.mord(m); } return; }
+    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.2; } return; }
     if (o.vue && o.d < 210 && m.cd <= 0) { this.danger({ x: m.x, y: m.y, r: 104, t: .7, dmg: this.dg(m, 22), k: 'choc', m: m.id }); this.danger({ x: m.x, y: m.y, r0: 104, r: 200, t: 1.35, dmg: this.dg(m, 22), k: 'choc', m: m.id }); return o.prep(1.35); }
     if (o.d > 90) this.aller(m, o.c.x + Math.sin(m.ph) * 40, o.c.y + Math.cos(m.ph) * 40, o.v, dt);
   },
@@ -47,17 +47,17 @@ Object.assign(Monde.prototype, {
   ia_assassin(m, dt, o) { if (!this.elan(m, dt, o, { porte: 195, prep: .46, v: 700, dur: .3, dmg: 28, repos: 1.15 })) { const s = m.id % 2 ? 1 : -1; if (o.vue && o.d < 300) this.aller(m, o.c.x + Math.cos(o.A + 2.2 * s) * 120, o.c.y + Math.sin(o.A + 2.2 * s) * 120, o.v, dt); else this.aller(m, o.c.x, o.c.y, o.v, dt); } },
   ia_tourelle(m, dt, o) {
     if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'fr2'; m.nb = 15; m.t = 0; m.sp = o.A - .9; } return; }
-    if (m.s === 'fr2') { m.t -= dt; if (m.t <= 0) { m.t = .13; m.sp += .3 * (m.id % 2 ? 1 : -1); m.a = m.sp; for (const q of [0, Math.PI]) this.tir({ x: m.x, y: m.y, vx: Math.cos(m.sp + q) * 215, vy: Math.sin(m.sp + q) * 215, r: 8, dmg: this.dg(m, 14), vie: 3 }); this.fx('crache', m.x, m.y); if (--m.nb <= 0) { m.s = 'va'; m.cd = 2.4; if (o.c.lantC) this.mord(m); } } return; }
+    if (m.s === 'fr2') { m.t -= dt; if (m.t <= 0) { m.t = .13; m.sp += .3 * (m.id % 2 ? 1 : -1); m.a = m.sp; for (const q of [0, Math.PI]) this.tir({ x: m.x, y: m.y, vx: Math.cos(m.sp + q) * 215, vy: Math.sin(m.sp + q) * 215, r: 8, dmg: this.dg(m, 14), vie: 3 }); this.fx('crache', m.x, m.y); if (--m.nb <= 0) { m.s = 'va'; m.cd = 2.4; } } return; }
     if (o.vue) m.a += borne(angDiff(m.a, o.A), -dt * 3, dt * 3); if (o.vue && o.d < 520 && m.cd <= 0) o.prep(.65);
   },
   ia_necro(m, dt, o) {
-    m.cd2 = (m.cd2 ?? 1.5) - dt; if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.8; if (o.c.lantC) this.mord(m); else this.tir({ x: m.x, y: m.y, vx: Math.cos(o.A) * 185, vy: Math.sin(o.A) * 185, r: 11, dmg: this.dg(m, 18), vie: 4, suit: 1.2, k: 'orbe' }); this.fx('crache', m.x, m.y); } return; }
+    m.cd2 = (m.cd2 ?? 1.5) - dt; if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.8; this.tir({ x: m.x, y: m.y, vx: Math.cos(o.A) * 185, vy: Math.sin(o.A) * 185, r: 11, dmg: this.dg(m, 18), vie: 4, suit: o.c.lantC ? 0 : 1.2, k: 'orbe' }); this.fx('crache', m.x, m.y); } return; }
     if (m.cd2 <= 0 && o.d < 620) { m.cd2 = 5.5; if (this.mo.filter(q => q.par === m.id).length < 3) { const a = this.hz.n() * TAU, x = m.x + Math.cos(a) * 60, y = m.y + Math.sin(a) * 60; this.fx('terre', x, y); const q = this.creer('rampant', x, y, { chasse: 1, cd: 1, par: m.id }); q.pv = q.pvm = Math.round(q.pvm * .55); } }
     if (o.vue) { m.a = o.A; if (m.cd <= 0 && o.d < 480) return o.prep(.55); if (o.d < 250) { m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 400) this.aller(m, o.c.x, o.c.y, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
   ia_ver(m, dt, o) {
     if (m.hs > 0) { m.hs -= dt; m.nt = 0; m.a += borne(angDiff(m.a, o.A), -dt * 3, dt * 3); if (m.hs <= 0) { m.nt = 1; m.cd = .9; this.fx('terre', m.x, m.y); } return; }
-    m.nt = 1; if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.x = m.bx; m.y = m.by; this.L.pousse(m, m.r); m.hs = 2; m.nt = 0; if (o.c.lantC) this.mord(m); this.fx('terre', m.x, m.y); } return; }
+    m.nt = 1; if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.x = m.bx; m.y = m.by; this.L.pousse(m, m.r); m.hs = 2; m.nt = 0; this.fx('terre', m.x, m.y); } return; }
     if (m.cd <= 0 && o.d < 900) { const a = this.hz.n() * TAU, X = o.c.x + (o.c.vx || 0) * .3, Y = o.c.y + (o.c.vy || 0) * .3, c = Math.cos(a), s = Math.sin(a); m.a = a; this.danger({ f: 'r', x: X - c * 420, y: Y - s * 420, a, l: 840, w: 58, t: 1, d: .22, dmg: this.dg(m, 34), k: 'choc', libre: 1, m: m.id }); m.bx = X + c * 170; m.by = Y + s * 170; m.t = m.t0 = 1; m.s = 'prep'; }
   },
   /* ───── maîtres des profondeurs ───── */

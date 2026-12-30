@@ -43,7 +43,8 @@ function majJoueur(M, p, I, dt, act) {
   if (p.dashT <= 0 && !p.tire && butoir(M, p) && Math.abs(p.kx) + Math.abs(p.ky) > 1) { p.kx *= .8; p.ky *= .8; }
   if (L.pousse(p, R_J) && p.tire && (p.tire.v || p.tire.t < .5)) p.tire = null;
   if (p.tp <= 0) for (let i = 0; i < 2; i++) if (p.armes[i]) attaquer(M, p, i, tirs[i], dt, act);
-  if (I.piege) act({ t: 'piege', x: p.x, y: p.y });
+  if (M.mode === 'duel') { p.tGe = (p.tGe || 0) - dt; if (p.gem > 0 && (I.piege || I.lache) && p.tGe <= 0) { p.tGe = .18; act({ t: 'gemme', a: p.a }); } }
+  else if (I.piege) act({ t: 'piege', x: p.x, y: p.y });
   if (I.fusee && M.ballon) { if (porte) act({ t: 'lance', x: p.x, y: p.y, a: p.a }); }
   else if (I.fusee && p.fusees > 0) { p.fusees--; act({ t: 'fusee', x: p.x, y: p.y, a: p.a }); }
   { const lance = q => { p.inc = null; p.tPouv = M.T; act({ t: 'pouv', x: p.x, y: p.y, a: p.a, v: p.vise, q }); p.chg = 0; }, G = RANGS[rangSort(p.so)];
