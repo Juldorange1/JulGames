@@ -34,7 +34,7 @@ function majJoueur(M, p, I, dt, act) {
   /* sangsue accrochée : boit la vie jusqu'à la prochaine esquive */
   if (p.sang) { p.sangT += dt; if (p.sangT > .5) { p.sangT = 0; perdre(p, Math.ceil(3 * p.sang * p.pvm / PV_J), act); } }
   /* esquive : traverse tout pendant un instant */
-  if (I.dash && p.dashs > 0 && p.dashT <= 0) { p.dashs--; p.dashT = .17; p.dashA = q > .1 ? Math.atan2(my, mx) : p.a; p.inv = Math.max(p.inv, .21); p.dashD = p.tps; p.dashX = p.x; p.dashY = p.y; for (const h of p.h) h.ch = 0; p.tire = null; if (p.sang) { p.sang = 0; act({ t: 'fx', k: 'arrache', x: p.x, y: p.y }); } act({ t: 'fx', k: 'dash', x: p.x, y: p.y, a: p.dashA }); }
+  if (I.dash && p.dashs > 0 && (p.dashT <= 0 || p.reD)) { p.reD = 0; p.dashs--; p.dashT = .17; p.dashA = q > .1 ? Math.atan2(my, mx) : p.a; p.inv = Math.max(p.inv, .21); p.dashD = p.tps; p.dashX = p.x; p.dashY = p.y; for (const h of p.h) h.ch = 0; p.tire = null; if (p.sang) { p.sang = 0; act({ t: 'fx', k: 'arrache', x: p.x, y: p.y }); } act({ t: 'fx', k: 'dash', x: p.x, y: p.y, a: p.dashA }); }
   if (p.dashT > 0) { p.dashT -= dt; p.x += Math.cos(p.dashA) * 960 * dt; p.y += Math.sin(p.dashA) * 960 * dt; p.vx = Math.cos(p.dashA) * v; p.vy = Math.sin(p.dashA) * v; }
   else if (p.tire) { const T = p.tire, d = dist(p.x, p.y, T.x, T.y), w = T.v || 980; T.t -= dt; if (d < 26 || T.t < 0) { p.vx = T.dx * 420; p.vy = T.dy * 420; p.tire = null; } else { p.x += T.dx * w * dt; p.y += T.dy * w * dt; } }
   else { /* sur la glace, on freine mal */ const f = 1 - Math.exp(-dt * (LIEUX[M.lieu] && LIEUX[M.lieu].glisse ? 4.5 : 20)); p.vx += (mx * v - p.vx) * f; p.vy += (my * v - p.vy) * f; p.x += (p.vx + p.kx) * dt; p.y += (p.vy + p.ky) * dt; }
@@ -167,10 +167,10 @@ function verifDegats(M, p, act) {
 function blesser(M, p, dmg, x, y, act, id, tir, piege) {
   if (p.tombe || actif(M, p, 'phase')) return false;
   if (p.inv > 0) {
-    if (p.dashD !== undefined && p.tps - p.dashD < .12 && p.dernParf !== p.dashD) { /* esquive parfaite : l'esquive est rendue et le prochain coup est doublé */
-      /* esquive divine : à la toute dernière image, en fonçant droit dans le coup. Les deux esquives et le sort reviennent d'un seul coup */
+    if (p.dashD !== undefined && p.tps - p.dashD < .12 && p.dernParf !== p.dashD) { /* esquive parfaite : les deux esquives reviennent, on peut repartir tout de suite, et le prochain coup est doublé */
+      /* esquive divine : à la toute dernière image, en fonçant droit dans le coup. Le sort revient aussi */
       /* contre un piège, il devait déjà arriver sur nous au départ du bond. Un bot n'en fait jamais */ const ox = piege ? p.dashX : p.x, oy = piege ? p.dashY : p.y, div = !p.robot && p.tps - p.dashD < .014 && (!piege || toucheZone(piege, ox, oy, R_J + 5)) && dist(x, y, ox, oy) > 6 && Math.abs(angDiff(p.dashA, Math.atan2(y - oy, x - ox))) < .3 ? 1 : 0;
-      p.dernParf = p.dashD; p.dashs = div ? 2 : Math.min(2, p.dashs + 1); p.boost = div ? 3.2 : 1.6; if (div) p.chg = 1; act({ t: 'parfait', x: p.x, y: p.y, d: div }); return true;
+      p.dernParf = p.dashD; p.dashs = 2; p.dashR = 0; p.reD = 1; p.boost = div ? 3.2 : 1.6; if (div) p.chg = 1; act({ t: 'parfait', x: p.x, y: p.y, d: div }); return true;
     }
     return false;
   }

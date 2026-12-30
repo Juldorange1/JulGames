@@ -77,7 +77,7 @@ Object.assign(Monde.prototype, {
   },
   ia_voleur(m, dt, o) {
     if (m.fuit > 0) { m.fuit -= dt; if (m.fuit <= 0) { this.fx('dispar', m.x, m.y); return this.tuerSec(m); } if ((m.tF = (m.tF || 0) - dt) <= 0) { m.tF = .9; const D = this.fluxDe(o.c), L = this.L; let b = null, bn = -1; for (let k = 0; k < 14; k++) { const i = this.hz.ent(0, D.length - 1); if (D[i] < 9999 && D[i] > bn) { bn = D[i]; b = i; } } m.but = b === null ? null : { x: centre(b % L.n), y: centre(Math.floor(b / L.n)) }; } if (m.but) this.aller(m, m.but.x, m.but.y, o.v * .92, dt); return; }
-    const l = this.lant.g ? this.lant : o.c; m.fr = o.d < 60 ? this.dg(m, 6) : 0; if (dist(m.x, m.y, l.x, l.y) < m.r + 18) { this.vole(m); return; } this.aller(m, l.x, l.y, o.v, dt);
+    const l = this.lant.g ? this.lant : o.c; m.fr = o.d < 60 ? this.dg(m, 6) : 0; if (dist(m.x, m.y, l.x, l.y) < m.r + 18) { this.vole(m, o.c); return; } this.aller(m, l.x, l.y, o.v, dt);
   },
   ia_chaman(m, dt, o) {
     m.cd2 = (m.cd2 || 1) - dt; if (m.cd2 <= 0) { m.cd2 = 4; let n = 0; for (const q of this.mo) if (q !== m && !q.dort && dist(q.x, q.y, m.x, m.y) < 270 && q.k !== 'veilleur') { q.prot = Math.max(q.prot, q.pvm * (MONSTRES[q.k].boss ? .05 : .45)); n++; } if (n) this.fx('protege', m.x, m.y); }
