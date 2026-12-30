@@ -73,5 +73,6 @@ const Scenes = {
   for (const k of ['monstre', 'lieu', 'piege', 'elite', 'rarete', 'pouvoir', 'alter']) { const f = A[k]; A[k] = function (q) { scene(k + ':' + q, () => f.call(this, q)); }; }
   { const f = A.regle; A.regle = function (i) { scene(Scenes.REGLE[this.regles[i][0]] || 'partie', () => f.call(this, i)); }; }
   { const f = UI.infoArme; UI.infoArme = function (k, n, r, w) { scene('arme:' + k + (n ? `:${r || 0}:${(w || []).join('+')}` : ''), () => f.call(this, k, n, r, w)); }; }
+  UI.sceneF = function (k, ...a) { scene(k, () => this.fenetre(...a)); };
   A.voirSort = function (k, i) { const q = SORTS[k][i], C = CLASSES[k]; scene(`sort:${k}:${i}`, () => this.fenetre(q[1], C.c, q[0], `<p>${q[2]}</p>`)); };
 }

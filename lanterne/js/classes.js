@@ -18,12 +18,14 @@ Object.assign(ICO, {
 const LISTE_CLASSES = Object.keys(CLASSES);
 /* talent d'une classe : 1 partout sauf ce qu'elle change */
 const K0 = { fo: 1, ar: 1, vit: 1, das: 1, cad: 1, rel: 1, soi: 1, crit: 0 };
-const classer = (p, k, so) => { p.cl = CLASSES[k] ? k : 'furie'; p.k = { ...K0, ...CLASSES[p.cl].k }; p.so = so >= 0 && so < 20 ? Math.floor(so) : 0; return p; };
+const classer = (p, k, so) => { p.cl = CLASSES[k] ? k : 'furie'; p.k = { ...K0, ...CLASSES[p.cl].k }; p.so = so >= 0 && so < SORTS[p.cl].length ? Math.floor(so) : 0; return p; };
 /* expérience à gagner avec une classe pour ouvrir un sort : de plus en plus long (i = place du sort) */
-const coutSort = i => 480 + 170 * i;
+const coutSort = (i, k) => CLASSES[k] && CLASSES[k].long ? 3000 + 1000 * i : 480 + 170 * i;
 /* trois rangs : jauge (plus courte), force d'un sort réussi ou raté, durée du cercle qui se referme, marge pour appuyer */
 const RANGS = [{ nom: 'Simple', c: '#cfc8e0', jau: 1, ok: 1, rate: 1, marge: 0 }, { nom: 'Exigeant', c: '#8fd0ff', jau: 1, ok: 1.08, rate: .85, d: [.8, .8], marge: .1 }, { nom: 'Expert', c: '#ffd84f', jau: 1, ok: 1.15, rate: .8, d: [.5, .95], marge: .07 }];
-const rangSort = i => i < 7 ? 0 : i < 14 ? 1 : 2;
+const rangSort = (i, k) => { const n = k && SORTS[k].length < 20 ? i * 2 : i; return n < 7 ? 0 : n < 14 ? 1 : 2; };
+/* nombre d'armes qu'on peut porter */
+const nbMains = p => (CLASSES[p.cl] || {}).mains || 2;
 const actif = (M, p, b) => !!(p.buf && p.buf[b] > M.T);
 const dansDome = (M, x, y) => (M.zones || []).some(z => z.k === 'dome' && dist(z.x, z.y, x, y) < z.r);
 const forceEq = (M, p) => p.k.fo * (actif(M, p, 'chant') ? 1.35 : 1) * (actif(M, p, 'pacte') ? 1.6 : 1) * (actif(M, p, 'sur') ? 2 : 1) * (M.j.some(q => q.cl === 'heraut' && !q.tombe && (q === p || dist(q.x, q.y, p.x, p.y) < 320)) ? 1.05 : 1);

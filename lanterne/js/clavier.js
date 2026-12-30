@@ -1,12 +1,14 @@
 /* Jouer sans souris : un seul bouton dans les réglages. Allumé, le jeu vise tout seul, chaque arme a sa touche,
    et les menus se parcourent avec les flèches et Entrée. Éteint, rien de tout cela n'existe. */
 'use strict';
-const SANS = [['tirC', 'Arme de gauche', 'KeyJ'], ['tirC2', 'Arme de droite', 'KeyK']];
+const SANS = [['tirC', 'Arme de gauche', 'KeyJ'], ['tirC2', 'Arme de droite', 'KeyK'], ['tirC3', 'Troisième arme', 'KeyL'], ['tir3', 'Troisième arme', 'KeyQ']];
 for (const [k, , d] of SANS) TOUCHES[k] = (Save.d.reg.touches || {})[k] || d;
 { const td0 = touchesDefaut; touchesDefaut = () => { td0(); for (const [k, , d] of SANS) TOUCHES[k] = d; }; }
 const clavOn = () => !!Save.d.reg.clav;
 /* ce qu'on règle : les deux clics, ou les deux touches qui les remplacent */
-const actionsVues = () => clavOn() ? ACTIONS.map(a => a[0] === 'tir' ? SANS[0] : a[0] === 'tir2' ? SANS[1] : a) : ACTIONS;
+const actionsVues = () => { const l = clavOn() ? ACTIONS.map(a => a[0] === 'tir' ? SANS[0] : a[0] === 'tir2' ? SANS[1] : a) : ACTIONS.slice(); if (nulle()) l.push(SANS[clavOn() ? 2 : 3]); return l; };
+/* si quelqu'un se sert déjà de cette touche, on en prend une libre */
+for (const [k, , d] of SANS.slice(2)) if (!(Save.d.reg.touches || {})[k]) TOUCHES[k] = [d, 'KeyX', 'KeyC', 'KeyV', 'KeyB'].find(c => !Object.keys(TOUCHES).some(q => q !== k && TOUCHES[q] === c));
 { const li0 = Entree.lire; Object.assign(Entree, {
   ci: null,
   /* le monstre visible le plus proche ; en affrontement, seulement l'équipe d'en face, et jamais quelqu'un de caché */

@@ -285,7 +285,7 @@ class Monde {
   }
   /* fléau : une vraie boule qui a son poids ; ses dégâts viennent de sa vitesse */
   majFleaux(dt) {
-    for (const p of this.j) for (let i = 0; i < 2; i++) {
+    for (const p of this.j) for (let i = 0; i < 3; i++) {
       const A = p.armes[i], id = 'f' + p.id + i; let b = this.tirs.find(q => q.id === id); if (!A || A.k !== 'fleau' || p.tombe) { if (b) b.vie = 0; continue; }
       if (!b) { b = { id, r: 17, ami: 1, k: 'boule', p: p.id, x: p.x, y: p.y, vx: 0, vy: 0, vie: 1, reb: 0, perce: true, tM: new Map() }; this.tirs.push(b); } b.vie = 1; if (dist(b.x, b.y, p.x, p.y) > 420) { b.x = p.x; b.y = p.y; b.vx = b.vy = 0; }
       const l = p.h[i].t ? 136 : 52, tx = p.x + Math.cos(p.a) * l, ty = p.y + Math.sin(p.a) * l, k = p.h[i].t ? 62 : 90, f = p.h[i].t ? 3.1 : 9; b.vx += ((tx - b.x) * k - b.vx * f) * dt; b.vy += ((ty - b.y) * k - b.vy * f) * dt; let v = Math.hypot(b.vx, b.vy); if (v > 1500) { b.vx *= 1500 / v; b.vy *= 1500 / v; v = 1500; } b.x += b.vx * dt; b.y += b.vy * dt; if (this.L.pousse(b, b.r)) { b.vx *= .9; b.vy *= .9; }

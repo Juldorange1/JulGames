@@ -137,7 +137,7 @@ const REGLE = { rempart: { 0: 1.65, 6: 1.01, 7: 0.98, 8: 0.97, 9: 0.82, 11: 0.69
 const sortDe = p => SORTS[p.cl][p.so] || SORTS[p.cl][0];
 /* gestes communs à tous les sorts. Chaque coup annonce sa vraie forme : ce qu'on voit est exactement ce qui touche */
 Monde.prototype.preparer = function (p, a) {
-  const M = this, L = M.L, A = a.a, ux = Math.cos(A), uy = Math.sin(A), x = p.x, y = p.y, G = RANGS[rangSort(p.so)], Q = a.q === 0 ? G.rate : G.ok, D = Math.max(...p.armes.map(valArme)) * forceJ(p) * p.k.fo * Q * (REGLE[p.cl][p.so] || 1), R = Math.round;
+  const M = this, L = M.L, A = a.a, ux = Math.cos(A), uy = Math.sin(A), x = p.x, y = p.y, G = RANGS[rangSort(p.so, p.cl)], Q = (a.q === 0 ? G.rate : G.ok) * (a.fo || 1), D = Math.max(...p.armes.map(valArme)) * forceJ(p) * p.k.fo * Q * (REGLE[p.cl][p.so] || 1), R = Math.round;
   p.pouD = D / (REGLE[p.cl][p.so] || 1) || 1;
   const S = {
     M, L, p, x, y, a: A, ux, uy, D, pl: p.pouD, q: Q, v: a.v || 300,
@@ -175,7 +175,7 @@ Monde.prototype.preparer = function (p, a) {
 };
 Monde.prototype.pouvoir = function (p, a) {
   if (p.chg < .999 || p.tombe) return; p.chg = 0; p.pouS = new Set(); p.pouB = 0; p.nPou = (p.nPou || 0) + 1;
-  this.tous({ t: 'pouv', p: p.id, k: p.cl, n: p.so, x: Math.round(p.x), y: Math.round(p.y), a: a.a, q: rangSort(p.so) ? a.q === 0 ? 0 : 1 : undefined });
+  this.tous({ t: 'pouv', p: p.id, k: p.cl, n: p.so, x: Math.round(p.x), y: Math.round(p.y), a: a.a, q: rangSort(p.so, p.cl) ? a.q === 0 ? 0 : 1 : undefined });
   /* l'élan se partage : un sort lancé près d'un ami charge un peu le sien */
   for (const q of this.j) if (q !== p && !q.tombe && dist(q.x, q.y, p.x, p.y) < 420) q.chg = Math.min(1, (q.chg || 0) + .08);
   sortDe(p)[4](this.preparer(p, a));

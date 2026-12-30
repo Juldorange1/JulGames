@@ -50,12 +50,28 @@ Object.assign(UI, {
   records(m = 'tout') {
     const K = Object.keys(DIFFS); let c;
     if (m === 'tout') c = `<p>La médaille dit la difficulté du record. Clique dessus pour le détail.</p><div class="grille g-rec">${Object.entries(MODES).filter(([m]) => m !== 'duel').map(([m, D]) => { const R = MODES_R.includes(m), v = R ? 0 : this.record(m); return `<button class="tuile stat" style="--c:${D.c}" data-a="records:${R ? m : 'autres'}">${ic(D.ico, D.c, 34)}<span>${D.nom}</span>${R ? K.slice().reverse().map(k => { const v = this.record(m, k); return `<span class="lm${v ? '' : ' non'}">${medaille(k, 34)}<b>${v ? this.unite(m, v) : '–'}</b></span>`; }).join('') : `<b class="seul">${v ? this.unite(m, v) : '–'}</b>`}</button>`; }).join('')}</div><div class="ligne centre">${K.map(k => `<span class="lab" style="color:${DIFFS[k].c}">${medaille(k, 30)} ${DIFFS[k].nom}</span>`).join('')}</div>`;
-    else if (m === 'exploits') { const s = Save.d.st; c = `<div class="grille g-aut">${this.exploits.map(([k, i, co, n], j) => k === 'div' && !s.div ? '' : `<button class="tuile stat" style="--c:${co}" data-a="exploit:${j}">${ic(i, co, 34)}<b>${s[k] ? fmtN(s[k]) : '–'}</b><span>${n}</span></button>`).join('')}</div>`; }
+    else if (m === 'exploits') { const s = Save.d.st; c = `<div class="grille g-exp">${this.exploits.map(([k, i, co, n, , f], j) => k === 'div' && !s.div ? '' : `<button class="tuile stat" style="--c:${co}" data-a="exploit:${j}">${ic(i, co, 34)}<b>${(v => typeof v === 'string' ? v : v ? fmtN(v) : '–')(f ? f(s) : s[k])}</b><span>${n}</span></button>`).join('')}</div>`; }
     else if (m === 'autres') { const d = Save.d, T = (a, i, c, n, v, s) => `<button class="tuile stat" style="--c:${c}" data-a="${a}">${ic(i, c, 34)}<span>${n}</span><b>${v}</b><span>${s}</span></button>`; c = `<div class="grille g-aut">${T('infoInf', 'infini', '#ff9ae0', 'Infini, seul', d.solo.max ? 'Étage ' + d.solo.max : '–', 'Niveau ' + d.solo.niv)}${T('aventures', 'joueur', '#ff9ae0', 'Infini, à plusieurs', Math.max(0, ...Object.values(Amis.avs()).map(a => a.p.max || 0)) ? 'Étage ' + Math.max(...Object.values(Amis.avs()).map(a => a.p.max || 0)) : '–', pl(Object.keys(Amis.avs()).length, 'aventure'))}${T('infoJourR', 'jour', '#9be28a', 'Défi du jour', this.record('jour') ? 'Étage ' + this.record('jour') : '–', 'Aujourd’hui')}</div>`; }
     else { const L = EQUIPES.map(([h, b]) => [nomEq(h, b), K.map(k => Amis.rec(m, k, h, b))]), A = K.map(k => Amis.ancien(m, k)); if (A.some(v => v)) L.push(['Avant, à plusieurs', A]); c = `<table class="recs"><tr class="tete"><td>Équipe</td>${K.map(k => `<td style="color:${DIFFS[k].c}"><span class="tm">${medaille(k, 32)} ${DIFFS[k].nom}</span></td>`).join('')}</tr>${L.map(([n, l]) => `<tr><td>${n}</td>${l.map(v => `<td${v ? ' class="a"' : ''}>${v ? this.unite(m, v) : '–'}</td>`).join('')}</tr>`).join('')}</table>`; }
     this.page('Tes records', [['tout', 'Tous'], ...MODES_R.map(k => [k, MODES[k].nom]), ['autres', 'Infini et défi'], ['exploits', 'Exploits']], m, c, 'records');
   },
-  exploits: [['maxSerie', 'flamme', '#ff9a66', 'Meilleure série', 'Le plus de monstres vaincus à la suite sans être touché.'], ['maxParf', 'esquive', '#fff3b0', 'Esquives parfaites', 'Le plus d’esquives parfaites en une seule partie.'], ['nParf', 'succes', '#ff7ad9', 'Étages parfaits', 'Les étages finis avec la note Parfait, toutes parties confondues.'], ['boss', 'cornes', '#ff7a5a', 'Maîtres vaincus', 'Toutes parties confondues.'], ['tues', 'crane', '#c08aff', 'Monstres vaincus', 'Toutes parties confondues.'], ['parties', 'lanterne', '#ffb457', 'Parties jouées', 'Dans tous les modes.'], ['div', 'divin', '#ffd84f', 'Esquives divines', 'S’élancer droit dans un coup, à l’instant même où il touche. Toutes parties confondues.']],
+  exploits: [
+    ['tps', 'chrono', '#9fd0ff', 'Temps joué', 'Tout le temps passé en partie depuis cette version.', s => s.tps ? (s.tps < 3600 ? Math.max(1, Math.floor(s.tps / 60)) + ' min' : Math.floor(s.tps / 3600) + ' h ' + String(Math.floor(s.tps % 3600 / 60)).padStart(2, '0')) : 0],
+    ['parties', 'lanterne', '#ffb457', 'Parties jouées', 'Dans tous les modes.'],
+    ['tues', 'crane', '#c08aff', 'Monstres vaincus', 'Toutes parties confondues.'],
+    ['boss', 'cornes', '#ff7a5a', 'Maîtres vaincus', 'Toutes parties confondues.'],
+    ['dmg', 'epee', '#ff9a66', 'Dégâts infligés', 'Toutes parties confondues.', s => s.dmg >= 1e6 ? (s.dmg / 1e6).toFixed(1).replace('.', ',') + ' M' : Math.round(s.dmg || 0)],
+    ['parf', 'esquive', '#8fe0c0', 'Esquives parfaites', 'Traverser un coup au tout dernier moment. Toutes parties confondues.'],
+    ['maxParf', 'esquive', '#fff3b0', 'Record d’esquives', 'Le plus d’esquives parfaites en une seule partie.'],
+    ['nParf', 'succes', '#ff7ad9', 'Étages parfaits', 'Les étages finis avec la note Parfait.'],
+    ['releves', 'coeur', '#ff7f9a', 'Amis relevés', 'Les relèves de ton équipe, toutes parties confondues.'],
+    ['leg', 'succes', '#ffd84f', 'Armes légendaires', 'Celles que tu as ramassées.'],
+    ['duelG', 'duel', '#c79bff', 'Affrontements gagnés', 'Contre des joueurs ou des bots, depuis cette version.'],
+    ['traG', 'masque', '#ff7a8a', 'Victoires à rôles', 'Les parties avec un traître que tu as gagnées, depuis cette version.'],
+    ['so', 'c_furie', '#ff9f7a', 'Sorts ouverts', 'Joue avec une classe pour ouvrir ses sorts.', () => { const l = classesVues(); return l.reduce((n, k) => n + livre(k).l.length, 0) + ' / ' + l.reduce((n, k) => n + SORTS[k].length, 0); }],
+    ['arm', 'arc', '#ffe2a0', 'Armes découvertes', 'Elles se rangent toutes seules dans le carnet.', () => LISTE_ARMES.filter(k => Vus.a('armes', k)).length + ' / ' + LISTE_ARMES.length],
+    ['div', 'divin', '#ffd84f', 'Esquives divines', 'S’élancer droit dans un coup, à l’instant même où il touche.'],
+  ],
   /* ───── amis ───── */
   amis(o = 'jouer') {
     let c; const g = Amis.liste(), par = 8;
