@@ -26,11 +26,12 @@ const EQ_MAX = 3, GEM_R = 13;
 const DUELS = {
   cristal: { nom: 'Cristaux', dit: 'brise leur cristal', ico: 'cristal', c: '#9fd0ff', regle: 'Détruis le cristal d’en face, qui bouge sans arrêt.' },
   ballon: { nom: 'Ballon-lanterne', dit: 'pose la flamme chez eux', ico: 'flamme', c: '#ffb457', regle: 'Porte la flamme dans le camp d’en face.' },
+  course: { nom: 'Course', dit: 'arrive le premier', ico: 'descente', c: '#a6e08a', regle: 'Deux descentes identiques, une par équipe. La première à l’étage 5 gagne.' },
   gemmes: { nom: 'Gemmes', dit: 'réunis 6 gemmes', ico: 'gemme', c: '#5ff0a8', regle: 'Porte 6 gemmes à la fois. Chacune retombe après 10 s.' },
 };
 /* objectifs actifs d'une partie : « cristal+gemmes ». « deux » vient des anciennes sauvegardes */
-const objD = T => { const l = Object.keys(DUELS).filter(k => T === 'deux' ? k !== 'gemmes' : String(T || '').split('+').includes(k)); return l.length ? l : ['cristal']; };
-const infoD = T => { const l = objD(T).map(k => DUELS[k]); if (l.length < 2) return l[0]; const j = (l, m) => l.slice(0, -1).join(', ') + m + l[l.length - 1], r = j(l.map(q => q.dit), ' ou ') + '.', n = l.map(q => q.nom.replace('-lanterne', '').toLowerCase()); return { nom: (n => n[0].toUpperCase() + n.slice(1))(j(n, ' et ')), ico: 'duel', c: '#c79bff', regle: r[0].toUpperCase() + r.slice(1) }; };
+const objD = T => { if (String(T || '').startsWith('course')) return ['course']; const l = Object.keys(DUELS).filter(k => k !== 'course' && T === 'deux' ? k !== 'gemmes' : String(T || '').split('+').includes(k)); return l.length ? l : ['cristal']; };
+const infoD = T => { const l = objD(T).map(k => DUELS[k]); if (l[0] === DUELS.course) return { ...l[0], regle: l[0].regle.replace('5', butCourse(T)) }; if (l.length < 2) return l[0]; const j = (l, m) => l.slice(0, -1).join(', ') + m + l[l.length - 1], r = j(l.map(q => q.dit), ' ou ') + '.', n = l.map(q => q.nom.replace('-lanterne', '').toLowerCase()); return { nom: (n => n[0].toUpperCase() + n.slice(1))(j(n, ' et ')), ico: 'duel', c: '#c79bff', regle: r[0].toUpperCase() + r.slice(1) }; };
 /* composition des équipes : [[0, 'b3'], [1]] = le premier joueur et un bot Parfait contre le deuxième. Le chiffre est le niveau du bot. h : nombre d'humains présents */
 const estB = x => typeof x === 'string' && x[0] === 'b', nivB = x => x[1] ? +x[1] : 1;
 function duelCompo(h, c) {
@@ -51,7 +52,7 @@ const cacheDe = (M, moi, p) => p.eq !== moi.eq && !p.tombe && actif(M, p, 'voile
   eqDe(o) { const id = o.p || o.pj || o.suit; if (!id) return -1; const p = (this.jT || this.j).find(q => q.id === id); return p ? p.eq : -1; },
   /* joue f chez l'équipe e. adv : les tirs et les zones d'en face sont là aussi, marqués, pour pouvoir les parer, les renvoyer ou les éviter */
   chezEq(e, f, adv) {
-    if (this.mode !== 'duel' || this.eqC !== undefined) return f();
+    if (!this.pvp || this.eqC !== undefined) return f();
     const G = { mo: this.mo, tirs: this.tirs, dangers: this.dangers, zones: this.zones, j: this.j, plus: this.plus }, S = {}, A = []; this.jT = G.j; this.moT = G.mo; this.eqC = e;
     S.mo = G.mo.filter(m => m.eq !== e); S.j = G.j.filter(p => p.eq === e); S.plus = []; for (const k of ['tirs', 'dangers', 'zones']) { S[k] = G[k].filter(o => this.eqDe(o) === e); if (adv && k !== 'zones') for (const o of G[k]) if (o.ami && this.eqDe(o) !== e) { o.ami = 0; o.adv = 1; A.push(o); S[k].push(o); } }
     this.zAdv = adv ? G.zones.filter(z => this.eqDe(z) !== e) : []; const D = {}; for (const k in S) { D[k] = new Set(S[k]); this[k] = S[k]; }
@@ -62,11 +63,11 @@ const cacheDe = (M, moi, p) => p.eq !== moi.eq && !p.tombe && actif(M, p, 'voile
   },
   /* à l'écran : les tirs d'en face ont l'air dangereux, les doublures ne se dessinent pas, un adversaire voilé disparaît */
   montrer(moi, f) {
-    if (this.mode !== 'duel' || !moi) return f(); const mo = this.mo, j = this.j, A = []; for (const o of [...this.tirs, ...this.dangers]) if (o.ami && this.eqDe(o) !== moi.eq) { o.ami = 0; A.push(o); }
+    if (!this.pvp || !moi) return f(); const mo = this.mo, j = this.j, A = []; for (const o of [...this.tirs, ...this.dangers]) if (o.ami && this.eqDe(o) !== moi.eq) { o.ami = 0; A.push(o); }
     this.cris = mo.filter(m => m.k === 'cristal'); this.poserCri(this.cris); this.poserFla(); this.mo = []; if (!this.demo) this.j = j.filter(p => p === moi || !cacheDe(this, moi, p)); try { return f(); } finally { this.mo = mo; this.j = j; for (const o of A) o.ami = 1; }
   },
   etage() {
-    if (this.mode !== 'duel') return eta0.call(this); this.prof++; this.sc = this.sc || [0, 0]; this.us = this.us || 1; for (const p of this.j) useD(p, this.us); this.entr = 0; this.fendu = 0; this.vide(); this.tEt = 0; this.souffle = 0; const r = this.r = new Hasard(this.graine + ':duel' + this.prof), T0 = [0, 1].map(e => this.j.filter(p => p.eq === e).length), deux = this.j.length > 2, trois = this.j.length > 4, taille = q => Math.min(3, Math.max(1, q)) - 1; let L;
+    if (!this.pvp) { if (this.course) return this.etageCourse(); this.cou = null; return eta0.call(this); } this.prof++; this.sc = this.sc || [0, 0]; this.us = this.us || 1; for (const p of this.j) useD(p, this.us); this.entr = 0; this.fendu = 0; this.vide(); this.tEt = 0; this.souffle = 0; const r = this.r = new Hasard(this.graine + ':duel' + this.prof), T0 = [0, 1].map(e => this.j.filter(p => p.eq === e).length), deux = this.j.length > 2, trois = this.j.length > 4, taille = q => Math.min(3, Math.max(1, q)) - 1; let L;
     /* chaque manche a son terrain : taille, place des camps, salles et piliers changent. Jamais deux fois la même forme de suite */
     const F = r.choix(FORMES_D[trois ? 2 : deux ? 1 : 0].filter(f => f !== this.fmD)), [n, m, cp] = F, h = m >> 1, g = n >> 1; this.fmD = F;
     const li0 = this.lieu; this.lieu = r.choix(['crypte', 'biblio', 'arsenal', 'palais', 'cerisier', 'temple', 'jardin', 'corail', 'ruche', 'champi'].filter(k => LIEUX[k] && !LIEUX[k].glisse && !LIEUX[k].rebond && !LIEUX[k].feu && k !== li0));
@@ -95,7 +96,7 @@ const cacheDe = (M, moi, p) => p.eq !== moi.eq && !p.tombe && actif(M, p, 'voile
   },
   /* place de départ (et de retour) : devant le camp, du côté de la salle */
   camp(p) { const C = this.cp[p.eq], l = this.j.filter(q => q.eq === p.eq), s = (l.indexOf(p) - (l.length - 1) / 2) * (l.length > 2 ? 76 : 148), q = { x: C.x + C.dx * 128 - C.dy * s, y: C.y + C.dy * 128 + C.dx * s }; this.L.pousse(q, R_J + 2); return q; },
-  placer(p, x, y, debut) { if (this.mode !== 'duel') return plac0.call(this, p, x, y, debut); const q = this.camp(p); this.ev(p.id, { t: 'place', x: q.x, y: q.y, debut, arm: debut && this.prof > 1 ? 1 : 0 }); },
+  placer(p, x, y, debut) { if (!this.pvp) return plac0.call(this, p, x, y, debut); const q = this.camp(p); this.ev(p.id, { t: 'place', x: q.x, y: q.y, debut, arm: debut && this.prof > 1 ? 1 : 0 }); },
   /* les doublures suivent les joueurs */
   syncDuel() {
     for (const [i, p] of this.j.entries()) { let m = this.mo.find(q => q.k === 'rival' && q.pid === p.id); if (!m) { m = { id: this.nid++, k: 'rival', pid: p.id, r: R_J, s: 'va', t: 0, v: 0, vx: 0, vy: 0, eto: 0, gel: 0, brul: 0, fr: 0, nf: 0, dort: 0, cd: 0, acc: 0, ix: 0, iy: 0, tH: 0 }; this.mo.push(m); } m.lien = i; m.eq = p.eq; m.x = m.x0 = p.x; m.y = m.y0 = p.y; m.a = p.a; m.pvm = this.pvD[p.eq] * this.us * (p.robot ? DUEL.bot[0] * (1 - (1 - DUEL.aide[0]) * aideD(this, p)) : 1); m.pv = Math.max(.01, p.pv / p.pvm * m.pvm - m.acc); m.nt = p.tombe || actif(this, p, 'phase') ? 1 : 0; }
@@ -115,7 +116,7 @@ const cacheDe = (M, moi, p) => p.eq !== moi.eq && !p.tombe && actif(M, p, 'voile
     }
   },
   pas(dt) {
-    if (this.mode !== 'duel') return pas0.call(this, dt); if (this.fini) return;
+    if (!this.pvp) return pas0.call(this, dt); if (this.fini) return;
     /* une minute de plus : tout le monde, les cristaux et la pose s'usent ensemble, la partie finit toujours */ { const u = Math.max(DUEL.useMin, 1 - DUEL.use * /* en cinq manches, l'usure va moins vite */ 3 / Math.max(3, this.duN || 3) * Math.floor(this.T / VIT / 60)); if (u < this.us - .001) { const k = u / this.us; this.us = u; for (const p of this.j) useD(p, u); for (const m of this.mo) if (m.k === 'cristal') { m.pv *= k; m.pvm *= k; } this.tous({ t: 'msg', k: 'use', u }); } }
     if (this.entr > 0) { /* entre deux manches : plus rien ne blesse, puis un nouveau terrain */ this.T += dt; this.tEt += dt; this.syncDuel(); if ((this.entr -= dt) <= 0) this.etage(); return; } this.recolte(); this.promener(dt); this.T += dt; this.tEt += dt; this.syncDuel(); const T = this.T, L = this.L; this.majSol(dt);
     for (const e of [0, 1]) {
@@ -142,7 +143,7 @@ const cacheDe = (M, moi, p) => p.eq !== moi.eq && !p.tombe && actif(M, p, 'voile
   chifD(p) { return { tues: p.tues || 0, dmg: Math.round(p.dmgT || 0), parf: p.parfT || 0, div: p.divT || 0, rel: p.relN || 0, recu: Math.round(p.recu || 0), gem: p.gemT || 0 }; },
   /* assez de manches gagnées et c'est fini ; sinon, l'animation, les statistiques, puis le joueur 1 lance un nouveau terrain (Jeu.suivante). Sans personne, il vient tout seul */
   finManche(c, qui) {
-    /* ce que montre la fin de manche : le cristal brisé, le camp où la flamme brûle, ou les joueurs à terre */ { const pe = 1 - this.gag, o = c === 'cristal' ? this.mo.filter(m => m.k === 'cristal' && m.eq === pe) : c === 'flamme' ? this.objets.filter(o => o.k === 'but' && o.eq === pe) : c === 'gemmes' ? this.j.filter(p => p.id === qui) : this.j.filter(p => p.eq === pe).sort((a, b) => b.tTombe - a.tTombe); this.tous({ t: 'msg', k: 'scene', c, gag: this.gag, l: o.map(q => [Math.round(q.x), Math.round(q.y)]) }); }
+    /* ce que montre la fin de manche : le cristal brisé, le camp où la flamme brûle, ou les joueurs à terre */ { const pe = 1 - this.gag, o = c === 'cristal' ? this.mo.filter(m => m.k === 'cristal' && m.eq === pe) : c === 'flamme' ? this.objets.filter(o => o.k === 'but' && o.eq === pe) : c === 'gemmes' ? this.j.filter(p => p.id === qui) : c === 'course' ? this.j.filter(p => p.eq === this.gag && !p.tombe) : this.j.filter(p => p.eq === pe).sort((a, b) => b.tTombe - a.tTombe); this.tous({ t: 'msg', k: 'scene', c, gag: this.gag, l: o.map(q => [Math.round(q.x), Math.round(q.y)]) }); }
     this.sc = this.sc.map((v, e) => v + (e === this.gag ? 1 : 0)); if (this.sc[this.gag] >= this.besoin()) return this.fin(c, qui); this.entr = DUEL.entre * VIT; this.tirs = []; this.dangers = []; this.zones = []; this.plus = []; this.fus = []; for (const o of this.objets.filter(o => o.k === 'mine')) this.ote(o); this.tous({ t: 'msg', k: 'manche', T: (this.tEt) / VIT, js: this.j.map(p => { const a = this.chifD(p), b = p.dM || {}; for (const k in a) a[k] = Math.max(0, a[k] - (b[k] || 0)); return { id: p.id, eq: p.eq, nom: p.nom, coul: p.coul, ...a }; }), c, gag: this.gag, sc: this.sc, n: this.prof });
   },
   /* les cristaux se promènent sans arrêt, chacun vers des endroits au hasard de sa moitié du terrain. En 1 contre 1, ils vont plus vite et se rejoignent de temps en temps au centre */
@@ -188,9 +189,9 @@ const cacheDe = (M, moi, p) => p.eq !== moi.eq && !p.tombe && actif(M, p, 'voile
   },
   lacher(p, a, v = 160) { const B = this.ballon; if (a === undefined) a = this.hz.n() * TAU; Object.assign(B, { x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, p: 0, t: 0, av: 0, de: p.id, deT: this.T, deD: .8 }); },
   /* entre joueurs, tous les soins valent deux fois moins */
-  soigne(p, v) { return soi0.call(this, p, this.mode === 'duel' ? v * DUEL.soin : v); },
-  soinDe(p) { const v = sde0.call(this, p); return this.mode === 'duel' ? Math.round(v * DUEL.soin) : v; },
-  danger(o) { const h = dan0.call(this, o); if (this.mode === 'duel' && !h.dmg) h.dmg = 22; return h; },
+  soigne(p, v) { return soi0.call(this, p, this.pvp ? v * DUEL.soin : v); },
+  soinDe(p) { const v = sde0.call(this, p); return this.pvp ? Math.round(v * DUEL.soin) : v; },
+  danger(o) { const h = dan0.call(this, o); if (this.pvp && !h.dmg) h.dmg = 22; return h; },
   /* un coup d'une équipe sur une doublure ou un cristal */
   frapper(m, d, p, o = {}) {
     if (m.k !== 'rival' && m.k !== 'cristal') return fr0.call(this, m, d, p, o); if (m.pv <= 0) return; if (m.nt) { if (!o.doux) this.fx('inv', m.x, m.y); return; }
@@ -209,10 +210,10 @@ const cacheDe = (M, moi, p) => p.eq !== moi.eq && !p.tombe && actif(M, p, 'voile
     m.dg = (m.dg || 0) + d; if (this.T - (m.tD || -9) > .12) { m.tD = this.T; this.tous({ t: 'deg', x: Math.round(m.x), y: Math.round(m.y - m.r), v: Math.max(1, Math.round(m.dg)), c: o.crit ? 1 : 0, m: m.id }); m.dg = 0; } if (this.T - (m.tAl || -99) > 9) { m.tAl = this.T; this.tous({ t: 'msg', k: 'criA', eq: m.eq }); }
   },
   /* renvoyer le tir d'un joueur : il repart un peu plus fort, pas trois fois plus comme contre les monstres */
-  renvoyer(b, a, p) { if (this.mode !== 'duel') return ren0.call(this, b, a, p); const d = b.dmg; ren0.call(this, b, a, p); b.dmg = d * 1.3; b.adv = 0; },
-  pouvoir(p, a) { const n = p.nPou || 0, v = pou0.call(this, p, a); if (this.mode === 'duel' && (p.nPou || 0) > n) { /* les doubles ne trompent pas un joueur aussi longtemps qu'un monstre : on disparaît aussi un instant */ const q = sortDe(p)[0]; if (q === 'Foule') this.buffer(p, 'voile', 3.5); if (q === 'Double piégé') this.buffer(p, 'voile', 2); } return v; },
+  renvoyer(b, a, p) { if (!this.pvp) return ren0.call(this, b, a, p); const d = b.dmg; ren0.call(this, b, a, p); b.dmg = d * 1.3; b.adv = 0; },
+  pouvoir(p, a) { const n = p.nPou || 0, v = pou0.call(this, p, a); if (this.pvp && (p.nPou || 0) > n) { /* les doubles ne trompent pas un joueur aussi longtemps qu'un monstre : on disparaît aussi un instant */ const q = sortDe(p)[0]; if (q === 'Foule') this.buffer(p, 'voile', 3.5); if (q === 'Double piégé') this.buffer(p, 'voile', 2); } return v; },
   action(p, a) {
-    if (this.mode !== 'duel') return act0.call(this, p, a); if (a.t === 'fusee' || a.t === 'piege') return; if (a.t === 'lance') { const B = this.ballon; if (B && B.p === p.id) { B.x = a.x; B.y = a.y; this.lacher(p, a.a, 760); } return; }
+    if (!this.pvp) return act0.call(this, p, a); if (a.t === 'fusee' || a.t === 'piege') return; if (a.t === 'lance') { const B = this.ballon; if (B && B.p === p.id) { B.x = a.x; B.y = a.y; this.lacher(p, a.a, 760); } return; }
     this.chezEq(p.eq, () => act0.call(this, p, a), 1); const mo = this.moT || this.mo, js = this.jT || this.j; for (const [id, D, de] of this.epi || []) { const m = mo.find(q => q.pid === id), v = js.find(q => q.id === de); if (m && v) this.toucher(m, D, null, { x: v.x, y: v.y }); } this.epi = null;
     if (a.t === 'fx' && a.k === 'mal') this.tous({ t: 'deg', x: Math.round(a.x), y: Math.round(a.y - 18), v: Math.round(a.v), c: 0, m: 0 });
     if (a.t === 'tombe') { const m = mo.find(q => q.pid === p.id), q = m && this.T - (m.derT ?? -99) < 8 && js.find(q => q.id === m.derP); this.st.tues++; if (q) { q.tues = (q.tues || 0) + 1; q.maxS = Math.max(q.maxS || 0, (q.serie || 0) + 1); this.ev(q.id, { t: 'tue', k: 'rival' }); if (actif(this, q, 'explo')) this.danger({ ami: 1, x: p.x, y: p.y, r: 96, t: .12, d: .05, k: 'bombe', mo: q.exD || 60, pj: q.id, pou: 1, libre: 1 }); } }
@@ -220,20 +221,20 @@ const cacheDe = (M, moi, p) => p.eq !== moi.eq && !p.tombe && actif(M, p, 'voile
 }); }
 /* chaque appareil calcule son joueur « chez » son équipe */
 { const m0 = majJoueur, r0 = recevoirJoueur, jo0 = Robot.prototype.jouer, ch0 = Robot.prototype.choisir, ci0 = Robot.prototype.cibler, me0 = Robot.prototype.menaces, ve0 = Robot.prototype.veutPouvoir;
-  majJoueur = (M, p, I, dt, act) => M.mode === 'duel' ? M.chezEq(p.eq, () => m0(M, p, I, dt, act), 1) : m0(M, p, I, dt, act);
-  recevoirJoueur = (M, p, e, act) => { if (M.mode !== 'duel') return r0(M, p, e, act);
+  majJoueur = (M, p, I, dt, act) => M.pvp ? M.chezEq(p.eq, () => m0(M, p, I, dt, act), 1) : m0(M, p, I, dt, act);
+  recevoirJoueur = (M, p, e, act) => { if (!M.pvp) return r0(M, p, e, act);
     if (e.t === 'choc') { if (!p.tombe && p.dashT <= 0) { p.kx += e.x; p.ky += e.y; } return; } if (e.t === 'porte') { if (!p.tombe) { p.x = e.x; p.y = e.y; p.vx = p.vy = p.kx = p.ky = 0; p.tire = null; M.L.pousse(p, R_J); } return; } if (e.t === 'place' && e.arm && CLASSES[p.cl]) p.armes = CLASSES[p.cl].arm.map(k => ({ k, n: 1, r: 0, w: [] }));
     M.chezEq(p.eq, () => { if (e.t !== 'touche') return r0(M, p, e, act); /* pas d'instant d'invincibilité entre deux coups ; un petit coup continu ne donne pas d'esquive parfaite */ if (p.inv > 0 && e.v < 6) return; const v = p.pv, kx = p.kx, ky = p.ky; blesser(M, p, e.v, e.x, e.y, act, 0); if (p.pv < v) { p.inv = 0; p.kx = kx; p.ky = ky; } }, 1); };
   Object.assign(Robot.prototype, {
-    jouer(M, p, dt) { if (M.mode !== 'duel') return jo0.call(this, M, p, dt); const I = M.chezEq(p.eq, () => jo0.call(this, M, p, dt), 1), B = M.ballon;
+    jouer(M, p, dt) { if (!M.pvp) return jo0.call(this, M, p, dt); const I = M.chezEq(p.eq, () => jo0.call(this, M, p, dt), 1), B = M.ballon;
       /* il porte la flamme et souffre : il la passe à son coéquipier mieux placé */ if (B && B.p === p.id && (this.tPa = (this.tPa || .5) - dt) < 0) { this.tPa = .4; const q = M.j.find(q => q !== p && q.eq === p.eq && !q.tombe), o = M.objets.find(o => o.k === 'but' && o.eq !== p.eq); if (q && dist(p.x, p.y, q.x, q.y) < 360 && dist(q.x, q.y, o.x, o.y) < dist(p.x, p.y, o.x, o.y) - 60 && M.L.vue(p.x, p.y, q.x, q.y) && (B.bl > .07 || p.pv < p.pvm * .4)) { I.a = p.a = Math.atan2(q.y + q.vy * .3 - p.y, q.x + q.vx * .3 - p.x); I.fusee = true; } } return I; },
-    cibler(M, p) { if (M.mode !== 'duel') return ci0.call(this, M, p); if (M.ballon && M.ballon.p === p.id) { this.cib = null; return null; } const l = M.mo, T = M.jT || M.j; M.mo = l.filter(m => m.k !== 'rival' || !cacheDe(M, p, T.find(q => q.id === m.pid) || p)); const b = ci0.call(this, M, p); M.mo = l;
+    cibler(M, p) { if (!M.pvp) return ci0.call(this, M, p); if (M.ballon && M.ballon.p === p.id) { this.cib = null; return null; } const l = M.mo, T = M.jT || M.j; M.mo = l.filter(m => m.k !== 'rival' || !cacheDe(M, p, T.find(q => q.id === m.pid) || p)); const b = ci0.call(this, M, p); M.mo = l;
       /* celui qui porte la flamme passe avant tout le monde */ const B = M.ballon, c = B && B.p && M.mo.find(m => m.k === 'rival' && m.pid === B.p && !m.nt); if (c && !(M.ob('cristal') && this.gardeC && b && b !== c && this.dm < dist(c.x, c.y, p.x, p.y) + 120) && dist(c.x, c.y, p.x, p.y) < 470 && M.L.vue(c.x, c.y, p.x, p.y)) { this.cib = c; this.dm = dm(c, p.x, p.y); this.vm = true; return c; } return b; },
     /* les zones d'en face se voient à l'écran : le robot les évite comme un joueur */
-    menaces(M, p) { const l = me0.call(this, M, p); if (M.mode === 'duel') for (const z of M.zAdv || []) if ((z.d || z.dps || z.une || z.zap || z.vieil) && !['tourelle', 'echo', 'esprit', 'arbre', 'pylone', 'leurre'].includes(z.k) && dist(z.x, z.y, p.x, p.y) < z.r + 160) l.push([0, .95, (t, x, y) => dist(x, y, z.x + (z.vx || 0) * t, z.y + (z.vy || 0) * t) < z.r + R_J + 5, 14, 1]); return l; },
-    veutPouvoir(M, p, m) { if (M.mode !== 'duel') return ve0.call(this, M, p, m); this.plein = (this.plein || 0) + .3; const v = p.pv / p.pvm, pres = m && this.dm < 260, S = sortDe(p)[3]; return S === 'a' || S === 'f' ? pres && (m.k === 'rival' || this.plein > 5) : S === 's' ? v < .5 : pres && (v < .7 || this.plein > 9); },
+    menaces(M, p) { const l = me0.call(this, M, p); if (M.pvp) for (const z of M.zAdv || []) if ((z.d || z.dps || z.une || z.zap || z.vieil) && !['tourelle', 'echo', 'esprit', 'arbre', 'pylone', 'leurre'].includes(z.k) && dist(z.x, z.y, p.x, p.y) < z.r + 160) l.push([0, .95, (t, x, y) => dist(x, y, z.x + (z.vx || 0) * t, z.y + (z.vy || 0) * t) < z.r + R_J + 5, 14, 1]); return l; },
+    veutPouvoir(M, p, m) { if (!M.pvp) return ve0.call(this, M, p, m); this.plein = (this.plein || 0) + .3; const v = p.pv / p.pvm, pres = m && this.dm < 260, S = sortDe(p)[3]; return S === 'a' || S === 'f' ? pres && (m.k === 'rival' || this.plein > 5) : S === 's' ? v < .5 : pres && (v < .7 || this.plein > 9); },
     choisir(M, p) {
-      if (M.mode !== 'duel') return ch0.call(this, M, p); if (this.t > 0 && this.but && !(this.but.ob && !M.objets.includes(this.but.ob))) { if (this.but.ob) { this.but.x = this.but.ob.x; this.but.y = this.but.ob.y; } return this.but; } this.t = .3; const L = M.L, D = M.fluxDe(p), dd = o => D[L.id(borne(caseDe(o.x), 0, L.n - 1), borne(caseDe(o.y), 0, L.m - 1))], but = (o, x) => this.but = { x: o.x, y: o.y, ...x }, v = p.pv / p.pvm, i = M.j.indexOf(p);
+      if (!M.pvp) return ch0.call(this, M, p); if (this.t > 0 && this.but && !(this.but.ob && !M.objets.includes(this.but.ob))) { if (this.but.ob) { this.but.x = this.but.ob.x; this.but.y = this.but.ob.y; } return this.but; } this.t = .3; const L = M.L, D = M.fluxDe(p), dd = o => D[L.id(borne(caseDe(o.x), 0, L.n - 1), borne(caseDe(o.y), 0, L.m - 1))], but = (o, x) => this.but = { x: o.x, y: o.y, ...x }, v = p.pv / p.pvm, i = M.j.indexOf(p);
       /* comme un joueur, il ne sait pas où sont les adversaires qu'il ne voit pas : il se souvient quatre secondes de l'endroit où il les a vus */ const me9 = this.mem = this.mem || new Map(), ri = M.mo.filter(m => m.k === 'rival' && !m.nt && !cacheDe(M, p, (M.jT || M.j).find(q => q.id === m.pid) || p)).map(m => { if (this.rate === undefined || dist(m.x, m.y, p.x, p.y) < 620 && L.vue(p.x, p.y, m.x, m.y)) { me9.set(m.pid, { x: m.x, y: m.y, T: M.T }); return m; } const s = me9.get(m.pid); return s && M.T - s.T < 4 && M.T >= s.T ? { ...m, x: s.x, y: s.y } : null; }).filter(Boolean).sort((a, b) => dd(a) + a.pv / a.pvm * 3 - dd(b) - b.pv / b.pvm * 3), cr = M.mo.find(m => m.k === 'cristal'), mien = M.objets.find(o => o.k === 'cristal' && o.eq === p.eq), pris = o => M.j.some(q => q !== p && !q.tombe && dist(q.x, q.y, o.x, o.y) < dist(p.x, p.y, o.x, o.y) && q.pv < p.pv);
       const B0 = M.ballon, c = M.objets.filter(o => o.k === 'coeur' && !pris(o)).sort((a, b) => dd(a) - dd(b))[0]; if (c && v < (dd(c) < 3 ? .8 : .55)) return but(c, { ob: c });
       const ko = M.j.find(q => q !== p && q.tombe && dd(q) < 5 && (q.autoT || 0) > dd(q) * .8 + 2); if (ko && !ri.some(m => dist(m.x, m.y, ko.x, ko.y) < 170) && !(M.ballon && M.ballon.p === p.id)) return but(ko, { ami: ko });

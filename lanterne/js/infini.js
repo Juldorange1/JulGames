@@ -2,7 +2,7 @@
 'use strict';
 const PV_J = 150, REL_R = 75, SALLES_ARMES = 10;
 /* force des monstres selon l'étage du mode Infini : doucement jusqu'à l'étage 20, puis un peu plus vite que le personnage */
-const DURINF = [.005, .004, .002], plusInf = (P, k) => 1 + DURINF[k] * Math.max(0, P - 20), pvInf = P => (1 + .06 * (P - 1)) * (1 + .003 * (P - 1)) * plusInf(P, 0), dgInf = P => (1 + .036 * (P - 1) + .00012 * (P - 1) ** 2) * plusInf(P, 1);
+const DURINF = [.005, .004, .002], plusInf = (P, k) => 1 + DURINF[k] * Math.max(0, P - 20), pvInf = P => (1 + .0085 * Math.max(0, P - 15)) * (1 + .06 * (P - 1)) * (1 + .003 * (P - 1)) * plusInf(P, 0), dgInf = P => (1 + .036 * (P - 1) + .00012 * (P - 1) ** 2) * plusInf(P, 1);
 const ST0 = { fo: 1, pvm: PV_J, ar: 1, cad: 1, das: 1, vit: 1, crit: 0, croc: 0, mir: 0, inv: 1, rage: 0, xp: 1, ch: 1, tro: 0, sab: 0, eti: 0, her: 0 };
 /* talents : un point par niveau, aucun plafond */
 const TALENTS = {
@@ -62,12 +62,14 @@ function armesClasse(d, cl) { if (d.max <= 1 && d.niv <= 1 && CLASSES[cl]) garde
 function defiJour(cle) {
   /* jamais facile : Cauchemar ou Enfer, avec deux altérations, dont au moins une qui complique vraiment */
   const h = new Hasard('defi:' + cle), a = h.melange(LISTE_ARMES.slice()), mut = h.choix(['geants', 'elites', 'nuit', 'rapides', 'vagues', 'pieges']);
-  return { rob: h.ent(0, 1), diff: h.poids({ cauchemar: 3, enfer: 2 }), armes: [a[0], a[1]], cl: h.choix(LISTE_CLASSES), so: h.ent(0, 19), mut, mut2: h.choix(Object.keys(ALTER).filter(k => k !== mut)), lieu: h.choix(['crypte', 'racines', 'inonde', 'forge', 'cristal', 'horloge', 'nuit', 'arsenal']) };
+  return { rob: h.ent(0, 1), diff: h.poids({ cauchemar: 3, enfer: 2 }), armes: [a[0], a[1]], cl: h.choix(LISTE_CLASSES), so: h.ent(0, 19), mut, mut2: h.choix(ALTER_H.filter(k => k !== mut)), lieu: h.choix(['crypte', 'racines', 'inonde', 'forge', 'cristal', 'horloge', 'nuit', 'arsenal']) };
 }
 
 /* ───── salles spéciales du mode Infini ───── coffre, autel, stèle : tout se fait en restant à côté */
 Object.assign(Monde.prototype, {
   gagne(x) { if (this.mode !== 'infini') return; this.gx = (this.gx || 0) + x; /* versé souvent : quitter ou perdre la connexion ne fait presque rien perdre */ if (this.T - (this.tGain || 0) > 10) { this.tGain = this.T; this.verser(); } },
+  /* une arme trouvée : les raretés sans fin n'existent qu'ici */
+  tireA(hz, n, min = 0, ch = 1) { return this.mode === 'infini' ? tirerInf(hz, this.prof, min, ch / (1 + .03 * this.prof)) : tirerArme(hz, n, min, ch); },
   verser() { if (this.gx > 0) this.tous({ t: 'gain', x: Math.round(this.gx) }); this.gx = 0; },
   /* toutes les dix salles finies, même en plusieurs parties, les deux armes changent au hasard ; la rareté reste */
   brasser(prem) { if (this.mode !== 'infini' || prem) return; this.salles = (this.salles || 0) + 1; if (this.salles < SALLES_ARMES) return; this.salles = 0; for (const p of this.j) { const l = this.hz.melange(LISTE_ARMES.filter(k => !p.armes.some(a => a && a.k === k))).slice(0, 2); this.ev(p.id, { t: 'brasse', l }); } },
@@ -78,12 +80,12 @@ Object.assign(Monde.prototype, {
   },
   majSalle(o, k, pr, dt) {
     const P = this.prof;
-    if (o.k === 'coffre') { o.av = borne((o.av || 0) + (pr ? dt / 1.3 : -dt), 0, 1); if (o.av < 1) return; this.gagne(rente(P) * .45); this.ote(o, pr); this.fx('depot', o.x, o.y); if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x, y: o.y }); return; }
+    if (o.k === 'coffre') { o.av = borne((o.av || 0) + (pr ? dt / 1.3 : -dt), 0, 1); if (o.av < 1) return; this.gagne(rente(P) * .45); this.ote(o, pr); this.fx('depot', o.x, o.y); if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...this.tireA(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x, y: o.y }); return; }
     if (o.act) {
       /* deux assauts : des élites, puis un champion et sa garde. Chacun doit être battu à temps, sinon le défi se referme */
       const reste = this.mo.some(m => m.stele === o.id); if (this.T < o.act + 2) return; if (reste) { o.av = borne(1 - (this.T - o.act) / 50, .01, 1); if (this.T < o.act + 50) return; for (const m of this.mo) if (m.stele === o.id) m.stele = 0; this.fx('dispar', o.x, o.y); this.tous({ t: 'msg', k: 'steleP' }); this.ote(o); return; }
       if (!o.ph) { o.ph = 1; o.act = this.T; this.tous({ t: 'msg', k: 'stele2' }); this.fx('assaut', o.x, o.y, { ty: 2 }); this.assautStele(o, 1); return; }
-      this.gagne(rente(P) * 1.3); this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 2 * this.chance), x: o.x + 60, y: o.y }); this.ajoute({ k: 'coeur', x: o.x, y: o.y }); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'stele' }); this.ote(o); return; }
+      this.gagne(rente(P) * 1.3); this.ajoute({ k: 'arme', ...this.tireA(this.hz, this.nivA, 1, 2 * this.chance), x: o.x + 60, y: o.y }); this.ajoute({ k: 'coeur', x: o.x, y: o.y }); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'stele' }); this.ote(o); return; }
     o.av = borne((o.av || 0) + (pr ? dt / 1.1 : -dt * .5), 0, 1); if (o.av < 1) return;
     if (o.k === 'autel') { this.tous({ t: 'ben', k: o.b }); for (const p of this.j) this.ev(p.id, { t: 'ben', k: o.b }); this.fx('secours', o.x, o.y); this.failleVers(o, 2.4 + this.pN * .38, this.hz.ent(1, 6)); if (P > 6) this.plus.push({ t: 4, f: () => { if (this.prof === P) this.failleVers(o, 1.8 + this.pN * .3); } }); this.ote(o); return; }
     o.act = this.T; o.av = 0; this.maj(o); this.fx('assaut', o.x, o.y, { ty: 2 }); this.assautStele(o, 0);

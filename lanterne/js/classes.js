@@ -120,7 +120,7 @@ Object.assign(Monde.prototype, {
   },
   ouvreTresor(o, p) {
     this.ote(o, p); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'tresorG', p: p.id }); this.evt = null; for (const q of this.j) q.chg = Math.min(1, (q.chg || 0) + .5); if (this.mode === 'fuite') this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y }); this.pts += 80 * this.prof; this.gagne(rente(this.prof) * .4);
-    if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x - 30, y: o.y }); if (this.hz.chance(.5)) this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y });
+    if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...this.tireA(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x - 30, y: o.y }); if (this.hz.chance(.5)) this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y });
   },
   /* Fuite : le temps qu'un nouvel étage rajoute, d'après la longueur du chemin ; de plus en plus serré */
   tempsMax(dmax) { return this.mode === 'fuite' ? (5 + dmax * (.5 + .9 * Math.exp(-(this.prof - 1) / 8))) * VIT / Math.sqrt(this.D.nb) : 0; },

@@ -67,7 +67,7 @@ function perdre(p, n, act) { p.pv -= n; p.soinT = 0; if (p.pv <= 0) choir(p, act
 function choir(p, act) { if (p.buf.sursaut > p.mT) { p.buf.sursaut = 0; p.pv = Math.round(p.pvm * .35); p.inv = 1.5; act({ t: 'sursaut' }); return; } p.pv = 0; p.tombe = true; p.tTombe = 0; p.inc = null; p.tire = null; act({ t: 'tombe' }); }
 
 function attaquer(M, p, i, feu, dt, act) {
-  const A = p.armes[i], h = p.h[i], k = A.k, W = ARMES[k], cont = k === 'flammes' || k === 'lentille', cad = (pouvoir(A, 'vif') ? 1 / RARETES[A.r || 0].m : 1) * p.s.cad * p.k.cad / (actif(M, p, 'elan') ? 1.33 : 1) / (actif(M, p, 'fureur') ? 1.5 : 1);
+  const A = p.armes[i], h = p.h[i], k = A.k, W = ARMES[k], cont = k === 'flammes' || k === 'lentille', cad = (pouvoir(A, 'vif') ? 1 / vitRar(A.r) : 1) * p.s.cad * p.k.cad / (actif(M, p, 'elan') ? 1.33 : 1) / (actif(M, p, 'fureur') ? 1.5 : 1);
   const tire = (o = {}) => {
     let b = 1; if (!cont) { if (p.boost > 0) { b = 2.2 + p.s.mir; p.boost = 0; } /* enchaînement : alterner les deux armes */ if (p.derM !== i && p.tps - p.derT < .8) { b *= 1.25; o.en = 1; } p.derM = i; p.derT = p.tps; }
     h.att = 0; act({ t: 'att', k, i, n: A.n, r: A.r || 0, w: A.w, x: p.x, y: p.y, a: p.a, b, f: (forceJ(p) * forceEq(M, p) * (p.s.crit + p.k.crit && Math.random() < p.s.crit + p.k.crit ? 2 : 1)), ...o });
@@ -204,5 +204,6 @@ function recevoirJoueur(M, p, e, act) {
     if (ici >= 0) { const v = p.armes[ici]; s = ici; if (v.r > N.r) { N.r = v.r; N.w = v.w; } N.n = Math.max(v.n, N.n) + 1; act({ t: 'fx', k: 'fusion', x: p.x, y: p.y, v: N.r }); }
     const v = p.armes[s]; p.armes[s] = N; p.h[s] = mainNeuve(); p.maxRar = Math.max(p.maxRar || 0, N.r); if (v && ici < 0) act({ t: 'jette', a: v.k, n: v.n, r: v.r, w: v.w });
   } else if (e.t === 'forge') { for (const a of p.armes) if (a) a.n += e.v; p.forgeT = p.tps;
+  } else if (e.t === 'rendu') { rendreJoueur(p, e); M.T0 = M.T0 ?? M.T;
   } else if (e.t === 'place') { const g = { pv: p.pv, tombe: p.tombe }; p.neuf(); p.x = e.x; p.y = e.y; p.inv = 1.5; p.pv = e.debut ? p.pvm : Math.min(p.pvm, (g.tombe ? p.pvm * .3 : g.pv) + p.pvm * .12); p.tpSur = 0; if (!e.debut) p.fusees = Math.min(4, p.fusees + 1); }
 }

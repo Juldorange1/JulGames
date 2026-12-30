@@ -26,11 +26,11 @@
 /* un bot ne fait que ce qu'un joueur ferait : il voit les gemmes au sol et celles que chacun porte à l'écran */
 { const ch0 = Robot.prototype.choisir, ci0 = Robot.prototype.cibler; Object.assign(Robot.prototype, {
   cibler(M, p) {
-    if (M.mode === 'duel' && p.gem >= 5) { this.cib = null; return null; } const b = ci0.call(this, M, p); if (M.mode !== 'duel' || !M.ob('gemmes') || M.ballon && M.ballon.p === p.id) return b;
+    if (M.pvp && p.gem >= 5) { this.cib = null; return null; } const b = ci0.call(this, M, p); if (!M.pvp || !M.ob('gemmes') || M.ballon && M.ballon.p === p.id) return b;
     /* celui qui porte beaucoup de gemmes passe avant les autres */ const J = M.jT || M.j, T = M.mo.filter(m => m.k === 'rival' && !m.nt && (J.find(q => q.id === m.pid) || {}).gem >= 3 && dist(m.x, m.y, p.x, p.y) < 430 && !cacheDe(M, p, J.find(q => q.id === m.pid)) && M.L.vue(m.x, m.y, p.x, p.y)).sort((a, b) => J.find(q => q.id === b.pid).gem - J.find(q => q.id === a.pid).gem)[0]; if (T && T !== b) { this.cib = T; this.dm = dm(T, p.x, p.y); this.vm = true; return T; } return b;
   },
   choisir(M, p) {
-    if (M.mode !== 'duel' || !M.ob('gemmes') || M.ballon && M.ballon.p === p.id) return ch0.call(this, M, p);
+    if (!M.pvp || !M.ob('gemmes') || M.ballon && M.ballon.p === p.id) return ch0.call(this, M, p);
     if (this.t > 0 && this.but && !(this.but.ob && !M.objets.includes(this.but.ob))) return ch0.call(this, M, p);
     /* plusieurs objectifs : il en suit un pour quelques secondes, et change si une gemme de plus gagne ou fait perdre */
     const O = objD(M.duT), J = M.jT || M.j, viv = M.j.filter(q => !q.tombe), g = p.gem || 0, me = Math.max(0, ...J.filter(q => q.eq !== p.eq && !q.tombe).map(q => q.gem || 0)); if (M.T > (this.tFo || 0)) { this.tFo = M.T + 8 + this.hz.n() * 6; this.nFo = (this.nFo ?? viv.indexOf(p) + M.prof) + 1; } const B = M.ballon, por = B && B.p && J.find(q => q.id === B.p);
