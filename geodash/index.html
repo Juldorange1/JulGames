@@ -7593,13 +7593,31 @@ function vidRevoir(v){
   const s = rleLire(v.seq); s.sub = true; s.video = true; s.vieux = !v.phys; startWatch(s);
 }
 const b64u = u8=>{ let s = ''; for(let i=0;i<u8.length;i+=8192) s += String.fromCharCode.apply(null, u8.subarray(i,i+8192)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+// Lien court : la partie est rangée sur textdb.dev (stockage public et gratuit, sans compte, le même que La Lanterne) sous un code de 5 lettres
+// tiré de son contenu : la même partie donne toujours le même lien, et une partie changée par quelqu'un d'autre est refusée à la lecture.
+const VID_URL = 'https://textdb.dev/api/data/geodash-v1-', VID_SITE = /\.github\.io$/.test(location.hostname) ? location.origin+location.pathname.replace(/geodash\/.*$/, '') : 'https://juldorange1.github.io/JulGames/';
+async function vidCode(txt){ const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt))), A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'; let s = ''; for(let i=0;i<12;i++) s += A[(h[2*i]*256+h[2*i+1])%62]; return s; }
+const vidNet = async(id, corps)=>{ const r = await fetch(VID_URL+id+(corps ? '' : '?t='+Date.now()), Object.assign({cache:'no-store', signal:AbortSignal.timeout(corps ? 12000 : 8000)}, corps ? {method:'POST', headers:{'Content-Type':'text/plain'}, body:corps} : {})); if(!r.ok && r.status!==404) throw new Error('réseau'); return r.ok ? (await r.text()).trim() : ''; };
+async function vidLienCourt(code){
+  const h = await vidCode(code);
+  for(let n=5;n<=12;n++){ const id = h.slice(0,n); let la = await vidNet(id); if(!la){ await vidNet(id, code); la = await vidNet(id); } if(la===code) return VID_SITE+'#'+id; }   // code déjà pris par une autre partie : une lettre de plus
+  throw new Error('plein');
+}
+async function vidParCode(id){
+  let code; try{ code = await vidNet(id); }catch(e){ alert('Impossible de charger la vidéo : vérifiez votre connexion à Internet, puis ouvrez le lien à nouveau.'); return; }
+  if(!code || !(await vidCode(code)).startsWith(id)){ alert('Cette vidéo n\'existe pas ou plus : vérifiez que le lien est complet.'); return; }
+  vidRecue(code);
+}
 async function vidPartager(v, bt){
   const p = {n:v.nom, t:v.t, h:v.h, seq:v.seq, src:v.src, phys:v.phys}; if(!v.src) p.niveau = v.niveau;
   let code;
   try{ const z = new Blob([JSON.stringify(p)]).stream().pipeThrough(new CompressionStream('deflate-raw')); code = 'z'+b64u(new Uint8Array(await new Response(z).arrayBuffer())); }
   catch(e){ code = 'j'+b64u(new TextEncoder().encode(JSON.stringify(p))); }
-  const url = location.origin+location.pathname+'#video='+code, ok = ()=>{ bt.textContent = '✔ Lien copié'; setTimeout(()=>{ bt.textContent = '🔗 Partager'; }, 1800); };
-  if(navigator.clipboard) navigator.clipboard.writeText(url).then(ok, ()=>prompt('Copiez ce lien :', url)); else prompt('Copiez ce lien :', url);
+  bt.disabled = true; bt.textContent = '⏳ Lien…';
+  const lien = vidLienCourt(code).catch(()=>VID_SITE+'geodash/#video='+code);   // stockage injoignable : l'ancien lien long marche toujours
+  let copie = false; try{ await navigator.clipboard.write([new ClipboardItem({'text/plain':lien.then(u=>new Blob([u], {type:'text/plain'}))})]); copie = true; }catch(e){}
+  const url = await lien; if(!copie) try{ await navigator.clipboard.writeText(url); copie = true; }catch(e){}
+  bt.disabled = false; bt.textContent = copie ? '✔ Lien copié' : '🔗 Partager'; if(copie) setTimeout(()=>{ bt.textContent = '🔗 Partager'; }, 1800); else prompt('Copiez ce lien :', url);
 }
 async function vidRecue(code){
   try{
@@ -7615,7 +7633,8 @@ async function vidRecue(code){
 document.getElementById('videosBtn').addEventListener('click', ()=>{ vidPage = 0; vidAfficher(); document.getElementById('videosModal').style.display = 'flex'; });
 document.getElementById('videosClose').addEventListener('click', ()=>{ document.getElementById('videosModal').style.display = 'none'; });
 document.getElementById('vidMax').addEventListener('change', async e=>{ const n = parseInt(e.target.value)||20, l = await vidTous(); if(l.length>n && !confirm('Garder seulement les '+n+' vidéos les plus récentes ? Les '+(l.length-n)+' plus anciennes seront supprimées.')){ vidAfficher(); return; } vidMax = n; try{ localStorage.setItem(VID_MAX_KEY, String(vidMax)); }catch(er){} await vidRanger(); vidAfficher(); });
-if((location.hash||'').startsWith('#video=')){ const c = location.hash.slice(7); history.replaceState(null, '', location.pathname+location.search); setTimeout(()=>vidRecue(c), 300); }
+function vidAdresse(){ const h = location.hash||'', long = h.startsWith('#video='); if(!long && !/^#[0-9A-Za-z]{5,12}$/.test(h)) return; history.replaceState(null, '', location.pathname+location.search); setTimeout(()=>long ? vidRecue(h.slice(7)) : vidParCode(h.slice(1)), 300); }
+vidAdresse(); window.addEventListener('hashchange', vidAdresse);
 document.getElementById('levelsClose').addEventListener('click', closeLevels);
 levelsModal.addEventListener('click', e=>{ if(e.target===levelsModal || e.target.tagName==='BUTTON' && e.target.textContent==='Charger') closeLevels(); });
 window.addEventListener('keydown', e=>{ if(e.key==='Escape') closeLevels(); });
