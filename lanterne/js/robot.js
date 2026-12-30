@@ -17,9 +17,9 @@ class Robot {
   jouer(M, p, dt) { const I = this.penser(M, p, dt); return this.rate && !p.tombe ? this.humain(M, p, I, dt) : I; }
   /* un bot du jeu vise et réagit comme quelqu'un : un temps pour remarquer une cible, une main qui tremble un peu, de courtes pauses entre deux séries de coups */
   humain(M, p, I, dt) {
-    const h = this.hu = this.hu || { t: 2, e: 0, v: 0, r: 0, te: 0 }, c = this.cib, n = () => this.hz.n(); if (c !== h.c) { h.c = c; h.r = c ? .18 + n() * .27 : 0; } if (!c) return I; h.r -= dt;
-    if ((h.te -= dt) <= 0) { h.te = .35 + n() * .5; h.v = (n() - .5) * 2; } h.e += (h.v - h.e) * (1 - Math.exp(-dt * 6)); I.a += h.e * Math.min(.2, (c.r * .8 + 14) / Math.max(60, this.dm));
-    if ((h.t -= dt) <= 0 && !(h.p === 0 && p.h.some(q => q && q.ch > 0 && q.ch < 1))) { h.p = h.p ? 0 : 1; h.t = h.p ? .3 + n() * .5 : 1.5 + n() * 1.8; }
+    const H = this.hum || 1, h = this.hu = this.hu || { t: 2, e: 0, v: 0, r: 0, te: 0 }, c = this.cib, n = () => this.hz.n(); if (c !== h.c) { h.c = c; h.r = c ? (.18 + n() * .27) * H : 0; } if (!c) return I; h.r -= dt;
+    if ((h.te -= dt) <= 0) { h.te = .35 + n() * .5; h.v = (n() - .5) * 2; } h.e += (h.v - h.e) * (1 - Math.exp(-dt * 6)); I.a += H * h.e * Math.min(.2, (c.r * .8 + 14) / Math.max(60, this.dm));
+    if ((h.t -= dt) <= 0 && !(h.p === 0 && p.h.some(q => q && q.ch > 0 && q.ch < 1))) { h.p = h.p ? 0 : 1; h.t = h.p ? (.3 + n() * .5) * H : 1.5 + n() * 1.8; }
     if (h.r > 0 || h.p) I.tir = I.tir2 = false; return I;
   }
   penser(M, p, dt) {
