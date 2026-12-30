@@ -6,6 +6,8 @@ const MORSURE = 1.1, LANT_R = 50;
 /* force contre un maître : dégâts d'un sort (en coups de base) après lesquels il s'essouffle, et réglage de chaque arme */
 const SOUFFLE_M = 260;
 const FORCE_M = { poings: .62, griffes: .76, lentille: .74, fouet: .8, cartes: .73, arc: .78, tromblon: .8, dagues: .7, fleau: .68, meteore: .86, revolver: .92, givre: .96, paratonnerre: .5, graines: .55, katana: .96, tambour: .95, javelot: 1.05, cor: 1.7, aimant: 1.6, toupie: 1.7, prisme: 1.45, flammes: 1.3, foudre: 1.4, trident: .9, aiguille: .94, marteau: .94, epee: .95, faux: 1.08, gravite: 1.1, boomerang: 1.1, mines: 1.14, lucioles: 1.15, ricochet: 1.15, fil: 1.15, bombes: 1.16, guidee: 1.16, bouclier: 1.18, chaine: 1.2, fronde: 1.2, rapiere: 1.3, disque: 1.3 };
+/* les sceaux encore éteints qui ferment cet escalier ; en Course, seulement ceux du même étage et de la même équipe */
+const eteints = (M, o) => M.objets.filter(q => q.k === 'sceau' && !q.on && (!M.cou || M.coteK(q) === M.coteK(o) && etageK(M.cou, q) === etageK(M.cou, o)));
 class Monde {
   constructor(o) {
     Object.assign(this, { mode: 'descente', diff: 'difficile', graine: 'x' }, o);

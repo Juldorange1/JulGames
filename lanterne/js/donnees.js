@@ -155,8 +155,13 @@ function tirerArme(hz, n, min = 0, ch = 1, max = 4) {
   const f = (1 + n * .09) * ch, r = Math.min(max, Math.max(min, +hz.poids({ 0: 56, 1: 27 * f, 2: 11 * f, 3: 3.2 * f * f, 4: .7 * f * f }))), a = hz.choix(LISTE_ARMES);
   return { a, n: Math.max(1, n), r, w: typeRar(a, r, hz.chance(.5) ? ['vif'] : null) };
 }
-/* Infini : la rareté monte avec l'étage, sans fin visible ; une chance rare en saute plusieurs d'un coup */
-function tirerInf(hz, P, min, k) { let r = Math.floor((.4 + P * .15) * Math.min(1.8, k ** .35) * (.4 + .6 * hz.n())) + Math.max(0, min - 1); while (r < 39 && hz.chance(.36)) r++; r = Math.min(39, Math.max(min, r)); const a = hz.choix(LISTE_ARMES); return { a, n: 1, r, w: typeRar(a, r, hz.chance(.5) ? ['vif'] : null) }; }
+/* Infini : la rareté monte avec l'étage, mais surtout avec la fortune (k = 1 : aucune). Une chance rare en saute plusieurs d'un coup */
+const SAUT = .36, centreInf = (P, k) => (.4 + P * .15) * (.5 + 1.6 * (1 - Math.max(1, k) ** -.7));
+/* chance exacte de chaque rareté pour une arme trouvée au sol */
+function chancesInf(P, k) { const c = centreInf(P, k), l = Array(40).fill(0); for (let j = 0; j < 40; j++) { let q = Math.max(0, Math.min(c, j + 1) - Math.max(.4 * c, j)) / (.6 * c); if (!q) continue; for (let r = j; r < 39; r++) { l[r] += q * (1 - SAUT); q *= SAUT; } l[39] += q; } l[1] += l[0]; l[0] = 0; return l; }
+/* les mêmes, hors Infini */
+function chancesArme(n) { const f = 1 + n * .09, w = [56, 27 * f, 11 * f, 3.2 * f * f, .7 * f * f], s = w.reduce((a, b) => a + b); return w.map((v, i) => i === 1 ? (v + w[0]) / s : i ? v / s : 0); }
+function tirerInf(hz, P, min, k) { let r = Math.floor(centreInf(P, k) * (.4 + .6 * hz.n())) + Math.max(0, min - 1); while (r < 39 && hz.chance(SAUT)) r++; r = Math.min(39, Math.max(min, r)); const a = hz.choix(LISTE_ARMES); return { a, n: 1, r, w: typeRar(a, r, hz.chance(.5) ? ['vif'] : null) }; }
 const LISTE_ARMES = Object.keys(ARMES);
 /* ───── MONSTRES ───── */
 const MONSTRES = {
