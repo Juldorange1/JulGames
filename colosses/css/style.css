@@ -777,3 +777,42 @@ body.attente #invite button { pointer-events: auto; }
 @media (max-height: 560px) { .att-fiche p { display: none; } .att-fiche { top: 56px; width: 220px; } }
 #attente.ouvert .att-fiche { display: none; }
 .j-multi li { padding: 6px 12px; } .j-multi + .bloc, .multi-2 .bloc { padding: 8px 14px; } .j-multi ~ .bloc .rang, .multi-2 .rang { margin-top: 8px; } .j-multi ~ .bloc .salle-code { margin: 0; font-size: 38px; }
+
+/* ---------- l'Atelier ---------- */
+.d-atelier { --fc: #ffb36b; }
+.panneau button.abandon { border-color: #a8433f; color: #ffb3a8; }
+.panneau.atelier { max-width: 1290px; padding: 16px 22px; }
+.atelier button, .atelier select, .atelier input { font-size: 16px; }
+.at-tete { display: flex; align-items: center; gap: 12px; }
+.atelier input[type=text], .atelier input:not([type]), .atelier input[type=number] { background: rgba(0,0,0,.5); color: #fff; border: 1px solid rgba(226,194,126,.4); border-radius: 6px; padding: 6px 8px; user-select: text; -webkit-user-select: text; min-width: 0; }
+.atelier input.at-nom { flex: 1; font: 700 22px Cinzel, Georgia, serif; color: #ffe0a0; padding: 8px 14px; }
+.atelier .at-pts { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 8px; align-items: baseline; text-align: left; border: 2px solid var(--c); color: #e6dcc4; padding: 4px 16px; min-width: 190px; }
+.at-pts b { font-size: 26px; color: var(--c); } .at-pts small { grid-column: 1 / 3; font-size: 16px; color: var(--c); }
+.at-ong { margin: 10px 0; display: flex; gap: 8px; }
+.at-corps { min-height: 420px; }
+.at-col3 { display: grid; grid-template-columns: 300px 1fr 1fr; gap: 10px 24px; } .at-col2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; }
+.at-vue canvas { display: block; background: radial-gradient(circle, rgba(120,90,160,.35), rgba(0,0,0,.4)); border-radius: 8px; } .at-vue p { margin: 6px 0 0; font-size: 16px; line-height: 1.3; color: #d8ccb4; }
+.at-liste { display: flex; flex-direction: column; gap: 8px; }
+.at-num { display: grid; grid-template-columns: 1fr 1fr 96px; align-items: center; gap: 10px; font-size: 16px; min-height: 40px; }
+.at-num.ch { grid-template-columns: 1fr calc(50% + 48px); } .at-num select { width: 100%; }
+.at-num input[type=range] { width: 100%; }
+.at-coche { display: flex; align-items: center; gap: 10px; text-align: left; padding: 7px 12px; } .at-coche i { width: 18px; height: 18px; border: 2px solid #8a7a5a; border-radius: 4px; } .at-coche.actif i { background: #ffd86b; border-color: #ffd86b; } .at-coche.actif { color: #ffe7a6; }
+.at-traits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; } .at-traits button { padding: 8px; }
+.atelier .at-traits .actif, .at-phases > button.actif, .at-cycle button.actif, .at-outils .actif { background: linear-gradient(180deg, #7a5a26, #3b2a10); border-color: #ffd86b; color: #fff0c8; }
+.at-phases { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; } .at-phases > button { padding: 7px 12px; } .at-phases .at-num { flex: 1; min-width: 0; grid-template-columns: auto 1fr 70px; } .at-phases .at-num.ch { grid-template-columns: auto 1fr; } .atelier .at-suite { margin-left: auto; color: #ffd86b; }
+.at-cycle { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 8px 10px; background: rgba(0,0,0,.3); border-radius: 8px; min-height: 46px; } .at-cycle > span { color: #c9b48a; margin-right: 6px; } .at-cycle button { padding: 4px 9px; } .at-cycle button i { font-style: normal; color: #ffd86b; margin-right: 6px; } .at-cycle em { color: #ffb3a8; }
+.at-cats { margin: 8px 0; display: flex; gap: 6px; } .at-cats button { padding: 6px 12px; }
+.at-cata { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } .at-cata button { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 3px 9px; text-align: left; line-height: 1.1; min-height: 32px; } .at-cata i { font-style: normal; color: #ff8a5c; letter-spacing: 1px; }
+.at-une h3 { margin: 12px 0 2px; color: #ffe0a0; } .at-une p { margin: 0 0 10px; font-size: 17px; color: #d8ccb4; } .at-une .rang { margin-top: 14px; }
+.at-salle { display: grid; grid-template-columns: 490px 1fr; gap: 24px; } .at-salle .at-num { min-height: 36px; } .at-salle .mini { margin: 8px 0 0; } .at-salle .at-liste { gap: 5px; } .at-plan { display: block; width: 100%; border-radius: 8px; cursor: crosshair; touch-action: none; }
+.at-outils { display: flex; align-items: center; gap: 6px; margin-top: 8px; } .at-outils button { padding: 6px 8px; white-space: nowrap; } .at-outils label { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 16px; } .at-outils input { width: 100%; min-width: 60px; }
+.at-coches { display: flex; gap: 8px; } .at-coches button { flex: 1; padding: 7px 8px; }
+.at-renf { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin-top: 6px; } .at-renf > b { grid-column: 1 / 3; font-size: 17px; color: #ffe0a0; } .at-renf > div { display: flex; align-items: center; gap: 6px; font-size: 16px; white-space: nowrap; } .at-renf select { flex: 1; min-width: 0; } .at-renf input { width: 62px; } .at-renf button { padding: 5px 11px; }
+.at-armes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; } .at-armes div { text-align: center; padding: 14px; background: rgba(0,0,0,.3); border-radius: 8px; } .at-armes .ga-ico { font-size: 60px; } .at-armes b { display: block; font-size: 19px; color: #ffe0a0; } .at-armes p { margin: 4px 0 0; font-size: 16px; }
+.at-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 34px; } .at-detail div { display: grid; grid-template-columns: 210px 1fr 74px; align-items: center; gap: 10px; font-size: 17px; } .at-detail i { position: relative; height: 12px; background: rgba(255,255,255,.08); border-radius: 6px; } .at-detail u { position: absolute; top: 0; bottom: 0; border-radius: 6px; } .at-detail b { text-align: right; color: #fff; }
+.at-haut { display: flex; align-items: center; gap: 10px; font-size: 17px; margin-bottom: 12px; } .at-haut span { flex: 1; } .at-haut b { color: #ffd86b; } .at-haut input { width: 270px; }
+.at-cartes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .at-carte { border: 1px solid rgba(201,168,101,.35); border-radius: 8px; padding: 8px; background: rgba(0,0,0,.3); } .at-carte.actif { border-color: #ffd86b; }
+.atelier .at-prend { display: grid; width: 100%; text-align: left; gap: 2px; padding: 8px 12px; } .at-prend b { font-size: 19px; color: var(--c); } .at-prend em { font-style: normal; font-weight: 800; font-size: 19px; color: var(--n); } .at-prend small { font-size: 16px; color: #c9b48a; }
+.at-carte > div { display: flex; gap: 6px; margin-top: 6px; } .at-carte > div button { flex: 1; padding: 5px 6px; } .atelier .at-neuf { min-height: 150px; font-size: 40px; display: grid; place-content: center; } .at-neuf span { font-size: 18px; }
+.at-pages { align-items: center; margin-top: 12px; font-size: 17px; }
+.at-gros { text-align: center; font-size: 52px; font-weight: 900; color: var(--c); } .at-gros small { font-size: 22px; } .at-fin.haut { margin-top: 10px; }

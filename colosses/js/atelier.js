@@ -1,0 +1,385 @@
+'use strict';
+/* Colosses — l'Atelier : on crée son colosse et sa salle, librement, et le jeu calcule ses points de difficulté.
+   Onglets : Colosse (corps, force, mutations), Attaques (jusqu'à 8 phases, 32 attaques chacune, chacune réglable),
+   Salle (murs, piliers et lave placés à la main, dangers, renforts), Joueurs (vie, force, armes), Mes colosses (garder, partager).
+   Tout le combat passe par le mode entraînement : rien n'est gagné ni compté ailleurs. */
+
+Object.defineProperty(CARTES, 'perso', { value: { nom: 'Ta salle', desc: '' }, enumerable: false });
+const INVOC_AT = ['larve', 'tireur', 'kamikaze', 'tourelle', 'totem', 'poseur'];
+const CATS_AT = { balles: 'Balles', zone: 'Zones', rayon: 'Rayons', corps: 'Corps à corps', terrain: 'Terrain', invoc: 'Créatures' };
+const TRAITS_PTS = { cristaux: 1.15, dos: 1.12, carapace: 1.12, miroir: 1.12, regen: 1.08, souffle: 1.15, rage: 1.25, spectral: 1.08 };
+const CARTES_PTS = { normale: 1, cercle: 1.06, piliers: 1, lave: 1.12, glace: 1.12, tenebres: 1.12, etau: 1.18, vent: 1.12 };
+// limites : seulement ce qui empêcherait le jeu de tourner
+const LIM = { taille: [12, 220], pv: [1, 1e8], dmg: [0, 9999], vit: [.05, 6], dens: [.1, 5], tele: [.05, 10], repos: [0, 30], vdep: [0, 20], hue: [0, 359], tempo: [.1, 10], fcd: [.5, 60], v: [.1, 5], q: [.1, 4], a: [.1, 5], f: [0, 10], r: [0, 10], inset: [0, 270], vent: [0, 600], n: [1, 12], s: [1, 120], jpv: [1, 1e6], force: [.01, 1000], soin: [0, 1000] };
+const borne = (v, k, def) => { v = +v; return Number.isFinite(v) ? clamp(v, LIM[k][0], LIM[k][1]) : def; };
+const NIV_PTS = [[60, 'Promenade', '#7dffb0'], [130, 'Facile', '#7dffb0'], [260, 'Normal', '#ffe7a6'], [600, 'Difficile', '#ffb36b'], [1500, 'Cauchemar', '#ff7a6b'], [5000, 'Presque impossible', '#ff5aa8'], [Infinity, 'Folie pure', '#d08bff']];
+
+const Atelier = {
+  copie: null, pts: 0, ed: { o: 'corps', ph: 0, sel: -1, cat: 'balles', outil: 'pilier', taille: 40, page: 0 }, seule: null,
+  get actif() { return G.mode === 'entrainement' && !!G.entr && !!G.entr.atelier && !Sas.actif; },
+  S() { const s = Save.d.atelier = Save.d.atelier || { l: [], i: 0, rec: 0 }; if (!s.l.length) s.l.push({ c: this.neuf() }); s.i = clamp(s.i | 0, 0, s.l.length - 1); return s; },
+  fiche() { const s = this.S(); return s.l[s.i]; },
+  c() { return this.fiche().c; },
+  fmt(n) { return Math.round(n).toLocaleString('fr-FR'); },
+  att(id) { return { id, g: R.int(1, 1e6), v: 1, q: 1, a: 1, f: 1, r: 1 }; },
+
+  // ---------- fabriquer, vérifier ----------
+  depuis(def) {
+    return this.propre({ nom: def.nom, esp: def.esp, look: '', hue: def.hue, seed: def.seed, taille: def.r, pv: Math.round(def.hpMax / 100) * 100, dmg: 24, vit: 1, dens: 1, tele: 1, repos: .8, mouv: def.mouv, vdep: 1, fatigue: true, traits: def.traits.slice(),
+      phases: def.phases.map(p => ({ carte: 'perso', tempo: Math.round(p.tempo * 10) / 10, fond: p.fond ? p.fond.id : '', fcd: 6, cycle: p.cycle.filter(a => a.id !== 'invocation').map(a => this.att(a.id)) })), renf: [], salle: {}, j: {} });
+  },
+  neuf() { return this.depuis(this.brut('bourreau', 5, R.int(1, 2e9))); },
+  brut(esp, salle, seed) { ESP_FORCE = esp; try { return _genAtelier(salle, seed, false, []); } finally { ESP_FORCE = null; } },
+  hasard() {
+    const c = this.depuis(this.brut(R.pick(ESP_TOUTES()), R.int(4, 30), R.int(1, 2e9))), ou = (p, v, d) => R() < p ? v() : d;
+    c.vit = ou(.5, () => R.int(7, 16) / 10, 1); c.dens = ou(.5, () => R.int(7, 16) / 10, 1); c.tele = ou(.5, () => R.int(6, 13) / 10, 1); c.repos = R.int(2, 14) / 10; c.dmg = R.int(12, 45); c.taille = R.int(30, 95); c.pv = R.int(60, 220) * 100;
+    c.salle.forme = ou(.3, () => 'cercle', 'rect'); c.salle.inset = ou(.3, () => R.int(20, 140), 0); c.salle.glace = R() < .15; c.salle.noir = R() < .12; c.salle.vent = ou(.15, () => 100, 0); c.salle.deco = R.int(-1, 5); c.salle.vive = ou(.25, () => R.pick(Object.keys(AV_TYPES)), '');
+    for (let i = 0, n = ou(.5, () => R.int(2, 6), 0); i < n; i++) c.salle.obj.push({ t: R() < .6 ? 'p' : 'l', x: R.range(.12, .88), y: R.range(.15, .7), r: R.int(28, 70) });
+    if (R() < .3) c.renf.push({ t: R.pick(INVOC_AT), n: R.int(1, 3), s: R.int(8, 20) });
+    return this.propre(c);
+  },
+  // tout ce qui vient d'une sauvegarde ou d'un code collé passe par ici
+  propre(x) {
+    x = x && typeof x === 'object' ? x : {}; const dans = (v, l, d) => l.includes(v) ? v : d, s = x.salle || {}, j = x.j || {}, tab = v => Array.isArray(v) ? v : [];
+    const esp = dans(x.esp, ESP_TOUTES().concat(['chimere']), 'bourreau');
+    const c = {
+      nom: String(x.nom || 'Colosse').replace(/[<>&"`⟦⟧]/g, '').slice(0, 24), esp, look: dans(x.look, this.looks().map(l => l[0]), ''), seed: Math.abs(Math.floor(+x.seed)) || 1, hue: Math.round(borne(x.hue, 'hue', 0)),
+      taille: Math.round(borne(x.taille, 'taille', 54)), pv: Math.round(borne(x.pv, 'pv', 12000)), dmg: borne(x.dmg, 'dmg', 24), vit: borne(x.vit, 'vit', 1), dens: borne(x.dens, 'dens', 1), tele: borne(x.tele, 'tele', 1), repos: borne(x.repos, 'repos', .8),
+      mouv: dans(x.mouv, this.mouvs(esp).map(m => m[0]), ESPECES[esp].mouv || 'traqueur'), vdep: borne(x.vdep, 'vdep', 1), fatigue: x.fatigue !== false, traits: Object.keys(TRAITS).filter(t => tab(x.traits).includes(t)),
+      phases: tab(x.phases).slice(0, 8).map(p => ({ carte: dans(p && p.carte, Object.keys(CARTES).concat(['perso']), 'perso'), tempo: borne(p && p.tempo, 'tempo', 1), fond: dans(p && p.fond, this.fonds(), ''), fcd: borne(p && p.fcd, 'fcd', 6),
+        cycle: tab(p && p.cycle).filter(a => a && Object.prototype.hasOwnProperty.call(ATK, a.id) && this.permise(a.id, esp)).slice(0, 32).map(a => ({ id: a.id, g: Math.abs(Math.floor(+a.g)) || 1, v: borne(a.v, 'v', 1), q: borne(a.q, 'q', 1), a: borne(a.a, 'a', 1), f: borne(a.f, 'f', 1), r: borne(a.r, 'r', 1) })) })),
+      renf: tab(x.renf).slice(0, 4).map(r => ({ t: dans(r && r.t, INVOC_AT, 'larve'), n: Math.round(borne(r && r.n, 'n', 2)), s: borne(r && r.s, 's', 12) })),
+      salle: { forme: s.forme === 'cercle' ? 'cercle' : 'rect', inset: Math.round(borne(s.inset, 'inset', 0)), glace: !!s.glace, noir: !!s.noir, vent: borne(s.vent, 'vent', 0), etau: !!s.etau, deco: [0, 1, 2, 3, 4, 5].includes(+s.deco) && s.deco !== null ? +s.deco : -1, piege: dans(s.piege, REGIONS.map(r => r.piege), ''), vive: dans(s.vive, Object.keys(AV_TYPES), ''),
+        obj: tab(s.obj).slice(0, 40).map(o => ({ t: o && o.t === 'l' ? 'l' : 'p', x: clamp(+(o && o.x) || 0, 0, 1), y: clamp(+(o && o.y) || 0, 0, 1), r: Math.round(clamp(+(o && o.r) || 40, 10, 200)) })) },
+      j: { pv: Math.round(borne(j.pv, 'jpv', 100)), force: borne(j.force, 'force', 1), soin: borne(j.soin, 'soin', 0), p: dans(j.p, PRIM.map(a => a.id), ''), s: dans(j.s, SPEC.map(a => a.id), ''), t: dans(j.t, TAL.map(a => a.id), '') }
+    };
+    if (!c.phases.length) c.phases.push({ carte: 'perso', tempo: 1, fond: '', fcd: 6, cycle: [] });
+    return c;
+  },
+  // les rares attaques qui ont besoin du corps de leur espèce
+  permise(id, esp) { const l = ATK_CORPS[id]; return !l || l === esp; },
+  fonds() { return Object.keys(ATK).filter(k => ['balles', 'zone', 'rayon', 'terrain'].includes(ATK[k].cat) && !ATK_CORPS[k]); },
+  looks() { return [['', 'Celle de son espèce']].concat(ESP_TOUTES().filter(e => ESPECES[e].forme && e !== 'serpent').map(e => [e, nomMaj(ESPECES[e].nom)]), [['v:chevalier', 'Chevalier'], ['v:colosse', 'Colosse de métal'], ['v:kraken', 'Kraken'], ['v:dragon', 'Dragon'], ['v:scorpion', 'Scorpion']]); },
+  mouvs(esp) { return esp === 'serpent' ? [['serpent', 'Rampant']] : [['aucun', 'Immobile'], ['ancre', 'Ancré'], ['centre', 'Central'], ['traqueur', 'Traqueur'], ['errant', 'Errant'], ['orbiteur', 'Orbiteur'], ['clignotant', 'Clignotant'], ['miroir', 'En miroir de toi']]; },
+  def(c) {
+    const o = this.brut(c.esp, 5, c.seed), D = { S: 1.1 * c.vit, C: c.dens, T: .95 * c.tele };
+    const look = c.look.startsWith('v:') ? Object.assign({}, o.look, { style: c.look.slice(2) }) : c.look && ESPECES[c.look] ? Object.assign({}, ESPECES[c.look].forme) : ESPECES[c.esp].forme ? Object.assign({}, ESPECES[c.esp].forme) : o.look;
+    return Object.assign(o, { nom: c.nom || 'Colosse', titre: ESPECES[c.esp].nom, hue: c.hue, col: hsl(c.hue, 100, 66), D, traits: c.traits.slice(), invoc: null, legendaire: false, hpMax: c.pv, r: c.taille, mouv: c.mouv, idle: c.repos, look,
+      phases: c.phases.map((p, i) => ({ nom: NOMS_PHASES[Math.min(i, NOMS_PHASES.length - 1)], carte: p.carte, finale: false, tempo: p.tempo, fcd: p.fcd,
+        cycle: p.cycle.map(a => ({ id: a.id, m: a, p: ATK[a.id].params(RNG(a.g), { S: D.S * a.v, C: D.C * a.q, T: D.T * a.a }, false) })), fond: p.fond ? { id: p.fond, p: ATK[p.fond].params(RNG(c.seed + i), D, true) } : null })) });
+  },
+
+  // ---------- les points : 100 = un combat normal, chaque réglage les multiplie ----------
+  points(c) {
+    const moy = (l, f) => l.length ? l.reduce((s, x) => s + f(x), 0) / l.length : 0, ph = c.phases, F = [];
+    const atk = moy(ph, p => p.cycle.length ? moy(p.cycle, a => poids(a.id) / 2 * Math.pow(a.v, .7) * Math.pow(a.q, .6) * Math.pow(a.a, -.8) * Math.pow(Math.max(.05, a.f), .8)) : .04);
+    const diff = new Set(ph.flatMap(p => p.cycle.map(a => a.id))).size;
+    F.push(['Attaques choisies', atk], ['Variété des attaques', .8 + Math.min(1.2, .035 * diff)]);
+    F.push(['Rythme', moy(ph, p => p.cycle.length ? 3.1 / (2 + (c.repos * moy(p.cycle, a => a.r) + .3) / p.tempo) : 1)]);
+    F.push(['Attaques en même temps', moy(ph, p => p.fond ? 1 + .3 * poids(p.fond) / 2 * Math.min(3, 6 / p.fcd) : 1)]);
+    F.push(['Vitesse', Math.pow(c.vit, .9)], ['Quantité', Math.pow(c.dens, .8)], ['Temps d\'annonce', Math.pow(Math.max(.15, c.tele), -1)]);
+    const coups = c.j.pv / Math.max(.5, c.dmg); F.push(['Dégâts contre ta vie', c.dmg <= 0 ? .02 : Math.pow(4.2 / Math.max(.9, coups), .9)]);
+    F.push(['Soins', 1 / (1 + c.j.soin * 8 / Math.max(5, c.dmg))]);
+    const duree = c.pv / Math.max(.01, c.j.force) / 140; F.push(['Durée du combat', Math.pow(clamp((c.fatigue ? Math.min(duree, 60 + Math.sqrt(duree) * 9) : duree) / 90, .005, 200), .7)]);
+    F.push(['Mutations', c.traits.reduce((m, t) => m * (TRAITS_PTS[t] || 1.1), 1)]);
+    F.push(['Taille et déplacement', Math.pow(c.taille / 54, .15) * (c.mouv === 'aucun' ? .92 : 1 + .05 * Math.min(5, c.vdep - 1))]);
+    const s = c.salle, aire = s.obj.filter(o => o.t === 'l').reduce((a, o) => a + o.r * o.r * 3.14, 0) / 788000;
+    const perso = (1 + s.inset / 270 * .8) * (s.forme === 'cercle' ? 1.06 : 1) * (s.glace ? 1.12 : 1) * (s.noir ? 1.12 : 1) * (1 + s.vent / 105 * .12) * (s.etau ? 1.18 : 1) * (1 + Math.min(1, aire * 1.6));
+    F.push(['Salle', moy(ph, p => p.carte === 'perso' ? perso : CARTES_PTS[p.carte] || 1)], ['Dangers de la salle', (s.piege ? 1.12 : 1) * (s.vive ? 1.18 : 1)]);
+    F.push(['Renforts', 1 + c.renf.reduce((a, r) => a + r.n / r.s * 1.2, 0)]);
+    return { total: Math.max(1, Math.round(65 * F.reduce((m, f) => m * f[1], 1))), F };
+  },
+  niveau(p) { return NIV_PTS.find(n => p < n[0]); },
+
+  // ---------- jouer ----------
+  lancer(seule) {
+    const f = this.fiche(), c = JSON.parse(JSON.stringify(f.c)); this.arreterApercu();
+    if (seule) { c.phases = [{ carte: 'perso', tempo: 1, fond: '', fcd: 6, cycle: [seule] }]; c.pv = 1e7; c.traits = []; c.renf = []; c.j.soin = 1000; c.repos = 1; }
+    this.seule = seule || null; this.pts = this.points(f.c).total; this.cfg = c;
+    if (!this.copie) this.copie = JSON.stringify(Save.d);
+    UI.cacher(); Input.clear();
+    if (seule) Sas.cle = [c.j.p || (c.j.p = 'blaster'), c.j.s || (c.j.s = 'missiles'), c.j.t || (c.j.t = 'dash')].join('|'); // voir une attaque : on y va tout de suite
+    const t = l => R.pick(l).id;
+    G.lancerEntrainement({ atelier: 1, esp: c.esp, seed: c.seed, salle: 10, p: c.j.p || t(PRIM), s: c.j.s || t(SPEC), t: c.j.t || t(TAL) });
+  },
+  finir() { ANNONCE_MIN = .6; ANNONCE_RAYON = .65; if (this.copie) { rendreBulle(this.copie); this.copie = null; Save.write(); } if (G.entr) G.entr.atelier = 0; G.mode = 'normal'; G.succesFile = []; calcStats(); },
+  apresEntree() {
+    const c = this.cfg, k = Math.min(1, c.tele); ANNONCE_MIN = .6 * k; ANNONCE_RAYON = .65 * k; G.dmgE = c.dmg; for (const p of Coop.actif() ? Coop.tous() : [G.p]) if (p) p.hp = p.hpMax = c.j.pv;
+    this.rT = c.renf.map(r => r.s * .5 + 1); if (this.seule) G.boss.intro = .6;
+  },
+  tic(dt) {
+    const c = this.cfg, b = G.boss; if (G.etat !== 'combat' || !b || b.mort) return;
+    if (c.j.soin) for (const p of Coop.actif() ? Coop.tous() : [G.p]) if (p && p.hp > 0 && !p.ko) p.hp = Math.min(p.hpMax, p.hp + c.j.soin * dt);
+    if (b.intro > 0) return;
+    c.renf.forEach((r, i) => { this.rT[i] -= dt; if (this.rT[i] > 0) return; this.rT[i] = r.s; for (let k = 0; k < r.n && G.minions.length < 40; k++) { const pt = Arene.pointAuHasard(30, 220); G.invoquer(r.t, pt.x, pt.y); } });
+  },
+  // la salle dessinée à la main
+  appliquerSalle() {
+    const s = this.cfg.salle;
+    Arene.glace = s.glace; Arene.noir = s.noir; Arene.vent = s.vent ? { a: R() * TAU, f: s.vent, t: 5 } : null; Arene.base = s.inset; Arene.inset = Math.max(s.inset, Math.min(Arene.inset, 270)); Arene.insetMax = s.etau ? Math.min(300, s.inset + 150) : s.inset;
+    if (!s.etau) Arene.inset = s.inset;
+    for (const o of s.obj) { const x = AR.x + o.x * AR.w, y = AR.y + o.y * AR.h; if (!Arene.dedans(x, y, 0)) continue; if (o.t === 'p') Arene.piliers.push({ x, y, r: o.r }); else Arene.lave.push({ x, y, r: o.r }); }
+    if (G.p) { Arene.sortirPiliers(G.p, G.p.r); Arene.contenir(G.p, G.p.r); }
+  },
+  victoire() {
+    if (this.seule) return; const f = this.fiche(), S = this.S(), avant = S.rec || 0; f.ok = this.signe(f.c); f.okPts = this.pts; if (this.pts > avant) { S.rec = this.pts; S.recNom = f.c.nom; this.nouveauRec = true; } else this.nouveauRec = false; Save.write();
+  },
+  signe(c) { return hashStr(JSON.stringify(c)); },
+  fin() {
+    if (this.seule) return this.ouvrir('attaques');
+    const n = this.niveau(this.pts), g = Groupe.montrable(); G.etat = 'atelierFin';
+    UI.montrer(`<div class="panneau court at-fin ${g ? 'haut' : ''}"><h2>${T2('Colosse vaincu')}</h2><div class="at-gros" style="--c:${n[2]}">${this.fmt(this.pts)} <small>points</small></div><p class="mini centre">${T2(n[1])}${this.nouveauRec ? ' · ' + T2('ton meilleur score !') : ' · ' + T2('ton meilleur :') + ' ' + this.fmt(this.S().rec || 0)}</p>
+      <div class="rang"><button class="jouer-petit" data-a="atelierEncore" data-def>↻ ${T2('Rejouer')}</button><button data-a="atelier" data-echap>🔧 ${T2('Modifier')}</button><button data-a="quitter">🏠 ${T2('Menu')}</button></div></div>`);
+    Reseau.annoncer();
+  },
+
+  // ---------- l'éditeur ----------
+  ouvrir(o) {
+    if (Sas.actif) Sas.quitter(false); this.finir(); UI.cacher(); G.etat = 'menu'; G.boss = null; Sas.cle = ''; this.seule = null; Musique.jouer(MUS.menu); Musique.baisser(1);
+    if (o) this.ed.o = o; const f = this.fiche(); f.c = this.propre(f.c); Save.write(); UI.retour = () => UI.menu(); this.dessiner(); Reseau.annoncer();
+  },
+  lire(k) { return k.split('.').reduce((o, x) => o[x], this.c()); },
+  ecrire(k, v) { const t = k.split('.'), d = t.pop(); t.reduce((o, x) => o[x], this.c())[d] = v; this.change(); },
+  change() { clearTimeout(this.sT); this.sT = setTimeout(() => Save.write(), 300); this.majPoints(); },
+  majPoints() {
+    const p = this.points(this.c()), n = this.niveau(p.total), e = document.querySelector('.at-pts'); if (!e) return;
+    e.style.setProperty('--c', n[2]); e.innerHTML = `<b>${this.fmt(p.total)}</b> points<small>${T2(n[1])}</small>`;
+    if (this.ed.o === 'points') { const l = document.querySelector('.at-detail'); if (l) l.innerHTML = this.htmlDetail(p); }
+  },
+  // un réglage : curseur + case où écrire le nombre exact
+  num(k, nom, lim, min, max, pas, aide, log) {
+    const v = this.lire(k), pos = log ? Math.log(clamp(v, min, max) / min) / Math.log(max / min) * 1000 : v;
+    return `<div class="at-num" title="${T2(aide || '')}"><span>${T2(nom)}</span><input type="range" data-r="${k}" data-lim="${lim}" ${log ? `data-log="${min},${max}" min="0" max="1000" step="1"` : `min="${min}" max="${max}" step="${pas}"`} value="${pos}"><input type="number" data-nb="${k}" data-lim="${lim}" min="${LIM[lim][0]}" max="${LIM[lim][1]}" step="any" value="${+v.toFixed(3)}"></div>`;
+  },
+  choix(k, nom, l, aide, re) { const v = String(this.lire(k)); return `<label class="at-num ch" title="${T2(aide || '')}"><span>${T2(nom)}</span><select data-s="${k}" ${re ? 'data-re="1"' : ''}>${l.map(([a, b]) => `<option value="${a}" ${String(a) === v ? 'selected' : ''}>${T2(b)}</option>`).join('')}</select></label>`; },
+  coche(k, nom, aide) { return `<button class="at-coche ${this.lire(k) ? 'actif' : ''}" data-c="${k}" title="${T2(aide || '')}"><i></i>${T2(nom)}</button>`; },
+  dessiner() {
+    const c = this.c(), O = [['corps', '👹 ' + T2('Colosse')], ['attaques', '⚔ ' + T2('Attaques')], ['salle', '🏛 ' + T2('Salle')], ['joueurs', '🛡 ' + T2('Joueurs')], ['liste', '📚 ' + T2('Mes colosses') + ' (' + this.S().l.length + ')']], o = this.ed.o;
+    this.arreterApercu();
+    UI.montrer(`<div class="panneau atelier"><div class="at-tete"><button class="rond" data-a="menu" data-echap title="${T2('Retour')}">←</button><input class="at-nom" maxlength="24" spellcheck="false" autocomplete="off" value="${c.nom}" title="${T2('Le nom de ton colosse')}">
+      <button class="at-pts" title="${T2('Clique pour voir d\'où viennent les points')}"></button><button class="at-h" title="${T2('Un colosse au hasard, à modifier ensuite')}">🎲 ${T2('Au hasard')}</button><button class="jouer-petit at-go" data-def>▶ ${T2('Combattre')}</button></div>
+      <div class="onglets at-ong">${O.map(([k, n]) => `<button data-o="${k}" class="${k === o ? 'actif' : ''}">${n}</button>`).join('')}</div><div class="at-corps">${this['html_' + o]()}</div></div>`, 'fond');
+    const e = UI.el, q = s => e.querySelector(s), qa = (s, f) => e.querySelectorAll(s).forEach(f), clic = (s, f) => qa(s, b => b.addEventListener('click', ev => { ev.stopPropagation(); Son.init(); Son.play('clic'); b.blur(); f(b); }));
+    try { iconiser(e); if (typeof Langue !== 'undefined' && Langue.dom) Langue.dom(e); } catch (x) { }
+    q('.at-nom').addEventListener('input', x => this.ecrire('nom', x.target.value.replace(/[<>&"`⟦⟧]/g, '').slice(0, 24)));
+    qa('input', x => x.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') x.blur(); }));
+    clic('.at-pts', () => { this.ed.o = this.ed.o === 'points' ? 'corps' : 'points'; this.dessiner(); });
+    clic('.at-go', () => this.lancer());
+    clic('.at-h', () => { const S = this.S(); if (this.fiche().touche) { S.l.push({ c: this.hasard() }); S.i = S.l.length - 1; } else this.fiche().c = this.hasard(); this.ed.ph = 0; this.ed.sel = -1; this.change(); this.dessiner(); });
+    clic('.at-ong [data-o]', b => { this.ed.o = b.dataset.o; this.dessiner(); });
+    const touche = () => { this.fiche().touche = 1; }, remplir = r => r.style.setProperty('--rempli', ((r.value - r.min) / (r.max - r.min) * 100) + '%'), tous = () => qa('input[type=range]', remplir);
+    e.querySelector('.at-corps').addEventListener('input', tous); e.querySelector('.at-corps').addEventListener('change', tous); setTimeout(tous, 0);
+    qa('[data-r]', x => x.addEventListener('input', () => { touche(); let v = +x.value; if (x.dataset.log) { const [a, b] = x.dataset.log.split(',').map(Number); v = a * Math.pow(b / a, v / 1000); v = +v.toPrecision(2); } this.ecrire(x.dataset.r, v); const n = q(`[data-nb="${x.dataset.r}"]`); if (n) n.value = +v.toFixed(3); this.apres(x.dataset.r); }));
+    qa('[data-nb]', x => x.addEventListener('change', () => { touche(); const v = borne(x.value, x.dataset.lim, this.lire(x.dataset.nb)); x.value = +v.toFixed(3); this.ecrire(x.dataset.nb, v); const r = q(`[data-r="${x.dataset.nb}"]`); if (r) { if (r.dataset.log) { const [a, b] = r.dataset.log.split(',').map(Number); r.value = Math.log(clamp(v, a, b) / a) / Math.log(b / a) * 1000; } else r.value = v; } this.apres(x.dataset.nb); }));
+    qa('[data-s]', x => x.addEventListener('change', () => { touche(); this.ecrire(x.dataset.s, x.value); if (x.dataset.s === 'esp' || x.dataset.s === 'salle.deco') this.fiche().c = this.propre(this.c()); this.change(); if (x.dataset.re) this.dessiner(); else this.apres(x.dataset.s); }));
+    clic('[data-c]', b => { touche(); const v = !this.lire(b.dataset.c); this.ecrire(b.dataset.c, v); b.classList.toggle('actif', v); this.apres(b.dataset.c); });
+    this['lier_' + o] && this['lier_' + o](e, clic, touche);
+    this.majPoints();
+  },
+  apres(k) { if (k.startsWith('salle')) this.plan(); else if (/^(hue|look|taille|esp|traits)/.test(k)) this.neufApercu(); },
+
+  // --- Colosse
+  html_corps() {
+    const c = this.c();
+    return `<div class="at-col3"><div class="at-vue"><canvas width="300" height="270"></canvas><p>${T2(ESPECES[c.esp].meca || '')}</p></div>
+      <div class="at-liste">${this.choix('esp', 'Espèce', ESP_TOUTES().concat(ESP_TOUTES().includes('chimere') ? [] : ['chimere']).map(e => [e, nomMaj(ESPECES[e].nom)]), 'Sa mécanique : ce qu\'elle fait est écrit sous le portrait', 1)}${this.choix('look', 'Apparence', this.looks())}${this.num('hue', 'Couleur', 'hue', 0, 359, 1)}${this.num('taille', 'Taille', 'taille', 20, 160, 1, 'Le dessin et la zone touchable grandissent ensemble')}${this.choix('mouv', 'Déplacement', this.mouvs(c.esp))}${this.num('vdep', 'Vitesse de déplacement', 'vdep', 0, 5, .1)}${this.coche('fatigue', 'S\'épuise après 1 min 30', 'Il encaisse de plus en plus de dégâts quand le combat dure')}</div>
+      <div class="at-liste">${this.num('pv', 'Points de vie', 'pv', 500, 500000, 1, '12 000 = une à deux minutes de combat', 1)}${this.num('dmg', 'Dégâts par coup', 'dmg', 0, 200, 1)}${this.num('vit', 'Vitesse des attaques', 'vit', .3, 3, .05)}${this.num('dens', 'Quantité de balles', 'dens', .3, 3, .05)}${this.num('tele', 'Temps d\'annonce', 'tele', .3, 3, .05, 'Le temps laissé pour réagir avant qu\'une attaque frappe')}${this.num('repos', 'Repos entre attaques (s)', 'repos', 0, 4, .1)}</div></div>
+      <div class="at-traits">${Object.entries(TRAITS).map(([k, t]) => `<button data-t="${k}" class="${c.traits.includes(k) ? 'actif' : ''}" title="${T2(t.desc)}">${t.ico} ${T2(t.nom)}</button>`).join('')}</div>`;
+  },
+  lier_corps(e, clic, touche) { clic('[data-t]', b => { touche(); const c = this.c(), t = b.dataset.t, i = c.traits.indexOf(t); if (i < 0) c.traits.push(t); else c.traits.splice(i, 1); b.classList.toggle('actif', i < 0); this.change(); }); this.neufApercu(); },
+  arreterApercu() { cancelAnimationFrame(this.raf); this.raf = 0; },
+  neufApercu() {
+    this.arreterApercu(); const cv = document.querySelector('.at-vue canvas'); if (!cv) return; let b; try { b = creerBoss(this.def(this.c())); b.intro = 0; b.idle = 9; if (b.esp.init) b.esp.init(b); } catch (e) { console.warn('aperçu', e); return; }
+    const x = cv.getContext('2d'), k = Math.min(1.5, 118 / (b.r * 1.7)); let av = 0;
+    const pas = t => { if (!cv.isConnected) return; this.raf = requestAnimationFrame(pas); if (t - av < 40) return; av = t; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 300, 270); x.setTransform(k, 0, 0, k, 150, 140); b.x = 0; b.y = 0; const d = G.def, g = G.boss; G.def = b.def; G.boss = b; x.save(); try { dessinerBoss(x, b); } catch (e) { } x.restore(); G.def = d; G.boss = g; };
+    this.raf = requestAnimationFrame(pas);
+  },
+
+  // --- Attaques
+  html_attaques() {
+    const c = this.c(), E = this.ed; E.ph = clamp(E.ph, 0, c.phases.length - 1); const p = c.phases[E.ph], P = 'phases.' + E.ph; if (E.sel >= p.cycle.length) E.sel = -1;
+    const cn = Math.ceil(p.cycle.length / 10); if (E.sel >= 0) E.cp = Math.floor(E.sel / 10); E.cp = clamp(E.cp || 0, 0, Math.max(0, cn - 1));
+    const n = {}; for (const k in ATK) if (this.permise(k, c.esp) && k !== 'invocation') n[ATK[k].cat] = (n[ATK[k].cat] || 0) + 1;
+    const cat = Object.keys(ATK).filter(k => ATK[k].cat === E.cat && this.permise(k, c.esp) && k !== 'invocation'), gn = cat.length > 30 ? Math.ceil(cat.length / 29) : 1; E.cg = clamp(E.cg || 0, 0, gn - 1);
+    return `<div class="at-phases">${c.phases.map((q, i) => `<button data-ph="${i}" class="${i === E.ph ? 'actif' : ''}">${T2('Phase')} ${i + 1}</button>`).join('')}${c.phases.length < 8 ? `<button class="at-plus" title="${T2('Ajouter une phase (copie de celle-ci)')}">＋</button>` : ''}${c.phases.length > 1 ? `<button class="at-moins" title="${T2('Retirer cette phase')}">✕</button>` : ''}</div>
+      <div class="at-phases">${this.choix(P + '.carte', 'Salle', [['perso', 'Ta salle']].concat(Object.entries(CARTES).map(([k, v]) => [k, v.nom])))}${this.num(P + '.tempo', 'Rythme', 'tempo', .3, 4, .1)}${this.choix(P + '.fond', 'En même temps', [['', 'Rien']].concat(this.fonds().map(k => [k, ATK[k].nom]).sort((a, b) => a[1].localeCompare(b[1]))), 'Une attaque qui se superpose aux autres')}${this.num(P + '.fcd', 'Toutes les (s)', 'fcd', .5, 20, .5)}</div>
+      <div class="at-cycle"><span>${T2('Dans cet ordre, en boucle :')}</span>${p.cycle.map((a, i) => i < E.cp * 10 || i >= E.cp * 10 + 10 ? '' : `<button data-i="${i}" class="${i === E.sel ? 'actif' : ''}"><i>${i + 1}</i>${ATK[a.id].nom}</button>`).join('') + (cn > 1 ? `<button data-cp="${(E.cp + 1) % cn}" class="at-suite" title="${T2('Les attaques suivantes')}">${E.cp + 1} / ${cn} ▸</button>` : '') || `<em>${T2('aucune attaque : choisis-en ci-dessous')}</em>`}</div>
+      ${E.sel >= 0 ? this.htmlAttaque(p.cycle[E.sel], P + '.cycle.' + E.sel) : `<div class="onglets at-cats">${Object.entries(CATS_AT).filter(([k]) => n[k]).map(([k, v]) => `<button data-cat="${k}" class="${k === E.cat ? 'actif' : ''}">${T2(v)} (${n[k]})</button>`).join('')}</div>
+      <div class="at-cata">${cat.slice(E.cg * 29, E.cg * 29 + (cat.length > 30 ? 29 : 30)).map(k => `<button data-add="${k}" title="${T2(ATK[k].conseil || '')}">${ATK[k].nom}<i>${'•'.repeat(clamp(Math.round(poids(k)), 1, 3))}</i></button>`).join('')}${gn > 1 ? `<button data-cg="${(E.cg + 1) % gn}" class="at-suite">${T2('La suite')} ${E.cg + 1} / ${gn} ▸</button>` : ''}</div>`}`;
+  },
+  htmlAttaque(a, P) {
+    return `<div class="at-une"><h3>${ATK[a.id].nom}</h3><p>${T2(ATK[a.id].conseil || '')}</p><div class="at-col2">${this.num(P + '.v', 'Vitesse', 'v', .2, 3, .05)}${this.num(P + '.q', 'Quantité', 'q', .2, 3, .05)}${this.num(P + '.a', 'Temps d\'annonce', 'a', .2, 3, .05)}${this.num(P + '.f', 'Dégâts', 'f', 0, 5, .1)}${this.num(P + '.r', 'Repos après', 'r', 0, 5, .1)}</div>
+      <div class="rang"><button data-act="voir" class="jouer-petit">▶ ${T2('Voir cette attaque')}</button><button data-act="autre" title="${T2('Même attaque, disposée autrement')}">🎲 ${T2('Autre version')}</button><button data-act="g">◂ ${T2('Avant')}</button><button data-act="d">${T2('Après')} ▸</button><button data-act="double">＋ ${T2('Dupliquer')}</button><button data-act="ret">✕ ${T2('Retirer')}</button><button data-act="ok">✔ ${T2('Terminé')}</button></div></div>`;
+  },
+  lier_attaques(e, clic, touche) {
+    const E = this.ed, c = this.c(), p = c.phases[E.ph], re = () => { touche(); this.change(); this.dessiner(); };
+    clic('[data-ph]', b => { E.ph = +b.dataset.ph; E.sel = -1; this.dessiner(); });
+    clic('.at-plus', () => { c.phases.splice(E.ph + 1, 0, JSON.parse(JSON.stringify(p))); E.ph++; E.sel = -1; re(); });
+    clic('.at-moins', () => { c.phases.splice(E.ph, 1); E.ph = Math.max(0, E.ph - 1); E.sel = -1; re(); });
+    clic('[data-cp]', b => { E.cp = +b.dataset.cp; E.sel = -1; this.dessiner(); });
+    clic('[data-cat]', b => { E.cat = b.dataset.cat; E.cg = 0; this.dessiner(); });
+    clic('[data-cg]', b => { E.cg = +b.dataset.cg; this.dessiner(); });
+    clic('[data-add]', b => { if (p.cycle.length >= 32) return; p.cycle.push(this.att(b.dataset.add)); E.cp = 99; re(); });
+    clic('[data-i]', b => { const i = +b.dataset.i; E.sel = E.sel === i ? -1 : i; this.dessiner(); });
+    clic('[data-act]', b => {
+      const i = E.sel, a = p.cycle[i], L = p.cycle; if (!a) return;
+      switch (b.dataset.act) {
+        case 'voir': Save.write(); return this.lancer(JSON.parse(JSON.stringify(a)));
+        case 'autre': a.g = R.int(1, 1e6); re(); return this.lancer(JSON.parse(JSON.stringify(a)));
+        case 'g': if (i > 0) { L.splice(i, 1); L.splice(i - 1, 0, a); E.sel--; } break;
+        case 'd': if (i < L.length - 1) { L.splice(i, 1); L.splice(i + 1, 0, a); E.sel++; } break;
+        case 'double': if (L.length < 32) L.splice(i + 1, 0, Object.assign({}, a)); break;
+        case 'ret': L.splice(i, 1); E.sel = -1; break;
+        case 'ok': E.sel = -1;
+      }
+      re();
+    });
+  },
+
+  // --- Salle
+  html_salle() {
+    const c = this.c(), E = this.ed, R0 = [['', 'Aucun']];
+    return `<div class="at-salle"><div><canvas class="at-plan" width="600" height="318"></canvas>
+      <div class="at-outils">${[['pilier', '🪨 ' + T2('Pilier')], ['lave', '🔥 ' + T2('Lave')], ['efface', '✕ ' + T2('Effacer')]].map(([k, n]) => `<button data-outil="${k}" class="${E.outil === k ? 'actif' : ''}">${n}</button>`).join('')}<label>${T2('Taille')} <input type="range" class="at-tobj" min="12" max="140" value="${E.taille}"></label><button class="at-vider">${T2('Tout vider')}</button></div>
+      <p class="mini">${T2('Clique sur le plan pour poser, glisse pour déplacer. Les piliers arrêtent les tirs, la lave brûle.')}</p></div>
+      <div class="at-liste">${this.choix('salle.forme', 'Forme', [['rect', 'Rectangle'], ['cercle', 'Ronde']])}${this.num('salle.inset', 'Rétrécir la salle', 'inset', 0, 270, 5)}${this.num('salle.vent', 'Vent', 'vent', 0, 300, 5)}${this.choix('salle.deco', 'Décor', [[-1, 'Neutre']].concat(REGIONS.map((r, i) => [i, r.nom])))}${this.choix('salle.piege', 'Piège', R0.concat(REGIONS.map(r => [r.piege, r.pnom])))}${this.choix('salle.vive', 'Arène vivante', R0.concat(Object.entries(AV_TYPES).map(([k, v]) => [k, v.nom])))}
+      <div class="at-coches">${this.coche('salle.glace', 'Sol glissant')}${this.coche('salle.noir', 'Ténèbres')}${this.coche('salle.etau', 'Murs qui avancent')}</div></div></div>
+      <div class="at-renf"><b>${T2('Renforts')}</b>${c.renf.map((r, i) => `<div><input type="number" data-nb="renf.${i}.n" data-lim="n" min="1" max="12" value="${r.n}"><select data-s="renf.${i}.t">${INVOC_AT.map(k => `<option value="${k}" ${k === r.t ? 'selected' : ''}>${T2(INVOC[k].nom)}</option>`).join('')}</select><span>${T2('toutes les')}</span><input type="number" data-nb="renf.${i}.s" data-lim="s" min="1" max="120" value="${r.s}"><span>s</span><button data-rx="${i}">✕</button></div>`).join('')}${c.renf.length < 4 ? `<button class="at-rplus">＋ ${T2('Ajouter des créatures')}</button>` : ''}</div>`;
+  },
+  lier_salle(e, clic, touche) {
+    const E = this.ed, c = this.c(), cv = e.querySelector('.at-plan'), O = () => this.c().salle.obj; let pris = null;
+    clic('[data-outil]', b => { E.outil = b.dataset.outil; e.querySelectorAll('[data-outil]').forEach(x => x.classList.toggle('actif', x === b)); });
+    clic('.at-vider', () => { touche(); c.salle.obj = []; this.change(); this.plan(); });
+    clic('.at-rplus', () => { touche(); c.renf.push({ t: 'larve', n: 2, s: 12 }); this.change(); this.dessiner(); });
+    clic('[data-rx]', b => { touche(); c.renf.splice(+b.dataset.rx, 1); this.change(); this.dessiner(); });
+    e.querySelector('.at-tobj').addEventListener('input', x => { E.taille = +x.target.value; if (this.dernierObj && O().includes(this.dernierObj)) { this.dernierObj.r = E.taille; this.change(); this.plan(); } });
+    const pos = ev => { const r = cv.getBoundingClientRect(); return [clamp((ev.clientX - r.left) / r.width, 0, 1), clamp((ev.clientY - r.top) / r.height, 0, 1)]; };
+    cv.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); ev.stopPropagation(); touche(); const [x, y] = pos(ev), l = O(); let i = -1; l.forEach((o, k) => { if (Math.hypot((o.x - x) * AR.w, (o.y - y) * AR.h) < Math.max(o.r, 18)) i = k; });
+      if (E.outil === 'efface') { if (i >= 0) l.splice(i, 1); } else if (i >= 0) pris = l[i]; else if (l.length < 40) l.push(pris = { t: E.outil === 'lave' ? 'l' : 'p', x, y, r: E.taille });
+      if (pris) { this.dernierObj = pris; E.taille = pris.r; e.querySelector('.at-tobj').value = pris.r; try { cv.setPointerCapture(ev.pointerId); } catch (x2) { } } this.change(); this.plan();
+    });
+    cv.addEventListener('pointermove', ev => { if (!pris) return;[pris.x, pris.y] = pos(ev); this.plan(); });
+    for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { if (pris) { pris = null; this.change(); } });
+    this.plan();
+  },
+  plan() {
+    const cv = document.querySelector('.at-plan'); if (!cv) return; const x = cv.getContext('2d'), k = cv.width / AR.w, s = this.c().salle, w = cv.width, h = cv.height;
+    x.clearRect(0, 0, w, h); x.fillStyle = '#0a0812'; x.fillRect(0, 0, w, h); x.save(); x.beginPath();
+    if (s.forme === 'cercle') x.arc(w / 2, h / 2, (AR.h / 2 - s.inset * .6) * k, 0, TAU); else x.rect(s.inset * k + 1, s.inset * .6 * k + 1, w - 2 * s.inset * k - 2, h - 1.2 * s.inset * k - 2);
+    x.fillStyle = s.glace ? '#2c4a60' : s.noir ? '#15121c' : '#3a3026'; x.fill(); x.strokeStyle = s.etau ? '#ff5a6e' : '#e2c27e'; x.lineWidth = 2; x.stroke(); x.clip();
+    for (const o of s.obj) { x.fillStyle = o.t === 'l' ? '#d8480f' : '#8a8070'; x.strokeStyle = o === this.dernierObj ? '#fff' : o.t === 'l' ? '#ffb347' : '#d8cdb8'; x.beginPath(); x.arc(o.x * w, o.y * h, o.r * k, 0, TAU); x.fill(); x.stroke(); }
+    x.restore(); x.textAlign = 'center'; x.font = `700 16px ${POLICE}`;
+    for (const [px, py, r, col, t] of [[.5, .3, this.c().taille * k, hsl(this.c().hue, 80, 55), T2('Colosse')], [.5, .82, 7, '#5aa8ff', T2('Toi')]]) { x.fillStyle = col; x.beginPath(); x.arc(px * w, py * h, r, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.fillText(t, px * w, py * h + r + 17); }
+  },
+
+  // --- Joueurs, points, liste
+  html_joueurs() {
+    const A = (l, n) => [['', 'Au hasard']].concat(l.map(a => [a.id, a.nom]));
+    return `<div class="at-col2"><div class="at-liste">${this.num('j.pv', 'Vie de chaque joueur', 'jpv', 1, 1000, 1, '', 1)}${this.num('j.force', 'Force de tes armes', 'force', .1, 10, .1, '', 1)}${this.num('j.soin', 'Soin par seconde', 'soin', 0, 30, .5)}</div>
+      <div class="at-liste">${this.choix('j.p', 'Arme', A(PRIM), '', 1)}${this.choix('j.s', 'Spéciale', A(SPEC), '', 1)}${this.choix('j.t', 'Talent', A(TAL), '', 1)}</div></div>
+      <div class="at-armes">${[['p', this.c().j.p], ['s', this.c().j.s], ['t', this.c().j.t]].map(([k, id]) => { const a = id && trouveArme(k, id); return a ? `<div><span class="ga-ico">⟦${icoCle(a.ico)}⟧</span><b>${a.nom}</b><p>${a.desc}</p></div>` : `<div><span class="ga-ico">🎲</span><b>${T2('Au hasard')}</b><p>${T2('Tirée au sort à chaque lancement, la même pour tout le monde.')}</p></div>`; }).join('')}</div>`;
+  },
+  html_points() { return `<p class="mini">${T2('100 points = un combat normal. Chaque réglage multiplie les points : au-dessus de ×1, c\'est plus dur.')}</p><div class="at-detail">${this.htmlDetail(this.points(this.c()))}</div>`; },
+  htmlDetail(p) { return p.F.map(([n, v]) => { const k = clamp(Math.log2(v) / 3, -1, 1); return `<div><span>${T2(n)}</span><i><u style="left:${k < 0 ? 50 + k * 50 : 50}%;width:${Math.abs(k) * 50}%;background:${k < 0 ? '#7dffb0' : '#ff8a5c'}"></u></i><b>×${(v < 10 ? v.toFixed(2) : v.toFixed(0)).replace('.', ',')}</b></div>`; }).join(''); },
+  html_liste() {
+    const S = this.S(), E = this.ed, par = 6, n = Math.ceil((S.l.length + 1) / par); E.page = clamp(E.page, 0, n - 1);
+    const cartes = S.l.map((f, i) => [f, i]).slice(E.page * par, E.page * par + par).map(([f, i]) => { const p = this.points(f.c).total, q = this.niveau(p), ok = f.ok === this.signe(f.c); return `<div class="at-carte ${i === S.i ? 'actif' : ''}" style="--c:${hsl(f.c.hue, 80, 65)};--n:${q[2]}"><button class="at-prend" data-prend="${i}"><b>${f.c.nom || 'Colosse'}</b><span>${nomMaj(ESPECES[f.c.esp].nom)} · ${f.c.phases.length} ${T2(f.c.phases.length > 1 ? 'phases' : 'phase')}</span><em>${this.fmt(p)} points</em><small>${ok ? '✔ ' + T2('vaincu') : T2('pas encore vaincu')}</small></button><div><button data-copie="${i}">${T2('Dupliquer')}</button><button data-code="${i}">🔗 ${T2('Copier le code')}</button><button data-suppr="${i}">${T2('Supprimer')}</button></div></div>`; }).join('');
+    return `<div class="at-haut"><span>🏆 ${T2('Ton meilleur colosse vaincu :')} <b>${S.rec ? this.fmt(S.rec) + ' points' + (S.recNom ? ' (' + S.recNom + ')' : '') : T2('aucun pour l\'instant')}</b></span><input class="at-coller" placeholder="${T2('Colle ici le code d\'un ami')}" autocomplete="off" spellcheck="false"><button class="at-colle">${T2('Ajouter')}</button></div>
+      <div class="at-cartes">${cartes}${E.page === n - 1 ? `<button class="at-neuf">＋<span>${T2('Nouveau colosse')}</span></button>` : ''}</div>${n > 1 ? `<div class="rang at-pages"><button data-pg="-1" ${E.page ? '' : 'disabled'}>◀</button><span>${E.page + 1} / ${n}</span><button data-pg="1" ${E.page < n - 1 ? '' : 'disabled'}>▶</button></div>` : ''}`;
+  },
+  coder(c) { return 'COL1.' + btoa(unescape(encodeURIComponent(JSON.stringify(c)))); },
+  decoder(t) { const m = /COL1\.([A-Za-z0-9+/=]+)/.exec(String(t).replace(/\s+/g, '')); if (!m || m[1].length > 60000) return null; try { const o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); return o && Array.isArray(o.phases) ? this.propre(o) : null; } catch (e) { return null; } },
+  lier_liste(e, clic) {
+    const S = this.S(), re = () => { Save.write(); this.dessiner(); }, entree = e.querySelector('.at-coller');
+    clic('[data-prend]', b => { S.i = +b.dataset.prend; this.fiche().c = this.propre(this.c()); this.ed.ph = 0; this.ed.sel = -1; this.ed.o = 'corps'; re(); });
+    clic('[data-copie]', b => { const f = S.l[+b.dataset.copie], c = JSON.parse(JSON.stringify(f.c)); S.l.splice(+b.dataset.copie + 1, 0, { c, touche: 1 }); S.i = +b.dataset.copie + 1; re(); });
+    clic('[data-suppr]', b => { if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = T2('Sûr ?'); return; } const i = +b.dataset.suppr; S.l.splice(i, 1); if (S.i > i) S.i--; this.S(); re(); });
+    clic('[data-code]', b => { const t = this.coder(S.l[+b.dataset.code].c), ok = () => { b.textContent = '✔ ' + T2('Copié'); }, non = () => { entree.value = t; entree.select(); }; try { navigator.clipboard.writeText(t).then(ok, non); } catch (x) { non(); } });
+    clic('[data-pg]', b => { this.ed.page += +b.dataset.pg; this.dessiner(); });
+    clic('.at-neuf', () => { S.l.push({ c: this.neuf() }); S.i = S.l.length - 1; this.ed.ph = 0; this.ed.sel = -1; this.ed.o = 'corps'; re(); });
+    clic('.at-colle', () => { const c = this.decoder(entree.value); if (!c) { entree.value = ''; entree.placeholder = T2('Ce code n\'est pas bon'); return; } S.l.push({ c, touche: 1 }); S.i = S.l.length - 1; this.ed.page = 1e6; re(); });
+  }
+};
+// attaques qui ne marchent qu'avec le corps de leur espèce (vérifié une par une)
+const ATK_CORPS = { sp_saut: 'spectre', hy_souffles: 'hydre', hy_morsure: 'hydre', sn_salve: 'serpent' };
+const _genAtelier = genBoss;
+
+// ---------- branchements ----------
+genBoss = function () { return Atelier.actif && !Atelier.enBrut ? Atelier.def(Atelier.cfg) : _genAtelier.apply(this, arguments); };
+const _entrerAt = G.entrerSalle;
+G.entrerSalle = function () { const r = _entrerAt.apply(this, arguments); if (Atelier.actif) Atelier.apresEntree(); return r; };
+const _appliquerAt = Arene.appliquer;
+Arene.appliquer = function (carte) {
+  if (carte !== 'perso' || !Atelier.actif) { this.base = 0; return _appliquerAt.apply(this, arguments); }
+  const r = _appliquerAt.call(this, Atelier.cfg.salle.forme === 'cercle' ? 'cercle' : 'normale'); Atelier.appliquerSalle(); return r;
+};
+const _regionAt = regionActive;
+regionActive = function () {
+  if (!Atelier.actif) return _regionAt.apply(this, arguments);
+  const s = Atelier.cfg.salle, P = REGIONS.find(r => r.piege === s.piege); if (s.deco < 0 && !P) return null;
+  return Object.assign({ idx: Math.max(0, s.deco), num: Math.max(0, s.deco) + 1, tour: 0 }, REGIONS[Math.max(0, s.deco)], P ? { piege: P.piege, pnom: P.pnom, pdesc: P.pdesc } : { piege: '', pnom: '', pdesc: '' });
+};
+const _viveAt = areneVivanteDe;
+areneVivanteDe = function () { return Atelier.actif ? Atelier.cfg.salle.vive || null : _viveAt.apply(this, arguments); };
+const _lancerAt = lancerAttaque;
+lancerAttaque = function (b, a, fond) {
+  if (Atelier.actif && !fond) { const D = b.def.D, m = a.m; b.D = m ? { S: D.S * m.v, C: D.C * m.q, T: D.T * m.a } : D; G.dmgE = Atelier.cfg.dmg * (m ? m.f : 1); b.reposAt = m ? m.r : 1; }
+  return _lancerAt.apply(this, arguments);
+};
+const _majBossAt = majBoss;
+majBoss = function (b) {
+  if (!Atelier.actif) return _majBossAt.apply(this, arguments);
+  const ph = phaseCourante(b), m0 = b.main, f0 = b.fond; if (!ph.cycle.length && !b.main) b.idle = 99;
+  const r = _majBossAt.apply(this, arguments);
+  if (b.main && b.main !== m0) b.idle = b.def.idle * (b.reposAt === undefined ? 1 : b.reposAt);
+  if (b.fond && b.fond !== f0) b.fondCd = ph.fcd || 6;
+  return r;
+};
+const _bougerAt = bougerBoss;
+bougerBoss = function (b, dt) { return _bougerAt.call(this, b, Atelier.actif ? dt * Atelier.cfg.vdep : dt); };
+const _fatigueAt = fatigueBoss;
+fatigueBoss = function () { return Atelier.actif && !Atelier.cfg.fatigue ? 1 : _fatigueAt.apply(this, arguments); };
+const _frappeAt = G.frappe;
+G.frappe = function (tg, dmg, o) { return Atelier.actif ? _frappeAt.call(this, tg, dmg * Atelier.cfg.j.force, o) : _frappeAt.apply(this, arguments); };
+const _majAt = majCombat;
+majCombat = function () { const t0 = G.t, r = _majAt.apply(this, arguments); if (Atelier.actif) Atelier.tic(Math.max(0, G.t - t0)); return r; };
+const _bossAt = G.bossMort;
+G.bossMort = function () { const v = this.boss && !this.boss.mort, r = _bossAt.apply(this, arguments); if (v && Atelier.actif && this.boss.mort) Atelier.victoire(); return r; };
+const _butinAt = G.poserButin;
+G.poserButin = function () { if (!Atelier.actif) return _butinAt.apply(this, arguments); setTimeout(() => { if (Atelier.actif && G.etat === 'interlude') Atelier.fin(); }, 700); };
+const _pasAt = pasBoucle;
+pasBoucle = function (now) {
+  if (Atelier.actif && G.etat === 'mort' && G.ecranMort && !G.revoirOuvert && Input.hit('Escape')) { delete Input.p.Escape; Atelier.ouvrir(); }
+  else if (Atelier.actif && Atelier.seule && G.etat === 'combat' && (Input.hit('Escape') || Input.hit(TOUCHES().pause))) { Input.p = {}; Atelier.ouvrir('attaques'); }
+  return _pasAt(now);
+};
+const _hudAt = dessinerHUD;
+dessinerHUD = function (c) { const r = _hudAt.apply(this, arguments); if (Atelier.actif && Atelier.seule && G.etat === 'combat') { c.save(); c.textAlign = 'center'; texteOmbre(c, T2('Échap : revenir à l\'atelier'), W / 2, 110, '#ffe7a6', `700 20px ${POLICE}`, 5); c.restore(); } return r; };
+const _actAt = UI.action;
+UI.action = function (a, btn) {
+  if (a === 'atelier') return Atelier.ouvrir();
+  if (a === 'atelierEncore') { this.cacher(); return G.relancer(); }
+  return _actAt.call(this, a, btn);
+};
+const _pauseAt = UI.pause;
+UI.pause = function () {
+  const r = _pauseAt.apply(this, arguments), at = Atelier.actif || (Sas.actif && Sas.sv.entr && Sas.sv.entr.atelier && Sas.sv.mode === 'entrainement'), q = this.el && this.el.querySelector('[data-a=quitter]');
+  if (at && G.etat === 'pause' && q && !this.el.querySelector('[data-a=atelier]')) { const b = document.createElement('button'); b.dataset.a = 'atelier'; b.textContent = '🔧 ' + T2('Modifier ton colosse'); b.addEventListener('click', e => { e.stopPropagation(); Son.play('clic'); this.action('atelier', b); }); q.before(b); }
+  return r;
+};
+const _menuAt = UI.menu;
+UI.menu = function () {
+  if (Sas.actif) Sas.quitter(false);
+  Atelier.arreterApercu(); if (Atelier.copie || (G.entr && G.entr.atelier)) Atelier.finir();
+  const r = _menuAt.apply(this, arguments);
+  try {
+    const g = this.el.querySelector('.accueil .defis2');
+    if (g && !g.querySelector('[data-a=atelier]')) {
+      const S = Save.d.atelier, b = document.createElement('button'); b.className = 'defi2 d-atelier'; b.dataset.a = 'atelier';
+      b.innerHTML = `<span class="di">🔧</span><span class="dtx"><b>${T2('Atelier')}</b><span class="dm">${T2('crée ton colosse et sa salle')}</span></span><span class="dr">${S && S.rec ? '🏆<small>' + Atelier.fmt(S.rec) + ' pts</small>' : '—'}</span>`;
+      b.addEventListener('click', e => { e.stopPropagation(); Son.init(); Son.play('clic'); UI.action('atelier', b); }); g.appendChild(b); iconiser(b); ajusterAccueil();
+    }
+  } catch (e) { console.warn('atelier menu', e); }
+  return r;
+};

@@ -55,7 +55,7 @@ const Fluide = {
 
 // sol et mur en aplats, avec un simple quadrillage
 function areneSimple(c) {
-  const hue = G.def ? G.def.hue : 260, bb = Arene.bb(), alerte = Arene.insetMax > 0;
+  const hue = G.def ? G.def.hue : 260, bb = Arene.bb(), alerte = Arene.insetMax > (Arene.base || 0);
   c.fillStyle = '#0b0912'; c.fillRect(-60, -60, W + 120, H + 120);
   c.save(); cheminArene(c); c.fillStyle = hsl(hue, 12, 17); c.fill(); c.clip();
   c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 2; c.beginPath();

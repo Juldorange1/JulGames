@@ -202,8 +202,8 @@ function dessinerArene(c) {
   }
   c.restore();
   c.save();
-  c.shadowColor = Arene.insetMax > 0 ? '#ff4d6a' : hsl(hue, 90, 55); c.shadowBlur = 16;
-  c.strokeStyle = Arene.insetMax > 0 ? '#ff4d6a' : hsl(hue, 85, 60, .7); c.lineWidth = 2.5;
+  c.shadowColor = Arene.insetMax > (Arene.base || 0) ? '#ff4d6a' : hsl(hue, 90, 55); c.shadowBlur = 16;
+  c.strokeStyle = Arene.insetMax > (Arene.base || 0) ? '#ff4d6a' : hsl(hue, 85, 60, .7); c.lineWidth = 2.5;
   cheminArene(c); c.stroke();
   c.restore();
   if (th.feu) {
@@ -871,13 +871,13 @@ function dessinerHUD(c) {
     }
   }
   // ---------- infos en haut à gauche : un cadre, une ligne par info, rien ne se chevauche ----------
-  {
+  if (!Sas.actif) {
     const lignes = [];
     const reste = 5 - ((G.salle - 1) % 5) - 1;
     const horde = G.defi && G.defi.format === 'horde', rg = !horde && typeof Regions !== 'undefined' && Regions.rg;
     if (rg) lignes.push({ txt: romain(rg.num) + ' · ' + rg.nom, col: '#e8c47a', font: `700 15px ${POLICE_ER}` });
     if (G.mode === 'normal') lignes.push({ ico: DF().ico, txt: DF().nom + ' · palier ' + PR().palier, col: '#e6e0f0' });
-    else if (G.mode === 'entrainement') lignes.push({ txt: 'Entraînement', col: '#7dffb0' });
+    else if (G.mode === 'entrainement') lignes.push(Atelier.actif ? { txt: 'Ton colosse', col: '#ffd86b' } : { txt: 'Entraînement', col: '#7dffb0' });
     else {
       const df = G.defi, F = FORMATS[df.format];
       let info = F.nom;
@@ -894,9 +894,10 @@ function dessinerHUD(c) {
       if (df.format === 'survie' && df.ajust) lignes.push({ txt: 'boss ×' + df.ajust.toFixed(2).replace('.', ',') + ' selon tes armes', col: '#d8b8ff', petit: true });
       for (const m of df.mut) lignes.push({ ico: MUTATEURS[m].ico, txt: MUTATEURS[m].nom, col: '#d8b8ff', petit: true });
     }
-    if (G.mode === 'normal' || G.mode === 'entrainement') lignes.push(G.mega ? { txt: 'MÉGA BOSS du palier ' + (G.salle / 5), col: '#ffd86b', font: `800 14px ${POLICE}` } : { txt: 'Méga boss dans ' + reste + ' salle' + (reste > 1 ? 's' : ''), col: '#b8b0cc' });
+    if (Atelier.actif) lignes.push({ ico: 'ui:etoile', txt: Atelier.fmt(Atelier.pts) + ' points', col: '#ffe7a6' });
+    else if (G.mode === 'normal' || G.mode === 'entrainement') lignes.push(G.mega ? { txt: 'MÉGA BOSS du palier ' + (G.salle / 5), col: '#ffd86b', font: `800 14px ${POLICE}` } : { txt: 'Méga boss dans ' + reste + ' salle' + (reste > 1 ? 's' : ''), col: '#b8b0cc' });
     // collé dans le coin, juste à la taille du texte, et presque transparent quand le héros ou le colosse passe dessous
-    const titreP = horde ? 'Survie' : 'Salle ' + G.salle;
+    const titreP = horde ? 'Survie' : Atelier.actif ? 'Atelier' : 'Salle ' + G.salle;
     c.font = `800 19px ${POLICE_ER}`; let lmax = c.measureText(titreP).width;
     for (const l of lignes) { c.font = `${l.petit ? 600 : 700} 16px ${POLICE}`; lmax = Math.max(lmax, c.measureText(l.txt).width + (l.ico ? 24 : 0)); }
     const x0 = 2, y0 = 2, larg = Math.min(300, Math.ceil(lmax) + 22), ht = 28 + lignes.length * 21 + 4;
@@ -1076,7 +1077,7 @@ function dessinerEcranMort(c) {
   c.globalAlpha = .65 + .35 * Math.sin(G.t * 4);
   texteOmbre(c, 'ESPACE — réessayer', W / 2, 584, '#fff', `800 22px ${POLICE}`, 5);
   c.globalAlpha = 1;
-  c.font = `16px ${POLICE}`; c.fillStyle = '#b0a8c4'; c.fillText('Le boss et toi repartez à pleine vie, avec les mêmes armes · Échap — menu', W / 2, 614);
+  c.font = `16px ${POLICE}`; c.fillStyle = '#b0a8c4'; c.fillText(typeof Atelier !== 'undefined' && Atelier.actif ? 'Échap — modifier ton colosse' : 'Le boss et toi repartez à pleine vie, avec les mêmes armes · Échap — menu', W / 2, 614);
 }
 
 // ---------- Halo lumineux (bloom) ----------
