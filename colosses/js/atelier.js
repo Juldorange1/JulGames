@@ -24,6 +24,7 @@ const Atelier = {
       s.v = 3; const b = s.b; delete s.b; if (b && (b.touche || s.l.length) && !s.l.some(f => JSON.stringify(f.c) === JSON.stringify(b.c))) { s.l.push(b); s.i = s.l.length - 1; }
       for (const f of s.l) { const ok = f.ok && f.ok === this.signe(f.c); f.c = this.propre(f.c); f.ok = ok ? this.signe(f.c) : 0; delete f.touche; }
     }
+    if (!s.prets) { s.prets = 1; const l = this.prets(); s.l.unshift(...l.map(c => ({ c }))); s.i = (s.i | 0) + l.length; } // trois combats tout faits, posés une seule fois (on peut les modifier ou les supprimer)
     s.i = clamp(s.i | 0, 0, Math.max(0, s.l.length - 1)); return s;
   },
   fiche() { const s = this.S(); if (!s.l.length) s.l.push({ c: this.neuf() }); return s.l[s.i]; },
@@ -48,6 +49,19 @@ const Atelier = {
     if (R() < .3) c.renf.push({ t: R.pick(INVOC_AT), n: R.int(1, 3), s: R.int(8, 20) });
     return this.propre(c);
   },
+  // Cauchemar, Presque impossible et Folie pure : jamais deux fois la même attaque dans tout le combat
+  prets() {
+    const o = (t, x, y, r) => ({ t, x, y, r }), coins = (t, r) => [o(t, .2, .28, r), o(t, .8, .28, r), o(t, .2, .72, r), o(t, .8, .72, r)];
+    return [
+      { nom: 'Morphéon', esp: 'spectre', hue: 268, seed: 6601, taille: 58, pv: 15000, dmg: 34, vit: 1.35, dens: 1.2, tele: .8, repos: .35, par: 12, tempo: 1.4, traits: ['rage'], salle: { deco: 4, piege: 'vitrail' }, salles: [null, { deco: 4, noir: true }, { forme: 'cercle', deco: 5, obj: [o('p', .4, .5, 34), o('p', .6, .5, 34)] }, { deco: 4, noir: true, etau: true }] },
+      { nom: 'Vulkarion', esp: 'forgeron', look: 'v:colosse', hue: 18, seed: 6602, taille: 72, pv: 25000, dmg: 45, vit: 1.55, dens: 1.35, tele: .68, repos: .2, par: 16, tempo: 1.8, traits: ['rage', 'carapace'], salle: { deco: 3, piege: 'eruption' }, salles: [null, { deco: 3, obj: coins('l', 60) }, { deco: 1, obj: coins('x', 36).concat(o('p', .35, .5, 36), o('p', .65, .5, 36)) }, { deco: 3, forme: 'cercle' }, { deco: 3, noir: true, etau: true }] },
+      { nom: 'Omnihilis', esp: 'chimere', look: 'v:dragon', hue: 312, seed: 6603, taille: 84, pv: 32000, dmg: 60, vit: 1.8, dens: 1.5, tele: .58, repos: .1, par: 16, tempo: 2.2, fatigue: false, traits: ['rage', 'carapace'], salle: { deco: 0, piege: 'dalles', vive: 'effondrement' }, salles: [null, { glace: true }, { deco: 2, obj: [o('o', .12, .2), o('o', .88, .8), o('l', .3, .5, 60), o('l', .7, .5, 60)] }, { deco: 5, vent: 110, obj: coins('p', 34) }, { deco: 3, obj: coins('l', 70).concat(o('t', .5, .9)) }, { deco: 4, noir: true, obj: coins('x', 36) }, { forme: 'cercle', noir: true, etau: true }] }
+    ].map(m => {
+      const g = RNG(m.seed), l = g.shuffle(Object.keys(ATK).filter(k => k !== 'invocation' && this.permise(k, m.esp)).sort()), c = Object.assign({}, m, { inedit: true, renf: [], j: {} });
+      c.phases = m.salles.map(salle => { const cycle = []; let cat = ''; while (cycle.length < m.par && l.length) { let i = l.findIndex(k => ATK[k].cat !== cat); if (i < 0) i = 0; const id = l.splice(i, 1)[0]; cat = ATK[id].cat; cycle.push({ id, g: g.int(1, 1e6) }); } return { salle, tempo: m.tempo, fond: '', cycle }; });
+      return this.propre(c);
+    });
+  },
   // tout ce qui vient d'une sauvegarde ou d'un code collé passe par ici
   propre(x) {
     x = x && typeof x === 'object' ? x : {}; const dans = (v, l, d) => l.includes(v) ? v : d, j = x.j || {}, tab = v => Array.isArray(v) ? v : [];
@@ -55,7 +69,7 @@ const Atelier = {
     const c = {
       nom: String(x.nom || 'Colosse').replace(/[<>&"`⟦⟧]/g, '').slice(0, 24), esp, look: dans(x.look, this.looks().map(l => l[0]), ''), seed: Math.abs(Math.floor(+x.seed)) || 1, hue: Math.round(borne(x.hue, 'hue', 0)),
       taille: Math.round(borne(x.taille, 'taille', 54)), pv: Math.round(borne(x.pv, 'pv', 12000)), dmg: borne(x.dmg, 'dmg', 24), vit: borne(x.vit, 'vit', 1), dens: borne(x.dens, 'dens', 1), tele: borne(x.tele, 'tele', 1), repos: borne(x.repos, 'repos', .8),
-      mouv: dans(x.mouv, this.mouvs(esp).map(m => m[0]), ESPECES[esp].mouv || 'traqueur'), vdep: borne(x.vdep, 'vdep', 1), fatigue: x.fatigue !== false, temps: borne(x.temps, 'temps', 1), traits: Object.keys(TRAITS).filter(t => tab(x.traits).includes(t)),
+      mouv: dans(x.mouv, this.mouvs(esp).map(m => m[0]), ESPECES[esp].mouv || 'traqueur'), vdep: borne(x.vdep, 'vdep', 1), fatigue: x.fatigue !== false, inedit: !!x.inedit, temps: borne(x.temps, 'temps', 1), traits: Object.keys(TRAITS).filter(t => tab(x.traits).includes(t)),
       phases: tab(x.phases).slice(0, 8).map(p => ({ salle: p && p.salle ? this.saine(p.salle) : p && p.carte && !/^perso/.test(p.carte) ? this.saine(this.modele(p.carte, +x.seed || 1)) : null, tempo: borne(p && p.tempo, 'tempo', 1), fond: dans(p && p.fond, this.fonds(), ''), fcd: borne(p && p.fcd, 'fcd', 6),
         cycle: tab(p && p.cycle).filter(a => a && Object.prototype.hasOwnProperty.call(ATK, a.id) && this.permise(a.id, esp)).slice(0, 32).map(a => ({ id: a.id, g: Math.abs(Math.floor(+a.g)) || 1, v: borne(a.v, 'v', 1), q: borne(a.q, 'q', 1), a: borne(a.a, 'a', 1), f: borne(a.f, 'f', 1), r: borne(a.r, 'r', 1) })) })),
       renf: tab(x.renf).slice(0, 4).map(r => ({ t: dans(r && r.t, INVOC_AT, 'larve'), n: Math.round(borne(r && r.n, 'n', 2)), s: borne(r && r.s, 's', 12) })),
@@ -113,6 +127,12 @@ const Atelier = {
     F.push(['Salle', moy(ph, p => dur(p.salle || s))], ['Dangers de la salle', (s.piege ? 1.12 : 1) * (s.vive ? 1.18 : 1)]);
     F.push(['Renforts', 1 + c.renf.reduce((a, r) => a + r.n / r.s * 1.2, 0)]);
     return { total: Math.max(1, Math.round(65 * F.reduce((m, f) => m * f[1], 1))), F };
+  },
+  // « Jamais deux fois la même attaque » : la suivante de la phase qu'on n'a pas encore vue, sinon une d'une autre phase
+  inedite(b, cyc) {
+    if (!this.actif || !this.cfg.inedit || this.seule) return null; const vu = b.vues = b.vues || new Set(), libre = l => l.find(a => !vu.has(a.id));
+    let a = libre(cyc) || libre(b.def.phases.slice().reverse().flatMap(p => p.cycle)); if (!a) { vu.clear(); a = cyc[0]; } // il les a toutes montrées : on recommence
+    vu.add(a.id); return a;
   },
   niveau(p) { return NIV_PTS.find(n => p < n[0]); },
 
@@ -287,7 +307,7 @@ const Atelier = {
   lier_corps() { this.neufApercu(); },
   html_force() {
     const c = this.c();
-    return `<div class="at-col2"><div class="at-liste"><h3>${T2('Ses chiffres')}</h3>${this.num('pv', 'Points de vie', 'pv', 500, 500000, 1, '', 1)}${this.num('dmg', 'Dégâts par coup', 'dmg', 0, 200, 1)}${this.num('vit', 'Vitesse des attaques', 'vit', .3, 3, .05)}${this.num('dens', 'Quantité de balles', 'dens', .3, 3, .05)}${this.num('tele', 'Temps d\'annonce', 'tele', .3, 3, .05)}${this.num('repos', 'Repos entre attaques (s)', 'repos', 0, 4, .1)}</div>
+    return `<div class="at-col2"><div class="at-liste"><h3>${T2('Ses chiffres')}</h3>${this.num('pv', 'Points de vie', 'pv', 500, 500000, 1, '', 1)}${this.num('dmg', 'Dégâts par coup', 'dmg', 0, 200, 1)}${this.num('vit', 'Vitesse des attaques', 'vit', .3, 3, .05)}${this.num('dens', 'Quantité de balles', 'dens', .3, 3, .05)}${this.num('tele', 'Temps d\'annonce', 'tele', .3, 3, .05)}${this.num('repos', 'Repos entre attaques (s)', 'repos', 0, 4, .1)}${this.coche('inedit', 'Jamais deux fois la même attaque')}</div>
       <div class="at-liste"><h3>${T2('Mutations')}</h3>${Object.entries(TRAITS).map(([k, t]) => `<div class="at-coche ${c.traits.includes(k) ? 'actif' : ''}"><button class="at-case" data-t="${k}" aria-label="${T2(t.nom)}"><i></i></button><button class="at-q" data-qt="${k}">${t.ico} ${T2(t.nom)}</button></div>`).join('')}${this.coche('fatigue', 'S\'épuise après 1 min 30')}</div></div>`;
   },
   lier_force(e, clic) { clic('[data-t]', b => { const c = this.c(), t = b.dataset.t, i = c.traits.indexOf(t); if (i < 0) c.traits.push(t); else c.traits.splice(i, 1); b.parentNode.classList.toggle('actif', i < 0); this.change(); }); clic('[data-qt]', b => this.aideTrait(b.dataset.qt)); },
@@ -467,7 +487,7 @@ const Atelier = {
 const AIDE_MOUV = { aucun: 'Il ne bouge pas du tout.', ancre: 'Il reste à sa place et ne bouge que pour certaines attaques.', centre: 'Il revient toujours au milieu de la salle.', traqueur: 'Il te suit partout.', errant: 'Il se promène au hasard dans la salle.', orbiteur: 'Il tourne autour de toi en gardant ses distances.', clignotant: 'Il disparaît puis réapparaît ailleurs.', miroir: 'Il fait l\'inverse de tes déplacements, comme dans un miroir.', serpent: 'Son long corps rampe dans toute la salle.' };
 const AIDE_AT = {
   hue: 'La couleur de son corps et de ses attaques. Aucun effet sur la difficulté.', taille: 'Le dessin et la zone touchable grandissent ensemble : plus il est gros, plus il est facile à toucher, mais plus il prend de place.', vdep: 'À quelle vitesse il se déplace. À 0, il reste sur place.', pv: 'Combien de dégâts il faut lui faire pour gagner. 12 000 = une à deux minutes de combat.', dmg: 'La vie que tu perds quand une attaque te touche. Avec 100 de vie, 24 = tu meurs au cinquième coup.', vit: 'La vitesse des balles et des zones. 2 = deux fois plus vite.', dens: 'Combien de balles ou de zones il y a dans chaque attaque.', tele: 'Le temps laissé pour réagir avant qu\'une attaque frappe. Plus c\'est petit, plus c\'est dur.', repos: 'La pause entre deux attaques. À 0, elles s\'enchaînent sans arrêt.',
-  fatigue: 'Il encaisse de plus en plus de dégâts quand le combat dure. Désactive-le pour un combat très long.', temps: 'Accélère ou ralentit tout le combat : toi, le colosse, les balles et les recharges. 0,5 = au ralenti, 2 = deux fois plus vite.', 'phases.tempo': 'Raccourcit les pauses entre les attaques de cette phase. 2 = deux fois plus court.', 'phases.fcd': 'Le temps entre deux lancements de l\'attaque « En même temps ».',
+  inedit: 'Pendant tout le combat, chaque attaque est nouvelle. Quand une phase n\'en a plus, il prend celles des autres phases. Il ne recommence que s\'il les a toutes montrées.', fatigue: 'Il encaisse de plus en plus de dégâts quand le combat dure. Désactive-le pour un combat très long.', temps: 'Accélère ou ralentit tout le combat : toi, le colosse, les balles et les recharges. 0,5 = au ralenti, 2 = deux fois plus vite.', 'phases.tempo': 'Raccourcit les pauses entre les attaques de cette phase. 2 = deux fois plus court.', 'phases.fcd': 'Le temps entre deux lancements de l\'attaque « En même temps ».',
   'phases.cycle.v': 'La vitesse de cette attaque seulement.', 'phases.cycle.q': 'Le nombre de balles ou de zones de cette attaque seulement.', 'phases.cycle.a': 'Le temps pour réagir avant que cette attaque frappe.', 'phases.cycle.f': 'Les dégâts de cette attaque. 2 = deux fois plus, 0 = elle ne fait pas mal.', 'phases.cycle.r': 'La pause après cette attaque. 0 = la suivante part tout de suite.',
   'salle.inset': 'Rapproche les murs : tu as moins de place pour esquiver.', 'salle.vent': 'Un vent te pousse et change de direction. Plus le nombre est grand, plus il est fort.', 'salle.glace': 'Le sol glisse : tu mets du temps à freiner et à changer de direction.', 'salle.noir': 'Tu ne vois bien que près de toi. Les zones annoncées restent visibles.', 'salle.etau': 'Les murs se resserrent peu à peu.',
   'j.pv': 'La vie de chaque joueur au début du combat.', 'j.force': 'Multiplie les dégâts de toutes tes armes. 2 = deux fois plus.', 'j.soin': 'La vie que chaque joueur regagne toutes les secondes.'

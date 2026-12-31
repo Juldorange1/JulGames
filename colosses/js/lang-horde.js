@@ -3,6 +3,7 @@
 (function () {
 const T = {
   en: [
+    ["Jamais deux fois la même attaque", "Never the same attack twice"], ["Pendant tout le combat, chaque attaque est nouvelle. Quand une phase n'en a plus, il prend celles des autres phases. Il ne recommence que s'il les a toutes montrées.", "Throughout the fight, every attack is new. When a phase runs out, it uses those of the other phases. It only starts over once it has shown them all."],
     ["Remettre la salle commune", "Back to the shared room"],
     ["Difficile", "Hard"],
     ["points", "points"],
@@ -27,6 +28,7 @@ const T = {
     ['Ils arrivent…', 'Here they come…'], ['Reprise : ', 'Resumed: '], ['Menace ', 'Threat '], ['Record dans ', 'Record in '], ['Nouveau record !', 'New record!'], ['Record battu : +', 'Record beaten: +'], ['Premier record à établir', 'Set your first record'], [' ennemis', ' enemies'], [' ennemi', ' enemy'], ['ennemis abattus', 'enemies slain'], [' abattus', ' slain']
   ],
   es: [
+    ["Jamais deux fois la même attaque", "Nunca dos veces el mismo ataque"], ["Pendant tout le combat, chaque attaque est nouvelle. Quand une phase n'en a plus, il prend celles des autres phases. Il ne recommence que s'il les a toutes montrées.", "Durante todo el combate, cada ataque es nuevo. Cuando una fase no tiene más, usa los de las otras fases. Solo vuelve a empezar cuando los ha mostrado todos."],
     ["Remettre la salle commune", "Volver a la sala común"],
     ["Difficile", "Difícil"],
     ["points", "puntos"],
@@ -51,6 +53,7 @@ const T = {
     ['Ils arrivent…', 'Ya vienen…'], ['Reprise : ', 'Reanudado: '], ['Menace ', 'Amenaza '], ['Record dans ', 'Récord en '], ['Nouveau record !', '¡Nuevo récord!'], ['Record battu : +', 'Récord superado: +'], ['Premier record à établir', 'Marca tu primer récord'], [' ennemis', ' enemigos'], [' ennemi', ' enemigo'], ['ennemis abattus', 'enemigos abatidos'], [' abattus', ' abatidos']
   ],
   de: [
+    ["Jamais deux fois la même attaque", "Nie zweimal derselbe Angriff"], ["Pendant tout le combat, chaque attaque est nouvelle. Quand une phase n'en a plus, il prend celles des autres phases. Il ne recommence que s'il les a toutes montrées.", "Im ganzen Kampf ist jeder Angriff neu. Hat eine Phase keine mehr, nimmt er die der anderen Phasen. Er beginnt erst von vorn, wenn er alle gezeigt hat."],
     ["Remettre la salle commune", "Wieder den gemeinsamen Raum nehmen"],
     ["Difficile", "Schwer"],
     ["points", "Punkte"],

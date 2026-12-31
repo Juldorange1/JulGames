@@ -215,7 +215,7 @@ function prochaineAttaque(b) {
   if (forcee) return { id: forcee, p: ATK[forcee].params(RNG(7), b.D, false) };
   const cyc = phaseCourante(b).cycle;
   for (let k = 0; k < cyc.length; k++) {
-    const a = cyc[b.ci % cyc.length]; b.ci++;
+    const a = Atelier.inedite(b, cyc) || cyc[b.ci % cyc.length]; b.ci++;
     if (a.id === 'invocation' && G.minions.filter(m => m.type !== 'cristal').length >= 5) continue;
     return a;
   }
