@@ -375,7 +375,6 @@ vec4 parts(vec3 q){ // peau, poil, étoffe, objets ; chaque partie n'est calcul�
   if(q.x<.55) d.w=min(manche(q),lame(q)); else { float bs=length(sab(q))-.27; d.w=bs>.06?bs:min(cadre(q),verre(q)); }
   d.w=min(d.w,(length(vec3(abs(h.x),h.yz)-OE)-.041)*KT); return d;
 }
-float monde(vec3 q){ vec4 d=parts(q); return min(min(d.x,d.y),min(d.z,d.w)); }
 // une aile : rémiges puis deux rangs de couvertures, chaque plume a sa hampe, ses barbes et son ombre
 vec3 ailes(vec2 b,vec3 col,vec3 cl,vec3 cr){
   float bat=.07*sin(uT*.9)+.05*uBeat; vec2 m=vec2(abs(b.x),b.y); if(m.x<.12||m.x>2.35) return col;
@@ -413,11 +412,18 @@ vec3 scene(vec2 p){
     float ty=.16*sin(uT*.31+1.)+.16, tx=.09+.05*sin(uT*.27); TA=rot(ty); TB=rot(tx);
     mat2 A=rot(ry); vec3 ro=vec3(b,-1.25), rd=normalize(vec3(b*.10,1.)); ro.xz=A*ro.xz; rd.xz=A*rd.xz;
     vec3 L1=normalize(vec3(-.60,.58,-.56)), L2=normalize(vec3(.85,.34,.42)); L1.xz=A*L1.xz; L2.xz=A*L2.xz;
-    float t=.50, d=1.; for(int i=0;i<64;i++){ d=monde(ro+rd*t); if(d<.0014||t>1.75) break; t+=d*.78; }
-    if(d<.007){ vec3 q=ro+rd*t; vec4 pa=parts(q); float mi=min(min(pa.x,pa.y),min(pa.z,pa.w)); vec3 h=tete(q); vec3 s0=vec3(abs(h.x),h.yz); float doe=(length(s0-OE)-.041)*KT; float visage=smoothstep(-.17,-.10,h.y)*smoothstep(.30,.24,abs(h.x));
-      vec2 e=vec2(1.,-1.)*.0018; vec3 N=normalize(e.xyy*monde(q+e.xyy)+e.yyx*monde(q+e.yyx)+e.yxy*monde(q+e.yxy)+e.xxx*monde(q+e.xxx));
-      float ao=clamp(monde(q+N*.028)/.028,0.,1.)*.45+clamp(monde(q+N*.10)/.10,0.,1.)*.55;
-      float om=1., u=.014; for(int i=0;i<14;i++){ float hh=monde(q+L1*u); om=min(om,.5+7.*hh/u*.5); if(om<.02) break; u+=clamp(hh,.014,.08); if(u>.75) break; } om=clamp(om,0.,1.); om=om*om*(3.-2.*om);
+    // une seule boucle pour tout (0 : surface, 1 : relief, 2 : creux, 3 : ombre) : « parts » n'est écrit qu'une fois dans le
+    // programme, sinon la carte graphique met plus de 30 s à le préparer
+    float t=.50, d=1., ao=0., om=1., u=.014; int ph=0, kk=0; vec3 q=ro, N=vec3(0.); vec4 pa=vec4(9.);
+    for(int i=0;i<90;i++){
+      vec3 sn=kk==0?vec3(1.,-1.,-1.):kk==1?vec3(-1.,-1.,1.):kk==2?vec3(-1.,1.,-1.):vec3(1.);
+      vec4 w=parts(ph==0?ro+rd*t:q+(ph==1?sn*.0018:ph==2?N*(kk==0?.028:.10):L1*u)); float hh=min(min(w.x,w.y),min(w.z,w.w));
+      if(ph==0){ d=hh; kk++; if(d<.0014||t>1.75||kk>63){ if(d>=.007) break; q=ro+rd*t; pa=w; ph=1; kk=0; } else t+=d*.78; }
+      else if(ph==1){ N+=sn*hh; kk++; if(kk>3){ N=normalize(N); ph=2; kk=0; } }
+      else if(ph==2){ ao+=kk==0?clamp(hh/.028,0.,1.)*.45:clamp(hh/.10,0.,1.)*.55; kk++; if(kk>1){ ph=3; kk=0; } }
+      else { om=min(om,.5+7.*hh/u*.5); if(om<.02) break; u+=clamp(hh,.014,.08); kk++; if(u>.75||kk>13) break; } }
+    if(d<.007){ float mi=min(min(pa.x,pa.y),min(pa.z,pa.w)); vec3 h=tete(q); vec3 s0=vec3(abs(h.x),h.yz); float doe=(length(s0-OE)-.041)*KT; float visage=smoothstep(-.17,-.10,h.y)*smoothstep(.30,.24,abs(h.x));
+      om=clamp(om,0.,1.); om=om*om*(3.-2.*om);
       float dif=max(dot(N,L1),0.)*om, enr=max(dot(N,L2),0.), fr=pow(1.-max(-dot(N,rd),0.),3.); vec3 H=normalize(L1-rd); float nh=max(dot(N,H),0.);
       vec3 amb=mix(uB,vec3(.5),.40)*(.30+.20*N.y); vec3 k;
       if(mi==doe){ // l'œil : blanc veiné, iris d'horloge lumineux, pupille, reflet
@@ -639,9 +645,19 @@ float bx(vec2 p){ vec2 d=abs(p-.5)-.5; return length(max(d,0.))+min(max(d.x,d.y)
 uniform vec4 uTr[10]; uniform int uTn; float gTr; // terriers des pattes : x de gauche, x de droite, côté (1 sol, -1 plafond), graine
 float puits(vec2 p){ float m=9.; for(int i=0;i<uTn;i++){ vec4 t=uTr[i]; float c=(t.x+t.y)*.5; if(abs(p.x-c)>2.4) continue; float y=t.z>0.?p.y-9.:1.-p.y; if(y<-.7) continue; float k=p.x>c?1.:5.; float hw=(t.y-t.x)*.5+.05+.17*exp(-max(y,0.)*6.)+(n(vec2(p.y*2.1+t.w*7.,k+t.w*3.))-.5)*.20*smoothstep(0.,.3,y)+(n(vec2(p.y*8.+t.w,k+9.))-.5)*.07; m=min(m,max(abs(p.x-c)-hw,-y)); } return m; }
 float gBr; // distance à la roche brisée la plus proche
+// murs déplacés hors des cases : autour d'eux, la carte graphique lit une liste exacte de rectangles pleins ou vides au lieu de la grille
+uniform highp sampler2D uDe; uniform int uDn;
+vec4 de(int i){ return texelFetch(uDe,ivec2(i&1023,i>>10),0); }
+bool decale(vec2 p,inout float plein,inout float vide){
+  ivec2 c=ivec2(floor(p)); if(uDn==0||c.x<0||c.y<0||c.x>=int(uGS.x)||c.y>=int(uGS.y)) return false;
+  vec4 q=de(c.y*int(uGS.x)+c.x); int nb=int(q.y+.5), i0=int(q.x+.5); if(nb==0) return false; float x=-9.;
+  for(int i=0;i<nb;i++){ vec4 r=de(i0+i*2), k=de(i0+i*2+1); vec2 f=abs(p-r.xy)-r.zw; float b=length(max(f,0.))+min(max(f.x,f.y),0.);
+    if(k.x<.5) vide=min(vide,b); else if(k.x<1.5) plein=min(plein,b); else if(k.x>3.5){ gBr=min(gBr,b); vide=min(vide,b); }
+    else { float h=dot(p-r.xy,k.yz)+k.w; plein=min(plein,max(b,h)); if(k.x<2.5) vide=min(vide,max(b,-h)); else x=max(x,-max(b,h)); } }
+  vide=max(vide,x); return true; }
 void dist(vec2 p,out float plein,out float vide){
   ivec2 c=ivec2(floor(p)); plein=1.; vide=1.; gBr=1.;
-  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ ivec2 k=c+ivec2(i,j); int t=typ(k); vec2 f=p-vec2(k); float b=bx(f); if(t==6){ gBr=min(gBr,b); t=0; }
+  if(!decale(p,plein,vide)) for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ ivec2 k=c+ivec2(i,j); int t=typ(k); vec2 f=p-vec2(k); float b=bx(f); if(t==6){ gBr=min(gBr,b); t=0; }
     if(t==0) vide=min(vide,b); else if(t==1) plein=min(plein,b);
     else { float h = t==2 ? 1.-f.x-f.y : t==3 ? f.x-f.y : t==4 ? f.x+f.y-1. : f.y-f.x; h*=.70711; plein=min(plein,max(b,h)); vide=min(vide,max(b,-h)); } }
   gTr=uTn>0?puits(p):9.; if(gTr<2.){ plein=max(plein,-gTr); vide=min(vide,gTr); }
@@ -1107,8 +1123,8 @@ const BASE = {
   tisse:['#c6d4ff','#56509a','#0b0a1c','#ffa63a',13], epave:['#8af0d8','#1f7f8c','#04181f','#ffb03a',3], gueule:['#ffb3a0','#c22a4a','#26040e','#ffe9b0',1] };
 const rgb = h=>{ const v=parseInt(h.slice(1),16); return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]; };
 
-function creer(canvas){
-  const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
+function creer(canvas, direct){   // direct : l'image va à l'écran sans attendre la file du navigateur (la dernière passe dessine tout d'un coup)
+  const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,desynchronized:!!direct,powerPreference:'high-performance'});
   if(!gl) return null;
   const hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
   const par = gl.getExtension('KHR_parallel_shader_compile');
@@ -1134,6 +1150,33 @@ function creer(canvas){
   // bruit fixe : le décor est toujours le même
   const bruit = tex(gl.LINEAR,gl.REPEAT); { const d=new Uint8Array(256*256*4); let s=12345; for(let i=0;i<d.length;i++){ s=(Math.imul(s,1664525)+1013904223)>>>0; d[i]=s>>>24; } gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,d); }
   const tGrille = tex(gl.NEAREST,gl.CLAMP_TO_EDGE), tJeu = tex(gl.LINEAR,gl.CLAMP_TO_EDGE), tDist = tex(gl.LINEAR,gl.CLAMP_TO_EDGE); let gVieux = null, gProf = null; let gW=1,gH=1;
+  const tDecale = tex(gl.NEAREST,gl.CLAMP_TO_EDGE); let dN = 0, dSigne = '', dMemo = new Map();
+  // l : murs hors des cases [x, y (en cases), sorte (1 bloc, 2 à 5 pente, 6 brisé)]. Pour chaque case voisine d'un de ces murs,
+  // on découpe ses 3×3 cases en rectangles pleins ou vides, exactement comme la collision.
+  const PENTE = [[-1,-1,1],[1,-1,0],[1,1,-1],[-1,1,0]];
+  const decoupe = (c,r,pres,d,w,h)=>{
+    const typ = (x,y)=>y<0||y>=h ? 1 : x<0||x>=w ? (y===0||y===h-1?1:0) : d[y*w+x], X=[c-1,c,c+1,c+2], Y=[r-1,r,r+1,r+2], obj=pres.slice();
+    for(let y=r-1;y<=r+1;y++) for(let x=c-1;x<=c+1;x++){ const t=typ(x,y); if(t) obj.push([x,y,t]); }
+    for(const o of pres) for(const k of [0,1]){ if(o[0]+k>c-1&&o[0]+k<c+2) X.push(o[0]+k); if(o[1]+k>r-1&&o[1]+k<r+2) Y.push(o[1]+k); }
+    const net = l=>l.sort((a,b)=>a-b).filter((v,i)=>!i||v-l[i-1]>1e-4), x=net(X), y=net(Y), nx=x.length-1, ny=y.length-1, g=[], sorte=[], res=[];
+    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const mx=(x[i]+x[i+1])/2, my=(y[j]+y[j+1])/2; let s=0, brise=false, pentes=[];
+      for(const o of obj){ if(mx<o[0]||mx>o[0]+1||my<o[1]||my>o[1]+1) continue; if(o[2]===1){ s=1; break; } if(o[2]===6) brise=true; else pentes.push(o); }
+      if(s!==1){ if(pentes.length) s=pentes; else if(brise) s=4; } sorte.push(s); g.push(s.length ? 'p'+s.map(o=>obj.indexOf(o)).join() : ''+s); }
+    const pris = new Uint8Array(nx*ny);
+    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const a=j*nx+i; if(pris[a]) continue; let L=1, H=1; while(i+L<nx&&!pris[a+L]&&g[a+L]===g[a]) L++;
+      for(;j+H<ny;H++){ let ok=true; for(let z=0;z<L&&ok;z++) ok=!pris[a+H*nx+z]&&g[a+H*nx+z]===g[a]; if(!ok) break; } for(let v=0;v<H;v++) for(let z=0;z<L;z++) pris[a+v*nx+z]=1;
+      const cx=(x[i]+x[i+L])/2, cy=(y[j]+y[j+H])/2, b=[cx,cy,(x[i+L]-x[i])/2,(y[j+H]-y[j])/2], s=sorte[a];
+      if(s.length) s.forEach((o,n)=>{ const [px,py,k]=PENTE[o[2]-2]; res.push(...b,n?3:2,px*.70711,py*.70711,((cx-o[0])*px+(cy-o[1])*py+k)*.70711); }); else res.push(...b,s,0,0,0); }
+    return res; };
+  const decales = (l,d,w,h)=>{
+    const signe = l.length ? w+'|'+l.map(o=>o.join()).join(';') : ''; if(signe===dSigne && (!l.length || gVieux && gVieux.length===d.length && gVieux.every((v,i)=>v===d[i]))) return; dSigne = signe;
+    const cases = new Map(); for(const o of l) for(let y=Math.max(0,Math.floor(o[1]-1));y<Math.min(h,o[1]+2);y++) for(let x=Math.max(0,Math.floor(o[0]-1));x<Math.min(w,o[0]+2);x++) if(o[0]+1>x-1&&o[0]<x+2&&o[1]+1>y-1&&o[1]<y+2){ const k=y*w+x; if(cases.has(k)) cases.get(k).push(o); else cases.set(k,[o]); }
+    dN = cases.size; if(!dN){ dMemo.clear(); return; }
+    const memo = new Map(), listes = []; let n = w*h;
+    for(const [k,pres] of cases){ const c=k%w, r=(k-c)/w; let cle=k+'|'+pres.map(o=>o.join()).join(';')+'|'; for(let y=Math.max(0,r-1);y<=Math.min(h-1,r+1);y++) for(let x=Math.max(0,c-1);x<=Math.min(w-1,c+1);x++) cle+=d[y*w+x];
+      const v = dMemo.get(cle)||decoupe(c,r,pres,d,w,h); memo.set(cle,v); listes.push([k,n,v]); n += v.length/4; }
+    dMemo = memo; const H=Math.ceil(n/1024), t=new Float32Array(1024*H*4); for(const [k,i,v] of listes){ t[k*4]=i; t[k*4+1]=v.length/8; t.set(v,i*4); }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tDecale); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,1024,H,0,gl.RGBA,gl.FLOAT,t); };
   const cible = ()=>({t:tex(gl.LINEAR,gl.CLAMP_TO_EDGE),f:gl.createFramebuffer(),w:0,h:0});
   const taille = (c,w,h)=>{ w=Math.max(1,w|0); h=Math.max(1,h|0); if(c.w===w&&c.h===h) return; c.w=w; c.h=h; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,c.t);
     if(hdr) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null); else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -1142,12 +1185,27 @@ function creer(canvas){
   const vers = c=>{ gl.bindFramebuffer(gl.FRAMEBUFFER,c?c.f:null); gl.viewport(0,0,c?c.w:canvas.width,c?c.h:canvas.height); };
   const lier = (q,k,t,i)=>{ gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,t); gl.uniform1i(U(q,k),i); };
   const tri = ()=>gl.drawArrays(gl.TRIANGLES,0,3);
+  // premier dessin d'un programme : la carte graphique finit de le calculer à ce moment-là (jusqu'à 0,3 s de gel).
+  // On le fait donc d'avance, sur une image minuscule et invisible, un programme à la fois.
+  const essai = cible(); let attente = null, voulus = [];
+  const chauffe = (q,genre)=>{ if(q.chaud) return true;
+    if(attente){ const r=gl.clientWaitSync(attente.s,gl.SYNC_FLUSH_COMMANDS_BIT,0); if(r===gl.TIMEOUT_EXPIRED) return false; gl.deleteSync(attente.s); attente.q.chaud=true; attente=null; if(q.chaud) return true; }
+    taille(essai,4,4); gl.useProgram(q.p); for(let i=0;i<5;i++){ gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,bruit); } vers(essai); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
+    if(genre===1){ gl.bindVertexArray(vaoD); gl.bindBuffer(gl.ARRAY_BUFFER,bufD); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(11),gl.STREAM_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,1); }
+    else if(genre===2){ gl.bindVertexArray(vaoS); gl.bindBuffer(gl.ARRAY_BUFFER,bufS); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(28),gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+    else tri();
+    gl.bindVertexArray(vao0); attente={q,s:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)}; gl.flush(); return false; };
   return {
     erreurs, gl,
+    avance(){ return voulus.length ? voulus.reduce((a,[q])=>a+(q.chaud?1:q.ok?.6:0),0)/voulus.length : 1; },
+    marque(){ const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0); gl.flush(); return ()=>perdu||gl.clientWaitSync(f,0,0)!==gl.TIMEOUT_EXPIRED; },   // tout ce qui est demandé est-il dessiné ?
+    rate(){ return perdu || voulus.some(([q])=>q.ko); },
     preparer(noms,motifs,serpent,betes){ if(serpent) pSerp(); for(const b of betes||[]) pBete(b); for(const n of noms) if(SCENES[n]) decor(n); for(const m of motifs){ pMurs(m); pDang(m); } },
     // tout est-il compilé ? (rien ne bloque : en attendant, l'ancien affichage sert)
-    pret(noms,motifs,serpent,betes){ if(perdu) return false; let ok=!serpent||pret(pSerp()); for(const b of betes||[]) ok=pret(pBete(b))&&ok; for(const k in P) ok=pret(P[k])&&ok; for(const n of noms) if(SCENES[n]) ok=pret(decor(n))&&ok; for(const m of motifs) ok=pret(pMurs(m))&&pret(pDang(m))&&ok; return ok; },
-    grille(d,w,h,xa,xb){ gW=w; gH=h; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tGrille); gl.pixelStorei(gl.UNPACK_ALIGNMENT,1); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,d);
+    pret(noms,motifs,serpent,betes){ if(perdu) return false; voulus=[]; for(const k in P) voulus.push([P[k],0]); for(const n of noms) if(SCENES[n]) voulus.push([decor(n),0]); for(const m of motifs) voulus.push([pMurs(m),0],[pDang(m),1]); if(serpent) voulus.push([pSerp(),2]); for(const b of betes||[]) voulus.push([pBete(b),2]);
+      let ok=true; for(const [q] of voulus) ok=pret(q)&&ok; if(!ok) return false; for(const [q,g] of voulus) if(!chauffe(q,g)) return false; return true; },
+    grille(d,w,h,xa,xb,horsCases){ gW=w; gH=h; const hc=horsCases||[]; decales(hc,d,w,h); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tGrille); gl.pixelStorei(gl.UNPACK_ALIGNMENT,1); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,d);
+      if(hc.length){ d=d.slice(); for(const o of hc){ const x=Math.round(o[0]), y=Math.round(o[1]); if(o[2]!==6&&x>=0&&x<w&&y>=0&&y<h&&(d[y*w+x]===0||d[y*w+x]===6||o[2]===1)) d[y*w+x]=o[2]; } }
       // profondeur dans les murs (distance au passage le plus proche), recalculée seulement si un mur a changé
       if(xa===undefined && gVieux && gVieux.length===d.length && gVieux.every((v,i)=>v===d[i])) return; gVieux = d.slice();
       if(xa===undefined || !gProf || gProf.length!==w*h){ gProf = new Uint8Array(w*h); xa = 0; xb = w-1; } else { xa = Math.max(0,xa-7); xb = Math.min(w-1,xb+7); }
@@ -1159,7 +1217,7 @@ function creer(canvas){
       gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST);
       const bande = a=>{ const x0=Math.round((a.x0-1.8-e.vue[0])/e.vue[2]*W), x1=Math.round((a.x1+1.8-e.vue[0])/e.vue[2]*W); const g=Math.max(0,x0), d=Math.min(W,x1); if(d<=g) return false; gl.scissor(g,0,d-g,H); return true; };
       const asp=W/H; for(const a of e.actes) a.so = ASTRE[a.s](a.prog,e.t%3600);
-      const te = e.terriers||[]; const commun = (q,a)=>{ gl.useProgram(q.p); gl.uniform1i(U(q,'uTn'),Math.min(10,te.length)); if(te.length) gl.uniform4fv(U(q,'uTr[0]'),new Float32Array(te.slice(0,10).flat())); gl.uniform2f(U(q,'uRes'),W,H); gl.uniform1f(U(q,'uT'),e.t%3600); gl.uniform1f(U(q,'uS'),e.defil); gl.uniform1f(U(q,'uBeat'),e.beat); gl.uniform1f(U(q,'uProg'),a.prog);
+      const te = e.terriers||[]; const commun = (q,a)=>{ gl.useProgram(q.p); gl.uniform1i(U(q,'uDn'),dN); if(dN) lier(q,'uDe',tDecale,5); gl.uniform1i(U(q,'uTn'),Math.min(10,te.length)); if(te.length) gl.uniform4fv(U(q,'uTr[0]'),new Float32Array(te.slice(0,10).flat())); gl.uniform2f(U(q,'uRes'),W,H); gl.uniform1f(U(q,'uT'),e.t%3600); gl.uniform1f(U(q,'uS'),e.defil); gl.uniform1f(U(q,'uBeat'),e.beat); gl.uniform1f(U(q,'uProg'),a.prog);
         gl.uniform4fv(U(q,'uV'),e.vue); gl.uniform2f(U(q,'uX'),a.x0,a.x1); gl.uniform2f(U(q,'uSo'),a.so[0],a.so[1]); gl.uniform3fv(U(q,'uA'),a.a); gl.uniform3fv(U(q,'uB'),a.b); gl.uniform3fv(U(q,'uC'),a.c); lier(q,'uN',bruit,0); };
       vers(F); for(const a of e.actes){ if(!bande(a)) continue; const q=decor(a.s); if(!pret(q)) continue; commun(q,a); gl.uniform1f(U(q,'uLum'),k.fond); tri(); }
       vers(S); for(const a of e.actes){ if(!bande(a)) continue; const q=pMurs(a.motif); commun(q,a); lier(q,'uG',tGrille,1); lier(q,'uF',F.t,2); gl.uniform2f(U(q,'uGS'),gW,gH); lier(q,'uDi',tDist,3); gl.uniform2f(U(q,'uSol'),e.vue[0]+(.5+a.so[0]/asp)*e.vue[2],e.vue[1]+(.5-a.so[1])*e.vue[3]); gl.uniform2f(U(q,'uJ'),e.jm[0],e.jm[1]); gl.uniform1f(U(q,'uJk'),e.jm[2]); gl.uniform1f(U(q,'uRel'),k.relief); gl.uniform1i(U(q,'uPat'),a.motif); gl.uniform1f(U(q,'uMur'),k.murs); gl.uniform1f(U(q,'uMotif'),k.motifs); gl.uniform1f(U(q,'uNeon'),k.neon); tri(); }

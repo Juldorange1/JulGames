@@ -168,5 +168,5 @@
     return Fuzzy.findClosestMatch(w, Array.from(BASE_INDEX.keys()));
   }
 
-  global.WordFamilies = { detect, formIndex, fuzzyFormLookup, isKnownBase, resolveBase, BASE_INDEX };
+  global.WordFamilies = { detect, formIndex, fuzzyFormLookup, isKnownBase, resolveBase, BASE_INDEX, VERB_LIST };
 })(window);

@@ -13,6 +13,7 @@
       version: 1,
       lessons: {},   // id -> lesson
       items: {},     // id -> item
+      verbs: {},     // id -> fiche du mode verbes irréguliers (voir verbs.js)
       sessions: [],  // historique des sessions {id, date, mode, durationSec, itemCount, correct, total}
       settings: {
         dailyGoal: 20,
@@ -21,14 +22,7 @@
         // Multiplicateur de la répétition espacée (comme le "interval modifier" d'Anki) :
         // 1 = normal, >1 espace davantage les révisions, <1 les rapproche.
         intervalMultiplier: 1,
-        keybinds: {
-          reveal: ' ',      // afficher la réponse (flashcard)
-          continue: 'Enter', // passer à la question suivante une fois la correction affichée
-          rateWrong: '1',   // flashcard : je ne savais pas
-          rateMid: '2',     // flashcard : j'ai hésité
-          rateRight: '3',   // flashcard : je savais
-          quit: 'Escape',   // quitter la session
-        },
+        keybinds: {}, // seulement les touches changées ; les autres : DEFAULT_KEYBINDS dans ui.js
       },
       createdAt: Date.now(),
     };
@@ -49,6 +43,7 @@
       return Object.assign(base, parsed, {
         lessons: parsed.lessons || {},
         items: parsed.items || {},
+        verbs: parsed.verbs || {},
         sessions: parsed.sessions || [],
         settings: mergedSettings,
       });
@@ -119,6 +114,10 @@
       save();
     },
     markDirty() { save(); },
+
+    // ---- Verbes irréguliers ----
+    getVerbs() { return state.verbs; },
+    saveVerb(card) { state.verbs[card.id] = card; save(); },
 
     // ---- Sessions ----
     logSession(session) {

@@ -82,6 +82,7 @@
   body.sansCurseur, body.sansCurseur *{cursor:none !important;}
   #hud{position:absolute;top:6px;left:8px;font-size:.8em;color:#fff;text-shadow:0 1px 2px #000;
     pointer-events:none;line-height:1.5;}
+  #prepa{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:24px;color:#fff;background:#0a0812;z-index:6;}
   #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
     flex-direction:column;background:rgba(0,0,0,.55);color:#fff;font-size:1.4em;text-align:center;gap:10px;}
   #msg button{font-size:.6em;}
@@ -294,9 +295,6 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <input type="range" class="insp-range" id="inspPower" min="0.3" max="3" step="0.1" value="1">
         <span id="inspPowerVal">1.0x</span>
       </div>
-      <div class="grp" id="inspInvGrp" style="display:none;">
-        <label title="Ce portail agit normalement mais on ne le voit pas pendant la partie"><input type="checkbox" id="inspInv"> Portail invisible en jeu</label>
-      </div>
       <div class="grp" id="inspSpeedGrp" style="display:none;">
         <label title="Vitesse précise donnée par ce portail (librement réglable, pas juste des paliers x1/x2/x3)">Vitesse du portail</label>
         <input type="range" class="insp-range" id="inspSpeed" min="0.1" max="6" step="0.1" value="1">
@@ -373,7 +371,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     <div id="fsWrap">
       <div id="stage">
         <canvas id="cv" width="960" height="400"></canvas>
-        <div id="chapitre"></div><canvas id="glcv" width="960" height="400"></canvas>
+        <div id="chapitre"></div><div id="prepa"></div><canvas id="glcv" width="960" height="400"></canvas>
         <div id="hud"></div>
         <div id="playHint">N'importe quelle touche / clic / tap = sauter — Échap ou ⏸ = pause</div>
         <div id="musicSlotPlay"></div>
@@ -421,7 +419,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <label title="Couleur du ciel en bas de l'écran">(bas)</label>
         <input type="color" id="bgBottomInput" value="#0e0e16">
         <button id="bgReset" title="Revient au décor par défaut">Réinitialiser</button>
-        <label title="Ambiance visuelle : vrai décor animé en plusieurs plans derrière le niveau, murs texturés, bords soulignés, petits flashs aux portails">✨ Effets</label>
+        <label title="Ambiance visuelle : vrai décor animé en plusieurs plans derrière le niveau, murs texturés, bords soulignés">✨ Effets</label>
         <select id="fxSelect"><option value="">Aucun</option><option value="prisme">Prisme</option><option value="abysse">Abysse</option><option value="braise">Braise</option><option value="aurore">Aurore</option><option value="givre">Givre</option><option value="eclipse">Éclipse</option></select>
         <button id="showBtn" title="Décors, murs animés, lumières, rythme et traînée calculés par la carte graphique">🎬 Spectacle</button>
       </div>
@@ -546,6 +544,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <input type="range" id="visLumIn" min="40" max="130" step="5" value="100" style="flex:1;">
         <span id="visLumVal" style="min-width:56px;text-align:right;">100%</span>
       </div>
+      <div class="kb-row"><span>⚡ Affichage immédiat : moins de retard entre le clic et l'image. À décocher seulement si l'image paraît coupée en deux (il faut ensuite recharger la page).</span><input type="checkbox" id="visDirect"></div>
       <div class="modal-actions"><button id="visReset">Réinitialiser</button></div>
       </div>
       <div class="stab" data-tab="diff" hidden>
@@ -560,7 +559,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
     </div>
   </div>
 
-<script src="spectacle.js?v=37"></script>
+<script src="spectacle.js?v=40"></script>
 <script>
 (function(){
 "use strict";
@@ -882,7 +881,6 @@ function updatePowerVisibility(o){
     }
   }
   const showSpeed = (o.type==='portal') && PORTAL_INFO[o.portal] && PORTAL_INFO[o.portal].kind==='speed';
-  document.getElementById('inspInvGrp').style.display = o.type==='portal' ? 'flex' : 'none'; document.getElementById('inspInv').checked = !!o.inv;
   document.getElementById('inspSpeedGrp').style.display = showSpeed ? 'flex' : 'none';
   if(showSpeed){
     const v = (typeof o.speedValue==='number') ? o.speedValue : PORTAL_INFO[o.portal].value;
@@ -955,7 +953,6 @@ document.getElementById('inspSwingSpeed').addEventListener('input', e=>{
   selectedObj.swingFrames = parseInt(e.target.value, 10);
   document.getElementById('inspSwingSpeedVal').textContent = selectedObj.swingFrames;
 });
-document.getElementById('inspInv').addEventListener('change', e=>{ if(!selectedObj) return; if(e.target.checked) selectedObj.inv = 1; else delete selectedObj.inv; });
 document.getElementById('inspSpeed').addEventListener('input', e=>{
   if(!selectedObj) return;
   selectedObj.speedValue = parseFloat(e.target.value);
@@ -1614,7 +1611,7 @@ function moverShapes(o, c, r, px, zone){
 // contours de la tête (en rayons de corps ; x vers l'avant, y vers le dos), partagés avec le dessin
 const TETE = { X:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.05,2.25,2.36], H:[.74,.77,.85,.94,.97,1.0,.84,.68,.56,.42,.16], B:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.09,.02],
   LX:[-.35,0,.3,.6,.9,1.2,1.5,1.8,2.0,2.15], LH:[-.10,-.11,-.13,-.14,-.11,-.07,-.09,-.14,-.14,-.16], LB:[-.74,-.76,-.75,-.67,-.59,-.52,-.46,-.40,-.33,-.22], PX:.22, PY:-.11 };
-const snakeGeos = new Map(), snakeYs = new WeakMap();
+const snakeGeos = new Map(), snakeYs = new WeakMap(), snakeVite = new WeakMap();
 // pas réguliers, lissage, léger balancement ; points rangés par colonne pour des collisions rapides
 function snakeTrack(raw, cx, R, sol, amp){
   const pts = []; let left = 0;
@@ -1635,7 +1632,9 @@ function snakeGeo(o, c, r){
     if(o.inv) raw.reverse();
     const g = snakeTrack(raw, x0, R, PLAYH-CELL); snakeYs.set(o, {c, ox:o.ox||0, R:o.R, ys:o.ys, inv:!!o.inv, g}); return g;
   }
-  const key = [o.k,o.inv?1:0,o.rot||0,o.mv,o.mp,o.R,c,o.ox||0].join(); let g = snakeGeos.get(key); if(g) return g;
+  const v0 = snakeVite.get(o); if(v0 && v0.c===c && v0.ox===o.ox && v0.k===o.k && v0.inv===o.inv && v0.rot===o.rot && v0.mv===o.mv && v0.mp===o.mp && v0.R===o.R) return v0.g;
+  const range = g=>{ snakeVite.set(o, {c, ox:o.ox, k:o.k, inv:o.inv, rot:o.rot, mv:o.mv, mp:o.mp, R:o.R, g}); return g; };
+  const key = [o.k,o.inv?1:0,o.rot||0,o.mv,o.mp,o.R,c,o.ox||0].join(); let g = snakeGeos.get(key); if(g) return range(g);
   if(snakeGeos.size>400) snakeGeos.clear();
   const cx = c*CELL+CELL/2+(o.ox||0), w = Math.max(3,o.mp||7)*CELL, H = o.mv||150, R = o.R||30, raw = [], sol = PLAYH-CELL;
   const pose = (x,h)=>raw.push([cx+x, sol-h]);
@@ -1647,7 +1646,7 @@ function snakeGeo(o, c, r){
   if(o.k==='traverse') for(let i=1;i<=8;i++) pose(w/2, 8*CELL+R*2+i*20);
   if(o.inv) for(const p of raw) p[0] = 2*cx-p[0];
   if(o.rot===2) for(const p of raw) p[1] = PLAYH-p[1];
-  g = snakeTrack(raw, cx, R, sol, 9); snakeGeos.set(key,g); return g;
+  g = snakeTrack(raw, cx, R, sol, 9); snakeGeos.set(key,g); return range(g);
 }
 function snakeAt(g, d){
   const P = g.pts, n = P.length-1, f = d/SNAKE_STEP;
@@ -2439,7 +2438,7 @@ function drawOrb(x,y,kind,color,color2){
 }
 // portail : la bande de toute la hauteur est la zone où il se déclenche ; au centre, une arche de métal et son tourbillon,
 // ou deux rails de lumière et leur valeur pour la vitesse et l'angle
-let portalOp = 0.5;
+const portalOp = 0.5;
 function drawPortal(x,y,portalKey,color,color2,valeur){
   const fam = famille(x), base = fam==='base', orne = !base && fam!=='cosmos', MA = FAM_MAT[fam], OP = portalOp, info = PORTAL_INFO[portalKey], col = color || info.color, t = performance.now()/1000, cx = x+CELL/2, cy = y+CELL/2, T = Math.PI*2, w = CELL-12, q0 = hexToRgb(col), rgba = k=>'rgba('+q0.r+','+q0.g+','+q0.b+','+k+')', clair = mixHex(col,'#ffffff',0.6), sombre = mixHex(col,'#07040e',0.75);
   ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.globalAlpha = OP;
@@ -2502,7 +2501,7 @@ function drawPortal(x,y,portalKey,color,color2,valeur){
 
 // point de sauvegarde : petit drapeau numéroté, purement un repère d'éditeur (aucune
 // collision : ne tue pas, ne pousse pas — juste un point de départ possible pour "Tester")
-function drawCheckpoint(x,y,color,color2,num){
+function drawCheckpoint(x,y,color,color2){
   ctx.save();
   ctx.translate(x+CELL/2, y+CELL/2);
   ctx.strokeStyle = color || '#ffd23f';
@@ -2513,14 +2512,25 @@ function drawCheckpoint(x,y,color,color2,num){
   ctx.fillStyle = fillStyleFor(-10,-16,21,14,color,color2,'#ffd23f');
   ctx.fill();
   ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = '#1b1b1b';
-  ctx.font = 'bold 11px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(String(num), 0, 15);
   ctx.restore();
 }
-// numéro d'ordre (gauche → droite) d'un point de sauvegarde parmi tous ceux du niveau
+// grand numéro au-dessus de chaque drapeau, dessiné par-dessus tout le reste ; il garde la même taille à l'écran quel que soit le zoom
+function drawCheckpointNums(x0,x1,zoom){
+  const k = 1/Math.min(1,zoom), H = 30*k, finRang = [];
+  ctx.save(); ctx.font = 'bold '+(24*k)+'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  allCheckpoints().forEach((e,i)=>{
+    const t = String(i+1), w = Math.max(H, ctx.measureText(t).width+16*k), cx = e.x+CELL/2; if(cx<x0-w || cx>x1+w) return;
+    let rang = 0; while(finRang[rang]>cx-w/2) rang++; finRang[rang] = cx+w/2+4*k;   // drapeaux voisins : les numéros montent d'un rang
+    let y = e.cy-22-H/2-rang*(H+4*k); if(y<H/2+2) y = e.cy+22+H/2+rang*(H+4*k);
+    ctx.fillStyle = '#14101f'; ctx.strokeStyle = e.o.color || '#ffd23f'; ctx.lineWidth = 3*k;
+    ctx.beginPath(); ctx.roundRect(cx-w/2, y-H/2, w, H, 8*k); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.fillText(t, cx, y+1.5*k);
+  });
+  ctx.restore();
+}
+let cpGarde = null;   // gardée pendant toute la partie
 function allCheckpoints(){
+  if(mode!=='edit' && cpGarde && cpGarde.m===level.objects) return cpGarde.l;
   const list = [];
   for(const [k,arr] of level.objects.entries()){
     const [c] = k.split(',').map(Number);
@@ -2528,12 +2538,8 @@ function allCheckpoints(){
     for(const o of arr) if(o.type==='checkpoint') list.push({o, x:c*CELL+(o.ox||0), cy:r*CELL+CELL/2+(o.oy||0)});
   }
   list.sort((a,b)=>a.x-b.x);
+  cpGarde = {m:level.objects, l:list};
   return list;
-}
-function checkpointNumberFor(o){
-  const list = allCheckpoints();
-  const idx = list.findIndex(e=>e.o===o);
-  return idx>=0 ? idx+1 : '?';
 }
 function refreshCheckpointSelect(){
   const sel = document.getElementById('startCheckpointSelect');
@@ -2963,14 +2969,18 @@ function drawFxEdges(startC, endC){
   const th = fxTheme(); if(!th) return;
   const isBlk = (c,r)=>{ const a = cellObjs(c,r); return !!(a && a.some(q=>q.type==='block' && !q.ox && !q.oy)); };
   const solid = (c,r)=>{ if(r<0||r>=ROWS) return true; return isBlk(c,r); };
+  // murs posés hors des cases : mêmes bords et même matière que les autres
+  const hors = []; for(let c=startC-2;c<endC+2;c++) for(let r=0;r<ROWS;r++) for(const q of cellObjs(c,r)||[]) if(q.type==='block' && (q.ox || q.oy)) hors.push([c*CELL+(q.ox||0), r*CELL+(q.oy||0)]);
+  const colle = (x,y)=>hors.some(b=>Math.abs(b[0]-x)<1 && Math.abs(b[1]-y)<1) || Math.abs(x/CELL-Math.round(x/CELL))<0.02 && Math.abs(y/CELL-Math.round(y/CELL))<0.02 && isBlk(Math.round(x/CELL), Math.round(y/CELL));
   ctx.save();
   // texture
   ctx.beginPath();
   for(let c=startC;c<endC;c++) for(let r=0;r<ROWS;r++){
     if(isBlk(c,r)){ ctx.rect(c*CELL, r*CELL, CELL, CELL); continue; }
     const a = cellObjs(c,r); const sl = a && a.find(q=>q.type==='slope');
-    if(sl){ const p = slopePts(c*CELL, r*CELL, sl.rot); ctx.moveTo(p[0].x,p[0].y); ctx.lineTo(p[1].x,p[1].y); ctx.lineTo(p[2].x,p[2].y); ctx.closePath(); }
+    if(sl){ const p = slopePts(c*CELL+(sl.ox||0), r*CELL+(sl.oy||0), sl.rot); ctx.moveTo(p[0].x,p[0].y); ctx.lineTo(p[1].x,p[1].y); ctx.lineTo(p[2].x,p[2].y); ctx.closePath(); }
   }
+  for(const [x,y] of hors) ctx.rect(x, y, CELL, CELL);
   ctx.globalAlpha = th.texA;
   ctx.fillStyle = fxPattern(th.tex);
   ctx.fill();
@@ -2983,14 +2993,21 @@ function drawFxEdges(startC, endC){
     const x = c*CELL, y = r*CELL;
     const sl = a.find(q=>q.type==='slope' && !q.deadly);
     if(sl){
-      if(sl.rot===0 || sl.rot===2){ ctx.moveTo(x,y+CELL); ctx.lineTo(x+CELL,y); }
-      else { ctx.moveTo(x,y); ctx.lineTo(x+CELL,y+CELL); }
+      const X = x+(sl.ox||0), Y = y+(sl.oy||0);
+      if(sl.rot===0 || sl.rot===2){ ctx.moveTo(X,Y+CELL); ctx.lineTo(X+CELL,Y); }
+      else { ctx.moveTo(X,Y); ctx.lineTo(X+CELL,Y+CELL); }
     }
     if(!isBlk(c,r)) continue;
     if(!solid(c,r-1)){ ctx.moveTo(x,y+1); ctx.lineTo(x+CELL,y+1); }
     if(!solid(c,r+1)){ ctx.moveTo(x,y+CELL-1); ctx.lineTo(x+CELL,y+CELL-1); }
     if(!solid(c-1,r)){ ctx.moveTo(x+1,y); ctx.lineTo(x+1,y+CELL); }
     if(!solid(c+1,r)){ ctx.moveTo(x+CELL-1,y); ctx.lineTo(x+CELL-1,y+CELL); }
+  }
+  for(const [x,y] of hors){
+    if(!colle(x,y-CELL)){ ctx.moveTo(x,y+1); ctx.lineTo(x+CELL,y+1); }
+    if(!colle(x,y+CELL)){ ctx.moveTo(x,y+CELL-1); ctx.lineTo(x+CELL,y+CELL-1); }
+    if(!colle(x-CELL,y)){ ctx.moveTo(x+1,y); ctx.lineTo(x+1,y+CELL); }
+    if(!colle(x+CELL,y)){ ctx.moveTo(x+CELL-1,y); ctx.lineTo(x+CELL-1,y+CELL); }
   }
   ctx.stroke();
   ctx.restore();
@@ -3055,7 +3072,7 @@ function lookActes(){
 function acteAt(x){ for(let i=spActs.length-1;i>=0;i--) if(x>=spActs[i].x0) return spActs[i]; return spActs[0]; }
 function showReady(){
   if(!level.look || !level.look.on || showQual==='off' || !window.Spectacle) return false;
-  if(!spTried){ spTried = true; try{ spEngine = Spectacle.creer(glcv); }catch(e){ spEngine = null; } }
+  if(!spTried){ spTried = true; try{ spEngine = Spectacle.creer(glcv, localStorage.getItem('geodash_direct')!=='0'); }catch(e){ spEngine = null; } }
   if(!spEngine) return false;
   const l = level.look.actes && level.look.actes.length ? level.look.actes : [{s:'couronne'}], noms = [...new Set(l.map(a=>a.s))].filter(n=>Spectacle.BASE[n]);
   const motifs = [...new Set(l.filter(a=>Spectacle.BASE[a.s]).map(a=>typeof a.m==='number' ? a.m : Spectacle.BASE[a.s][4]))];
@@ -3074,12 +3091,13 @@ function showBegin(){
   spActs = lookActes(); spDangers = []; spSerpents = []; spBetes = []; orbEnfer = movWide.some(m=>m.o.esp==='enfer'); orbToile = !orbEnfer && movWide.some(m=>m.o.esp==='araignee' || m.o.type==='patte' || m.o.type==='tisseuse');
   // grille des murs : refaite à chaque image dans l'éditeur, une seule fois par partie
   if(mode==='edit' || spGridFor!==level.objects || spCasse.size && player.x<spRecul-60){   // recul de 3 s : les murs brisés reviennent
-    const w = level.length, d = new Uint8Array(w*ROWS);
+    const w = level.length, d = new Uint8Array(w*ROWS); spHors = [];
     for(let c=0;c<w;c++) for(let r=0;r<ROWS;r++){
       const a = cellObjs(c,r); if(!a) continue;
+      for(const o of a) if((o.ox||o.oy) && (o.type==='block' || o.type==='slope')) spHors.push([c+(o.ox||0)/CELL, r+(o.oy||0)/CELL, o.type==='block' ? 1 : 2+(o.rot||0), c+','+r]);
       for(const o of a){ if(o.ox||o.oy) continue; if(o.type==='block'){ d[r*w+c] = 1; break; } if(o.type==='slope') d[r*w+c] = 2+(o.rot||0); }
     }
-    spEngine.grille(d, w, ROWS); spD = d; spCasse.clear(); spGridFor = mode==='edit' ? null : level.objects; spTime = null;
+    spEngine.grille(d, w, ROWS, undefined, undefined, spHors); spD = d; spCasse.clear(); spGridFor = mode==='edit' ? null : level.objects; spTime = null;
   }
   ctx = spCtx; ctx.setTransform(W/cv.width,0,0,H/cv.height,0,0);
 }
@@ -3133,11 +3151,11 @@ function showEnd(){
   // qualité automatique : si les images n'arrivent plus à temps, on baisse la finesse
   if(showQual==='auto' && mode==='play' && !document.hidden){
     const d = now-showSlow.t; showSlow.t = now;
-    if(d<200){ showSlow.s += d; if(++showSlow.n>=120){
+    if(d<70){ showSlow.s += d; if(++showSlow.n>=60){
       const m = showSlow.s/showSlow.n; showSlow.n = 0; showSlow.s = 0;
       // baisser n'a rien changé : c'est l'écran ou le navigateur qui limite, on remet la finesse d'avant
       if(showSlow.avant && m>showSlow.avant*0.92){ showAutoK = showAutoK<0.6 ? 0.7 : 1; showSlow.fini = true; showSlow.avant = 0; }
-      else if(m>21 && showAutoK>0.5 && !showSlow.fini){ showSlow.avant = m; showAutoK = showAutoK>0.75 ? 0.7 : 0.5; }
+      else if(m>19 && showAutoK>0.5 && !showSlow.fini){ showSlow.avant = m; showAutoK = showAutoK>0.75 ? 0.7 : 0.5; }
       else showSlow.avant = 0;
     } }
   }
@@ -3157,7 +3175,8 @@ function showMover(o, c, h){
   const p = h.pts, sy = p[2].y>=p[0].y ? 1 : -1; showPush(a, o, p[0].x, p[0].y, [2, PIEU_W/2/CELL, Math.abs(p[2].y-p[0].y)/CELL, PIEU_TIP/CELL, sy]); spDangers[spActs.indexOf(a)][spDangers[spActs.indexOf(a)].length-8] = ((c*0.618)%1+1)%1;
 }
 // ---------- serpent et pièges : envoi au moteur graphique ----------
-const spCasse = new Set(); let spD = null, spRecul = 0;   // murs brisés par le serpent qui poursuit (visuel, toujours derrière le joueur)
+const spCasse = new Set(); let spHors = [];   // spHors : murs et pentes posés hors des cases
+let spD = null, spRecul = 0;   // murs brisés par le serpent qui poursuit (visuel, toujours derrière le joueur)
 let spSerpents = []; const spTetes = new WeakMap();
 function showTrap(o, c, r, px){
   const a = acteAt(c+0.5), gr = ((c*0.618)%1+1)%1, i = spActs.indexOf(a), l = spDangers[i] || (spDangers[i] = []), q = level.look.couleurs && o.color ? showRgb(o.color) : a.h;
@@ -3206,7 +3225,7 @@ function showSnake(o, c, r, px){
       if(a.some(q=>q.type==='block') ? !solide(k-1,r) && !solide(k+1,r) && !solide(k,r-1) && !solide(k,r+1) : a.some(q=>(q.type==='spike' || q.type==='slope') && !solide(k, q.rot===0 || q.type==='slope' && q.rot===1 ? r+1 : r-1))) casse(k,r);
     }
     if(neuf.length && mode==='play'){ let z = 0; for(const [k,r,mur] of neuf) if(z++<10) fxEboulis(k*CELL+20, r*CELL+20, mur?6:2, mur?1:0.6, 1); }
-    spRecul = player.x; if(neuf.length){ let a = 1e9, b = -1; for(const q of neuf){ a = Math.min(a,q[0]); b = Math.max(b,q[0]); } spEngine.grille(spD, w, ROWS, a, b); }
+    spRecul = player.x; if(neuf.length){ let a = 1e9, b = -1; for(const q of neuf){ a = Math.min(a,q[0]); b = Math.max(b,q[0]); } for(const o of spHors) if(spCasse.has(o[3])) o[2] = 6; spEngine.grille(spD, w, ROWS, a, b, spHors); }
     const i0 = Math.round((X0-hx)/8); let m = i0;
     at = s=>{ const l = T[i0][2]+s; if(m>T.length-2 || T[m][2]>l) m = 0; while(m<T.length-2 && T[m+1][2]<l) m++; const p = T[m], q = T[m+1], k = (l-p[2])/(q[2]-p[2]||1), a = T[Math.max(0,m-1)], b = T[Math.min(T.length-1,m+2)], n = Math.hypot(a[0]-b[0],a[1]-b[1])||1;
       return [p[0]+(q[0]-p[0])*k, p[1]+(q[1]-p[1])*k, (a[0]-b[0])/n, (a[1]-b[1])/n]; };
@@ -3231,21 +3250,21 @@ function showSnake(o, c, r, px){
 }
 function showObj(o, c, r, x, y){
   if(spCasse.size && spCasse.has(c+','+r) && (o.type==='spike' || o.type==='slope' || o.type==='block')) return true;
-  const L = level.look, free = !o.ox && !o.oy;
-  if(o.type==='block') return free;
+  const L = level.look;
+  if(o.type==='block') return true;   // sur une case ou non, le moteur dessine le mur
   const a = acteAt((x+CELL/2)/CELL), H = L.couleurs && o.color ? o.color : a.H;
   if(o.type==='spike'){
     showPush(a, o, x+CELL/2, y+CELL/2, [0, o.rot||0, 0, 0, 0]);
     return true;
   }
   if(o.type==='slope'){
-    if(!free) return false;
-    const rot = o.rot||0, la = cellObjs(c-1,r), n = slopeNormal(rot);
+    const rot = o.rot||0, n = slopeNormal(rot); let colle = false;   // un mur touche-t-il son flanc gauche ?
+    for(let i=c-2;i<=c+1;i++) for(let j=r-1;j<=r+1;j++) for(const q of cellObjs(i,j)||[]) if(q.type==='block'){ const bx = i*CELL+(q.ox||0), by = j*CELL+(q.oy||0); if(bx<x && bx+CELL>x-1 && Math.abs(by-y)<1) colle = true; }
     const A = (rot===0||rot===2) ? {x, y:y+CELL} : {x, y}, B = (rot===0||rot===2) ? {x:x+CELL, y} : {x:x+CELL, y:y+CELL};
     if(o.deadly){
       showPush(a, o, x+CELL/2, y+CELL/2, [3, n.x, n.y, 0, 0]);
     }
-    if(rot===1 || rot===2) if(!(la && la.some(q=>q.type==='block'))){ ctx.strokeStyle = H; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x+1.5,y); ctx.lineTo(x+1.5,y+CELL); ctx.stroke(); }
+    if((rot===1 || rot===2) && !colle){ ctx.strokeStyle = H; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x+1.5,y); ctx.lineTo(x+1.5,y+CELL); ctx.stroke(); }
     return true;
   }
   if(o.type==='portal'){ showPortal(x, y, o); return true; }
@@ -3256,10 +3275,10 @@ function showMovers(c0, c1){
     if(m.o.type==='scie' || m.o.type==='pieu') showMover(m.o, m.c, moverShape(m.o, m.c, m.r, player.x)); else drawMover(m.o, m.c, m.r, player.x);
   });
 }
-// portail invisible (o.inv) : rien ne le montre pendant la partie ; dans l'éditeur, un fantôme en pointillés
+// portails : TOUJOURS invisibles pendant les parties (tous les niveaux) ; visibles seulement dans l'éditeur
 function drawPortalObj(x, y, o, c1, c2){
-  if(o.inv){ if(mode!=='edit') return; portalOp = 0.2; ctx.save(); ctx.setLineDash([8,8]); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.5; ctx.strokeRect(x+6,2,CELL-12,PLAYH-4); ctx.restore(); }
-  drawPortal(x, y, o.portal, c1, c2, o.portal==='wave_angle' ? o.angle : o.speedValue); portalOp = 0.5;
+  if(mode!=='edit') return;
+  drawPortal(x, y, o.portal, c1, c2, o.portal==='wave_angle' ? o.angle : o.speedValue);
 }
 function showPortal(x, y, o){
   drawPortalObj(x, y, o, level.look.couleurs ? o.color : null, null);
@@ -3395,7 +3414,7 @@ function drawCellObjs(c, r, which){
     else if(o.type==='orb'){ const q = mode==='edit'?null:player.x; if(o.mt && mode==='edit') drawOrbPiste(o,c,x,y); if(o.cache && mode!=='edit') drawOrbMirage(x+orbOffX(o,c,q),y+orbOff(o,c,q),c,r); else drawOrb(x+orbOffX(o,c,q),y+orbOff(o,c,q),o.kind,o.color,o.color2); }
     else if(isMover(o)){ if(mode==='edit') drawMoverEdit(o,c,r); }
     else if(o.type==='courant' && mode==='edit') drawCourant(o,c);
-    else if(o.type==='checkpoint' && (mode==='edit' || noDeathRun)) drawCheckpoint(x,y,o.color,o.color2,checkpointNumberFor(o));
+    else if(o.type==='checkpoint' && (mode==='edit' || noDeathRun)) drawCheckpoint(x,y,o.color,o.color2);
   }
 }
 // ---- tranches pré-dessinées (8 colonnes chacune) pour les parties ----
@@ -3488,6 +3507,7 @@ function renderCore(){
   }
 
   if(mode!=='edit') for(const z of zonesPlates) if(z.x1>scrollX-60 && z.x0<scrollX+visW+60) drawPlate(z, player.x);
+  if(mode==='edit' || noDeathRun) drawCheckpointNums(scrollX, scrollX+visW, zoom);
   // ligne d'arrivée
   const finishX = level.length*CELL;
   if(!finale && finishX > scrollX-20 && finishX < scrollX+visW+20){
@@ -3649,9 +3669,9 @@ function renderCore(){
   // HUD
   if(mode==='play' || mode==='dead' || mode==='win'){
     const pct = progressPercentAt(player.x);
-    hud.textContent = (botSeq ? (botAttente ? '🤖 Robot (suite en calcul…)  —  ' : '🤖 Robot  —  ')+(botVit!==1 ? '🐢 ×'+String(botVit).replace('.',',')+'  —  ' : '') : '') + (gameSpeed!==1 ? '⏱ '+Math.round(gameSpeed*100)+' %  —  ' : '') + pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : '');
+    const ht = (botSeq ? (botAttente ? '🤖 Robot (suite en calcul…)  —  ' : '🤖 Robot  —  ')+(botVit!==1 ? '🐢 ×'+String(botVit).replace('.',',')+'  —  ' : '') : '') + (gameSpeed!==1 ? '⏱ '+Math.round(gameSpeed*100)+' %  —  ' : '') + pct+'%  —  '+ (PORTAL_INFO['mode_'+player.mode]?PORTAL_INFO['mode_'+player.mode].label:player.mode) + (noDeathRun ? '  —  🛡 sans mort ('+hitCount+' contact'+(hitCount>1?'s':'')+')' : ''); if(ht!==hudVu) hud.textContent = hudVu = ht;
   } else {
-    hud.textContent = 'Édition — '+level.length+' cases';
+    hudVu = ''; hud.textContent = 'Édition — '+level.length+' cases';
     const ld = document.getElementById('lenInput');
     // ne pas écraser ce que l'utilisateur est en train de taper dans le champ
     if(ld && document.activeElement!==ld) ld.value = level.length;
@@ -3661,7 +3681,7 @@ function renderCore(){
 }
 
 // ---------- Moteur de jeu ----------
-const hud = document.getElementById('hud');
+const hud = document.getElementById('hud'); let hudVu = '';
 const msg = document.getElementById('msg');
 const msgText = document.getElementById('msgText');
 const msgBtn = document.getElementById('msgBtn');
@@ -3672,10 +3692,28 @@ let heldKeys = new Set();
 let mouseHeld = false;
 // ce qui était enfoncé au moment de (re)lancer la partie ne compte pas tant qu'on ne l'a pas relâché
 const avalees = new Set(); let sourisAvalee = false;
-let pressedEdge = false;
 let rafId = null;
 
 function isHeld(){ return heldKeys.size>0 || mouseHeld; }
+// File des appuis et relâchements, avec leur heure exacte. Le premier agit dès le tout prochain pas de physique (jamais
+// plus tard) ; les suivants gardent leur écart réel : même un clic plus court qu'une image compte, et rien ne se perd.
+let appuis = [], tenuJeu = false, tenuVu = false, appuiSub = 0, appuiT = null;
+function viderAppuis(){ appuis = []; tenuJeu = tenuVu = false; appuiT = null; }
+function noterAppui(e){
+  const h = isHeld(); if(h===tenuVu) return; tenuVu = h;
+  if(mode!=='play' || botSeq) return;
+  appuis.push({h, t:e && e.timeStamp || performance.now()});
+  if(!paused) botTic(h);   // le « tic » part tout de suite, sans attendre l'image suivante
+}
+// appelé une fois par pas de physique : renvoie vrai à l'instant d'un nouvel appui
+function prochainAppui(){
+  if(!appuis.length){ appuiT = null; return false; }
+  const a = appuis[0], pas = appuiT===null ? 0 : (a.t-appuiT)*gameSpeed/SUB_MS;
+  if(appuiT!==null && subTotal-appuiSub < Math.max(1, Math.floor(pas))) return false;
+  if(appuiT===null){ appuiT = a.t; appuiSub = subTotal; }
+  appuis.shift(); tenuJeu = a.h; return a.h;
+}
+let subTotal = 0;
 
 // parcourt tous les portails du niveau situés avant targetX pour déduire l'état (forme,
 // gravité, vitesse, taille) qu'un joueur aurait "normalement" à cet endroit — les portails
@@ -3710,18 +3748,17 @@ function progressPercentAt(x){
   if(total<=0) return 0;
   return Math.max(0, Math.min(100, Math.round(estimateFramesToX(Math.min(x, level.length*CELL))/total*100)));
 }
+// relire tout le niveau à chaque image coûtait plus cher que tout le reste : en partie, la liste est gardée
+let vitGarde = null;
+function portailsVitesse(){
+  if(mode!=='edit' && vitGarde && vitGarde.m===level.objects) return vitGarde.l;
+  const l = [];
+  for(const [k,arr] of level.objects) for(const o of arr) if(o.type==='portal' && PORTAL_INFO[o.portal].kind==='speed')
+    l.push({x:parseInt(k,10)*CELL+(o.ox||0), value:(typeof o.speedValue==='number') ? o.speedValue : PORTAL_INFO[o.portal].value});
+  l.sort((a,b)=>a.x-b.x); vitGarde = {m:level.objects, l}; return l;
+}
 function estimateFramesToX(endX){
-  const speedPortals = [];
-  for(const [k,arr] of level.objects.entries()){
-    const c = parseInt(k.split(',')[0],10);
-    for(const o of arr){
-      if(o.type==='portal' && PORTAL_INFO[o.portal].kind==='speed'){
-        const v = (typeof o.speedValue==='number') ? o.speedValue : PORTAL_INFO[o.portal].value;
-        speedPortals.push({x:c*CELL+(o.ox||0), value:v});
-      }
-    }
-  }
-  speedPortals.sort((a,b)=>a.x-b.x);
+  const speedPortals = portailsVitesse();
   let frames = 0, cursor = 0, speedMult = 1;
   for(const p of speedPortals){
     if(p.x >= endX) break;
@@ -3838,7 +3875,38 @@ document.getElementById('quitFromPause').addEventListener('click', ()=>{
 });
 
 let chunkLevelRef = null, chunkFresh = false;   // les tranches restent valables d'un essai à l'autre
+// Décors préparés AVANT la partie (calculs de la carte graphique compris) : plus aucun gel en jouant. Instantané les fois suivantes.
+let prepaN = 0;
+function prepareDecors(){   // vrai : la partie partira toute seule dès que tout est prêt
+  vitGarde = cpGarde = null; const n = ++prepaN, el = document.getElementById('prepa'); el.style.display = 'none';
+  if(!level.look || !level.look.on || showQual==='off') return false;
+  buildCellCache(); const pret0 = showReady(); if(!spEngine || spEngine.rate() || pret0 && visites.has(level.objects)) return false;
+  enterFullscreen(); el.style.display = 'flex'; const t0 = performance.now(); let plein = false, vu = 0, fin = null;
+  const suite = ()=>{
+    if(n!==prepaN) return;
+    const fs = !!(document.fullscreenElement || document.webkitFullscreenElement); if(plein && !fs){ arretPrepa(); if(mode!=='edit') backToEdit(); return; } plein = fs;
+    const ok = showReady(), nv = Math.ceil(level.length/25);
+    // puis visite rapide de tout le niveau : chaque dessin est fait une première fois ici, jamais en pleine partie
+    if(ok && !visites.has(level.objects)){
+      const t = performance.now(); while(vu<=nv && performance.now()-t<20) visiteDecor(Math.min(level.length-2, 2+vu++*25));
+      if(vu>nv){ visites.add(level.objects); fin = spEngine.marque(); }
+    }
+    el.textContent = 'Préparation du niveau… '+Math.round(spEngine.avance()*70+Math.min(1,vu/nv)*30)+' %';
+    if(ok && visites.has(level.objects) && (!fin || fin()) || spEngine.rate() || performance.now()-t0>30000){ arretPrepa(); prepaFait = true; try{ startPlay(); } finally { prepaFait = false; } return; }
+    setTimeout(suite, 16);
+  };
+  setTimeout(suite, 16); return true;
+}
+let prepaFait = false; const visites = new WeakSet();   // niveaux déjà visités
+function visiteDecor(c){   // dessine une vraie image de partie à la case c (cachée par l'écran de préparation)
+  const m = mode, P = player, sx = scrollX, L = lastRunPath;
+  try{ mode = 'play'; resetPlayer(c*CELL, computeStateAtX(c*CELL)); player.y = 4*CELL; scrollX = Math.max(0, player.x-placeJoueur());
+    lastRunPath = []; for(let i=60;i>0;i--) lastRunPath.push(Object.assign({}, player, {x:player.x-i*4})); fxBurst(player.x, player.y, '#ffffff', 6); render(); }
+  finally{ mode = m; player = P; scrollX = sx; lastRunPath = L; spGridFor = null; fxSparks = []; hudVu = ''; }
+}
+function arretPrepa(){ prepaN++; document.getElementById('prepa').style.display = 'none'; }
 function startPlay(){
+  if(!prepaFait && prepareDecors()) return;
   finale = null;
   mode = 'play';
   paused = false;
@@ -3849,9 +3917,9 @@ function startPlay(){
   if(chunkLevelRef!==level || mode!=='play' || !chunkFresh){ clearChunkCache(); chunkLevelRef = level; chunkFresh = true; }
   fxCheckpointXs = allCheckpoints().map(cp=>cp.x).sort((a,b)=>a-b); fxNextCp = 0; fxSparks = []; fxFlashes = []; fxDebris = []; fxPous = [];
   for(const k of heldKeys) avalees.add(k); if(mouseHeld) sourisAvalee = true;
-  heldKeys.clear(); mouseHeld = false; pressedEdge = false;
+  heldKeys.clear(); mouseHeld = false; viderAppuis(); if(botClicOn) audioCtx();   // son prêt d'avance
   const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0; defiEntier = cpVal===0 && gameSpeed===1;
-  enreg = !botSeq && !noDeathRun && cpVal===0 ? [] : null; clicPrec = 0;
+  enreg = !botSeq && !noDeathRun && cpVal===0 ? [] : null;
   if(cpVal>0){
     const list = allCheckpoints();
     const cp = list[cpVal-1];
@@ -3879,6 +3947,7 @@ function startPlay(){
   loop();
 }
 function backToEdit(plein){   // plein===true : on reste en plein écran (une partie suit)
+  arretPrepa();
   finale = null;
   mode = 'edit';
   chunkFresh = false;
@@ -3918,11 +3987,9 @@ document.getElementById('deathsCopy').addEventListener('click', ()=>{
 document.getElementById('quitBtn').addEventListener('click', backToEdit);
 document.getElementById('restartBtn').addEventListener('click', startPlay);
 
-function triggerPress(deja){
-  if(mode==='play'){
-    if(botSeq) return;   // c'est le robot qui joue
-    if(!deja) pressedEdge = true;
-  } else if(mode==='win' || (mode==='dead' && performance.now()-deadAt >= 500)){
+function triggerPress(e){
+  if(mode==='play') noterAppui(e);
+  else if(mode==='win' || (mode==='dead' && performance.now()-deadAt >= 500)){
     startPlay();
   }
 }
@@ -3967,28 +4034,29 @@ window.addEventListener('keydown', e=>{
   // laissant une touche enfoncée relançait tout seul la partie via la répétition automatique
   // du clavier (le système renvoie des "keydown" en rafale tant qu'on ne relâche pas).
   if(!heldKeys.has(e.code) && !avalees.has(e.code)){
-    const deja = isHeld();
     heldKeys.add(e.code);
-    triggerPress(deja);
+    triggerPress(e);
   }
   if(mode==='play') e.preventDefault();
 });
 window.addEventListener('keyup', e=>{
   avalees.delete(e.code);
   if(mode==='edit') return;
-  heldKeys.delete(e.code);
+  heldKeys.delete(e.code); noterAppui(e);
 });
-cv.addEventListener('mousedown', e=>{
-  if(mode==='edit' || paused) return;
-  if(!mouseHeld && !sourisAvalee){ const deja = isHeld(); mouseHeld = true; triggerPress(deja); }
+// tout l'écran de jeu répond, bandes noires du plein écran comprises (sauf les boutons et les fenêtres)
+const horsJeu = e=>mode==='edit' || paused || !!e.target.closest('button,input,a,iframe,#pauseMenu,#msg,#botWait');
+fsWrap.addEventListener('mousedown', e=>{
+  if(horsJeu(e)) return;
+  if(!mouseHeld && !sourisAvalee){ mouseHeld = true; triggerPress(e); }
 });
-window.addEventListener('mouseup', ()=>{ sourisAvalee = false; if(mode!=='edit') mouseHeld=false; });
-cv.addEventListener('touchstart', e=>{
-  if(mode==='edit' || paused) return;
+window.addEventListener('mouseup', e=>{ sourisAvalee = false; if(mode!=='edit'){ mouseHeld = false; noterAppui(e); } });
+fsWrap.addEventListener('touchstart', e=>{
+  if(horsJeu(e)) return;
   e.preventDefault();
-  if(!mouseHeld && !sourisAvalee){ const deja = isHeld(); mouseHeld = true; triggerPress(deja); }
+  if(!mouseHeld && !sourisAvalee){ mouseHeld = true; triggerPress(e); }
 }, {passive:false});
-window.addEventListener('touchend', ()=>{ sourisAvalee = false; if(mode!=='edit') mouseHeld=false; });
+window.addEventListener('touchend', e=>{ sourisAvalee = false; if(mode!=='edit'){ mouseHeld = false; noterAppui(e); } });
 
 // solide (bloc placé, sol ou plafond, qui sont désormais de simples blocs comme les autres) ?
 function isSolidCell(c,r){
@@ -4036,8 +4104,10 @@ function polyPad(c,r,ox,oy){
 }
 // la zone de clic d'une orbe est volontairement plus large que son dessin (14 px), pour pardonner un appui un peu tôt ou tard
 const ORB_CLIC = 21;
-function orbCircle(c,r,ox,oy){
-  return { cx:c*CELL+CELL/2+(ox||0), cy:r*CELL+CELL/2+(oy||0), r:ORB_CLIC };
+// les fausses orbes, elles, tuent : leur zone est 15 % plus petite que leur dessin, pour ne jamais mourir en les frôlant
+const ORB_FAUX = (CELL/2-6)*0.85;
+function orbCircle(c,r,ox,oy,kind){
+  return { cx:c*CELL+CELL/2+(ox||0), cy:r*CELL+CELL/2+(oy||0), r:kind==='faux' ? ORB_FAUX : ORB_CLIC };
 }
 // rectangle EXACTEMENT identique à ce que dessine drawPortal (2 blocs de haut, centré sur la
 // case, inset de 6px de chaque côté) : le portail ne se déclenche que si on le touche vraiment.
@@ -4239,7 +4309,7 @@ function checkPadsOrbs(pe){
       } else if(o.type==='orb'){
         const key = 'orb:'+c+','+r;
         if(!player.triggered.has(key) && pe){
-          const orb = orbCircle(c,r,(o.ox||0)+orbOffX(o,c,player.x),(o.oy||0)+orbOff(o,c,player.x));
+          const orb = orbCircle(c,r,(o.ox||0)+orbOffX(o,c,player.x),(o.oy||0)+orbOff(o,c,player.x),o.kind);
           if(hitboxOverlapsCircle(ph, orb.cx, orb.cy, orb.r)){
             const d = Math.hypot(orb.cx-player.x-player.w/2, orb.cy-player.y-player.h/2); if(!pres || d<pres.d) pres = {d,key,o,k:{cx:orb.cx,cy:orb.cy}};
           }
@@ -4654,7 +4724,7 @@ let hitCount = 0, wasHit = false;
 var hitFlashT = null;
 var hitMarks = [];   // croix rouges laissées un instant là où on serait mort (mode Sans mort)
 function update(){
-  let held = isHeld(), edge = pressedEdge;
+  let held, edge;
   if(botSeq){
     // trajet encore en calcul et vidéo arrivée au bout de la partie sûre : elle attend
     if(!botFini && (botSeq.sub ? botSub : Math.floor(botSub/SUBSTEPS)) >= botSeq.length-(botSeq.sub ? 4 : 1)){ botAttente = true; return false; }
@@ -4672,8 +4742,8 @@ function update(){
     }
     botSub++;
   } else {
-    // le joueur : on entend ses clics, et la partie est enregistrée
-    if(edge || held && !clicPrec) botTic(true); else if(!held && clicPrec) botTic(false); clicPrec = held ? 1 : 0;
+    // le joueur (ses clics s'entendent dès l'appui, voir noterAppui) ; la partie est enregistrée
+    edge = prochainAppui(); held = tenuJeu; subTotal++;
     if(enreg) enreg.push((held?1:0)|(edge?2:0));
   }
   simNoDeath = noDeathRun; vieillePhys = !!(botSeq && botSeq.vieux);
@@ -4693,7 +4763,6 @@ function update(){
   }
   wasHit = !!r.hit;
   showEvents(edge, r.dead);
-  pressedEdge = false;
   if(edge) frameEdge = true;
   subCount++;
   if(subCount%SUBSTEPS===0 || r.dead || r.won){
@@ -5620,7 +5689,7 @@ const BOT_VITS = [1, 0.5, 0.25, 0.1]; let botVit = 1;
 // ---------- 🔊 le « tic » des clics du robot pendant la vidéo (pour entendre le rythme) ----------
 const BOT_CLIC_KEY = 'geodash_clics_robot';
 const CLIC_KEY = 'geodash_clic_volume_100';   // 1 = 100 % = l'intensité des anciens 400 %
-let clicVol = (v=>isFinite(v) && v>=0 ? Math.min(1,v) : (a=>isFinite(a) && a>=0 ? Math.min(1,a/4) : 0.25)(parseFloat(localStorage.getItem('geodash_clic_volume'))))(parseFloat(localStorage.getItem(CLIC_KEY))); let botClicOn = localStorage.getItem(BOT_CLIC_KEY)!=='0', botSaute = false, ticCtx = null, clicPrec = 0, enreg = null;
+let clicVol = (v=>isFinite(v) && v>=0 ? Math.min(1,v) : (a=>isFinite(a) && a>=0 ? Math.min(1,a/4) : 0.25)(parseFloat(localStorage.getItem('geodash_clic_volume'))))(parseFloat(localStorage.getItem(CLIC_KEY))); let botClicOn = localStorage.getItem(BOT_CLIC_KEY)!=='0', botSaute = false, ticCtx = null, enreg = null;
 function botClicMaj(){ const b = document.getElementById('botClicBtn'); b.textContent = botClicOn ? '🔊 Clics' : '🔇 Clics'; }
 function botTic(appui){
   if(!botClicOn || document.hidden) return;
@@ -5632,7 +5701,7 @@ function botTic(appui){
     o.type = 'triangle'; o.frequency.setValueAtTime(appui ? 1900 : 900, t); o.frequency.exponentialRampToValueAtTime(appui ? 1100 : 600, t+0.03);
     f.type = 'highpass'; f.frequency.value = 300;
     const v = (appui ? 0.28 : 0.1)*clicVol; if(v<0.0002) return;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t+0.003); g.gain.exponentialRampToValueAtTime(0.0001, t+(appui ? 0.045 : 0.03));
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t+0.001); g.gain.exponentialRampToValueAtTime(0.0001, t+(appui ? 0.045 : 0.03));
     o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.06);
   }catch(e){}
 }
@@ -6391,7 +6460,7 @@ function buildBaseLevel(idx){
       if(player.vy<-5){ O.pad = 0; O.sol = null; fin(); } return false;
     }
     if(q[0]==='orbe'){
-      if(appuiR>0 || O.n<q[2] && !(vg>0 && bord<52 && O.n>8)) return false;
+      if(cfg.v3 && appuiR>0 || O.n<q[2] && !(vg>0 && bord<52 && O.n>8)) return false;
       const c = Math.floor(cx/CELL), r = Math.floor(cy/CELL), o = {type:'orb', kind:q[1], ox:Math.round(cx-c*CELL-CELL/2), oy:Math.round(cy-r*CELL-CELL/2)};
       if(q[1]==='jumpLow' || q[1]==='jumpHigh') o.power = Math.round(Math.min(q[3], Math.sqrt(2*GRAVITY*Math.max(16,(g>0 ? cy-CELL : GROUND_ROW*CELL-cy)-40))/JUMP_V)*100)/100;
       if(q[1]==='double') o.power = Math.round(Math.max(0.25,Math.min(q[3], Math.sqrt(2*GRAVITY*Math.max(16,(g>0 ? GROUND_ROW*CELL-cy : cy-CELL)-44))/JUMP_V))*100)/100;
@@ -6501,14 +6570,14 @@ function buildBaseLevel(idx){
         }
       }
     }
-    if(sec && sec.style==='orbes' && player.mode===modeOf(sec) && subCountGen()===0) genPe = orbesPas(sec);
+    if(sec && sec.style==='orbes' && player.mode===(cfg.v3 ? modeOf(sec) : 'cube') && subCountGen()===0) genPe = orbesPas(sec);
     // vaisseau, ovni, balle : le trajet vise une hauteur qui change (la balle : le sol puis le plafond)
     const sv = sec || (!cfg.libre ? null : cx<sections[0].start*CELL ? sections[0] : V && cx>V.s.end*CELL ? V.s : null);   // sv : il vole déjà avant la première épreuve, et encore jusqu'à l'arrivée après la dernière
     if(sv && sv.style==='vol' && player.mode===sv.mode && subCountGen()===0){
       if(!V || V.s!==sv) V = {s:sv, y:cy, left:0, n:0, h:false, t:10};
       V.n++; if(--V.left<=0){ V.y = CELL+78+rnd()*(8*CELL-156); V.left = ri(30,55); }
       const reste = sv.end-cx/CELL;
-      if(sv.mode==='ship'){ const want = Math.max(-4.6,Math.min(4.6,(V.y-cy)*0.07)), g = player.gravDir>0 ? 1 : -1;
+      if(sv.mode==='ship'){ const want = Math.max(-4.6,Math.min(4.6,(V.y-cy)*0.07)), g = player.gravDir>0 || !cfg.v3 ? 1 : -1;
         if(cfg.v3){ if(V.orb===undefined) V.orb = ri(40,70); V.orb--; }   // une orbe de temps en temps : saut, gravité ou déplacement
         if(dashR>0) V.n = 0;
         else if(cfg.v3 && V.orb<=0 && !V.h && V.n>=6 && reste>9 && cx>(sv.start+5)*CELL && cy>3*CELL && cy<7*CELL){
@@ -7187,9 +7256,9 @@ function defiComble(lvl){
 function vagueTolerance(lvl, s, X, Y, V, S, a, b, min, max){
   const E = lvl._entrees, N = 12, passe = L=>{ let g = 7, ok = 0; const u = ()=>{ g = (g*1103515245+12345)&0x7fffffff; return g/0x7fffffff; };
     for(let t=0;t<N && ok+N-t>=N/2 && ok<N/2;t++){ player = cloneSimPlayer(S[a/60]); let h = !!(E[a]&1), att = 0, vit = true;
-      for(let j=a;j<b;j++){ if(att>0 && --att===0) h = !h; const orbe = !!(E[j]&2); if(orbe){ h = true; att = 0; }
+      for(let j=a;j<b;j++){ if(att>0 && --att===0) h = !h; const orbe = !!lvl._v3 && !!(E[j]&2); if(orbe){ h = true; att = 0; }
         if(player.dash) h = !!(E[j]&1) || !!(E[Math.max(0,j-(L>>1))]&1);   // orbe de déplacement : il relâche un peu tard
-        else if(att===0 && !orbe){ const e = (player.y-Y[j]+(s.mode==='ship' ? (player.vy-V[j])*11 : 0))*(s.mode==='ship' && player.gravDir<0 ? -1 : 1), w = e>4 ? true : e<-4 ? false : !!(E[Math.min(E.length-1,j+L)]&1); if(w!==h) att = Math.max(1,Math.round(L*(0.5+u()))); }
+        else if(att===0 && !orbe){ const e = (player.y-Y[j]+(s.mode==='ship' ? (player.vy-V[j])*11 : 0))*(lvl._v3 && s.mode==='ship' && player.gravDir<0 ? -1 : 1), w = e>4 ? true : e<-4 ? false : !!(E[Math.min(E.length-1,j+L)]&1); if(w!==h) att = Math.max(1,Math.round(L*(0.5+u()))); }
         if(physicsStep(h,orbe,SUB_DT).dead){ vit = false; break; } }
       if(vit) ok++; }
     return ok>=N/2; };
@@ -7224,7 +7293,7 @@ function vagueRegler(cfg, diff){
     level = L; player = P; simNoDeath = D; cellCacheMap = null;
   }
   // pas pile dans la cible : on garde l'essai le plus proche, mais jamais plus dur que prévu
-  cfg._essais = essais; fini.forEach((v,i)=>{ if(v) return; const l = essais[i].filter(q=>q[1]>=(!vag[i] ? 8 : T[i].mode ? 5 : VC[0])).sort((a,b)=>vag[i] ? a[1]-b[1] : a[2]-b[2]); if(l.length) T[i].e = l[0][0]; else bon = false; });
+  cfg._essais = essais; fini.forEach((v,i)=>{ if(v) return; const l = essais[i].filter(q=>q[1]>=(!vag[i] ? 8 : T[i].mode ? (cfg.v3 ? 5 : 6) : VC[0])).sort((a,b)=>vag[i] ? a[1]-b[1] : a[2]-b[2]); if(l.length) T[i].e = l[0][0]; else bon = false; });
   level = L; player = P; simNoDeath = D; cellCacheMap = null; return bon;
 }
 function defiEssai(jour, k){
@@ -7472,6 +7541,7 @@ function applyVis(){
 }
 document.getElementById('visDouxBtn').addEventListener('click', ()=>{ visDoux = !visDoux; applyVis(); });
 document.getElementById('visLumIn').addEventListener('input', e=>{ visLum = parseInt(e.target.value,10); applyVis(); });
+{ const b = document.getElementById('visDirect'); b.checked = localStorage.getItem('geodash_direct')!=='0'; b.addEventListener('change', ()=>{ try{ localStorage.setItem('geodash_direct', b.checked ? '1' : '0'); }catch(e){} }); }
 document.getElementById('visReset').addEventListener('click', ()=>{ visDoux = false; visLum = 100; applyVis(); });
 try{ const v = JSON.parse(localStorage.getItem('geodash_vue')||'null'); if(v){ visDoux = !!v.doux; visLum = Math.max(40,Math.min(130,+v.lum||100)); } }catch(e){}
 applyVis();
@@ -7523,13 +7593,31 @@ function vidRevoir(v){
   const s = rleLire(v.seq); s.sub = true; s.video = true; s.vieux = !v.phys; startWatch(s);
 }
 const b64u = u8=>{ let s = ''; for(let i=0;i<u8.length;i+=8192) s += String.fromCharCode.apply(null, u8.subarray(i,i+8192)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+// Lien court : la partie est rangée sur textdb.dev (stockage public et gratuit, sans compte, le même que La Lanterne) sous un code de 5 lettres
+// tiré de son contenu : la même partie donne toujours le même lien, et une partie changée par quelqu'un d'autre est refusée à la lecture.
+const VID_URL = 'https://textdb.dev/api/data/geodash-v1-', VID_SITE = /\.github\.io$/.test(location.hostname) ? location.origin+location.pathname.replace(/geodash\/.*$/, '') : 'https://juldorange1.github.io/JulGames/';
+async function vidCode(txt){ const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt))), A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'; let s = ''; for(let i=0;i<12;i++) s += A[(h[2*i]*256+h[2*i+1])%62]; return s; }
+const vidNet = async(id, corps)=>{ const r = await fetch(VID_URL+id+(corps ? '' : '?t='+Date.now()), Object.assign({cache:'no-store', signal:AbortSignal.timeout(corps ? 12000 : 8000)}, corps ? {method:'POST', headers:{'Content-Type':'text/plain'}, body:corps} : {})); if(!r.ok && r.status!==404) throw new Error('réseau'); return r.ok ? (await r.text()).trim() : ''; };
+async function vidLienCourt(code){
+  const h = await vidCode(code);
+  for(let n=5;n<=12;n++){ const id = h.slice(0,n); let la = await vidNet(id); if(!la){ await vidNet(id, code); la = await vidNet(id); } if(la===code) return VID_SITE+'#'+id; }   // code déjà pris par une autre partie : une lettre de plus
+  throw new Error('plein');
+}
+async function vidParCode(id){
+  let code; try{ code = await vidNet(id); }catch(e){ alert('Impossible de charger la vidéo : vérifiez votre connexion à Internet, puis ouvrez le lien à nouveau.'); return; }
+  if(!code || !(await vidCode(code)).startsWith(id)){ alert('Cette vidéo n\'existe pas ou plus : vérifiez que le lien est complet.'); return; }
+  vidRecue(code);
+}
 async function vidPartager(v, bt){
   const p = {n:v.nom, t:v.t, h:v.h, seq:v.seq, src:v.src, phys:v.phys}; if(!v.src) p.niveau = v.niveau;
   let code;
   try{ const z = new Blob([JSON.stringify(p)]).stream().pipeThrough(new CompressionStream('deflate-raw')); code = 'z'+b64u(new Uint8Array(await new Response(z).arrayBuffer())); }
   catch(e){ code = 'j'+b64u(new TextEncoder().encode(JSON.stringify(p))); }
-  const url = location.origin+location.pathname+'#video='+code, ok = ()=>{ bt.textContent = '✔ Lien copié'; setTimeout(()=>{ bt.textContent = '🔗 Partager'; }, 1800); };
-  if(navigator.clipboard) navigator.clipboard.writeText(url).then(ok, ()=>prompt('Copiez ce lien :', url)); else prompt('Copiez ce lien :', url);
+  bt.disabled = true; bt.textContent = '⏳ Lien…';
+  const lien = vidLienCourt(code).catch(()=>VID_SITE+'geodash/#video='+code);   // stockage injoignable : l'ancien lien long marche toujours
+  let copie = false; try{ await navigator.clipboard.write([new ClipboardItem({'text/plain':lien.then(u=>new Blob([u], {type:'text/plain'}))})]); copie = true; }catch(e){}
+  const url = await lien; if(!copie) try{ await navigator.clipboard.writeText(url); copie = true; }catch(e){}
+  bt.disabled = false; bt.textContent = copie ? '✔ Lien copié' : '🔗 Partager'; if(copie) setTimeout(()=>{ bt.textContent = '🔗 Partager'; }, 1800); else prompt('Copiez ce lien :', url);
 }
 async function vidRecue(code){
   try{
@@ -7545,7 +7633,8 @@ async function vidRecue(code){
 document.getElementById('videosBtn').addEventListener('click', ()=>{ vidPage = 0; vidAfficher(); document.getElementById('videosModal').style.display = 'flex'; });
 document.getElementById('videosClose').addEventListener('click', ()=>{ document.getElementById('videosModal').style.display = 'none'; });
 document.getElementById('vidMax').addEventListener('change', async e=>{ const n = parseInt(e.target.value)||20, l = await vidTous(); if(l.length>n && !confirm('Garder seulement les '+n+' vidéos les plus récentes ? Les '+(l.length-n)+' plus anciennes seront supprimées.')){ vidAfficher(); return; } vidMax = n; try{ localStorage.setItem(VID_MAX_KEY, String(vidMax)); }catch(er){} await vidRanger(); vidAfficher(); });
-if((location.hash||'').startsWith('#video=')){ const c = location.hash.slice(7); history.replaceState(null, '', location.pathname+location.search); setTimeout(()=>vidRecue(c), 300); }
+function vidAdresse(){ const h = location.hash||'', long = h.startsWith('#video='); if(!long && !/^#[0-9A-Za-z]{5,12}$/.test(h)) return; history.replaceState(null, '', location.pathname+location.search); setTimeout(()=>long ? vidRecue(h.slice(7)) : vidParCode(h.slice(1)), 300); }
+vidAdresse(); window.addEventListener('hashchange', vidAdresse);
 document.getElementById('levelsClose').addEventListener('click', closeLevels);
 levelsModal.addEventListener('click', e=>{ if(e.target===levelsModal || e.target.tagName==='BUTTON' && e.target.textContent==='Charger') closeLevels(); });
 window.addEventListener('keydown', e=>{ if(e.key==='Escape') closeLevels(); });
