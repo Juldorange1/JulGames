@@ -17,7 +17,7 @@ const Vus = {
     if ((this.t -= dt) > 0 || !M.L || p.tombe) return; this.t = .4; const vu = (x, y, d) => dist(x, y, p.x, p.y) < d && M.L.vue(p.x, p.y, x, y);
     this.note('lieux', M.lieu); for (const k of M.muts || []) this.note('alter', k); /* une arme : celles qu'on porte, ou qu'on a devant soi */ for (const a of p.armes) if (a) this.arme(a.k, a.r, a.w); for (const q of M.j) if (q !== p && vu(q.x, q.y, 300)) for (const a of q.armes) if (a) this.note('armes', a.k);
     for (const m of M.mo) if (!(m.k === 'mimic' && m.dort) && vu(m.x, m.y, 520) && !m.nt && (dist(m.x, m.y, p.x, p.y) < 150 || M.eclaire(m.x, m.y))) { this.note('mo', m.k); if (m.el) this.note('el', m.el); }
-    for (const o of M.objets) if (o.k === 'arme' && vu(o.x, o.y, 170)) this.arme(o.a, o.r, o.w); for (const q of M.pieges || []) if (vu(q.x, q.y, 380)) this.note('pieges', q.k);
+    for (const o of M.objets) if (o.k === 'arme' && vu(o.x, o.y, 170)) this.arme(o.a, o.r, o.w); for (const q of M.pieges || []) if (vu(q.x, q.y, 380)) this.note('pieges', q.k); for (const o of M.objets) if (o.k === 'sceau' && o.ty > 2 && vu(o.x, o.y, 380)) this.note('sc', o.ty);
     if (this.neuf) { this.neuf = 0; Save.ecrire(); }
   },
 }; Vus.init();
@@ -91,7 +91,7 @@ const Jeu = {
   nbPlaces() { return 1 + Reseau.amis.length + (this.etat === 'jeu' ? Object.keys(this.robots).length : 0); },
   /* à plusieurs, la pause arrête le jeu pour tout le monde ; n'importe qui peut reprendre, après trois secondes de compte à rebours */
   pauser(v, de) { if (this.etat !== 'jeu' || this.fini) return; if (Reseau.role === 'ami' && !de) { Reseau.aHote({ t: 'pause', v: v ? 1 : 0 }); return; } const nom = de || this.moi.nom; const mq = this.manque(); if (!v && mq.length) { UI.message(`Il manque ${mq.join(' et ')}`, '#ff9ae0'); return; } if (Reseau.role === 'hote') Reseau.aTous({ t: 'pause', v: v ? 1 : 0, nom, mq }); this.pauseRecue(v, nom, mq); },
-  pauseRecue(v, nom, mq) { if (v && this.hote && this.M.mode === 'infini') this.garderPartie(); this.mq = v && mq || []; if (this.pause === !!v) { if (v) UI.notePause(); return; } this.pausePar = nom; this.reprise = !v && this.enLigne() ? 3 : 0; UI.pause(!!v); },
+  pauseRecue(v, nom, mq) { if (v && this.hote && this.M.mode === 'infini') this.garderPartie(); this.mq = v && mq || []; if (this.pause === !!v) { if (v) UI.notePause(); return; } this.pausePar = nom; this.reprise = !v && this.enLigne() ? this.M.mode === 'infini' ? 2 : 3 : 0; UI.pause(!!v); },
   enLigne() { return !!Reseau.role; },
   creerJoueur(id, nom, i, robot) { const p = new Joueur(id, nom || NOMSJ[i], COULEURS[i]); p.robot = robot; p.armes = [{ k: 'lucioles', n: 1, r: 0, w: [] }, null]; return p; },
   classe(p, q) { classer(p, q.cl, q.so); },
@@ -123,7 +123,7 @@ const Jeu = {
       if (tra) { const l = o.tra === 'b' ? M.j.filter(p => p.robot) : M.j, hz = new Hasard(String(Math.random())), t = [M.j[+o.tra - 1] || hz.choix(l)]; if (o.nT > 1) t.push(hz.choix(l.filter(p => p !== t[0]))); M.trahir(t.map(p => p.id), o.traL); if (o.ro) M.donnerRoles(hz); for (const p of M.j) if (p.robot) { affaiblirTra(p, M); this.robots[p.id] = botTra(p); } } }
     if (jour) for (const p of M.j) { this.equiper(p, 1, jour.armes); if (!p.robot) classer(p, jour.cl, jour.so); }
     if (o.mode === 'infini') { const h = new Hasard(M.graine + ':armes'), I = f.inf, r = Math.min(...I.main.map(k => (I.arme[k] || {}).r || 0)); this.heros(M, M.j.map((p, k) => { if (!p.robot) return { p, inf: k ? this.persoDe(Reseau.amis[k - 1]) || this.neufDe(p) : I }; const m = h.melange(LISTE_ARMES.slice()).slice(0, 2); return { p, inf: { ...I, main: m, arme: Object.fromEntries(m.map(q => [q, { r, w: [] }])) } }; })); this.gI = { x: 0, n: 0, r: [], a: [] }; }
-    this.equipe(); this.commencer(); if (Reseau.role === 'hote') Reseau.aTous(this.annonce()); if (M.tra) { M.traMoi = M.estTra(this.moi); for (const id of M.tras) if (id !== this.moi.id && !this.robots[id]) Reseau.a(id, { t: 'role', l: 1 }); M.monRole = this.moi.role; for (const p of M.j) if (p.role && p !== this.moi && !p.robot) Reseau.a(p.id, { t: 'role', r: p.role }); } const et = rep && rep.etat && rep.etat.ver === 1 && rep.etat.m.prof === rep.e ? rep.etat : null; if (et) { M.rendre(et); if (rep.gI) this.gI = rep.gI; } else M.etage(); this.vider(); if (et) { this.reprise = 3; if (Reseau.role === 'hote') Reseau.aTous({ t: 'pause', v: 0, cpt: 1 }); this.garderPartie(); } if (M.tra) UI.role(M); if (rep && !et) { M.secours = rep.s ?? 1; for (const p of M.j) for (const k in rep.b || {}) for (let i = 0; i < rep.b[k]; i++) M.ev(p.id, { t: 'ben', k }); this.vider(); this.moi.pv = Math.max(1, Math.round(this.moi.pvm * borne(rep.pv || 1, .05, 1))); this.garderPartie(); } if (o.mode === 'tuto') Tuto.lancer();
+    this.equipe(); this.commencer(); if (Reseau.role === 'hote') Reseau.aTous(this.annonce()); if (M.tra) { M.traMoi = M.estTra(this.moi); for (const id of M.tras) if (id !== this.moi.id && !this.robots[id]) Reseau.a(id, { t: 'role', l: 1 }); M.monRole = this.moi.role; for (const p of M.j) if (p.role && p !== this.moi && !p.robot) Reseau.a(p.id, { t: 'role', r: p.role }); } const et = rep && rep.etat && rep.etat.ver === 1 && rep.etat.m.prof === rep.e ? rep.etat : null; if (et) { M.rendre(et); if (rep.gI) this.gI = rep.gI; } else M.etage(); this.vider(); if (et) { this.reprise = 2; if (Reseau.role === 'hote') Reseau.aTous({ t: 'pause', v: 0, cpt: 1 }); this.garderPartie(); } if (M.tra) UI.role(M); if (rep && !et) { M.secours = rep.s ?? 1; for (const p of M.j) for (const k in rep.b || {}) for (let i = 0; i < rep.b[k]; i++) M.ev(p.id, { t: 'ben', k }); this.vider(); this.moi.pv = Math.max(1, Math.round(this.moi.pvm * borne(rep.pv || 1, .05, 1))); this.garderPartie(); } if (o.mode === 'tuto') Tuto.lancer();
   },
   /* fermer la page ou l'onglet garde aussi la partie Infini */
   sauverVite() { if (this.etat === 'jeu' && this.M && this.M.mode === 'infini' && !this.fini) { if (this.hote) { this.M.verser(); this.vider(); } this.garderPartie(); } },
@@ -207,7 +207,7 @@ const Jeu = {
     }
     else if (this.etat !== 'jeu' || this.hote) return;
     else if (d.t === 'role') { if (d.l) this.M.traMoi = true; else this.M.monRole = d.r; UI.role(this.M); }
-    else if (d.t === 'pause') { if (d.cpt) this.reprise = 3; else this.pauseRecue(d.v, d.nom, d.mq); }
+    else if (d.t === 'pause') { if (d.cpt) this.reprise = 2; else this.pauseRecue(d.v, d.nom, d.mq); }
     else if (d.t === 'etat') { this.etatH = d.d; this.garderPartie(); }
     else if (d.t === 'e') { for (const e of d.l) { if ((e.t === 'coup' || e.t === 'fx' && e.k !== 'parfait') && e.de === this.moi.id) continue; this.appliquer(e); } }
     else if (d.t === 'p') recevoirJoueur(this.M, this.moi, d.e, a => this.agir(a));

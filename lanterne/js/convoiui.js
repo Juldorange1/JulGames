@@ -2,9 +2,12 @@
 'use strict';
 Object.assign(Rendu.prototype, {
   peindreC(M, c, m, W, H, r) {
-    const C = M.conv || M.cou, l0 = M.lieu, tor = [], n = C.lieux.length; C.lieux.forEach((k, z) => {
-      const a = z ? z * C.lz * PAS + MUR / 2 : 0, b = z === n - 1 ? W : (z + 1) * C.lz * PAS + MUR / 2; M.lieu = k; this.climat(M); const q0 = this.bougies.length; for (const q of [c, m, this.lu]) { q.save(); q.beginPath(); q.rect(a, 0, b - a, H); q.clip(); }
-      try { this.couches(M, c, m, W, H, r, [a, b]); } finally { for (const q of [c, m, this.lu]) q.restore(); } const dans = q => q.x >= a && q.x < b; tor.push(...(this.torches || []).filter(dans)); this.bougies = this.bougies.filter((q, i) => i < q0 || dans(q));
+    /* d'un lieu à l'autre, les deux décors se fondent sur une large bande : murs, sol et lueurs */
+    const C = M.conv || M.cou, l0 = M.lieu, tor = [], n = C.lieux.length, F = C.lz * PAS * .3, E = [[c, this.fond, this.ech], [m, this.murs, this.ech], [this.lu, this.lueurs, .2]], fondu = (q, cv, e, x, sens) => { const g = q.createLinearGradient(x - F, 0, x + F, 0); for (let i = 0; i <= 8; i++) { const u = i / 8, s = u * u * (3 - 2 * u); g.addColorStop(u, `rgba(0,0,0,${sens ? s : 1 - s})`); } q.save(); q.globalCompositeOperation = 'destination-out'; q.fillStyle = g; q.fillRect(x - F, 0, 2 * F, H); q.restore(); }; C.lieux.forEach((k, z) => {
+      const a = z ? z * C.lz * PAS + MUR / 2 : 0, b = z === n - 1 ? W : (z + 1) * C.lz * PAS + MUR / 2, a1 = z ? a - F : a, b1 = z === n - 1 ? b : b + F; M.lieu = k; this.climat(M); const q0 = this.bougies.length;
+      const G = z ? E.map(([q, cv, e]) => { fondu(q, cv, e, a, 1); const x = Math.floor(a1 * e), w = Math.ceil(2 * F * e), s = toileVide(w, cv.height); s.getContext('2d').drawImage(cv, x, 0, w, cv.height, 0, 0, w, cv.height); q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(x, 0, w, cv.height); q.restore(); return [s, x]; }) : null;
+      for (const [q] of E) { q.save(); q.beginPath(); q.rect(a1, 0, b1 - a1, H); q.clip(); }
+      try { this.couches(M, c, m, W, H, r, [a1, b1]); } finally { for (const [q] of E) q.restore(); } if (G) E.forEach(([q, cv, e], i) => { fondu(q, cv, e, a, 0); q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'lighter'; q.drawImage(G[i][0], G[i][1], 0); q.restore(); G[i][0].width = 0; }); const dans = q => q.x >= a && q.x < b; tor.push(...(this.torches || []).filter(dans)); this.bougies = this.bougies.filter((q, i) => i < q0 || dans(q));
     });
     M.lieu = l0; this.climat(M); this.torches = tor; if (M.conv) this.voie(c, C);
   },
@@ -21,6 +24,13 @@ Object.assign(Rendu.prototype, {
   },
 });
 { const g = Rendu.prototype.grandeLanterne; Rendu.prototype.grandeLanterne = function (c, M) { if (M.conv) { const q = placeC(M.conv, M.conv.s); M.lant.x = q.x; M.lant.y = q.y; this.chariot(c, M); } g.call(this, c, M); }; }
+/* la lumière du lieu change aussi en douceur, selon l'endroit regardé */
+{ const image = Rendu.prototype.image, mix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u), K = {}; Rendu.prototype.image = function (M, ...r) {
+  const C = M && (M.conv || M.cou); if (!C || !C.lieux || !this.F) return image.call(this, M, ...r); const F0 = this.F, t0 = this.teint, l0 = M.lieu, D = C.lz * PAS * .45, u = this.cam.x / (C.lz * PAS), z = borne(Math.floor(u), 0, C.lieux.length - 1), d = (u - z) * C.lz * PAS, L = C.lz * PAS, v = d < D && z ? z - 1 : L - d < D && z < C.lieux.length - 1 ? z + 1 : z;
+  const de = i => { const k = C.lieux[i]; if (!K[k]) { M.lieu = k; this.climat(M); K[k] = [this.F, this.teint]; M.lieu = l0; } return K[k]; }, [A, a] = de(z), [B, b] = de(v), w = v === z ? 0 : .5 * (1 - (v < z ? d : L - d) / D) ** 1.5; if (!w) { this.F = A; this.teint = a; }
+  else { this.F = { ...A, amb: mix(A.amb || [9, 10, 13], B.amb || [9, 10, 13], w) }; this.teint = { poli: a.poli + (b.poli - a.poli) * w, froid: mix(a.froid, b.froid, w), chaud: a.chaud }; }
+  try { return image.call(this, M, ...r); } finally { this.F = F0; this.teint = t0; }
+}; }
 Object.assign(UI, {
   /* trajet : les quatre lieux à la suite, la part déjà faite est remplie */
   hudC(M) {

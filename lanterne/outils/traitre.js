@@ -2,7 +2,7 @@
    Le « joueur » est un robot de très bon niveau (.42) avec toute sa vie ; les deux autres sont les bots du jeu.
    traitre : le joueur est le traître. groupe : le traître est un bot. On compte qui gagne. */
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const src = ['base', 'donnees', 'formes', 'labyrinthe', 'pieges', 'joueur', 'monde', 'classes', 'sorts', 'sorts2', 'meubles', 'infini', 'mouvants', 'reprise', 'convoi', 'monstres', 'bestiaire', 'monstres2', 'maitres2', 'ajouts', 'robot', 'duel', 'traitre', 'caractere'].map(f => fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8')).join('\n;');
+const src = ['base', 'donnees', 'formes', 'labyrinthe', 'pieges', 'joueur', 'monde', 'classes', 'sorts', 'sorts2', 'meubles', 'infini', 'mouvants', 'reprise', 'convoi', 'monstres', 'bestiaire', 'monstres2', 'maitres2', 'ajouts', 'profond', 'robot', 'duel', 'traitre', 'caractere'].map(f => fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8')).join('\n;');
 const [N, ROLE, DIFF, LOIN, G] = [+process.argv[2] || 8, process.argv[3] || 'traitre', process.argv[4] || 'difficile', +process.argv[5] || 0, process.argv[6] || 'a'];
 vm.runInThisContext(src + `
 if (process.env.TR) Object.assign(TRAITRE, JSON.parse(process.env.TR));

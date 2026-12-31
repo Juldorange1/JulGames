@@ -37,7 +37,7 @@ function majJoueur(M, p, I, dt, act) {
   if (I.dash && p.dashs > 0 && (p.dashT <= 0 || p.reD)) { p.reD = 0; p.dashs--; p.dashT = .17; p.dashA = q > .1 ? Math.atan2(my, mx) : p.a; p.inv = Math.max(p.inv, .21); p.dashD = p.tps; p.dashX = p.x; p.dashY = p.y; for (const h of p.h) h.ch = 0; p.tire = null; if (p.sang) { p.sang = 0; act({ t: 'fx', k: 'arrache', x: p.x, y: p.y }); } act({ t: 'fx', k: 'dash', x: p.x, y: p.y, a: p.dashA }); }
   if (p.dashT > 0) { p.dashT -= dt; p.x += Math.cos(p.dashA) * 960 * dt; p.y += Math.sin(p.dashA) * 960 * dt; p.vx = Math.cos(p.dashA) * v; p.vy = Math.sin(p.dashA) * v; }
   else if (p.tire) { const T = p.tire, d = dist(p.x, p.y, T.x, T.y), w = T.v || 980; T.t -= dt; if (d < 26 || T.t < 0) { p.vx = T.dx * 420; p.vy = T.dy * 420; p.tire = null; } else { p.x += T.dx * w * dt; p.y += T.dy * w * dt; } }
-  else { /* sur la glace, on freine mal */ const f = 1 - Math.exp(-dt * (LIEUX[M.lieu] && LIEUX[M.lieu].glisse ? 4.5 : 20)); p.vx += (mx * v - p.vx) * f; p.vy += (my * v - p.vy) * f; p.x += (p.vx + p.kx) * dt; p.y += (p.vy + p.ky) * dt; }
+  else { /* sur la glace, on freine mal */ const f = 1 - Math.exp(-dt * (LIEUX[M.lieu] && LIEUX[M.lieu].glisse || M.a('verglas') ? 4.5 : 20)); p.vx += (mx * v - p.vx) * f; p.vy += (my * v - p.vy) * f; p.x += (p.vx + p.kx) * dt; p.y += (p.vy + p.ky) * dt; }
   p.kx *= Math.exp(-dt * 9); p.ky *= Math.exp(-dt * 9);
   /* un maître est solide : il faut une esquive pour passer à travers */
   if (p.dashT <= 0 && !p.tire && butoir(M, p) && Math.abs(p.kx) + Math.abs(p.ky) > 1) { p.kx *= .8; p.ky *= .8; }
@@ -133,8 +133,6 @@ function attaquer(M, p, i, feu, dt, act) {
   }
   if (!feu || h.cd > 0) return;
   h.cd = W.cd * cad;
-  /* frapper dans le vide ne coûte rien */
-  if (k === 'griffes' && (M.pvp || M.mo.some(m => !m.nt && dist(m.x, m.y, p.x, p.y) < W.portee + m.r))) { const c = Math.ceil(p.pvm / PV_J); if (p.pv > c + 1) p.pv -= c; }
   if (k === 'tromblon') { h.mun--; if (h.mun <= 0) { h.mun = 2; h.cd = 1.15 * cad; } p.kx -= Math.cos(p.a) * 560; p.ky -= Math.sin(p.a) * 560; }
   if (k === 'chaine') { const dx = Math.cos(p.a), dy = Math.sin(p.a), r = M.L.rayon(p.x, p.y, dx, dy, W.portee); let pris = false; for (const m of M.mo) { if (!m.nt && surLigne(m, p.x, p.y, dx, dy, r.d, 14) !== null) pris = true; }
     if (!pris && r.f && r.d > 60) { p.tire = { x: p.x + dx * (r.d - R_J), y: p.y + dy * (r.d - R_J), dx, dy, t: r.d / 980 + .15 }; } tire({ v: r.d }); return; }

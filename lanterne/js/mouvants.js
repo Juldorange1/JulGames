@@ -43,6 +43,7 @@ Object.assign(Monde.prototype, {
   },
   /* pose les murs mobiles d'un étage : les passages qu'ils ferment restent des passages, il suffit d'attendre */
   poserMobiles(k, dep) {
+    if (!RYTHME[k]) return 1;
     const L = this.L, r = new Hasard(this.graine + ':mob:' + this.prof), [a, b, m] = RYTHME[k], mob = [], pris = new Set(), cle = (i, j) => i + ':' + j;
     if (k === 'halls') for (const s of L.salles) { const x0 = s.c * PAS + MUR, y0 = s.l * PAS + MUR, W = s.w * PAS - MUR, H = s.h * PAS - MUR, larg = W >= H, lo = larg ? H : W, cours = (larg ? W : H) - 2 * 112 - MUR, h = lo * .4; if (cours < 90) continue; const v = Math.max(3.4, cours / 62), ph = r.n() * 9; for (let i = 0; i < 2; i++) { const d = i ? lo - h : 0; mob.push(larg ? { x: x0 + 112, y: y0 + d, w: MUR, h, dx: cours, dy: 0, a, b, m: v, ph: ph + i * (a + v), k: 2 } : { x: x0 + d, y: y0 + 112, w: h, h: MUR, dx: 0, dy: cours, a, b, m: v, ph: ph + i * (a + v), k: 2 }); } }
     else {

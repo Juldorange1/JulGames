@@ -20,7 +20,7 @@ const LISTE_CLASSES = Object.keys(CLASSES);
 const K0 = { fo: 1, ar: 1, vit: 1, das: 1, cad: 1, rel: 1, soi: 1, crit: 0 };
 const classer = (p, k, so) => { p.cl = CLASSES[k] ? k : 'furie'; p.k = { ...K0, ...CLASSES[p.cl].k }; p.so = so >= 0 && so < SORTS[p.cl].length ? Math.floor(so) : 0; return p; };
 /* expérience à gagner avec une classe pour ouvrir un sort : de plus en plus long (i = place du sort) */
-const coutSort = (i, k) => CLASSES[k] && CLASSES[k].long ? 3000 + 1000 * i : 480 + 170 * i;
+const coutSort = (i, k) => CLASSES[k] && CLASSES[k].long ? 3000 + 1000 * i : /* dès le deuxième sort expert, le prix ne monte presque plus */ i > 14 ? 1800 + 80 * (i - 15) : 480 + 170 * i;
 /* trois rangs : jauge (plus courte), force d'un sort réussi ou raté, durée du cercle qui se referme, marge pour appuyer */
 const RANGS = [{ nom: 'Simple', c: '#cfc8e0', jau: 1, ok: 1, rate: 1, marge: 0 }, { nom: 'Exigeant', c: '#8fd0ff', jau: 1, ok: 1.08, rate: .85, d: [.8, .8], marge: .1 }, { nom: 'Expert', c: '#ffd84f', jau: 1, ok: 1.15, rate: .8, d: [.5, .95], marge: .07 }];
 const rangSort = (i, k) => { const n = k && SORTS[k].length < 20 ? i * 2 : i; return n < 7 ? 0 : n < 14 ? 1 : 2; };

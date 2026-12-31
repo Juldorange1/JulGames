@@ -1,7 +1,7 @@
 /* node outils/sorts.js : lance chacun des 100 sorts dans la même salle, contre les mêmes monstres, et compare
    dégâts : total infligé par le sort (en coups d'arme de base) · subi : vie perdue en 12 s · soin : vie rendue */
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const src = ['base', 'donnees','formes', 'labyrinthe', 'pieges', 'joueur', 'monde', 'classes', 'sorts', 'sorts2', 'rien', 'meubles', 'infini', 'mouvants', 'reprise', 'convoi', 'monstres', 'bestiaire', 'monstres2','maitres2', 'ajouts', 'robot'].map(f => fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8').replace("'use strict';", '')).join('\n');
+const src = ['base', 'donnees','formes', 'labyrinthe', 'pieges', 'joueur', 'monde', 'classes', 'sorts', 'sorts2', 'rien', 'meubles', 'infini', 'mouvants', 'reprise', 'convoi', 'monstres', 'bestiaire', 'monstres2','maitres2', 'ajouts', 'profond', 'robot'].map(f => fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8').replace("'use strict';", '')).join('\n');
 /* SCENE=foule (défaut), meute (16 petits serrés), gros (un seul monstre) maitre ou couloir */
 globalThis.SCENE = process.env.SCENE || 'foule';
 vm.runInThisContext(src + `
