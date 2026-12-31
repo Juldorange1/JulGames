@@ -260,3 +260,5 @@ body.discret #htra{font-size:17px;opacity:.62;gap:6px}body.discret #htra span{co
 @media (max-height:560px),(max-width:760px){#pause{top:50%}#pause .boite,#pause .boite.large{padding:8px 10px;gap:6px}.enpause #hregle{display:none}}
 .enpause #haide,.enpause #titre{visibility:hidden}@media (min-height:561px) and (min-width:761px){.enpause:has(#hregle:not([hidden])) #pause :is(.note,h2){display:none}}
 .sousO{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;width:100%}.sousO .puce{padding:6px 14px}.g-i9{grid-template-columns:repeat(6,1fr)}.g-raretes{align-content:start}
+.etI{flex-wrap:nowrap;gap:7px}.etI .puce{width:auto;height:auto;min-width:46px;padding:9px 9px;border-radius:12px;font-size:17px}#etN{width:112px;text-align:center;font-size:32px;font-weight:700;color:#ff9ae0;padding:6px 4px}#etD{min-height:3em}
+.chT{gap:6px 18px}.chT .recs{font-size:17px;min-width:0}.chT .recs td{padding:6px 5px}#hud:has(#hregle:not([hidden])) #msgs{top:212px}@media (max-height:560px){#hud:has(#hregle:not([hidden])) #msgs{top:150px}}

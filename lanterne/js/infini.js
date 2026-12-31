@@ -33,6 +33,7 @@ const ALTER = {
 };
 const BENED = { f: { nom: 'Force', c: '#ffb457', desc: '+10 % de dégâts' }, r: { nom: 'Vie', c: '#ff7f9a', desc: '+10 % de vie' }, s: { nom: 'Vitesse', c: '#aef0c0', desc: '+4 % de vitesse' } };
 const infNeuf = () => ({ niv: 1, xp: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0, salles: 0 });
+const ETAGE_MAX = 9999;
 const valEtage = P => 100 * (1 + .1 * (P - 1));
 /* ce que rapportent les combats (max) et un étage fini (fin) : descendre paie un peu mieux, sans s'emballer */
 const RENTE = { max: .92, fin: .78 }, rente = P => valEtage(P) * (RENTE.max - (RENTE.max - .8) * Math.exp((1 - P) / 25));
@@ -59,6 +60,10 @@ const armeInf = (d, k, n) => { const a = d.arme[k] || {}; return { k, n, r: a.r 
 function garderArmes(d, l) { d.main = l.map(a => a.k); d.arme = Object.fromEntries(l.map(a => [a.k, { r: a.r || 0, w: typeRar(a.k, a.r, a.w) }])); }
 /* tant qu'on n'a jamais joué en Infini, les armes sont celles de la classe */
 function armesClasse(d, cl) { if (d.max <= 1 && d.niv <= 1 && CLASSES[cl]) garderArmes(d, CLASSES[cl].arm.map(k => ({ k }))); }
+
+/* essayer un étage plus bas que son camp : ses armes sont mises de côté, et reviennent si l'étage n'est pas terminé */
+function debutEssai(d, e) { if (!d.essai || d.essai.e !== e) d.essai = { e, main: d.main.slice(), arme: JSON.parse(JSON.stringify(d.arme)), salles: d.salles || 0 }; if (typeof UI !== 'undefined') UI.message(`Essai : termine l’étage ${e} pour en faire ton départ`, '#ff9ae0'); }
+function finEssai(d) { const q = d.essai; if (!q) return; d.main = q.main; d.arme = q.arme; d.salles = q.salles; delete d.essai; }
 
 /* défi du jour : tout est fixé par la date, pareil pour tout le monde */
 function defiJour(cle) {
