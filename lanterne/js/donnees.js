@@ -105,7 +105,7 @@ const ARMES = {
 Object.assign(ARMES, {
   faux: { nom: 'Faux', c: '#b8f0d8', dmg: 68, cd: .62, portee: 152, r0: 84, dif: 2, desc: 'Tourne tout autour de toi, mais seul le bord de la lame coupe. Trop près : rien.', art: 'Garde les monstres juste au bout de la lame.' },
   katana: { nom: 'Lame éclair', c: '#ff9ecb', dmg: 120, cd: .5, charge: .34, portee: 250, larg: 40, dif: 3, desc: 'Maintiens, relâche : tu traverses tout en tranchant. Tu n’es pas protégé à l’arrivée.', art: 'Chaque monstre tué la recharge aussitôt : enchaîne les bonds.' },
-  griffes: { nom: 'Griffes de sang', c: '#ff4b5c', dmg: 48, cd: .19, portee: 72, arc: 1.7, dif: 3, desc: 'Chaque coup te coûte 2 points de vie. Chaque mort t’en rend 6.', art: 'Achève les monstres blessés : c’est là que tu regagnes ta vie.' },
+  griffes: { nom: 'Griffes de sang', c: '#ff4b5c', dmg: 48, cd: .19, portee: 72, arc: 1.7, dif: 3, desc: 'Chaque coup qui touche te coûte 1 point de vie. Chaque mort t’en rend 6.', art: 'Achève les monstres blessés : c’est là que tu regagnes ta vie.' },
   poings: { nom: 'Poings', c: '#ffc48a', dmg: 20, cd: .15, portee: 58, arc: 1.7, dif: 3, desc: 'Chaque coup de suite fait +8 % de dégâts, jusqu’à vingt coups. Une seconde sans toucher, ou un coup reçu, et tout est perdu.', art: 'Passe d’un monstre à l’autre sans jamais t’arrêter de frapper.' },
   toupie: { nom: 'Toupie', c: '#ffe95c', dmg: 31, cd: .9, dif: 3, desc: 'Rebondit partout, de plus en plus vite. Après un rebond, elle te blesse aussi.', art: 'Lance-la dans un couloir étroit et reste derrière un angle.' },
   tromblon: { nom: 'Tromblon', c: '#d9a066', dmg: 18.4, cd: .26, dif: 2, desc: 'Deux tirs dévastateurs de près, puis une longue recharge. Le recul te projette en arrière.', art: 'Tire en reculant : le recul te sort du danger.' },
@@ -163,7 +163,8 @@ const SAUT = .36, centreInf = (P, k) => (.4 + P * .15) * (.5 + 1.6 * (1 - Math.m
 function chancesInf(P, k) { const c = centreInf(P, k), l = Array(40).fill(0); for (let j = 0; j < 40; j++) { let q = Math.max(0, Math.min(c, j + 1) - Math.max(.4 * c, j)) / (.6 * c); if (!q) continue; for (let r = j; r < 39; r++) { l[r] += q * (1 - SAUT); q *= SAUT; } l[39] += q; } l[1] += l[0]; l[0] = 0; return l; }
 /* les mêmes, hors Infini */
 function chancesArme(n) { const f = 1 + n * .09, w = [56, 27 * f, 11 * f, 3.2 * f * f, .7 * f * f], s = w.reduce((a, b) => a + b); return w.map((v, i) => i === 1 ? (v + w[0]) / s : i ? v / s : 0); }
-function tirerInf(hz, P, min, k) { let r = Math.floor(centreInf(P, k) * (.4 + .6 * hz.n())) + Math.max(0, min - 1); while (r < 39 && hz.chance(SAUT)) r++; r = Math.min(39, Math.max(min, r)); const a = hz.choix(LISTE_ARMES); return { a, n: 1, r, w: typeRar(a, r, hz.chance(.5) ? ['vif'] : null) }; }
+/* n : nombre d'essais, le meilleur reste (élites, trésors, maîtres). Chaque essai a exactement les chances affichées */
+function tirerInf(hz, P, min, k, n = 1) { let r = min; for (n += Math.max(0, min - 1); n > 0; n--) { if (n < 1 && !hz.chance(n)) break; let q = Math.floor(centreInf(P, k) * (.4 + .6 * hz.n())); while (q < 39 && hz.chance(SAUT)) q++; r = Math.max(r, q); } r = Math.min(39, r); const a = hz.choix(LISTE_ARMES); return { a, n: 1, r, w: typeRar(a, r, hz.chance(.5) ? ['vif'] : null) }; }
 const LISTE_ARMES = Object.keys(ARMES);
 /* ───── MONSTRES ───── */
 const MONSTRES = {

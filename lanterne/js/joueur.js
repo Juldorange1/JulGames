@@ -13,7 +13,7 @@ class Joueur {
 }
 const multNiv = n => 1 + .15 * (n - 1);
 /* force du personnage : 1 partout, sauf dans le mode Infini où elle grandit */
-const forceJ = p => 1.08 * p.s.fo * (1 + .1 * p.ben.f) * (1 + p.s.rage * (1 - Math.max(0, p.pv) / p.pvm));
+const forceJ = p => 1.08 * p.s.fo * (1 + .1 * p.ben.f) * (1 + p.s.rage * (1 - Math.max(0, p.pv) / p.pvm)) * (p.s.elan && p.tps - p.dashD < 1.5 ? 1 + p.s.elan : 1);
 const pouvoir = (a, k) => !!(a && a.w && a.w.includes(k));
 
 function majJoueur(M, p, I, dt, act) {
@@ -133,7 +133,8 @@ function attaquer(M, p, i, feu, dt, act) {
   }
   if (!feu || h.cd > 0) return;
   h.cd = W.cd * cad;
-  if (k === 'griffes') { const c = Math.ceil(2 * p.pvm / PV_J); if (p.pv > c + 1) p.pv -= c; }
+  /* frapper dans le vide ne coûte rien */
+  if (k === 'griffes' && (M.pvp || M.mo.some(m => !m.nt && dist(m.x, m.y, p.x, p.y) < W.portee + m.r))) { const c = Math.ceil(p.pvm / PV_J); if (p.pv > c + 1) p.pv -= c; }
   if (k === 'tromblon') { h.mun--; if (h.mun <= 0) { h.mun = 2; h.cd = 1.15 * cad; } p.kx -= Math.cos(p.a) * 560; p.ky -= Math.sin(p.a) * 560; }
   if (k === 'chaine') { const dx = Math.cos(p.a), dy = Math.sin(p.a), r = M.L.rayon(p.x, p.y, dx, dy, W.portee); let pris = false; for (const m of M.mo) { if (!m.nt && surLigne(m, p.x, p.y, dx, dy, r.d, 14) !== null) pris = true; }
     if (!pris && r.f && r.d > 60) { p.tire = { x: p.x + dx * (r.d - R_J), y: p.y + dy * (r.d - R_J), dx, dy, t: r.d / 980 + .15 }; } tire({ v: r.d }); return; }

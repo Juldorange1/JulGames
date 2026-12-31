@@ -28,7 +28,7 @@ const DEMO_A = {
   bouclier: [['t', 5.5, 'Chaque tir bloqué est rendu : +45'], ['a', 4, 'Il pare aussi les coups']],
   faux: [['r', 3.2, 'Le bord de la lame coupe tout autour'], ['1', 2.4, 'Trop près : rien', 40], ['k', 3.6, 'Garde-les au bout de la lame']],
   katana: [['f', 3.2, 'Tu traverses tout en tranchant'], ['k', 4.4, 'Chaque mort la recharge']],
-  griffes: [['1', 2.6, 'Chaque coup te coûte 2 vies'], ['k', 4, 'Chaque mort t’en rend 6']],
+  griffes: [['1', 2.6, 'Chaque coup touché te coûte 1 vie'], ['k', 4, 'Chaque mort t’en rend 6']],
   poings: [['1', 4, 'Plus 8 % à chaque coup de suite'], ['k', 3.6, 'Enchaîne sans t’arrêter']],
   toupie: [['g', 4, 'De plus en plus vite'], ['m', 4, 'Elle rebondit partout']],
   tromblon: [['g', 3.6, 'Deux tirs dévastateurs de près', 70], ['c', 4.4, 'Le recul te sort du danger']],

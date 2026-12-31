@@ -125,7 +125,7 @@ Object.assign(Monde.prototype, {
   /* Fuite : le temps qu'un nouvel étage rajoute, d'après la longueur du chemin ; de plus en plus serré */
   tempsMax(dmax) { return this.mode === 'fuite' ? (5 + dmax * (.5 + .9 * Math.exp(-(this.prof - 1) / 8))) * VIT / Math.sqrt(this.D.nb) : 0; },
   /* les portes s'ouvrent : un étage sur deux, il faut sortir vite */
-  ecroule() { if (!this.desc || this.prof < 2 || this.prof % 5 === 0 || !new Hasard(this.graine + ':chute:' + this.prof).chance(.55)) return; const E = this.evt; if (E) { const o = this.objets.find(q => q.id === E.id); if (o) this.ote(o); } let d = 0; for (const p of this.vivants()) { const D = this.fluxDe(p); let b = 99; for (const o of this.objets) if (o.k === 'porte') b = Math.min(b, D[this.L.id(caseDe(o.x), caseDe(o.y))]); if (b < 99) d = Math.max(d, b); } const t = (11 + d * 1.7) * VIT; this.evt = { k: 'chute', t, t0: t }; this.tous({ t: 'msg', k: 'chute' }); },
+  ecroule() { if (!this.desc || this.prof < 2 || this.prof % 5 === 0 || !new Hasard(this.graine + ':chute:' + this.prof).chance(.55)) return; const E = this.evt; if (E) { const o = this.objets.find(q => q.id === E.id); if (o) this.ote(o); } let d = 0; for (const p of this.vivants()) { const D = this.fluxDe(p); let b = 99; for (const o of this.objets) if (o.k === 'porte') b = Math.min(b, D[this.L.id(caseDe(o.x), caseDe(o.y))]); if (b < 99) d = Math.max(d, b); } const t = (8.5 + d * 1.4) * VIT; this.evt = { k: 'chute', t, t0: t }; this.tous({ t: 'msg', k: 'chute' }); },
 
   /* ───── tireurs, attention ───── les monstres de mêlée foncent de loin, et les plus agiles évitent les tirs */
   poursuite(m, dt, o, touche) {

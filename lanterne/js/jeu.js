@@ -164,7 +164,7 @@ const Jeu = {
     if (!arret) { /* ralenti très bref, seulement quand on joue sans autre humain */ if (this.lent > 0) this.lent -= dt; this.acc += dt * VIT * (M.demo ? .8 : this.lent > 0 && !this.enLigne() ? .3 : 1); let n = 0; while (this.acc >= 1 / 60 && n++ < 16) { this.acc -= 1 / 60; this.pas(1 / 60); if (this.M !== M) return; if (!M.demo && (this.fini || M.entr > 0)) break; } if (n >= 16) this.acc = 0; }
     if (!arret && !M.demo && this.etat === 'jeu' && Son.c) sonsPieges(M, this.moi, (k, x, y) => Son.jouer(k, borne(.95 - dist(x, y, this.moi.x, this.moi.y) / 560, 0, 1), (x - this.moi.x) / 620));
     if (this.enLigne() && this.etat === 'jeu') { this.envT += dt; if (this.envT > (this.hote ? .05 : .033)) { this.envT %= .03; if (this.hote) for (const a of Reseau.amis) Reseau.photo(M, a); else this.envoyerMoi(); } }
-    if (!dessine) return; if (this.M.cou && this.M.L) this.lieuK(); this.R.image(this.M, this.moi, arret && !(Sc && !Sc.vu && !this.pause) ? .0001 : dt, { scene: Sc, demo: M.demo, cx: M.demo && innerWidth > 1000 ? .5 + Math.min(840, innerWidth * .62) / innerWidth / 2 : .5, suivi: this.moi, libre: this.etat === 'jeu' && this.moi.tombe ? this.vue : null }); UI.maj(dt);
+    if (!dessine) return; if (this.M.cou && this.M.L) this.lieuK(); this.R.image(this.M, this.moi, arret && !(Sc && !Sc.vu && !this.pause) ? .0001 : dt, { scene: Sc, demo: M.demo, net: this.reprise > 0, cx: M.demo && innerWidth > 1000 ? .5 + Math.min(840, innerWidth * .62) / innerWidth / 2 : .5, suivi: this.moi, libre: this.etat === 'jeu' && this.moi.tombe ? this.vue : null }); UI.maj(dt);
   },
   pas(dt) {
     const M = this.M, moi = this.moi; if (M.demo && M.entr > 0) { M.pas(dt); return this.vider(); }
