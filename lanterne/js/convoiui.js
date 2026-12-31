@@ -28,5 +28,5 @@ Object.assign(UI, {
     return `<span class="trajet">${C.lieux.map(l => `<i style="background:${LIEUX[l].c}"></i>`).join('')}<u style="left:${k}%"></u></span><b style="color:${E[1]}">${E[0]}</b>`;
   },
   /* le chariot entre dans un nouveau lieu */
-  lieuC(M) { $('#msgs').innerHTML = ''; const F = LIEUX[M.lieu], t = $('#titre'); $('#hlieu').innerHTML = `${ic(F.ico, F.c, 24)}<span>${MODES.convoi.nom}</span>`; t.innerHTML = `<b style="color:${F.c}">${F.nom}</b>`; t.classList.remove('va'); void t.offsetWidth; t.classList.add('va'); Son.jouer('balise'); },
+  lieuC(M) { const F = LIEUX[M.lieu]; $('#hlieu').innerHTML = `${ic(F.ico, F.c, 24)}<span>${MODES.convoi.nom}</span>`; },
 });

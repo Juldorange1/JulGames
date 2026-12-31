@@ -145,6 +145,8 @@ const POUVOIRS = {
 /* rattrapages comptés : 1 + 6 × 0,25 = ×2,5 au plus */ const DISQUE_MAX = 6;
 const LENTES = new Set(['fleau', 'tambour', 'disque', 'fil', 'javelot', 'gravite', 'aimant', 'rapiere', 'bouclier', 'fronde', 'lamevol', 'boomerang']);
 const typeRar = (k, r, w) => !r ? [] : [w && w.includes('vif') && !LENTES.has(k) ? 'vif' : 'fort'];
+/* rang d'une rareté : ★1 la plus commune, ★40 la plus rare. On compare d'un coup d'œil */
+const rangR = r => '★' + ((r || 0) + 1), nomR = r => `${rangR(r)} ${RARETES[r || 0].nom}`;
 const pourcRar = r => Math.round((RARETES[r || 0].m - 1) * 100);
 const texteRar = a => !a.r ? '' : (a.w || []).includes('vif') ? a.r > 4 ? `+140 % de vitesse, +${Math.round((RARETES[a.r].m / 2.4 - 1) * 100)} % de dégâts` : `+${pourcRar(a.r)} % de vitesse` : `+${pourcRar(a.r)} % de dégâts`;
 /* force d'un coup : la vitesse, elle, compte dans le rythme (voir attaquer) */
@@ -221,12 +223,14 @@ const MODES = {
   descente: { nom: 'Descente', ico: 'descente', c: '#ffb457', court: 'Le plus profond possible', regle: 'Allume les sceaux, puis prends l’escalier, sans traîner. Un maître tous les 5 étages.', unite: 'étage' },
   fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Monter fait gagner du temps', regle: 'Chaque étage atteint rajoute du temps. À zéro, vous perdez de la vie chaque seconde.', unite: 'étage' },
   veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'Protège la grande lanterne des monstres. À 0 point de vie, elle s’éteint et c’est perdu.', unite: 's' },
-  convoi: { nom: 'Convoi', ico: 'convoi', c: '#ffd84f', court: 'Escortez la flamme jusqu’au bout', regle: 'Reste près du chariot pour qu’il avance. Dégage sa route, protège sa flamme, bats le maître au bout.', unite: '%' },
+  convoi: { nom: 'Convoi', sous: 'veillee', ico: 'convoi', c: '#ffd84f', court: 'Escortez la flamme jusqu’au bout', regle: 'Reste près du chariot pour qu’il avance. Dégage sa route, protège sa flamme, bats le maître au bout.', unite: '%' },
   maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, prends son arme, trouve l’escalier et passe au suivant.', unite: 'maître' },
   duel: { nom: 'Affrontement', ico: 'duel', c: '#c79bff', court: 'Une équipe contre une autre', regle: 'Deux équipes d’un à trois joueurs. Qui gagne le plus de manches l’emporte.', unite: 's' },
   infini: { nom: 'Infini', ico: 'infini', c: '#ff9ae0', court: 'Un personnage qui grandit pour toujours', regle: 'Tes niveaux et reliques restent, même si tu tombes. Tes armes changent toutes les dix salles.', unite: 'étage' },
   jour: { nom: 'Défi du jour', ico: 'jour', c: '#9be28a', court: 'Le même défi pour tous', regle: 'L’équipe, les armes, la difficulté et les labyrinthes sont fixés pour la journée. Chacun a exactement la même partie.', unite: 'étage' },
 };
+/* les modes du menu ; une forme (Convoi) se choisit à l'intérieur de son mode (Veillée) */
+const MODES_M = Object.entries(MODES).filter(([, q]) => !q.sous), modeP = k => MODES[k] && MODES[k].sous || k, nomMode = k => modeP(k) === k ? MODES[k].nom : `${MODES[modeP(k)].nom} : ${MODES[k].nom.toLowerCase()}`, FORMES_V = [['veillee', 'Sur place'], ['convoi', 'Convoi']];
 const DIFFS = {
   tranquille: { nom: 'Tranquille', dmg: .62, pv: .85, nb: .75, huile: .8, vit: .92, prep: 1.1, pts: .6, c: '#8fd68a' },
   difficile: { nom: 'Difficile', dmg: 1, pv: 1, nb: 1, huile: 1, av: 6, vit: 1.1, prep: .88, pts: 1, c: '#ffb457' },

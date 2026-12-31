@@ -1,7 +1,7 @@
 /* Mode Convoi : un seul étage, tout en longueur. La grande lanterne roule sur ses rails d'un bout à l'autre et traverse quatre lieux.
    Elle n'avance que si quelqu'un l'accompagne et si rien ne lui barre la route. À la fin de chaque lieu, un assaut ; au bout, un maître. */
 'use strict';
-const CONVOI = { duree: 285, pres: 250, bloc: 62, plus: .05, dep: 20, ecart: 7.2, mord: [.92, 1.18, 1.36, 1.5, 1.6], arrets: [.25, .5, .75] };
+const CONVOI = { duree: 285, pres: 250, bloc: 62, plus: .05, dep: 20, /* force des monstres au départ, et ce qu'elle gagne jusqu'au bout ; taille des groupes, de même ; assauts */ force: [2.3, 2.1], grp: [1.8, .8], ass: [5, .9], ecart: 6.2, mord: [.92, 1.18, 1.36, 1.5, 1.6], arrets: [.25, .5, .75] };
 /* lieux possibles : ceux dont la règle ne gêne pas le chariot */
 const LIEUX_C = () => Object.keys(LIEUX).filter(k => { const F = LIEUX[k]; return k !== 'antre' && !F.grilles && !F.feu && !F.rebond && !F.glisse && !F.lum && !F.sansSceau; });
 /* où est le chariot après s pixels de rails : les virages sont arrondis */
@@ -40,7 +40,7 @@ Object.assign(Monde.prototype, {
     const cases = []; for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) { const i = L.id(x, y); cases.push({ c: x, l: y, d: Dd[i], s: L.sorties(x, y), i }); }
     const cote = r.melange(cases.filter(q => !route.has(q.i) && q.d > 3 && q.d < 9999)), kk = ['arme', 'coeur', 'huile', 'arme', 'huile', 'coeur', 'huile', 'arme']; for (let i = 0; i < Math.min(cote.length, 7 + duo); i++) { const q = cote[i], k = kk[i % kk.length]; pose(k, centre(q.c), centre(q.l), k === 'arme' ? this.tireA(r, 1 + Math.floor(q.c / n * 4), 1, 1.6) : {}); }
     this.Dd = Dd.map((v, i) => route.has(i) ? -1 : v); { const s = L.salles; L.salles = []; this.pieges = creerPieges(this, cases, r, 5 + duo); L.salles = s; }
-    this.traque = 0; this.nVag = 0; this.tVag = 0; this.visT = {}; this.tErr = 5; this.tFeu = 4; this.tGr = GRILLE_T; this.tObj = 16; this.tLim = 0; this.tTr = 1e9; this.vl = 100; this.huile = 100;
+    this.traque = 0; this.nVag = 0; this.tVag = 0; this.visT = {}; this.tErr = 1.6; this.tFeu = 4; this.tGr = GRILLE_T; this.tObj = 16; this.tLim = 0; this.tTr = 1e9; this.vl = 100; this.huile = 100;
     /* les meubles de chaque lieu, jamais sur les rails */
     { const me = []; li.forEach((k, z) => { this.lieu = k; for (const q of creerMeubles(this, r)) if (zoneC(C, q.x) === z && !this.surRails(q.x, q.y, q.r + LANT_R + 14)) me.push(q); }); this.lieu = li[0]; L.meubler(me); }
     for (const p of this.j) p.hist = []; this.tous({ t: 'etage', ...this.photo() }); for (const p of this.j) { p.nt0 = { r: p.recu || 0, f: p.parfT || 0 }; this.placer(p, this.dep.x, this.dep.y, true); } this.forger(); this.brasser(true);
@@ -61,10 +61,10 @@ Object.assign(Monde.prototype, {
   /* cases à la bonne distance du chariot ; de préférence devant lui */
   casesC(a, b, dev) { const D = this.fluxDe(this.lant), L = this.L, l = [], c0 = caseDe(this.lant.x); for (let i = 0; i < D.length; i++) if (D[i] >= a && D[i] <= b && (!dev || i % L.n >= c0)) l.push(i); return l.length ? l : dev ? this.casesC(a, b) : [L.id(L.n - 1, L.m >> 1)]; },
   groupeC(i, bu) { const av = this.mo.length; this.groupe({ c: i % this.L.n, l: Math.floor(i / this.L.n) }, bu, this.hz); return this.mo.slice(av).map(m => { m.dort = 0; m.chasse = 1; m.flamme = this.hz.chance(.5) && m.k !== 'ombre' && m.k !== 'voleur'; return m; }); },
-  assautC() { const C = this.conv, l = this.hz.melange(this.casesC(3, 5)), n = 2 + (this.nb > 2 ? 1 : 0), bu = (4 + 2 * C.n) * this.nbF * this.D.nb / n; C.e = 'as'; C.t = 50; C.ids = []; for (let i = 0; i < n; i++) C.ids.push(...this.groupeC(l[i % l.length], bu).map(m => m.id)); this.tous({ t: 'msg', k: 'convoi', q: 'assaut' }); },
+  assautC() { const C = this.conv, l = this.hz.melange(this.casesC(3, 5)), n = 2 + (this.nb > 2 ? 1 : 0), bu = (CONVOI.ass[0] + CONVOI.ass[1] * C.n) * this.nbF * this.D.nb / n; C.e = 'as'; C.t = 50; C.ids = []; for (let i = 0; i < n; i++) C.ids.push(...this.groupeC(l[i % l.length], bu).map(m => m.id)); this.tous({ t: 'msg', k: 'convoi', q: 'assaut' }); },
   vaguesC(dt) {
-    const C = this.conv, t = this.T + this.avV; if (C.e === 'fin') return;
-    this.tErr -= dt * (C.e === 'as' ? .35 : C.e === 'boss' ? .4 : 1); if (this.tErr <= 0 && this.mo.length < 12 + 8 * this.nb) { this.tErr = Math.max(2.2, CONVOI.ecart - t / 90) / (this.nbF * .85 * this.D.nb); this.groupeC(this.hz.choix(this.casesC(4, 7, this.hz.chance(.7))), 1 + 1.6 * this.trajet + t / 170); }
+    const C = this.conv, u = this.trajet, tot = this.T < 20; if (C.e === 'fin') return;
+    this.tErr -= dt * (C.e === 'as' ? .35 : C.e === 'boss' ? .4 : 1); if (this.tErr <= 0 && this.mo.length < 12 + 8 * this.nb) { /* chariot arrêté : les monstres arrivent moins vite, on peut toujours s'en sortir */ this.tErr = (C.e === 'av' ? 1 : 1.5) * (CONVOI.ecart - .9 * u) / (this.nbF * .85 * this.D.nb); this.groupeC(this.hz.choix(this.casesC(tot ? 3 : 4, tot ? 4 : 7, this.hz.chance(.7))), CONVOI.grp[0] + CONVOI.grp[1] * u); }
     this.tObj -= dt; if (this.tObj <= 0) { this.tObj = 17 / (1 + .3 * (this.nb - 1)); this.nObj = (this.nObj || 0) + 1; if (this.objets.filter(o => dist(o.x, o.y, this.lant.x, this.lant.y) < 1100).length < 7) { const i = this.hz.choix(this.casesC(1, 5, 1)), k = this.nObj % 6 === 4 ? 'arme' : this.nObj % 3 ? 'huile' : 'coeur'; this.ajoute({ k, x: centre(i % this.L.n), y: centre(Math.floor(i / this.L.n)), ...(k === 'arme' ? this.tireA(this.hz, this.nivA, 1, 1.5) : {}) }); } }
   },
 });

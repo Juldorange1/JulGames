@@ -23,8 +23,9 @@ Object.assign(Monde.prototype, {
   cible(m) {
     if (m.flamme) return this.lantCible = Object.assign(this.lantCible || { lantC: 1 }, { x: this.lant.x, y: this.lant.y });
     if (this.zones.length && !MONSTRES[m.k].boss) { const z = this.leurreDe(m); if (z) return z; }
+    /* un maître partage ses attaques : celui qu'il a le moins visé passe devant */ const V = MONSTRES[m.k].boss && this.j.length > 1 ? m.visT = m.visT || {} : 0, bas = V ? Math.min(...this.j.filter(p => !p.tombe).map(p => V[p.id] || 0)) : 0;
     let b = null, bd = 1e9; const L = this.L, i = L.id(Math.min(L.n - 1, caseDe(m.x)), Math.min(L.m - 1, caseDe(m.y)));
-    for (const p of this.j) if (!p.tombe) { const d = this.fluxDe(p)[i] * PAS + dist(p.x, p.y, m.x, m.y) * .3 + (this.cache(p) ? 1e6 : 0); if (d < bd) { bd = d; b = p; } } return b;
+    for (const p of this.j) if (!p.tombe) { const d = this.fluxDe(p)[i] * PAS + dist(p.x, p.y, m.x, m.y) * .3 + (this.cache(p) ? 1e6 : 0) + (V ? Math.min(1200, ((V[p.id] || 0) - bas) * 130) : 0); if (d < bd) { bd = d; b = p; } } if (V && b) { V[b.id] = (V[b.id] || 0) + .3; for (const p of this.j) if (V[p.id] === undefined || p.tombe) V[p.id] = Math.max(V[p.id] || 0, bas); } return b;
   },
   /* aller vers un point par le chemin le plus court */
   aller(m, x, y, v, dt) {

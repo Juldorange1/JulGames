@@ -14,6 +14,7 @@ Object.assign(UI, {
   rg(n, h) { return `<div class="rg"><span>${n}</span><div>${h}</div></div>`; },
   detail(m, D, d, rb, rec) {
     const duel = m === 'duel', tra = traDe(d, m), R = [], k = classeDep(); const choix = (l, on, a, c) => `<div class="choix">${l.map(([v, t, q]) => `<button class="puce${v === on ? ' on' : ''}" style="--c:${q || c}" data-a="${a}:${v}">${t}</button>`).join('')}</div>`;
+    if (modeP(m) === 'veillee') R.push(['Forme', choix(FORMES_V.map(([k, n]) => [k, n, MODES[k].c]), m, 'forme')]);
     if (m === 'jour') { R.push(['Le défi', this.puceJour()]); R.push(['Monde', `<button class="b2 mondial" data-a="mondial">${ic('monde', '#9be28a', 26)} Classement mondial</button>`]); }
     else if (m === 'infini') { const [a, ...b] = this.puceInf('|||').split('|||'); R.push(['Héros', a + `<button class="b2 hero" data-a="aventures">${ic('coeur', '#ff9ae0', 24)} À plusieurs</button>`]); R.push(['Départ', b.join('')]); }
     else if (!duel) { R.push(['Difficulté', choix(Object.entries(DIFFS).map(([k, q]) => [k, q.nom, q.c]), d.diff, 'diff')]); R.push(['Équipe', tra ? `<span class="lab">${ic('robot', '#9fd0ff', 24)} Toi et ${pl(robotsTra(1, d.nT), 'bot')}, sans record</span>` : choix([[0, 'Seul'], [1, 'Avec un bot']], rb, 'rob', '#9fd0ff')]); }

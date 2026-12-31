@@ -37,7 +37,7 @@ class Monde {
   choixLieu(r, P, tout) { return r.melange(Object.keys(LIEUX).filter(k => k !== 'antre' && (tout || k !== this.lieu) && (LIEUX[k].min || 0) * (this.mode === 'infini' ? 1.9 : 1) <= P)); }
   /* Veillée : les difficultés élevées commencent comme si la nuit durait déjà depuis un moment */
   get avV() { return this.D.av || 0; }
-  get force() { return this.mode === 'duel' ? this.course ? 1.6 + ((this.etC || 1) - 1) * 2 : 1 : this.mode === 'convoi' ? 1 + this.avV / 60 + 4 * this.trajet + this.T / 130 : this.mode === 'infini' ? 1 + (this.pN - 1) * 1.1 : this.mode === 'veillee' ? 1 + (this.T + this.avV) / 45 : this.mode === 'fuite' ? 1 + (this.prof - 1) * .84 : this.mode === 'maitres' ? 1.5 + (this.prof - 1) * 1.42 : 1 + (this.prof - 1) * 1.5; }
+  get force() { return this.mode === 'duel' ? this.course ? 1.6 + ((this.etC || 1) - 1) * 2 : 1 : this.mode === 'convoi' ? CONVOI.force[0] + this.avV / 60 + CONVOI.force[1] * this.trajet : this.mode === 'infini' ? 1 + (this.pN - 1) * 1.1 : this.mode === 'veillee' ? 1 + (this.T + this.avV) / 45 : this.mode === 'fuite' ? 1 + (this.prof - 1) * .84 : this.mode === 'maitres' ? 1.5 + (this.prof - 1) * 1.42 : 1 + (this.prof - 1) * 1.5; }
   /* niveau des armes à cet endroit : celles qu'on porte montent toutes seules, celles qu'on trouve ont ce niveau et sont au moins « rares » */
   get nivA() { return this.mode === 'duel' ? this.course ? 2 * (this.etC || 1) - 1 : 1 : this.mode === 'infini' ? 1 : this.mode === 'fuite' ? this.prof : this.garde ? Math.floor(this.force) : Math.max(1, 2 * this.prof - 1); }
   /* les premiers maîtres rencontrés sont plus lents, pour qu'on ait le temps de lire leurs attaques. n : 0 pour le premier */
