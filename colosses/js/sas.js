@@ -26,6 +26,7 @@ const Sas = {
   voulu() {
     if (Save.d.opts.sas === false || Attente.actif || this.force || G.mode === 'affront' || !G.boss || !G.ars || !G.def) return false;
     if (typeof Tuto !== 'undefined' && Tuto.actif) return false;
+    if (G.mode === 'entrainement' && G.entr && G.entr.atelier) return false; // atelier : on arrive tout de suite dans la salle qu'on a dessinée
     const f = G.format(); if (f === 'horde' || f === 'danse') return false;
     if (G.chrono > 0 || G.boss.phase > 0 || G.boss.hp < G.boss.hpMax) return false; // combat repris en cours de route
     return this.cleArs() !== this.cle;

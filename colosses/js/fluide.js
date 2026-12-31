@@ -62,6 +62,7 @@ function areneSimple(c) {
   for (let x = AR.x + 100; x < AR.x + AR.w; x += 100) { c.moveTo(x, bb.y); c.lineTo(x, bb.y + bb.h); }
   for (let y = AR.y + 100; y < AR.y + AR.h; y += 100) { c.moveTo(bb.x, y); c.lineTo(bb.x + bb.w, y); }
   c.stroke();
+  if (typeof Atelier !== 'undefined' && Atelier.actif) Atelier.solFixe(c); // la salle de l'atelier garde son vrai sol
   for (const l of Arene.lave) { c.beginPath(); c.arc(l.x, l.y, l.r, 0, TAU); c.fillStyle = '#b8380c'; c.fill(); c.strokeStyle = '#ffb347'; c.lineWidth = 3; c.stroke(); }
   c.restore();
   c.save(); cheminArene(c); c.strokeStyle = alerte ? '#ff4d6a' : hsl(hue, 70, 55); c.lineWidth = 4; c.stroke(); c.restore();

@@ -827,3 +827,24 @@ body.attente #invite button { pointer-events: auto; }
 .atelier .at-carte { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; text-align: left; padding: 14px 16px; min-height: 92px; align-content: center; } .atelier .at-carte.actif { border-color: #ffd86b; } .at-carte b { font-size: 19px; color: var(--c); } .at-carte em { font-style: normal; font-weight: 800; color: var(--n); } .at-carte span, .at-carte small { font-size: 16px; color: #c9b48a; }
 .at-pages { align-items: center; margin-top: 12px; font-size: 17px; }
 .at-gros { text-align: center; font-size: 52px; font-weight: 900; color: var(--c); } .at-gros small { font-size: 22px; } .at-fin.haut { margin-top: 10px; }
+
+/* atelier : accueil et menus rangés */
+.at-titre { flex: 1; margin: 0; text-align: left; font-size: 28px; } .at-titre::before, .at-titre::after { display: none !important; }
+.at-fiches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.at-fiche { border: 1px solid rgba(201,168,101,.4); border-radius: 8px; background: rgba(0,0,0,.35); padding: 10px; display: grid; gap: 8px; }
+.atelier .at-im { display: flex; align-items: center; gap: 12px; text-align: left; background: none; border: 0; padding: 0; } .at-im canvas { flex: none; border-radius: 8px; background: radial-gradient(circle, rgba(120,90,160,.4), rgba(0,0,0,.4)); } .at-im span { display: grid; gap: 3px; min-width: 0; } .at-im b { font-size: 20px; color: var(--c); overflow-wrap: anywhere; line-height: 1.15; } .at-im em { font-style: normal; font-weight: 800; font-size: 19px; color: var(--n); } .at-im small { font-size: 16px; color: #c9b48a; }
+.at-fiche > div { display: flex; gap: 8px; } .at-fiche > div button { flex: 1; padding: 8px; } .at-fiche > div button:last-child { flex: none; width: 52px; }
+.atelier .at-save { min-width: 0; background: none; border: 0; color: #7dffb0; padding: 6px; }
+.at-deux { display: grid; grid-template-columns: 420px 1fr; gap: 10px 40px; } .at-deux .at-liste { gap: 14px; } .at-deux .at-vue p { font-size: 17px; }
+.at-liste h3 { margin: 0 0 2px; color: #ffe0a0; font-size: 20px; }
+.at-atk { display: grid; grid-template-columns: 340px 1fr; gap: 22px; min-height: 440px; } .at-gauche { display: flex; flex-direction: column; background: rgba(0,0,0,.3); border-radius: 8px; padding: 10px; } .at-gauche .mini { margin: 2px 0 6px; } .at-gauche .at-phases { gap: 5px; margin-bottom: 4px; } .at-gauche .at-phases > button { padding: 6px 9px; }
+.at-ordre { display: grid; gap: 4px; } .at-ordre button { text-align: left; padding: 5px 10px; line-height: 1.15; } .at-ordre i { font-style: normal; font-weight: 800; color: #ffd86b; margin-right: 10px; } .at-ordre em { color: #ffb3a8; font-size: 17px; }
+.at-ordre .actif, .at-m.actif, .at-sp.actif { background: linear-gradient(180deg, #7a5a26, #3b2a10); border-color: #ffd86b; color: #fff0c8; } .at-gauche .at-pages { margin-top: 6px; } .at-gauche .at-pages button { padding: 3px 12px; }
+.at-bas { display: grid; gap: 6px; margin-top: auto; padding-top: 8px; } .at-bas button { padding: 7px; }
+.at-droite .at-cata { grid-template-columns: repeat(3, 1fr); gap: 6px; } .at-droite .at-cata [data-at] { min-height: 34px; } .at-droite .at-cats { margin: 0 0 10px; } .at-droite .at-une h3 { margin-top: 4px; font-size: 24px; } .at-droite .at-col2 { gap: 6px 24px; } .at-droite .rang { flex-wrap: wrap; }
+.atelier .at-salle { grid-template-columns: 620px 1fr; } .at-nomsalle { margin: 0 0 6px; font-size: 18px; font-weight: 800; color: #ffe0a0; } .at-outils { flex-wrap: wrap; } .at-sous { display: flex; gap: 6px; margin: 0 0 12px; } .at-sous button { padding: 7px 14px; } .atelier .at-salle .at-liste { gap: 10px; } .at-salle .at-liste .mini { margin: 0; font-size: 16px; }
+.at-salle .at-renf { grid-template-columns: 1fr; margin: 0; } .at-sp { text-align: left; padding: 9px 14px; } .at-sp.vide { color: #c9b48a; } .at-duo { display: flex; gap: 6px; } .at-duo .at-sp { flex: 1; }
+.at-detail .actif { background: rgba(255,216,107,.15); border-radius: 6px; } .at-expl { min-height: 50px; } .at-fen .at-coller { width: 100%; font-size: 17px; }
+.at-fiches { margin-top: 14px; }
+.at-parphase { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.at-droite .at-pages { margin-top: 10px; }

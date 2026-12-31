@@ -899,7 +899,7 @@ function dessinerHUD(c) {
     // collé dans le coin, juste à la taille du texte, et presque transparent quand le héros ou le colosse passe dessous
     const titreP = horde ? 'Survie' : Atelier.actif ? 'Atelier' : 'Salle ' + G.salle;
     c.font = `800 19px ${POLICE_ER}`; let lmax = c.measureText(titreP).width;
-    for (const l of lignes) { c.font = `${l.petit ? 600 : 700} 16px ${POLICE}`; lmax = Math.max(lmax, c.measureText(l.txt).width + (l.ico ? 24 : 0)); }
+    for (const l of lignes) { c.font = (l.font || '').replace(/(\d+)px/, (m0, n) => Math.max(16, +n) + 'px') || `${l.petit ? 600 : 700} 16px ${POLICE}`; lmax = Math.max(lmax, c.measureText(l.txt).width + (l.ico ? 24 : 0)); }
     const x0 = 2, y0 = 2, larg = Math.min(300, Math.ceil(lmax) + 22), ht = 28 + lignes.length * 21 + 4;
     const sous = q => q && q.x < x0 + larg + 40 && q.y < y0 + ht + 40;
     c.save();
