@@ -57,9 +57,7 @@
   #pauseMenu{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
     justify-content:center;background:rgba(0,0,0,.72);color:#fff;font-size:1.3em;gap:12px;z-index:7;}
   #pauseMenu button{font-size:.65em;}
-  #musicSlotPlay{position:absolute;bottom:6px;right:8px;width:200px;z-index:5;}
-  #musicSlotPlay:empty{display:none;}
-  #spotifyPreview iframe{width:100%;height:80px;border:0;border-radius:8px;display:block;}
+  #spotifyPreview iframe{width:100%;height:152px;border:0;border-radius:12px;display:block;}
 
   .toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel);
     border:1px solid var(--border);border-radius:8px;padding:8px;}
@@ -111,6 +109,10 @@
     align-items:center;justify-content:center;z-index:50;padding:16px;}
   .modal-box{background:var(--panel);border:1px solid var(--border);border-radius:10px;
     padding:18px 20px;max-width:560px;width:100%;max-height:96vh;overflow:auto;}
+  /* jamais caché pour de vrai : le lecteur Spotify ne se charge et ne joue que s'il reste dans la page */
+  #musicModal{display:flex;opacity:0;pointer-events:none;z-index:-1;} #musicModal.ouvert{opacity:1;pointer-events:auto;z-index:50;}
+  #musicModal button,#musicModal input{font-size:16px;} #musicColler{width:100%;padding:14px;font-size:20px !important;} #musicLien{width:100%;box-sizing:border-box;margin:8px 0;padding:8px;}
+  #musicEtat{min-height:26px;font-size:16px;line-height:1.5;margin-bottom:8px;overflow-wrap:anywhere;} #musicNote{margin:8px 0 0 !important;} #musicNote a{color:var(--accent);}
   .stabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
   .stabs button{font-size:16px;padding:6px 10px;}
   .stabs button.on{background:var(--accent,#ffd23f);color:#111;}
@@ -124,7 +126,7 @@
   .kb-row:last-child{border-bottom:none;}
   .kb-row button{min-width:90px;}
   .sonBloc{border:1px solid #3a3a52;border-radius:10px;padding:4px 12px 6px;margin:8px 0;}
-  .sonBloc .kb-row{gap:12px;} .sonNom{min-width:170px;} .sonBloc input[type=range]{flex:1;min-width:0;width:60px;} .sonVal{min-width:64px;text-align:right;} .sonBloc button{white-space:nowrap;}
+  .sonBloc .kb-row{gap:12px;} .sonNom{min-width:170px;} .sonBloc input[type=range]{flex:1;min-width:0;width:60px;} .sonVal{min-width:64px;text-align:right;} .sonBloc button{white-space:nowrap;} .sonBloc select{flex:1;min-width:0;font-size:16px;padding:6px;}
   #keybindRows{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;}
   #keybindRows .kb-row:last-child{border-bottom:1px solid var(--border);}
   .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
@@ -374,7 +376,6 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <div id="chapitre"></div><div id="prepa"></div><canvas id="glcv" width="960" height="400"></canvas>
         <div id="hud"></div>
         <div id="playHint">N'importe quelle touche / clic / tap = sauter — Échap ou ⏸ = pause</div>
-        <div id="musicSlotPlay"></div>
         <div id="playControls">
           <button id="botBackBtn" style="display:none" title="Reculer de 3 secondes (flèche gauche)">⏪ −3 s</button>
           <button id="botFwdBtn" style="display:none" title="Avancer de 3 secondes (flèche droite)">+3 s ⏩</button>
@@ -398,6 +399,7 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
       <div class="grp">
         <button id="levelsBtn" class="primary" title="Tous les niveaux : ceux du jeu et les vôtres">📂 Niveaux</button>
         <button id="videosBtn" title="Chaque niveau terminé est enregistré ici : revoir la partie avec le son des clics, ou la partager">📼 Vidéos</button>
+        <button id="musicBtn" title="Met un morceau Spotify sur ce niveau (vous pouvez aussi coller le lien n'importe où avec Ctrl+V)">🎵 Musique</button>
         <input type="text" id="levelName" placeholder="Nom du niveau" style="width:200px;">
         <button id="saveBtn">💾 Enregistrer</button>
         <button id="newBtn">🆕 Nouveau</button>
@@ -406,12 +408,6 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
         <button id="exportBtn">⬇ Exporter JSON</button>
         <button id="importBtn">⬆ Importer JSON</button>
         <input type="file" id="fileImport" accept="application/json">
-      </div>
-      <div class="grp">
-        <label title="Collez un lien de partage Spotify (morceau, album ou playlist) à associer à ce niveau">🎵 Spotify</label>
-        <input type="text" id="spotifyUrl" placeholder="Lien morceau / playlist Spotify" style="width:220px;">
-        <button id="attachMusic">Associer</button>
-        <button id="removeMusic">Retirer</button>
       </div>
       <div class="grp">
         <label title="Couleur du ciel en haut de l'écran">Décor (haut)</label>
@@ -428,7 +424,6 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
       </div>
     </div>
 
-    <div id="musicEditSlot"><div id="spotifyPreview" style="display:none;"></div></div>
 
   </div>
 
@@ -437,6 +432,19 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
       <h2>📂 Niveaux</h2>
       <div id="levelsList"></div>
       <div class="modal-actions"><button id="levelsClose" class="primary">Fermer</button></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="musicModal" inert>
+    <div class="modal-box">
+      <h2 style="margin-top:0">🎵 Musique du niveau</h2>
+      <p class="desc">Dans Spotify : ••• → Partager → Copier le lien. Puis ici :</p>
+      <button id="musicColler" class="primary">📋 Coller mon lien Spotify</button>
+      <input type="text" id="musicLien" placeholder="ou collez-le ici" autocomplete="off" spellcheck="false">
+      <div id="musicEtat" role="status"></div>
+      <div id="spotifyPreview"></div>
+      <p class="desc" id="musicNote">Morceau entier si vous êtes <a href="https://accounts.spotify.com/" target="_blank" rel="noopener">connecté à Spotify</a> dans ce navigateur, sinon extrait de 30 s.</p>
+      <div class="modal-actions"><button id="musicRetirer">Retirer la musique</button><button id="musicClose" class="primary">Fermer</button></div>
     </div>
   </div>
 
@@ -488,19 +496,19 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
       </div>
       </div>
       <div class="stab" data-tab="sound" hidden>
-      <p class="desc">Trois volumes séparés. Glissez vers la gauche pour baisser ; tout à gauche = coupé.</p>
+      <p class="desc">Glissez vers la gauche pour baisser ; tout à gauche = coupé.</p>
       <div class="sonBloc">
         <div class="kb-row"><b class="sonNom">🎵 Musique du jeu</b><input type="range" id="sonVolSlider" min="0" max="100" step="1" value="60"><span id="sonVolVal" class="sonVal">60 %</span></div>
-        <p class="desc">La musique de chaque niveau, qui suit l'endroit où vous êtes.</p>
       </div>
-      <div class="sonBloc">
-        <div class="kb-row"><b class="sonNom">👆 Son des clics</b><input type="range" id="clicVolSlider" min="0" max="100" step="1" value="25"><span id="clicVolVal" class="sonVal">25 %</span><button id="clicEssai">▶ Écouter</button></div>
-        <div class="kb-row"><span>Entendre un « tic » à chaque clic (en jouant et dans les vidéos)</span><input type="checkbox" id="clicOnCheckbox"></div>
+      <div class="sonBloc" data-clic="jeu">
+        <div class="kb-row"><b class="sonNom">👆 Clics en jouant</b><select></select><button>▶ Écouter</button></div>
+        <div class="kb-row"><span class="sonNom">Volume</span><input type="range" min="0" max="100" step="1"><span class="sonVal"></span></div>
       </div>
-      <div class="sonBloc">
-        <div class="kb-row"><b class="sonNom">🎧 Morceau Spotify</b><input type="range" id="volumeSlider" min="0" max="100" step="1" value="25"><span id="volumeVal" class="sonVal">25 %</span></div>
-        <p class="desc">Seulement pour un niveau auquel vous avez associé un morceau Spotify : il remplace alors la musique du jeu.</p>
+      <div class="sonBloc" data-clic="video">
+        <div class="kb-row"><b class="sonNom">📼 Clics des vidéos</b><select></select><button>▶ Écouter</button></div>
+        <div class="kb-row"><span class="sonNom">Volume</span><input type="range" min="0" max="100" step="1"><span class="sonVal"></span></div>
       </div>
+      <p class="desc">🎧 Morceau Spotify : Spotify ne laisse pas le jeu changer son volume, il suit celui de l'ordinateur.</p>
       </div>
       <div class="stab" data-tab="trail" hidden>
       <h2>👻 Traînée du personnage pendant la partie</h2>
@@ -574,7 +582,6 @@ const stageEl = document.getElementById('stage');
 const fsWrap = document.getElementById('fsWrap');
 const STORE_KEY = 'geodash_levels_v1';
 const KEYBIND_STORE_KEY = 'geodash_keybinds_v1';
-const VOLUME_STORE_KEY = 'geodash_music_volume_v1';
 const TRAIL_STORE_KEY = 'geodash_live_trail_v1';
 
 const PORTAL_INFO = {
@@ -3848,13 +3855,6 @@ document.addEventListener('fullscreenchange', pauseOnFsExit);
 document.addEventListener('webkitfullscreenchange', pauseOnFsExit);
 document.addEventListener('webkitfullscreenchange', resizeStageForFullscreen);
 
-// ---------- Musique Spotify : replace le lecteur éditeur <-> partie ----------
-function placeMusicPlayer(){
-  const box = document.getElementById('spotifyPreview');
-  const target = (mode==='play') ? document.getElementById('musicSlotPlay') : document.getElementById('musicEditSlot');
-  if(box.parentElement !== target) target.appendChild(box);
-}
-
 // ---------- Pause ----------
 let paused = false;
 function togglePause(){
@@ -3917,7 +3917,7 @@ function startPlay(){
   if(chunkLevelRef!==level || mode!=='play' || !chunkFresh){ clearChunkCache(); chunkLevelRef = level; chunkFresh = true; }
   fxCheckpointXs = allCheckpoints().map(cp=>cp.x).sort((a,b)=>a-b); fxNextCp = 0; fxSparks = []; fxFlashes = []; fxDebris = []; fxPous = [];
   for(const k of heldKeys) avalees.add(k); if(mouseHeld) sourisAvalee = true;
-  heldKeys.clear(); mouseHeld = false; viderAppuis(); if(botClicOn) audioCtx();   // son prêt d'avance
+  heldKeys.clear(); mouseHeld = false; viderAppuis(); botClicMaj(); if(clicReg().on) audioCtx();   // son prêt d'avance
   const cpVal = parseInt(document.getElementById('startCheckpointSelect').value, 10) || 0; defiEntier = cpVal===0 && gameSpeed===1;
   enreg = !botSeq && !noDeathRun && cpVal===0 ? [] : null;
   if(cpVal>0){
@@ -3938,7 +3938,6 @@ function startPlay(){
   hint.textContent = botSeq ? '← / → = reculer / avancer de 3 s — ↓ / ↑ = ralentir / accélérer — Échap ou ⏸ = pause' : 'N\'importe quelle touche / clic / tap = sauter — Échap ou ⏸ = pause';
   for(const id of ['botBackBtn','botFwdBtn','botLentBtn']) document.getElementById(id).style.display = botSeq ? '' : 'none';
   document.getElementById('botClicBtn').style.display = '';
-  placeMusicPlayer();
   playLevelMusic(); // la musique démarre (ou repart de zéro) avec le niveau, à chaque essai
   Musique.partie(styleMusique());   // la musique du niveau, calée sur l'endroit où l'on part
   enterFullscreen();
@@ -3958,7 +3957,6 @@ function backToEdit(plein){   // plein===true : on reste en plein écran (une pa
   document.getElementById('editTools').style.display = 'flex';
   document.getElementById('playControls').style.display = 'none';
   document.getElementById('playHint').style.display = 'none';
-  placeMusicPlayer();
   pauseLevelMusic(); Musique.arret();
   if(plein!==true) exitFullscreen();
   render();
@@ -3998,6 +3996,7 @@ function triggerPress(e){
 const ARROW_DELTAS = { ArrowUp:{dx:0,dy:-1}, ArrowDown:{dx:0,dy:1}, ArrowLeft:{dx:-1,dy:0}, ArrowRight:{dx:1,dy:0} };
 window.addEventListener('keydown', e=>{
   if(document.getElementById('settingsModal').style.display==='flex' || document.getElementById('deathsModal').style.display==='flex') return;
+  if(musicModal.classList.contains('ouvert')){ if(e.key==='Escape') musicFermer(); return; }
   if(botRunning) return;
   if(mode==='edit'){
     // éditeur : plus aucun raccourci d'édition, seulement ceux qui lancent une partie
@@ -5677,7 +5676,7 @@ function botSeek(sec){
     if(mode==='win' || mode==='dead'){ mode = 'play'; deathMark = null; msg.style.display = 'none'; }
   }
   botSaute = true; while(botSub<target && mode==='play') if(update()===false) break; botSaute = false;
-  scrollX = Math.max(0, player.x - placeJoueur());
+  scrollX = Math.max(0, player.x - placeJoueur()); if(mode==='play' && !paused) playLevelMusic();
   fxSparks = []; fxFlashes = []; fxDebris = []; fxPous = [];
   if(rafId) cancelAnimationFrame(rafId);
   if(mode==='play' && !paused || finale){ resetSimClock(); loop(); } else render();
@@ -5687,24 +5686,48 @@ document.getElementById('botFwdBtn').addEventListener('click', e=>{ e.currentTar
 // ralenti de la vidéo du robot
 const BOT_VITS = [1, 0.5, 0.25, 0.1]; let botVit = 1;
 // ---------- 🔊 le « tic » des clics du robot pendant la vidéo (pour entendre le rythme) ----------
-const BOT_CLIC_KEY = 'geodash_clics_robot';
-const CLIC_KEY = 'geodash_clic_volume_100';   // 1 = 100 % = l'intensité des anciens 400 %
-let clicVol = (v=>isFinite(v) && v>=0 ? Math.min(1,v) : (a=>isFinite(a) && a>=0 ? Math.min(1,a/4) : 0.25)(parseFloat(localStorage.getItem('geodash_clic_volume'))))(parseFloat(localStorage.getItem(CLIC_KEY))); let botClicOn = localStorage.getItem(BOT_CLIC_KEY)!=='0', botSaute = false, ticCtx = null, enreg = null;
-function botClicMaj(){ const b = document.getElementById('botClicBtn'); b.textContent = botClicOn ? '🔊 Clics' : '🔇 Clics'; }
-function botTic(appui){
-  if(!botClicOn || document.hidden) return;
-  try{
-    if(!ticCtx){ const A = window.AudioContext||window.webkitAudioContext; if(!A) return; ticCtx = new A(); }
-    if(ticCtx.state==='suspended') ticCtx.resume();
-    const c = ticCtx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
-    // appui : un « tic » net et court ; relâché : un « toc » plus grave et bien plus doux
-    o.type = 'triangle'; o.frequency.setValueAtTime(appui ? 1900 : 900, t); o.frequency.exponentialRampToValueAtTime(appui ? 1100 : 600, t+0.03);
-    f.type = 'highpass'; f.frequency.value = 300;
-    const v = (appui ? 0.28 : 0.1)*clicVol; if(v<0.0002) return;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t+0.001); g.gain.exponentialRampToValueAtTime(0.0001, t+(appui ? 0.045 : 0.03));
-    o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.06);
-  }catch(e){}
+// Deux réglages séparés, toujours avec deux sons différents : « jeu » (ses propres clics) et « video » (Regarder et vidéos).
+// Couches d'un son : [forme ou 'bruit', fréquence de départ, d'arrivée, durée, force] ; n = correction pour que tous paraissent aussi forts.
+const CLIC_SONS = {
+  tic:{nom:'Tic', n:1, l:[['triangle',1900,1100,0.045,1]]},
+  souris:{nom:'Souris', n:2.2, l:[['bruit',3800,3000,0.014,1.6],['square',2400,1500,0.01,0.25]]},
+  clavier:{nom:'Clavier mécanique', n:1.8, l:[['bruit',2100,1500,0.03,1.3],['triangle',340,170,0.06,0.8]]},
+  bois:{nom:'Bois', n:0.9, l:[['sine',980,860,0.06,1],['triangle',2200,1700,0.015,0.4]]},
+  goutte:{nom:'Goutte', n:1.05, l:[['sine',480,1500,0.075,1]]},
+  bulle:{nom:'Bulle', n:0.85, l:[['sine',760,190,0.08,1]]},
+  cloche:{nom:'Clochette', n:0.4, l:[['sine',1760,1755,0.22,0.8],['sine',4200,4190,0.1,0.25]]},
+  console:{nom:'Console', n:1.45, l:[['square',620,620,0.022,0.5],['square',1240,1240,0.045,0.35]]},
+  tambour:{nom:'Tambour', n:1.55, l:[['sine',240,80,0.12,1],['bruit',900,500,0.02,0.6]]},
+};
+const CLICS_KEY = 'geodash_clics_v2', CLICS = (()=>{
+  const lit = k=>parseFloat(localStorage.getItem(k)), a = lit('geodash_clic_volume_100'), b = lit('geodash_clic_volume'), v = a>=0 ? Math.min(1,a) : b>=0 ? Math.min(1,b/4) : 0.25, on = localStorage.getItem('geodash_clics_robot')!=='0';   // anciens réglages gardés
+  const r = {jeu:{s:'tic', v, on}, video:{s:'bois', v, on}}; let g = null; try{ g = JSON.parse(localStorage.getItem(CLICS_KEY)); }catch(e){}
+  for(const k in r){ const q = g && g[k]; if(!q) continue; if(CLIC_SONS[q.s]) r[k].s = q.s; if(q.v>=0 && q.v<=1) r[k].v = q.v; r[k].on = !!q.on; }
+  if(r.video.s===r.jeu.s) r.video.s = r.jeu.s==='bois' ? 'tic' : 'bois'; return r; })();
+let botSaute = false, ticCtx = null, enreg = null, clicBruit = null;
+const clicReg = ()=>CLICS[botSeq ? 'video' : 'jeu'];
+function clicsGarder(){ try{ localStorage.setItem(CLICS_KEY, JSON.stringify(CLICS)); }catch(e){} }
+function botClicMaj(){ document.getElementById('botClicBtn').textContent = clicReg().on ? '🔊 Clics' : '🔇 Clics'; }
+function clicPose(c, son, appui, vol){   // appui : franc ; relâché : le même, plus grave et bien plus doux
+  const S = CLIC_SONS[son], t = c.currentTime, h = appui ? 1 : 0.62, V = (appui ? 0.28 : 0.1)*vol*S.n;
+  for(const [type,f0,f1,d,force] of S.l){ const v = V*force; if(v<0.0002) continue; const g = c.createGain(), fin = t+(appui ? d : d*0.7); let o;
+    if(type==='bruit'){ if(!clicBruit || clicBruit.sampleRate!==c.sampleRate){ clicBruit = c.createBuffer(1, c.sampleRate*0.1, c.sampleRate); const q = clicBruit.getChannelData(0); for(let i=0;i<q.length;i++) q[i] = Math.random()*2-1; }
+      o = c.createBufferSource(); o.buffer = clicBruit; const b = c.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = 0.9; b.frequency.setValueAtTime(f0*h,t); b.frequency.exponentialRampToValueAtTime(f1*h,fin); o.connect(b); b.connect(g); }
+    else { o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0*h,t); o.frequency.exponentialRampToValueAtTime(f1*h,fin); o.connect(g); }
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+0.001); g.gain.exponentialRampToValueAtTime(0.0001,fin); g.connect(c.destination); o.start(t); o.stop(fin+0.01); }
 }
+function botTic(appui, reg){
+  const r = reg || clicReg(); if(!reg && !r.on || document.hidden) return;
+  try{ const c = audioCtx(); if(c) clicPose(c, r.s, appui, r.v); }catch(e){}
+}
+function clicEssai(r){ botTic(true, r); setTimeout(()=>botTic(false, r), 90); }
+// les deux blocs des Paramètres ; le son pris par l'un n'est plus proposé à l'autre
+function clicsAfficher(){ for(const el of document.querySelectorAll('[data-clic]')){ const k = el.dataset.clic, r = CLICS[k], autre = CLICS[k==='jeu' ? 'video' : 'jeu'], se = el.querySelector('select'); se.innerHTML = '';
+  for(const i in CLIC_SONS) if(i!==autre.s) se.add(new Option(CLIC_SONS[i].nom, i)); se.value = r.s; const p = Math.round(r.on ? r.v*100 : 0); el.querySelector('input').value = p; el.querySelector('.sonVal').textContent = p+' %'; } }
+for(const el of document.querySelectorAll('[data-clic]')){ const r = CLICS[el.dataset.clic];
+  el.querySelector('select').addEventListener('change', e=>{ r.s = e.target.value; clicsGarder(); clicsAfficher(); clicEssai(r); });
+  el.querySelector('button').addEventListener('click', ()=>clicEssai(r));
+  el.querySelector('input').addEventListener('input', e=>{ const p = parseInt(e.target.value,10); r.v = p/100; r.on = p>0; el.querySelector('.sonVal').textContent = p+' %'; clicsGarder(); botClicMaj(); }); }
 // ---------- 🎵 Musique des niveaux : créée au synthé par le jeu (aucun fichier, rien à télécharger), un style par niveau ----------
 // Chaque moment de la musique est attaché à un endroit du niveau (le même à chaque essai, et dans la vidéo quand on avance ou recule).
 // Elle monte en pression : intro, montée, accalmie, explosion, final plus rapide et plus fort, puis un grand accord quand on a fini.
@@ -5726,7 +5749,7 @@ const STYLES_MUS = {
 STYLES_MUS['Chronos'] = {bpm:[156,172,188], acc:[[50,53,57],[51,55,58],[46,50,53],[45,49,52]], mel:MEL_B, melW:'square', melFc:2000, drone:36.71, coeur:1, tic:1, cloches:1, fin:[50,54,57,62,66,69]};
 const AUTRES_MUS = ['Braise','Aurore','Éclipse','Basilic','Mégalodon'];
 function styleMusique(){
-  if(level.musicUrl) return null;   // un morceau Spotify est associé : il le remplace
+  if(level.musicUrl && spotifyController) return null;   // un morceau Spotify est associé : il le remplace
   if(STYLES_MUS[level.name]) return STYLES_MUS[level.name];
   let g = 7; for(const ch of String(level.defi || level.name || '')) g = (g*31+ch.charCodeAt(0))>>>0;   // défis et niveaux du joueur : un style choisi d'après leur nom
   return STYLES_MUS[AUTRES_MUS[g%AUTRES_MUS.length]];
@@ -5879,7 +5902,7 @@ const Musique = (()=>{
     get plan(){ return plan; },
   };
 })();
-document.getElementById('botClicBtn').addEventListener('click', e=>{ e.currentTarget.blur(); botClicOn = !botClicOn; try{ localStorage.setItem(BOT_CLIC_KEY, botClicOn ? '1' : '0'); }catch(er){} botClicMaj(); });
+document.getElementById('botClicBtn').addEventListener('click', e=>{ e.currentTarget.blur(); const r = clicReg(); r.on = !r.on; if(r.on && !r.v) r.v = 0.25; clicsGarder(); botClicMaj(); });
 botClicMaj();
 function botRalenti(d){ const i = Math.max(0, Math.min(BOT_VITS.length-1, BOT_VITS.indexOf(botVit)+d)); botVit = BOT_VITS[i]; document.getElementById('botLentBtn').textContent = '🐢 ×'+String(botVit).replace('.',','); }
 document.getElementById('botLentBtn').addEventListener('click', e=>{ e.currentTarget.blur(); const i = BOT_VITS.indexOf(botVit); botVit = BOT_VITS[(i+1)%BOT_VITS.length]; botRalenti(0); });
@@ -6009,7 +6032,6 @@ function deserializeLevel(data){
   return lvl;
 }
 function syncEditorUI(){
-  document.getElementById('spotifyUrl').value = level.musicUrl || '';
   updateSpotifyPreview();
   document.getElementById('ceilingHeightInput').value = level.ceilingHeight||1;
   document.getElementById('bgTopInput').value = level.bgTop||'#1a1a2e';
@@ -6028,62 +6050,74 @@ document.getElementById('bgReset').addEventListener('click', ()=>{
   document.getElementById('bgBottomInput').value = level.bgBottom;
 });
 
-// ---------- Musique Spotify : associer un lien à un niveau ----------
+// ---------- 🎵 Musique Spotify d'un niveau ----------
+// Le lecteur officiel de Spotify reste toujours au même endroit de la page (fenêtre « Musique », invisible quand elle est fermée) :
+// le déplacer ou le cacher pour de vrai le recharge et coupe le son. Il n'a AUCUNE commande de volume (setVolume n'existe pas).
+const SP_MUET = /[?&]muet\b/.test(location.search), musicModal = document.getElementById('musicModal');
 function parseSpotifyUrl(url){
-  const m = url.match(/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]+)/);
-  return m ? { type:m[1], id:m[2] } : null;
+  const m = /(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?|spotify:)(track|album|playlist|episode|show)[\/:]([A-Za-z0-9]+)/i.exec(url||'');
+  return m ? { type:m[1].toLowerCase(), id:m[2] } : null;
 }
-// Contrôle réel de la lecture (pas juste un aperçu statique) via l'API iFrame officielle de
-// Spotify : ça permet de démarrer/relancer la musique automatiquement avec le niveau, plutôt que
-// d'obliger l'utilisateur à cliquer sur play dans l'encart Spotify à chaque essai.
-let spotifyIFrameAPI = null;
-let spotifyController = null;
-let spotifyControllerUri = null; // URI actuellement chargée dans le contrôleur (évite de le
-// recréer inutilement si le morceau associé n'a pas changé)
+let spotifyIFrameAPI = null, spotifyController = null, spotifyControllerUri = null, spInfo = null, spJoue = false, spCale = 0, spDepart = 0;
 function updateSpotifyPreview(){
-  const box = document.getElementById('spotifyPreview');
-  const parsed = level.musicUrl ? parseSpotifyUrl(level.musicUrl) : null;
-  if(!parsed){
-    box.style.display = 'none';
-    box.innerHTML = '';
-    spotifyController = null;
-    spotifyControllerUri = null;
-    return;
-  }
-  box.style.display = 'block';
-  const uri = 'spotify:'+parsed.type+':'+parsed.id;
-  if(spotifyControllerUri===uri && (spotifyController || !spotifyIFrameAPI)) return; // déjà en place
-  spotifyControllerUri = uri;
-  spotifyController = null;
-  if(!spotifyIFrameAPI){
-    // l'API n'est pas encore chargée (script async) : aperçu statique en attendant, sans
-    // contrôle possible — onSpotifyIframeApiReady rappellera updateSpotifyPreview() dès que
-    // l'API sera prête pour remplacer ça par un vrai contrôleur.
-    box.innerHTML = '<iframe src="https://open.spotify.com/embed/'+parsed.type+'/'+parsed.id+
-      '" allow="encrypted-media; autoplay" loading="lazy"></iframe>';
-    return;
-  }
-  box.innerHTML = '';
-  const el = document.createElement('div');
-  box.appendChild(el);
-  spotifyIFrameAPI.createController(el, { uri }, controller => {
-    spotifyController = controller;
-    spotifyController.setVolume(musicVolume);
-  });
+  const box = document.getElementById('spotifyPreview'), parsed = parseSpotifyUrl(level.musicUrl), uri = parsed ? 'spotify:'+parsed.type+':'+parsed.id : null;
+  document.getElementById('musicBtn').textContent = uri ? '🎵 Musique ✔' : '🎵 Musique'; document.getElementById('musicRetirer').style.display = uri ? '' : 'none';
+  if(uri && (!spotifyIFrameAPI || uri===spotifyControllerUri)) return;
+  if(spotifyController) try{ spotifyController.destroy(); }catch(e){}
+  spotifyController = null; spotifyControllerUri = uri; spInfo = null; spJoue = false; box.innerHTML = ''; if(!uri) return;
+  const el = document.createElement('div'); box.appendChild(el);
+  spotifyIFrameAPI.createController(el, { uri, height:152 }, c=>{ if(spotifyControllerUri!==uri) return; spotifyController = c; c.addListener('playback_update', e=>spSuivi(e.data)); c.addListener('error', ()=>{}); });
 }
-window.onSpotifyIframeApiReady = (IFrameAPI) => {
-  spotifyIFrameAPI = IFrameAPI;
-  spotifyControllerUri = null; // force la (re)création d'un vrai contrôleur ci-dessous
-  updateSpotifyPreview();
-};
-// volume de la musique associée aux niveaux : bien plus discret par défaut qu'un lecteur
-// Spotify classique (25% plutôt que 100%), réglable dans les Paramètres et mémorisé
-function loadVolume(){
-  const v = parseFloat(localStorage.getItem(VOLUME_STORE_KEY));
-  return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.25;
+window.onSpotifyIframeApiReady = api=>{ spotifyIFrameAPI = api; updateSpotifyPreview(); };
+// secondes écoulées dans le niveau quand le joueur est en x (portails de vitesse compris)
+function tempsNiveau(x){
+  const p = []; for(const [k,arr] of level.objects) for(const o of arr) if(o.type==='portal' && PORTAL_INFO[o.portal].kind==='speed') p.push([parseInt(k,10)*CELL+(o.ox||0), typeof o.speedValue==='number' ? o.speedValue : PORTAL_INFO[o.portal].value]);
+  p.sort((a,b)=>a[0]-b[0]); let x0 = 0, t = 0, v = 1; for(const [px,nv] of p){ if(px>x) break; t += (px-x0)/(BASE_SPEED*v*60); x0 = px; v = nv; } return Math.max(0, t+(x-x0)/(BASE_SPEED*v*60));
 }
-let musicVolume = loadVolume();
-function saveVolume(){ localStorage.setItem(VOLUME_STORE_KEY, String(musicVolume)); }
+const spMoment = ()=>{ const t = tempsNiveau(player.x), d = spInfo && spInfo.duration/1000; return d>5 ? t%d : t; };
+function playLevelMusic(){   // le morceau part avec le niveau ; d'un point de sauvegarde ou après un saut dans la vidéo, au même moment du morceau
+  if(!spotifyController || SP_MUET) return; const t = spMoment(); spJoue = true; spCale = 2; spDepart = performance.now();
+  if(t<0.5) spotifyController.playFromStart(); else { spotifyController.resume(); spotifyController.seek(Math.round(t)); }
+}
+function pauseLevelMusic(){ spJoue = false; if(spotifyController) spotifyController.pause(); }
+function resumeLevelMusic(){ if(spotifyController && !SP_MUET){ spJoue = true; spotifyController.resume(); } }
+function spSuivi(d){
+  if(!d) return; const avant = spInfo; spInfo = d; if(!spJoue || mode==='edit' || paused) return; const age = performance.now()-spDepart;
+  // morceau (ou extrait) plus court que le niveau : il recommence
+  if(d.isPaused && age>3000 && d.duration>0 && (d.position>=d.duration-600 || d.position===0 && avant && avant.position>=avant.duration-3000)){ spDepart = performance.now(); spCale = 0; spotifyController.playFromStart(); return; }
+  // le lecteur met un instant à démarrer : on le recale une ou deux fois, puis on n'y touche plus
+  if(spCale>0 && mode==='play' && !d.isPaused && !d.isBuffering && d.position>0 && age>700 && gameSpeed===1 && botVit===1){ const t = spMoment(); if(Math.abs(d.position/1000-t)>0.6){ spCale--; spDepart = performance.now(); spotifyController.seek(t+0.2); } else spCale = 0; }
+}
+const spNoms = {};
+async function spTitre(url){ if(spNoms[url]===undefined){ const r = await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(url), {signal:AbortSignal.timeout(8000)}); if(r.status===404 || r.status===400) return null; if(!r.ok) throw new Error('réseau'); spNoms[url] = await r.json(); } return spNoms[url]; }
+function musicDit(t){ document.getElementById('musicEtat').textContent = t; }
+async function musicMettre(txt){
+  let p = parseSpotifyUrl(txt); musicDit('⏳ Recherche du morceau…');
+  try{
+    const court = /https?:\/\/(?:spotify\.link|spotify\.app\.link)\/[\w-]+/.exec(txt||''); if(!p && court){ const j = await spTitre(court[0]); p = j && parseSpotifyUrl(j.iframe_url); }
+    if(!p){ musicDit('❌ Ce n\'est pas un lien Spotify. Dans Spotify : ••• → Partager → Copier le lien.'); return false; }
+    const url = 'https://open.spotify.com/'+p.type+'/'+p.id; let j; try{ j = await spTitre(url); }catch(e){ j = navigator.onLine && e.name==='TypeError' ? null : {}; }   // un morceau inexistant arrive ici en TypeError ; Spotify trop lent ou pas de réseau : on garde quand même le lien
+    if(!j){ musicDit('❌ Spotify ne trouve pas ce morceau : recopiez le lien en entier.'); return false; }
+    level.musicUrl = url; updateSpotifyPreview(); document.getElementById('musicLien').value = ''; musicAfficher(musicGarder()); return true;
+  }catch(e){ musicDit('❌ Spotify ne répond pas : vérifiez votre connexion à Internet.'); return false; }
+}
+// niveau déjà enregistré : la musique y est ajoutée tout de suite
+function musicGarder(){ const s = getSaved(); if(level._src!==undefined || level.defi || !level.name || !s[level.name]) return false; s[level.name].musicUrl = level.musicUrl; setSaved(s); return true; }
+async function musicAfficher(garde){
+  const url = level.musicUrl; if(!url){ musicDit(''); return; } const s = getSaved(); if(garde===undefined) garde = level._src===undefined && !level.defi && !!s[level.name] && s[level.name].musicUrl===url;
+  const suite = garde ? '' : ' Enregistrez le niveau (💾) pour la garder.'; musicDit('✔ La musique est mise.'+suite);
+  try{ const j = await spTitre(url); if(j && j.title && level.musicUrl===url) musicDit('✔ « '+j.title+' » jouera avec ce niveau.'+suite); }catch(e){}
+}
+function musicOuvrir(){ musicModal.inert = false; musicModal.classList.add('ouvert'); musicAfficher(); }
+function musicFermer(){ if(document.activeElement) document.activeElement.blur(); musicModal.classList.remove('ouvert'); musicModal.inert = true; pauseLevelMusic(); window.focus(); }
+document.getElementById('musicBtn').addEventListener('click', e=>{ e.currentTarget.blur(); musicOuvrir(); });
+document.getElementById('musicClose').addEventListener('click', musicFermer);
+musicModal.addEventListener('click', e=>{ if(e.target===musicModal) musicFermer(); });
+document.getElementById('musicColler').addEventListener('click', async()=>{ let t; try{ t = await navigator.clipboard.readText(); }catch(e){ musicDit('Le navigateur ne m\'a pas laissé lire la copie : appuyez sur Ctrl+V.'); document.getElementById('musicLien').focus(); return; } musicMettre(t); });
+document.getElementById('musicLien').addEventListener('keydown', e=>{ if(e.key==='Enter') musicMettre(e.target.value); });
+document.getElementById('musicRetirer').addEventListener('click', ()=>{ level.musicUrl = ''; musicGarder(); updateSpotifyPreview(); musicDit('Musique retirée.'); });
+// Ctrl+V n'importe où dans l'éditeur : un lien Spotify est reconnu tout seul
+window.addEventListener('paste', e=>{ if(mode!=='edit' || botRunning) return; const t = (e.clipboardData && e.clipboardData.getData('text') || '').trim(), ici = e.target && e.target.id==='musicLien'; if(!ici && !/spotify[.:]/i.test(t)) return; e.preventDefault(); if(ici) e.target.value = t; musicOuvrir(); musicMettre(t); });
 // traînée live pendant la partie : désactivée par défaut (fonctionnalité optionnelle à
 // activer), durée réglable avant que chaque image de la traînée ne s'estompe et disparaisse.
 // Deux styles : "hitbox" (silhouette exacte du personnage à chaque image, avec le codage
@@ -6114,31 +6148,6 @@ function hexToRgb(hex){
   const n = parseInt(hex.slice(1), 16);
   return { r:(n>>16)&255, g:(n>>8)&255, b:n&255 };
 }
-function playLevelMusic(){
-  if(spotifyController){ spotifyController.setVolume(musicVolume); spotifyController.seek(0); spotifyController.play(); }
-}
-function pauseLevelMusic(){
-  if(spotifyController) spotifyController.pause();
-}
-function resumeLevelMusic(){
-  if(spotifyController){ spotifyController.setVolume(musicVolume); spotifyController.resume(); }
-}
-document.getElementById('attachMusic').addEventListener('click', ()=>{
-  const url = document.getElementById('spotifyUrl').value.trim();
-  if(!url) return;
-  if(!parseSpotifyUrl(url)){
-    alert('Lien Spotify non reconnu. Copiez le lien "Partager" d\'un morceau, album ou playlist depuis Spotify (ouvre.spotify.com/...).');
-    return;
-  }
-  level.musicUrl = url;
-  updateSpotifyPreview();
-});
-document.getElementById('removeMusic').addEventListener('click', ()=>{
-  level.musicUrl = '';
-  document.getElementById('spotifyUrl').value = '';
-  updateSpotifyPreview();
-});
-
 function getSaved(){
   try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
   catch(e){ return {}; }
@@ -7609,7 +7618,7 @@ async function vidParCode(id){
   vidRecue(code);
 }
 async function vidPartager(v, bt){
-  const p = {n:v.nom, t:v.t, h:v.h, seq:v.seq, src:v.src, phys:v.phys}; if(!v.src) p.niveau = v.niveau;
+  const p = {n:v.nom, t:v.t, h:v.h, seq:v.seq, src:v.src, phys:v.phys}; if(!v.src) p.niveau = v.niveau; else if(v.niveau && v.niveau.musicUrl) p.m = v.niveau.musicUrl;
   let code;
   try{ const z = new Blob([JSON.stringify(p)]).stream().pipeThrough(new CompressionStream('deflate-raw')); code = 'z'+b64u(new Uint8Array(await new Response(z).arrayBuffer())); }
   catch(e){ code = 'j'+b64u(new TextEncoder().encode(JSON.stringify(p))); }
@@ -7623,7 +7632,7 @@ async function vidRecue(code){
   try{
     const b = atob(code.slice(1).replace(/-/g,'+').replace(/_/g,'/')), u8 = Uint8Array.from(b, c=>c.charCodeAt(0));
     const txt = code[0]==='z' ? await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(u8), p = JSON.parse(txt);
-    const garder = ()=>{ const d = serializeLevel(); if(niveauEmpreinte(d)!==p.h){ alert('Cette vidéo a été faite sur une autre version du niveau « '+p.n+' » : elle ne peut plus être rejouée.'); return; }
+    const garder = ()=>{ const mu = p.src && parseSpotifyUrl(p.m); if(mu){ level.musicUrl = 'https://open.spotify.com/'+mu.type+'/'+mu.id; updateSpotifyPreview(); } const d = serializeLevel(); if(niveauEmpreinte(d)!==p.h){ alert('Cette vidéo a été faite sur une autre version du niveau « '+p.n+' » : elle ne peut plus être rejouée.'); return; }
       vidSauver(null, {id:Date.now(), nom:p.n, src:p.src||null, t:p.t, seq:p.seq, phys:p.phys, recue:1}).then(()=>{ vidPage = 0; vidAfficher(); document.getElementById('videosModal').style.display = 'flex'; }); };
     if(p.src && p.src.b!==undefined) chargerBase(p.src.b, l=>{ level = l; level.name = BASE_LEVELS[p.src.b].name; cellCacheMap = null; document.getElementById('levelName').value = level.name; scrollX = 0; syncEditorUI(); backToEdit(); garder(); });
     else if(p.src && p.src.d){ if(await defiCharger(p.src.d)) garder(); }
@@ -7642,30 +7651,15 @@ document.getElementById('openSettings').addEventListener('click', ()=>{
   renderSkinRows();
   renderKeybindRows();
   renderDifficultyTable();
-  const vSlider = document.getElementById('volumeSlider');
-  vSlider.value = Math.round(musicVolume*100);
-  document.getElementById('volumeVal').textContent = vSlider.value+' %';
   document.getElementById('sonVolSlider').value = Math.round(sonVol*100); document.getElementById('sonVolVal').textContent = Math.round(sonVol*100)+' %';
-  document.getElementById('clicVolSlider').value = Math.round(clicVol*100); document.getElementById('clicVolVal').textContent = Math.round(clicVol*100)+' %'; document.getElementById('clicOnCheckbox').checked = botClicOn;
+  clicsAfficher();
   document.getElementById('trailEnabledCheckbox').checked = trailLiveEnabled;
   document.getElementById('trailDurationInput').value = trailLiveDurationMs;
   document.getElementById('trailStyleSelect').value = trailStyle;
   document.getElementById('trailColorInput').value = trailColor;
   document.getElementById('settingsModal').style.display = 'flex';
 });
-document.getElementById('clicVolSlider').addEventListener('input', e=>{
-  clicVol = parseInt(e.target.value, 10)/100; document.getElementById('clicVolVal').textContent = e.target.value+' %';
-  try{ localStorage.setItem(CLIC_KEY, String(clicVol)); }catch(er){}
-});
-document.getElementById('clicEssai').addEventListener('click', ()=>{ const a = botClicOn; botClicOn = true; botTic(true); setTimeout(()=>botTic(false), 90); botClicOn = a; });
-document.getElementById('clicOnCheckbox').addEventListener('change', e=>{ botClicOn = e.target.checked; try{ localStorage.setItem(BOT_CLIC_KEY, botClicOn ? '1' : '0'); }catch(er){} botClicMaj(); });
 document.getElementById('sonVolSlider').addEventListener('input', e=>{ const v = parseInt(e.target.value, 10)/100; document.getElementById('sonVolVal').textContent = e.target.value+' %'; Musique.volume(v); try{ localStorage.setItem(SON_KEY, String(v)); }catch(er){} });
-document.getElementById('volumeSlider').addEventListener('input', e=>{
-  musicVolume = parseInt(e.target.value, 10)/100;
-  document.getElementById('volumeVal').textContent = e.target.value+' %';
-  saveVolume();
-  if(spotifyController) spotifyController.setVolume(musicVolume);
-});
 document.getElementById('trailEnabledCheckbox').addEventListener('change', e=>{
   trailLiveEnabled = e.target.checked;
   saveTrailSettings();
