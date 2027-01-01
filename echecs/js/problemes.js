@@ -355,6 +355,7 @@
       const gain = Math.round(d.elo) - Math.round(this.eloDebut);
       if (premier) { window.Son.victoire(); if (!window.Spectacle.actif()) this.plateau.feuDeJoie(); }
       else window.Son.fin();
+      window.Collection.probleme(this.pb.id, premier);
       if (!(this.partie.echec() && !this.partie.legaux().length)) window.Spectacle.victoire(this.plateau, premier ? 'Sans faute !' : 'Résolu !');
       const th = this.pb.themes.map((t) => THEME[t].sym + ' ' + THEME[t].nom).join(', ');
       this.message((premier ? '🏆 Résolu sans faute ni aide !' : '✔ Résolu (avec ' + (this.rate ? 'des erreurs' : 'de l’aide') + ' : ↺ Refaire pour le réussir sans faute).') +

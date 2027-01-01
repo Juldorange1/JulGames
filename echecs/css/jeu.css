@@ -873,6 +873,46 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 .sp-forces button { flex: 1; padding: 8px; font: inherit; font-size: 17px; color: inherit; background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; }
 .sp-forces button.actif { border-color: var(--accent); color: var(--accent); }
 .modale-contenu h3 { margin: 10px 0 6px; }
-.sp-album { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
-.sp-album button { height: 48px; font-size: 25px; color: #fff; background: var(--panneau); border: 2px solid var(--c); border-radius: 10px; cursor: pointer; }
-.sp-album button.inconnu { color: var(--gris); opacity: .55; }
+.modale-boite:has(.sp-menu) { max-width: 800px; width: calc(100% - 24px); padding: 16px 20px; }
+.sp-tete { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sp-onglets, .sp-cats { display: flex; gap: 6px; margin: 6px 0 10px; }
+.sp-onglets button, .sp-cats button { flex: 1; padding: 8px 4px; font: inherit; font-size: 16px; color: inherit; background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; }
+.sp-onglets .actif, .sp-cats .actif { border-color: var(--accent); color: var(--accent); }
+.sp-cats button { font-size: 21px; padding: 4px 2px; } .sp-cats span { display: block; font-size: 16px; }
+.sp-page { height: 356px; display: flex; flex-direction: column; gap: 8px; }
+.sp-page p, .modale-contenu .sp-sous { margin: 0; font-size: 16px; } .sp-sous { color: var(--gris); } .sp-sous b { color: #fff; }
+.sp-album { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.sp-album button { position: relative; height: 51px; font-size: 26px; color: #fff; background: color-mix(in srgb, var(--c) 14%, var(--panneau)); border: 2px solid var(--c); border-radius: 10px; cursor: pointer; padding: 0; }
+.sp-album button:hover { filter: brightness(1.25); }
+.sp-album button small { position: absolute; right: 3px; top: -1px; font-size: 16px; line-height: 1; color: #ffcf4a; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.sp-album button.inconnu { color: var(--gris); opacity: .5; font-size: 20px; }
+.sp-album button.choisi { box-shadow: 0 0 0 3px var(--accent); }
+.sp-album button.dore { background: linear-gradient(135deg, #6b4a10, #d9a02e, #6b4a10); }
+.sp-barre { position: relative; height: 24px; background: #14171b; border-radius: 12px; overflow: hidden; margin-top: 4px; }
+.sp-barre i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff9a2e, #ffe08a); border-radius: 12px; }
+.sp-barre span { position: relative; display: block; text-align: center; font-size: 16px; line-height: 24px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; }
+.sp-deux { display: flex; gap: 8px; } .sp-deux button { flex: 1; } .sp-deux b { display: block; font-size: 22px; color: #8fc8ff; }
+.sp-deux button, .sp-ligne { font: inherit; font-size: 17px; color: inherit; background: var(--panneau); border: 1px solid var(--bord); border-radius: 12px; padding: 6px 12px; cursor: pointer; }
+.sp-scene { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; overflow: hidden; }
+.sp-scene > * { position: relative; }
+.sp-coffre { font-size: 84px; line-height: 1.1; filter: grayscale(1) opacity(.5); }
+.sp-coffre.pret { filter: drop-shadow(0 0 16px #ffcf4a); animation: sp-flotte 2s ease-in-out infinite; }
+.sp-coffre.tremble { filter: drop-shadow(0 0 22px var(--c)); animation: sp-tremble .5s ease-in-out infinite; }
+.sp-objet { font-size: 88px; line-height: 1.15; filter: drop-shadow(0 0 20px var(--c)); animation: sp-sort .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+.sp-objet.rate { filter: none; } .sp-fiche { text-align: center; }
+.sp-scene > .sp-rayons { position: absolute; width: 620px; height: 620px; left: calc(50% - 310px); top: calc(50% - 370px); background: repeating-conic-gradient(var(--c) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, #000 8%, transparent 55%); mask: radial-gradient(circle, #000 8%, transparent 55%); opacity: .35; animation: sp-tourne 18s linear infinite; }
+.sp-mission { flex: 1; display: flex; align-items: center; gap: 12px; background: var(--panneau); border-radius: 12px; padding: 6px 14px; font-size: 18px; }
+.sp-mission > span { font-size: 36px; } .sp-mission > div { flex: 1; } .sp-mission .bouton { white-space: nowrap; }
+.sp-reglage { display: flex; align-items: center; gap: 12px; font-size: 18px; } .sp-reglage span { flex: 1; } .sp-reglage b { width: 62px; text-align: center; } .sp-reglage .bouton { width: 52px; justify-content: center; font-size: 22px; }
+.bouton-spectacle { position: relative; background-image: linear-gradient(90deg, rgba(255,190,60,.32), rgba(255,190,60,.32)); background-size: var(--j, 0%) 100%; background-repeat: no-repeat; transition: background-size .6s .8s; }
+.bouton-spectacle[data-coffres]::after { content: attr(data-coffres); position: absolute; right: -6px; top: -9px; min-width: 24px; height: 24px; line-height: 24px; border-radius: 12px; background: #ff4a5a; color: #fff; font-size: 16px; font-weight: 800; text-align: center; animation: sp-flotte 1.6s ease-in-out infinite; }
+.sp-recu { animation: sp-recu .4s; }
+.sp-pieces .piece:not(.glissee) { filter: var(--sp-piece); }
+.sp-bat { animation: sp-bat 2.6s ease-in-out infinite; } .sp-teinte { animation: none; }
+@keyframes sp-bat { 50% { outline: 6px solid rgba(255,255,255,.16); } }
+@keyframes sp-flotte { 50% { transform: translateY(-5px) scale(1.05); } }
+@keyframes sp-tremble { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) scale(1.06); } }
+@keyframes sp-sort { from { transform: scale(0) rotate(-25deg); opacity: 0; } }
+@keyframes sp-tourne { to { transform: rotate(360deg); } }
+@keyframes sp-recu { 40% { transform: scale(1.1); filter: brightness(1.6); } }
+@media (max-width: 900px) { .sp-onglets { flex-wrap: wrap; } .sp-onglets button { flex: 1 1 45%; } .sp-cats { flex-wrap: wrap; } .sp-cats button { flex: 1 1 22%; } .sp-page { height: 430px; } .sp-album { grid-template-columns: repeat(6, 1fr); } .sp-album button { height: 39px; font-size: 21px; } .sp-mission { flex-wrap: wrap; font-size: 16px; } .sp-page:has(.sp-mission) { height: auto; } }

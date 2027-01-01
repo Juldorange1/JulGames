@@ -1383,7 +1383,7 @@
     afficherPartie(animer, { effets: true });
     sauverEnCours();
     const joueur = jeu, fini = p.echec() && !p.legaux().length;
-    const scene = { uci, prise, echec: p.echec(), mat: fini, roque: /^O-O/.test(p.sansEn[p.sansEn.length - 1] || ''), promo: uci.length > 4, camp, moi: jeu.adversaire === 'ami' || camp === jeu.humain, elan: true, avant };
+    const scene = { uci, prise, echec: p.echec(), mat: fini, roque: /^O-O/.test(p.sansEn[p.sansEn.length - 1] || ''), promo: uci.length > 4, camp, moi: jeu.adversaire === 'ami' || camp === jeu.humain, elan: true, avant, cle: jeu.id, n: p.coups.length };
     tour();
     // après « tour » : à deux, le plateau a déjà été retourné, les effets tombent donc sur les bonnes cases
     if (jeu === joueur) window.Spectacle.coup(plateau, scene);
@@ -1562,6 +1562,7 @@
     }
     etat(titre + ' — ' + raison);
     const gagneHumain = resultat !== '1/2-1/2' && (jeu.adversaire === 'ami' || (resultat === '1-0') === (jeu.humain === 'w'));
+    window.Collection.partie(jeu.id, resultat === '1/2-1/2' ? 'nulle' : gagneHumain ? 'gagne' : 'perdu', jeu.partie.coups.length);
     const spectacle = window.Spectacle.actif(), parMat = jeu.partie.echec() && !jeu.partie.legaux().length;
     if (resultat === '1/2-1/2') window.Son.nulle();
     else if (gagneHumain) {

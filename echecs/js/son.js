@@ -1,4 +1,4 @@
-/* Petits bruits de pièces, synthétisés (aucun fichier), volume discret. Aucune musique. */
+/* Petits bruits de pièces, synthétisés (aucun fichier), volume discret. Les musiques sont dans musique.js. */
 (function () {
   'use strict';
   let ctx = null, sortie = null;
@@ -151,6 +151,8 @@
   window.Son = {
     regler(oui) { actif = oui; },
     ambiance: changerAmbiance,
+    estActif: () => actif,
+    noeud() { const c = contexte(); return c ? { c, sortie } : null; }, // partagé avec musique.js
     roque() { if (actif) { toc(900, 0.07, 1.1); setTimeout(() => toc(760, 0.07, 1.0), 110); } },
     // léger souffle quand on change d'écran
     ecran() {
