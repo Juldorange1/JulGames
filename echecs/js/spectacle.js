@@ -56,7 +56,7 @@
   const UNI = Object.fromEntries(UNIVERS.map((u) => [u.id, u]));
 
   // ---------- raretés et mises en scène des prises ----------
-  const RARETES = [{ nom: 'courante', poids: 60, col: '#dfe6f2' }, { nom: 'rare', poids: 27, col: '#6fc3ff' }, { nom: 'épique', poids: 10, col: '#d08bff' }, { nom: 'légendaire', poids: 3, col: '#ffcf4a' }];
+  const RARETES = [{ nom: 'courante', poids: 60, col: '#dfe6f2' }, { nom: 'rare', poids: 27, col: '#6fc3ff' }, { nom: 'épique', poids: 10, col: '#d08bff' }, { nom: 'légendaire', poids: 3, col: '#ffcf4a' }, { nom: 'mythique', poids: 0, col: '#ff6ad0' }];
 
   // ---------- canevas ----------
   let av = null, cx = null, fo = null, fx = null, dpr = 1;
@@ -372,10 +372,21 @@
   const LISTES = { f: FINS, u: UNIVERS, m: [], t: TRAINS, c: CADRES, p: PIECES, g: FINALES, n: window.Tresors.menus, a: window.Bots.SPECIAUX, q: window.Tresors.secrets };
   for (const id in window.Musique.THEMES) { const x = window.Musique.THEMES[id]; LISTES.m.push({ id, sym: x.sym, nom: x.nom, r: x.rar || 0, c: x.c }); }
   const aMoi = (cat, x) => !x.c || !!R.coll[cat + x.id];
-  const dore = (cat, x) => R.coll[cat + x.id] >= 2, diamant = (cat, x) => R.coll[cat + x.id] === 3;
+  const dore = (cat, x) => R.coll[cat + x.id] >= 2, diamant = (cat, x) => R.coll[cat + x.id] === 3 || x.r === 4;
   // le choix du joueur, sinon au hasard parmi ce qu'il possède
   function tirer(cat) { const l = LISTES[cat], f = l.find((x) => x.id === R.choix[cat]); return f && aMoi(cat, f) ? f : pris(l.filter((x) => aMoi(cat, x))); }
   const SEUILS = [5, 20, 60], etoiles = (n) => SEUILS.filter((s) => (n || 0) >= s).length; // maîtrise d'une mise en scène ou d'un univers
+  // découvertes et maîtrises de la partie ou du problème en cours : comptées seulement à la fin (relancer ne sert à rien)
+  let attente = { u: null, f: {} };
+  function valider() {
+    if (attente.u) R.unis[attente.u] = (R.unis[attente.u] || 0) + 1;
+    for (const id in attente.f) {
+      const f = FIN[id], e0 = etoiles(R.fins[id]); R.fins[id] = (R.fins[id] || 0) + attente.f[id]; const e1 = etoiles(R.fins[id]);
+      if (e1 > e0) { annoncer(f.sym, f.nom + ' ' + '★'.repeat(e1), Math.min(3, e1), true, 'maîtrise ' + e1 + ' sur 3 : effet plus puissant'); window.Collection.eclats(20 * e1); }
+    }
+    attente = { u: null, f: {} };
+  }
+  const NEUF = 'nouvelle découverte : termine pour la garder';
   let tenue = { t: TRAINS[0], c: CADRES[0], p: PIECES[0], g: FINALES[0] };
 
   function tirerFin() {
@@ -566,7 +577,7 @@ const a = uni.cols[0], b = uni.cols[1], q = plat.cadre;
     const r = cadre(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     vague(x, y, uni.cols[0], 1.1);
     for (let i = 0; i < 4; i++) jet(i % 2 ? r.right : r.left, i < 2 ? r.top : r.bottom, 9, { v0: 60, v1: 320, a: Math.atan2(y - (i < 2 ? r.top : r.bottom), x - (i % 2 ? r.right : r.left)), ouv: 0.6, g: 60, r0: 6, r1: 14, flip: true });
-    if (neuf) annoncer(uni.sym, uni.nom, 1, true);
+    if (neuf) annoncer(uni.sym, uni.nom, 1, true, uni.c ? '' : NEUF);
   }
   // nouvelle partie ou nouveau problème : un autre univers
   function nouveau(pl) {
@@ -577,7 +588,7 @@ const a = uni.cols[0], b = uni.cols[1], q = plat.cadre;
     moment = 0; mesCoups = 0; evenement = null; ancien = null; file.length = 0;
     const fixe = UNI[R.choix.u], l = UNIVERS.filter((x) => aMoi('u', x) && !dernieres.includes(x.id)), u = fixe && aMoi('u', fixe) ? fixe : pris(l);
     dernieres.push(u.id); if (dernieres.length > 6) dernieres.shift();
-    const neuf = !R.unis[u.id]; R.unis[u.id] = (R.unis[u.id] || 0) + 1; garder();
+    const neuf = !R.unis[u.id]; attente = { u: u.id, f: {} }; window.Collection.debut();
     entrer(u, neuf); musique(u); window.Collection.majBouton();
   }
   // la musique ne change pas à chaque problème : au moins deux minutes et demie par thème
@@ -616,13 +627,11 @@ const a = uni.cols[0], b = uni.cols[1], q = plat.cadre;
       if (!l) { ou = vers[0] + de[1]; l = pl._lettreEn(avant, ou); } // en passant
       if (l) {
         lettrePrise = l.toLowerCase();
-        const C = centre(ou), f = tirerFin(), neuf = !R.fins[f.id] && !f.c, e0 = etoiles(R.fins[f.id]);
+        const C = centre(ou), f = tirerFin(), neuf = !R.fins[f.id] && !attente.f[f.id] && !f.c;
         if (!i.avant) pl.sansEclat = true; dernFins.push(f.id); if (dernFins.length > 3) dernFins.shift();
-        R.fins[f.id] = (R.fins[f.id] || 0) + 1; garder();
+        if (i.moi) attente.f[f.id] = (attente.f[f.id] || 0) + 1;
         jouerFin(f, { x: C.x, y: C.y, t, l, im: imgPiece(l), dx: (B.x - A.x) / d, dy: (B.y - A.y) / d });
-        const e1 = etoiles(R.fins[f.id]);
-        if (e1 > e0) { annoncer(f.sym, f.nom + ' ' + '★'.repeat(e1), Math.min(3, e1), true, 'maîtrise ' + e1 + ' sur 3 : effet plus puissant'); window.Collection.eclats(20 * e1); }
-        else if (!i.mat) annoncer(f.sym, f.nom, f.r, neuf);
+        if (!i.mat) annoncer(f.sym, f.nom, f.r, neuf && i.moi, neuf && i.moi ? NEUF : '');
       }
     }
     if (i.roque) { const X = [B, centre((i.uci[2] > 'e' ? 'f' : 'd') + de[1])]; for (const p of X) { acte(1, (k) => { cx.globalCompositeOperation = 'lighter'; const h = t * 5 * doux(Math.min(1, k * 2)), g = cx.createLinearGradient(0, p.y + t / 2, 0, p.y + t / 2 - h); g.addColorStop(0, uni.cols[0]); g.addColorStop(1, vide(uni.cols[0])); cx.globalAlpha = (1 - k) * 0.7; cx.fillStyle = g; cx.fillRect(p.x - t * 0.42, p.y + t / 2 - h, t * 0.84, h); }); jet(p.x, p.y + t * 0.4, 16, { a: -Math.PI / 2, ouv: 0.3, v0: t, v1: t * 5, g: 60, large: t * 0.4, haut: 3 }); } texte(i.uci[2] > 'e' ? '🏰 Roi à l’abri' : '🏰 Grand roque', { taille: t * 0.55, d: 1.1 }); trembler(4); window.Musique.effet('roque'); }
@@ -640,7 +649,7 @@ const a = uni.cols[0], b = uni.cols[1], q = plat.cadre;
         texte(pris(['Échec !', 'Échec au roi !', 'Échec !']), { taille: t * 0.62, y: borne((K.y - cadre().top) / cadre().height + (K.y < cadre().top + t * 1.5 ? 0.16 : -0.13), 0.1, 0.92), c1: '#ff9a8a', c2: rouge, d: 1 }); trembler(5); }
     }
     if (i.mat) { const roi = caseRoi(avant, i.camp !== 'w'); mat(roi ? centre(roi) : B, i.moi, i.camp); }
-    if (i.moi) window.Collection.coup({ prise: lettrePrise, avec: (lp || '').toLowerCase(), echec: i.echec, roque: i.roque, promo: i.promo, mat: i.mat, combo: combo[i.camp] || 0, x: B.x, y: B.y, cle: i.cle, n: i.n });
+    if (i.moi) window.Collection.coup({ prise: lettrePrise, avec: (lp || '').toLowerCase(), echec: i.echec, roque: i.roque, promo: i.promo, mat: i.mat, combo: combo[i.camp] || 0, x: B.x, y: B.y, cle: i.cle, n: i.n, ami: i.ami });
   }
   function jouerFin(f, c) { const go = () => { bonus = 1 + 0.3 * etoiles(R.fins[f.id]); f.f(c); if (dore('f', f)) { jet(c.x, c.y, 26, { type: 'etoile', cols: ['#ffcf4a', '#fff2c0'], v0: c.t, v1: c.t * 6, add: true, vie1: 1.5 }); halo(c.x, c.y, c.t * 1.8, '#ffcf4a', 0.8); } if (diamant('f', f)) { jet(c.x, c.y, 34, { type: 'losange', cols: ['#bff4ff', '#fff', '#e6d4ff'], v0: c.t * 2, v1: c.t * 9, add: true, vie1: 1.8 }); vague(c.x, c.y, '#bff4ff', 0.9); } bonus = 1; window.Musique.effet(f.id); }; if (c.im.complete && c.im.naturalWidth) go(); else c.im.addEventListener('load', go, { once: true }); }
   // × 2, × 3… : plus la suite est longue, plus c'est grand
@@ -652,7 +661,7 @@ const a = uni.cols[0], b = uni.cols[1], q = plat.cadre;
     window.Musique.effet('suite', k);
   }
   // problème : bon coup, mauvais coup, réussi
-  function juste(pl, vers, n) { if (!R.on || plat !== pl) return; const c = centre(vers); window.Musique.effet('juste'); window.Collection.juste(n, c.x, c.y); halo(c.x, c.y, c.t * 1.3, '#8fff8a', 0.6); onde(c.x, c.y, c.t * 1.6, '#8fff8a', { d: 0.6 }); jet(c.x, c.y, 14, { type: 'etoile', cols: ['#b9ff9a', '#fff'], v1: c.t * 4, add: true }); if (n >= 2) suite(n, pris(['Juste', 'Série', 'Précision'])); }
+  function juste(pl, vers, n) { if (!R.on || plat !== pl) return; const c = centre(vers); window.Musique.effet('juste'); window.Collection.juste(n); halo(c.x, c.y, c.t * 1.3, '#8fff8a', 0.6); onde(c.x, c.y, c.t * 1.6, '#8fff8a', { d: 0.6 }); jet(c.x, c.y, 14, { type: 'etoile', cols: ['#b9ff9a', '#fff'], v1: c.t * 4, add: true }); if (n >= 2) suite(n, pris(['Juste', 'Série', 'Précision'])); }
   function faux(pl, vers) { if (!R.on || plat !== pl) return; const c = centre(vers); window.Musique.effet('faux'); acte(0.6, (k) => { cx.globalAlpha = 1 - k; cx.strokeStyle = '#ff5a5a'; cx.lineCap = 'round'; cx.lineWidth = c.t * 0.11; const e = c.t * 0.34 * doux(Math.min(1, k * 4)); cx.beginPath(); cx.moveTo(c.x - e, c.y - e); cx.lineTo(c.x + e, c.y + e); cx.moveTo(c.x + e, c.y - e); cx.lineTo(c.x - e, c.y + e); cx.stroke(); }); trembler(4); }
   function fusee(x, y, delai) {
     const col = pris(uni.cols), bas = cadre().bottom, x0 = x + al(-60, 60), t = plat.tCase, forme = pris(['rond', 'anneau', 'coeur', 'palmier', 'double']);
@@ -742,7 +751,7 @@ const a = uni.cols[0], b = uni.cols[1], q = plat.cadre;
 
   window.Spectacle = {
     actif: () => R.on, nouveau, coup, juste, faux, victoire, menu: () => window.Collection.ouvrir(),
-    api: { R, garder, LISTES, RARETES, NOMS_FORCE, SEUILS, aMoi, dore, diamant, habillerMenu, etoiles, annoncer, envoler, montrer, regler, plateauActuel, musique: (f) => musique(uni, f), reglerSon, parle: (s, m) => window.Musique.effet(s, m) },
+    api: { R, garder, valider, LISTES, RARETES, NOMS_FORCE, SEUILS, aMoi, dore, diamant, habillerMenu, etoiles, annoncer, envoler, montrer, regler, plateauActuel, musique: (f) => musique(uni, f), reglerSon, parle: (s, m) => window.Musique.effet(s, m) },
     quitter() { window.Musique.douce(true); file.length = 0; actes = []; parts = []; secousse = 0; if (trembleEl) trembleEl.style.transform = ''; document.querySelectorAll('.sp-annonce').forEach((x) => x.remove()); },
     init() { reglerSon(); window.Collection.init(); habillerMenu(); document.querySelectorAll('.bouton-spectacle').forEach((b) => { b.classList.toggle('actif', R.on); b.addEventListener('click', () => window.Collection.ouvrir()); }); },
     // pour les tests

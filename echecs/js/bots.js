@@ -67,7 +67,16 @@
     return m[1];
   }
 
+  // force estimée (Elo) d'un bot, pour savoir si c'est un vrai adversaire : celle d'un caractère, sinon d'après ses pourcentages
+  const moyRang = (r) => { const t = r.reduce((a, x) => a + (+x || 0), 0); return t ? r.reduce((a, x, i) => a + i * (+x || 0), 0) / t : 0; };
+  function force(b, cote) {
+    if (b.niveau) return b.id === 'ombre' ? cote + 150 : { facile: 800, moyen: 1300, fort: 1900, 'très fort': 2400 }[b.niveau] || 3000;
+    const m = moyRang(b.rangs || [100]); let e = 300; while (e < 3000 && moyRang(reglagesElo(e).rangs) > m) e += 50;
+    return e;
+  }
+
   const Bots = {
+    force,
     SPECIAUX, possede, choisirSpecial,
     speciaux: () => SPECIAUX.filter((x) => possede(x.id)),
     MAX_RANGS,

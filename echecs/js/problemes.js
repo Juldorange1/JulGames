@@ -315,6 +315,7 @@
       this.jugerCoup(this.k, false);
       this.plateau.bloquer();
       if (this.k === 0) {
+        window.Collection.rater(this.pb.id, 1);
         // raté dès le 1er coup : le problème recommence comme avec « Refaire », et ce n'est PAS compté comme raté
         this.message('✘ ' + san + (this.pb.court ? ' : il y a plus rapide.' : ' : faux.') + ' Le problème recommence.', 'non');
         this.minuteur = setTimeout(() => {
@@ -324,7 +325,7 @@
         return;
       }
       // raté à partir du 2e coup : compté comme raté, le coup est repris et on réessaie ce coup-là
-      this.rate = true;
+      this.rate = true; window.Collection.rater(this.pb.id, 2);
       this.raisons.add('une faute');
       this.noter('rate');
       this.message('✘ ' + san + (this.pb.court ? ' : il y a plus rapide, réessaie.' : ' : faux. Un seul coup gagne ici, réessaie.'), 'non');
@@ -365,7 +366,7 @@
       const gain = Math.round(d.elo) - Math.round(this.eloDebut);
       if (premier) { window.Son.victoire(); if (!window.Spectacle.actif()) this.plateau.feuDeJoie(); }
       else window.Son.fin();
-      window.Collection.probleme(this.pb.id, premier);
+      window.Collection.probleme(this.pb.id, premier && !this.exempleEnCours, { rang: RANG[this.pb.niveau] || 0, n: (this.sol.length + 1) / 2, sec: (Date.now() - this.debutLe) / 1000, secret: this.pb.phase === 'secret' });
       if (!(this.partie.echec() && !this.partie.legaux().length)) window.Spectacle.victoire(this.plateau, premier ? 'Sans faute !' : 'Résolu !');
       const th = this.pb.themes.map((t) => THEME[t].sym + ' ' + THEME[t].nom).join(', ');
       this.message((premier ? '🏆 Résolu sans faute ni aide !' : '✔ Résolu (avec ' + (this.rate ? 'des erreurs' : 'de l’aide') + ' : ↺ Refaire pour le réussir sans faute).') +
@@ -386,7 +387,7 @@
     indice() {
       if (this.etat !== 'joue') return;
       if (this.vue != null) { this.dessiner(false); this.autoriser(); }
-      this.aide++;
+      this.aide++; window.Collection.rater(this.pb.id, 3);
       this.raisons.add('un indice');
       if (!this.rate) this.noter('aide');
       this.jugerCoup(this.k, false);
@@ -425,7 +426,7 @@
         joue = tous[n - 1];
       } else {
         if (this.vue != null) this.dessiner(false);
-        this.aide = Math.max(this.aide, 2); this.raisons.add('le coach'); if (!this.rate) this.noter('aide');
+        this.aide = Math.max(this.aide, 2); window.Collection.rater(this.pb.id, 3); this.raisons.add('le coach'); if (!this.rate) this.noter('aide');
         this.jugerCoup(this.k, false);
         coups = this.partie.coups.slice();
       }
@@ -452,7 +453,7 @@
         else { this.jouer(this.sol[this.k]); this.k++; }
       }
       this.premove = null; this.plateau.marquerPremove(null);
-      this.aide = Math.max(this.aide, 3);
+      this.aide = Math.max(this.aide, 3); window.Collection.rater(this.pb.id, 3);
       this.raisons.add('la solution');
       if (!this.rate && !this.exempleEnCours) this.noter('aide');
       this.etat = 'solution';
@@ -496,7 +497,7 @@
         this.barreAide = true;
         if (!this.raisons.has('la barre d’avantage')) { const d = lire(); d.indices++; ecrire(d); }
         this.raisons.add('la barre d’avantage');
-        this.aide = Math.max(this.aide, 1);
+        this.aide = Math.max(this.aide, 1); window.Collection.rater(this.pb.id, 3);
         if (!this.rate) this.noter('aide');
         if (this.etat === 'joue') { this.jugerCoup(this.k, false); this.message('📊 Barre d’avantage affichée : elle compte comme un indice.', ''); }
       }

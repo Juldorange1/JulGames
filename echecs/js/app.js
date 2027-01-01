@@ -489,7 +489,7 @@
       temps: pend ? { w: pend[0] * 60000, b: pend[0] * 60000 } : null,
       fin: null, aide: false, vue: null, analyse: null,
       // le 1er coup de l'adversaire, c'est toi qui le choisis (avec les conseils), puis le bot prend la suite
-      choixPremier: !depuis && reglages.adversaire !== 'ami' && !reglages.affront, debutLibre: !depuis
+      choixPremier: !depuis && reglages.adversaire !== 'ami' && !reglages.affront, debutLibre: !depuis, reprise: !!depuis
     };
     window.Moteurs.pourVariante(v, 'jeu').nouvellePartie();
     ecran('partie');
@@ -512,7 +512,7 @@
     try { partie = new window.Regles.Partie(s.variante, s.fen0, s.coups); } catch (e) { bulle('Partie illisible.'); localStorage.removeItem(CLE_ENCOURS); return; }
     jeu = {
       id: s.id, date: s.date, variante: s.variante, reglages: s.reglages, partie, adversaire: s.adversaire, humain: s.humain,
-      reflexion: s.reflexion, pendule: s.pendule, temps: s.temps, fin: null, aide: s.aide, vue: null, analyse: null
+      reflexion: s.reflexion, pendule: s.pendule, temps: s.temps, fin: null, aide: s.aide, aides: s.aides, reprise: s.reprise, vue: null, analyse: null
     };
     window.Moteurs.pourVariante(s.variante, 'jeu').nouvellePartie();
     ecran('partie');
@@ -527,7 +527,7 @@
     if (!jeu || jeu.fin) { localStorage.removeItem(CLE_ENCOURS); return; }
     ecrire(CLE_ENCOURS, {
       id: jeu.id, date: jeu.date, variante: jeu.variante, reglages: jeu.reglages, fen0: jeu.partie.fen0, coups: jeu.partie.coups,
-      adversaire: jeu.adversaire, humain: jeu.humain, reflexion: jeu.reflexion, pendule: jeu.pendule, temps: jeu.temps, aide: jeu.aide
+      adversaire: jeu.adversaire, humain: jeu.humain, reflexion: jeu.reflexion, pendule: jeu.pendule, temps: jeu.temps, aide: jeu.aide, aides: jeu.aides, reprise: jeu.reprise
     });
   }
 
@@ -1051,6 +1051,8 @@
 
   // barre d'avantage : cachée au début de chaque partie, un clic l'affiche (ou la recache)
   let barreVue = false;
+  // coups de la partie où on a regardé une aide à son tour (meilleurs coups, coach, menaces, barre)
+  function noterAide() { if (jeu && !jeu.fin && jeu.adversaire !== 'ami' && jeu.partie.trait() === jeu.humain) (jeu.aides = jeu.aides || {})[jeu.partie.coups.length] = 1; }
   function majBarreVue() {
     const b = $('#barre-partie');
     if (sansAide()) barreVue = false;
@@ -1060,6 +1062,7 @@
   }
   function majAnalyseAffichage() {
     if (!jeu) return;
+    if (conseilsTenus || plus || menacesOn || barreVue) noterAide();
     majBarreVue();
     const a = jeu.analyse;
     const barre = $('#barre-partie');
@@ -1213,6 +1216,7 @@
   function ouvrirCoach() {
     if (!jeu) return;
     if (sansAide()) { refusAide(); return; }
+    noterAide();
     const p = jeu.partie;
     const n = indexVue();
     if (n === p.coups.length && p.finie()) { bulle('La partie est finie : plus de coup à expliquer.'); return; }
@@ -1418,7 +1422,7 @@
     afficherPartie(animer, { effets: true });
     sauverEnCours();
     const joueur = jeu, fini = p.echec() && !p.legaux().length;
-    const scene = { uci, prise, echec: p.echec(), mat: fini, roque: /^O-O/.test(p.sansEn[p.sansEn.length - 1] || ''), promo: uci.length > 4, camp, moi: jeu.adversaire === 'ami' || camp === jeu.humain, elan: true, avant, cle: jeu.id, n: p.coups.length };
+    const scene = { uci, prise, echec: p.echec(), mat: fini, roque: /^O-O/.test(p.sansEn[p.sansEn.length - 1] || ''), promo: uci.length > 4, camp, moi: jeu.adversaire === 'ami' || camp === jeu.humain, elan: true, avant, ami: jeu.adversaire === 'ami', cle: jeu.id, n: p.coups.length };
     tour();
     // après « tour » : à deux, le plateau a déjà été retourné, les effets tombent donc sur les bonnes cases
     if (jeu === joueur) window.Spectacle.coup(plateau, scene);
@@ -1597,8 +1601,9 @@
     }
     etat(titre + ' — ' + raison);
     const gagneHumain = resultat !== '1/2-1/2' && (jeu.adversaire === 'ami' || (resultat === '1-0') === (jeu.humain === 'w'));
-    window.Collection.partie(jeu.id, resultat === '1/2-1/2' ? 'nulle' : gagneHumain ? 'gagne' : 'perdu', jeu.partie.coups.length);
-    if (gagneHumain && /^sp-/.test(jeu.adversaire) && !jeu.aide) window.Collection.battu(jeu.adversaire.slice(3));
+    const aides = Object.keys(jeu.aides || {}).length, af = lireAffront(), cote = Math.max(af.elo, af.max - 200), eux = jeu.adversaire === 'ami' ? null : jeu.adversaire === 'affront' ? { elo: (jeu.reglages && jeu.reglages.eloBot) || af.elo } : botDe(jeu.adversaire);
+    window.Collection.partie({ id: jeu.id, res: resultat === '1/2-1/2' ? 'nulle' : gagneHumain ? 'gagne' : 'perdu', coups: jeu.partie.coups, retour: jeu.aide, aides, reprise: jeu.reprise, ami: !eux, cote, elo: !eux ? 0 : jeu.adversaire === 'affront' ? Math.max(eux.elo, cote - 150) : window.Bots.force(eux, cote) });
+    if (gagneHumain && /^sp-/.test(jeu.adversaire) && !jeu.aide && !aides && !jeu.reprise) window.Collection.battu(jeu.adversaire.slice(3));
     const spectacle = window.Spectacle.actif(), parMat = jeu.partie.echec() && !jeu.partie.legaux().length;
     if (resultat === '1/2-1/2') window.Son.nulle();
     else if (gagneHumain) {
@@ -1781,7 +1786,7 @@
     document.addEventListener('pointerdown', (e) => document.querySelectorAll('.pli-coups.ouvert').forEach((x) => { if (!x.contains(e.target)) x.classList.remove('ouvert'); }));
     $('#btn-problemes').addEventListener('click', () => window.Problemes.ouvrir());
     $('#btn-menaces').addEventListener('click', basculerMenaces);
-    $('#barre-partie').addEventListener('click', () => { if (sansAide()) { refusAide(); return; } barreVue = !barreVue; majBarreVue(); });
+    $('#barre-partie').addEventListener('click', () => { if (sansAide()) { refusAide(); return; } barreVue = !barreVue; if (barreVue) noterAide(); majBarreVue(); });
     window.EditeurBots.init();
 
     $$('[data-aller]').forEach((b) => b.addEventListener('click', () => ecran(b.dataset.aller)));
