@@ -18,6 +18,12 @@
     if (BOTS[id]) return BOTS[id];
     if (id === 'affront') return botAffront((jeu && jeu.reglages && jeu.reglages.eloBot) || lireAffront().elo);
     const b = window.Bots && window.Bots.trouver(id);
+    if (b && b.niveau) { // adversaire spécial : sa force peut changer pendant la partie
+      let e = b.elo ? Math.round(b.elo(jeu && jeu.partie ? jeu.partie.coups.length : 0)) : null;
+      const d = b.sym + ' ' + (e ? '≈ ' + e + ' Elo' : b.niveau);
+      if (e && e < 1320) return Object.assign({}, botAffront(e), { nom: b.nom, detail: d, special: b });
+      return { nom: b.nom, detail: d, elo: e ? Math.min(3190, e) : null, special: b, style: !e };
+    }
     if (b) return { nom: b.nom, detail: window.Bots.resume(b), elo: null, rangs: b.rangs.slice(), perte: b.perte != null ? b.perte : null };
     return BOTS.expert;
   }
@@ -333,11 +339,22 @@
       x.dataset.val = b.id; x.textContent = '🤖 ' + b.nom; x.title = window.Bots.resume(b);
       box.appendChild(x);
     }
+    const sp = document.createElement('button'), ch = window.Bots.SPECIAUX.find((x) => 'sp-' + x.id === options.adversaire && window.Bots.possede(x.id));
+    sp.className = 'bot-special'; if (ch) sp.dataset.val = 'sp-' + ch.id;
+    sp.textContent = ch ? ch.sym + ' ' + ch.nom + ' ▾' : '🎭 Adversaires spéciaux'; sp.title = 'Des adversaires au caractère bien à eux, à débloquer dans les coffres du mode Spectacle';
+    sp.addEventListener('click', (e) => { e.stopPropagation(); choisirSpecial(); });
+    box.appendChild(sp);
     const c = document.createElement('button');
     c.className = 'creer-bot'; c.textContent = '➕ Créer des bots';
     c.onclick = () => ecran('bots');
     box.appendChild(c);
     if (options.adversaire !== 'ami' && options.adversaire !== 'affront' && !window.Bots.trouver(options.adversaire)) { options.adversaire = 'ami'; sauverOptions(); }
+  }
+  // la galerie des adversaires spéciaux (ceux qui manquent restent cachés)
+  function choisirSpecial() {
+    const l = window.Bots.SPECIAUX, R = window.Spectacle.api.R, n = l.filter((x) => window.Bots.possede(x.id)).length;
+    const m = modale('<h2>🎭 Adversaires spéciaux</h2><p>' + n + ' sur ' + l.length + '. Les autres sont dans les coffres du mode 🎆 Spectacle. Aucun n’a d’avantage sur toi.</p><div class="sp-bots">' + l.map((x, i) => { const v = window.Bots.possede(x.id); return '<button data-i="' + i + '" class="' + (v ? '' : 'inconnu') + '"><i>' + (v ? x.sym : '🔒') + '</i>' + (v ? x.nom : '???') + ((R.jeu.battus || []).includes(x.id) ? ' 🏆' : '') + '</button>'; }).join('') + '</div>', [{ texte: 'Fermer' }]);
+    m.querySelectorAll('.sp-bots [data-i]').forEach((b) => b.addEventListener('click', () => window.Collection.fiche('a', l[+b.dataset.i], choisirSpecial)));
   }
   function jouerContre(id) { options.adversaire = id; sauverOptions(); ecran('jouer'); }
 
@@ -428,6 +445,7 @@
   let jeton = 0;          // situations du bot
   let jetonAnalyse = 0;   // analyse en direct
 
+  const deNom = (n) => (/^Le /.test(n) ? 'du ' + n.slice(3) : /^[aeiouyhéèêàâîïôûAEIOUYHÉÈ]/.test(n) ? 'd’' + n : 'de ' + n);
   function nomJoueur(camp) {
     if (!jeu) return '';
     if (jeu.adversaire === 'ami') return camp === 'w' ? 'Blancs' : 'Noirs';
@@ -437,7 +455,7 @@
   function detailJoueur(camp) {
     if (!jeu || jeu.adversaire === 'ami' || camp === jeu.humain) return '';
     const b = botDe(jeu.adversaire);
-    if (b.elo || b.rangs) return b.detail;
+    if (b.elo || b.rangs || b.special) return b.detail;
     return 'Stockfish 19 + ouvertures';
   }
   function estAuBot() {
@@ -666,7 +684,7 @@
       }
       const camp = p.trait();
       if (jeu.vue == null) plateau.autoriser(p.legaux(), camp);
-      etat(jeu.adversaire === 'ami' ? 'Au tour des ' + (camp === 'w' ? 'blancs' : 'noirs') + '.' : choixDuPremier() ? (p.coups.length <= 1 ? 'Choisis le 1er coup ' : 'Joue le coup ') + (/^[aeiouyhéèêàâîïôûAEIOUYHÉÈ]/.test(botDe(jeu.adversaire).nom) ? 'd’' : 'de ') + botDe(jeu.adversaire).nom + ' (les ' + (camp === 'w' ? 'blancs' : 'noirs') + ') : ensuite, il ' + (p.coups.length <= 1 ? 'joue' : 'reprend') + ' seul.' : 'À toi de jouer.');
+      etat(jeu.adversaire === 'ami' ? 'Au tour des ' + (camp === 'w' ? 'blancs' : 'noirs') + '.' : choixDuPremier() ? (p.coups.length <= 1 ? 'Choisis le 1er coup ' : 'Joue le coup ') + deNom(botDe(jeu.adversaire).nom) + ' (les ' + (camp === 'w' ? 'blancs' : 'noirs') + ') : ensuite, il ' + (p.coups.length <= 1 ? 'joue' : 'reprend') + ' seul.' : 'À toi de jouer.');
     }
   }
 
@@ -674,7 +692,7 @@
   function botParfait() {
     if (!estAuBot()) return false;
     const b = botDe(jeu.adversaire);
-    return !b.elo && (!b.rangs || jeu.kTire === 0);
+    return !b.elo && !b.style && (!b.rangs || jeu.kTire === 0);
   }
 
   async function lancerBot(monJeton) {
@@ -713,6 +731,7 @@
       const o = { variante: jeu.variante, fen0: p.fen0, coups: p.coups.slice(), elo: bot.elo };
       // bot qui joue le 2e, 3e… coup : quelques coups de plus que ses rangs, pour repérer les coups exactement aussi bons
       o.multipv = bot.rangs && !pleineForce ? Math.min(20, Math.max(1, bot.rangs.length) + 4) : 3;
+      if (bot.style) o.multipv = 24;
       if (jeu.temps && bot.elo) {
         const reste = jeu.temps[p.trait()];
         o.temps = Math.max(250, Math.min(2500, reste / 45 + jeu.pendule.inc * 0.6));
@@ -731,6 +750,8 @@
       if (pleineForce && r.lignes.length) {
         // avec pendule : ce calcul devient les conseils de la position (le coup joué est leur n° 1)
         r.coup = await departage(p, cle, r.lignes);
+      } else if (bot.style && r.lignes.length) {
+        r.coup = window.Bots.choisirSpecial(bot.special, traitsCoups(p, cle, r.lignes), n0) || r.coup;
       } else if (bot.rangs && r.lignes.length) {
         // bot créé : il joue le 2e, 3e… meilleur coup selon le rang tiré
         const dispo = r.lignes.filter((l) => l && l.pv && l.pv[0] && p.legaux().includes(l.pv[0]));
@@ -763,6 +784,20 @@
     if (attente > 0 && !jeu.temps) await new Promise((ok) => setTimeout(ok, attente));
     if (monJeton !== jeton || !jeu || jeu.fin) return;
     jouerCoup(r.coup, true);
+  }
+
+  // Ce que fait chaque coup (pour les adversaires à caractère) : pièce, prise, échec, avance, centre, direction du roi
+  function traitsCoups(p, fen, lignes) {
+    const pos = window.Regles.lireFen(fen), moi = p.trait(), legaux = p.legaux(), V = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+    const lettre = (c, r) => { const x = pos.cases[8 - r] && pos.cases[8 - r][c]; return x ? x.l : ''; };
+    let roi = [4, 4]; for (let r = 1; r < 9; r++) for (let c = 0; c < 8; c++) if (lettre(c, r) === (moi === 'w' ? 'k' : 'K')) roi = [c, r];
+    const ecart = (c, r) => Math.max(Math.abs(c - roi[0]), Math.abs(r - roi[1]));
+    return lignes.filter((l) => l && l.pv && l.pv[0] && legaux.includes(l.pv[0])).map((l) => {
+      const u = l.pv[0], a = u.charCodeAt(0) - 97, b = +u[1], c = u.charCodeAt(2) - 97, d = +u[3], s = moi === 'w' ? 1 : -1, q = lettre(c, d).toLowerCase();
+      let echec = 0; try { p.board.push(u); echec = p.board.isCheck() ? 1 : 0; p.board.pop(); } catch (e) { /* rien */ }
+      const mil = (x, y) => 3.5 - Math.max(Math.abs(x - 3.5), Math.abs(y - 4.5));
+      return { coup: u, v: valeurScore(l.score), p: lettre(a, b).toLowerCase(), prise: q ? V[q] || 1 : 0, echec, avance: Math.sign((d - b) * s), centre: (mil(c, d) - mil(a, b)) / 2, versRoi: Math.sign(ecart(a, b) - ecart(c, d)) };
+    }).sort((x, y) => y.v - x.v);
   }
 
   // Parmi les coups EXACTEMENT aussi bons que le n° 1 : celui que les maîtres jouent le plus, sinon un coup de la
@@ -1563,6 +1598,7 @@
     etat(titre + ' — ' + raison);
     const gagneHumain = resultat !== '1/2-1/2' && (jeu.adversaire === 'ami' || (resultat === '1-0') === (jeu.humain === 'w'));
     window.Collection.partie(jeu.id, resultat === '1/2-1/2' ? 'nulle' : gagneHumain ? 'gagne' : 'perdu', jeu.partie.coups.length);
+    if (gagneHumain && /^sp-/.test(jeu.adversaire) && !jeu.aide) window.Collection.battu(jeu.adversaire.slice(3));
     const spectacle = window.Spectacle.actif(), parMat = jeu.partie.echec() && !jeu.partie.legaux().length;
     if (resultat === '1/2-1/2') window.Son.nulle();
     else if (gagneHumain) {

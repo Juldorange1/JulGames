@@ -20,6 +20,11 @@
     if (materiel <= 26 || pieces <= 6) return 'fin';
     return (Number(c[5]) || 1) <= 12 ? 'debut' : 'milieu';
   }
+  const nomPhase = (x) => (x.phase === 'secret' ? 'Secret' : PHASES.find((y) => y.id === x.phase).nom);
+  const connue = (ph) => PHASES.some((y) => y.id === ph); // début, milieu ou fin
+  // problèmes secrets : chaque parchemin trouvé dans les coffres en ouvre quelques-uns
+  const SECRETS = () => { const R = window.Spectacle.api.R; return (window.PROBLEMES_SECRETS || []).filter((x) => R.coll['q' + x.lot]); };
+  const trouverPb = (id) => window.PROBLEMES.find((x) => x.id === id) || SECRETS().find((x) => x.id === id);
   // thèmes (calculés d'avance par le détecteur du coach : js/problemes-themes.js), avec un symbole chacun
   const THEMES = [
     { id: 'fourchette', sym: '🍴', nom: 'Fourchette', info: 'Une pièce attaque deux cibles à la fois : l’adversaire ne peut en sauver qu’une.' },
@@ -112,6 +117,7 @@
         if (!t.filter((y) => y !== 'mat').length && !x.d) t.push('materiel');
         return Object.assign(x, { phase: phase(x.f), ordre: i, themes: t, cote: COTE[x.niveau] + (x.n - 3) * 60 });
       }).sort((a, b) => RANG[a.niveau] - RANG[b.niveau] || a.ordre - b.ordre);
+      window.PROBLEMES_SECRETS = (window.PROBLEMES_SECRETS || []).map(normaliser).map((x, i) => Object.assign(x, { phase: 'secret', ordre: i, num: i + 1, themes: ['mat'], cote: COTE[x.niveau] + (x.n - 3) * 60 }));
       const num = {};
       for (const x of window.PROBLEMES) x.num = num[x.phase] = (num[x.phase] || 0) + 1; // son numéro dans début / milieu / fin
       this.plateau = new window.Plateau($('#plateau-probleme'), {
@@ -133,7 +139,7 @@
       }));
       $('#pb-aimer').addEventListener('click', () => this.aimer());
       $('#barre-probleme').addEventListener('click', () => this.basculerBarre());
-      $('#pb-theme').addEventListener('click', () => (this.mode === 'aimes' ? this.menuAimes() : this.choisirTheme()));
+      $('#pb-theme').addEventListener('click', () => (this.mode === 'secret' ? window.Collection.voir('q') : this.mode === 'aimes' ? this.menuAimes() : this.choisirTheme()));
       $('#pb-stats').addEventListener('click', () => this.stats());
       $('#pb-statut').addEventListener('click', () => this.infoStatut());
     },
@@ -141,10 +147,11 @@
     // mode = début / milieu / fin (avec le thème choisi) ou « aimes » (tes problèmes aimés)
     liste(mode, d) {
       d = d || lire();
-      if (mode === 'aimes') return d.aimes.map((id) => window.PROBLEMES.find((x) => x.id === id)).filter(Boolean);
+      if (mode === 'aimes') return d.aimes.map(trouverPb).filter(Boolean);
+      if (mode === 'secret') return SECRETS();
       return (window.PROBLEMES || []).filter((x) => x.phase === mode && (!d.theme || x.themes.includes(d.theme)));
     },
-    phaseChoisie(d) { return (d.phase === 'aimes' && d.aimes.length) || PHASES.some((x) => x.id === d.phase) ? d.phase : 'debut'; },
+    phaseChoisie(d) { return (d.phase === 'aimes' && d.aimes.length) || (d.phase === 'secret' && SECRETS().length) || PHASES.some((x) => x.id === d.phase) ? d.phase : 'debut'; },
 
     ouvrir(pbVoulu) {
       const d = lire();
@@ -158,6 +165,9 @@
       if (!pb) pb = l.find((x) => d.res[x.id] !== 'ok') || l[0];
       this.charger(pb);
     },
+    // ouvre les problèmes d'un parchemin
+    ouvrirSecret(lot) { const d = lire(); d.phase = 'secret'; ecrire(d); const l = SECRETS().filter((x) => String(x.lot) === String(lot)); this.ouvrir(l.find((x) => d.res[x.id] !== 'ok') || l[0]); },
+    secretsReussis(lot) { const d = lire(), l = (window.PROBLEMES_SECRETS || []).filter((x) => String(x.lot) === String(lot)); return [l.filter((x) => d.res[x.id] === 'ok').length, l.length]; },
     aller(sens) {
       const l = this.liste(this.mode || this.phaseChoisie(lire()));
       if (!l.length) return;
@@ -306,10 +316,10 @@
       this.plateau.bloquer();
       if (this.k === 0) {
         // raté dès le 1er coup : le problème recommence comme avec « Refaire », et ce n'est PAS compté comme raté
-        this.message('✘ ' + san + ' : faux. Le problème recommence.', 'non');
+        this.message('✘ ' + san + (this.pb.court ? ' : il y a plus rapide.' : ' : faux.') + ' Le problème recommence.', 'non');
         this.minuteur = setTimeout(() => {
           this.charger(this.pb, true);
-          this.message('✘ ' + san + ' était faux. Le problème recommence, tu peux encore le réussir.', 'non');
+          this.message('✘ ' + san + (this.pb.court ? ' n’était pas le plus rapide.' : ' était faux.') + ' Le problème recommence, tu peux encore le réussir.', 'non');
         }, T_ERREUR);
         return;
       }
@@ -317,7 +327,7 @@
       this.rate = true;
       this.raisons.add('une faute');
       this.noter('rate');
-      this.message('✘ ' + san + ' : faux. Un seul coup gagne ici, réessaie.', 'non');
+      this.message('✘ ' + san + (this.pb.court ? ' : il y a plus rapide, réessaie.' : ' : faux. Un seul coup gagne ici, réessaie.'), 'non');
       this.minuteur = setTimeout(() => {
         this.partie.annuler();
         this.dessiner(true);
@@ -540,7 +550,7 @@
       const ici = l.slice(page * PAR, page * PAR + PAR);
       const etat = (x) => ({ ok: '✔ réussi', aide: '○ avec aide', rate: '✘ raté' }[d.res[x.id]] || '○ à faire');
       const m = window.App.modale('<h2>❤ Tes problèmes aimés (' + l.length + ')</h2><div class="pb-aimes">' +
-        ici.map((x, i) => '<button data-i="' + i + '" title="Refaire ce problème"><div class="pb-mini"></div><b>' + PHASES.find((y) => y.id === x.phase).nom.split(' ')[0] + ' n° ' + x.num + '</b><span>' + etat(x) + '</span></button>').join('') + '</div>' +
+        ici.map((x, i) => '<button data-i="' + i + '" title="Refaire ce problème"><div class="pb-mini"></div><b>' + nomPhase(x).split(' ')[0] + ' n° ' + x.num + '</b><span>' + etat(x) + '</span></button>').join('') + '</div>' +
         (pages > 1 ? '<div class="pb-pages"><button class="bouton" data-p="-1"' + (page ? '' : ' disabled') + '>◀</button><span>' + (page + 1) + ' / ' + pages + '</span><button class="bouton" data-p="1"' + (page < pages - 1 ? '' : ' disabled') + '>▶</button></div>' : ''), [{ texte: 'Fermer' }]);
       this.minis = this.minis || [];
       const v = window.Config.variante();
@@ -596,7 +606,7 @@
         THEMES.map((t) => '<button data-t="' + t.id + '" title="' + t.info + '" class="' + (d.theme === t.id ? 'actif' : '') + '"' + (nb(t.id) ? '' : ' disabled') + '><span class="pb-sym">' + t.sym + '</span><b>' + t.nom + '</b><span>' + nb(t.id) + '</span></button>').join('') + '</div>';
       const m = window.App.modale(html, [{ texte: '📘 Apprendre les thèmes', action: () => this.tutoriel() }, { texte: 'Fermer' }]);
       m.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
-        const x = lire(); x.theme = b.dataset.t; if (x.phase === 'aimes') x.phase = this.pb ? this.pb.phase : 'debut'; ecrire(x);
+        const x = lire(); x.theme = b.dataset.t; if (!connue(x.phase)) x.phase = this.pb && connue(this.pb.phase) ? this.pb.phase : 'debut'; ecrire(x);
         window.App.fermerModale();
         this.ouvrir();
       }));
@@ -610,7 +620,7 @@
       const nb = (window.PROBLEMES || []).filter((x) => x.themes.includes(t.id)).length;
       const m = window.App.modale(html, [
         { texte: '▶ Voir un exemple', classe: 'principal', action: () => this.exemple(t.id) },
-        { texte: '🧩 M’entraîner (' + nb + ')', action: () => { const x = lire(); x.theme = t.id; if (x.phase === 'aimes') x.phase = 'debut'; ecrire(x); this.ouvrir(); } },
+        { texte: '🧩 M’entraîner (' + nb + ')', action: () => { const x = lire(); x.theme = t.id; if (!connue(x.phase)) x.phase = 'debut'; ecrire(x); this.ouvrir(); } },
         { texte: 'Fermer' }
       ]);
       m.querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => { window.App.fermerModale(); this.tutoriel(b.dataset.o); }));
@@ -644,7 +654,7 @@
           : '<p>Tes thèmes se rempliront tout seuls, coup après coup.</p>');
       const m = window.App.modale(html, [tout ? { texte: '🏆 Bilan et tout recommencer', classe: 'principal', action: () => this.grandBilan() } : { texte: '▶ Prochain à réussir', action: () => this.prochainAReussir() }, { texte: 'Fermer' }]);
       m.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
-        const x = lire(); x.theme = b.dataset.t; if (x.phase === 'aimes') x.phase = this.pb ? this.pb.phase : 'debut'; ecrire(x);
+        const x = lire(); x.theme = b.dataset.t; if (!connue(x.phase)) x.phase = this.pb && connue(this.pb.phase) ? this.pb.phase : 'debut'; ecrire(x);
         window.App.fermerModale();
         this.ouvrir();
       }));
@@ -659,7 +669,7 @@
     // le premier problème pas encore réussi, où qu'il soit
     prochainAReussir() {
       const d = lire();
-      const ordre = [this.pb ? this.pb.phase : 'debut', ...PHASES.map((x) => x.id)];
+      const ordre = [this.pb && connue(this.pb.phase) ? this.pb.phase : 'debut', ...PHASES.map((x) => x.id)];
       for (const ph of ordre) {
         const pb = window.PROBLEMES.find((x) => x.phase === ph && x !== this.pb && d.res[x.id] !== 'ok') || (this.pb && this.pb.phase === ph && d.res[this.pb.id] !== 'ok' ? this.pb : null);
         if (pb) { d.phase = ph; d.theme = ''; ecrire(d); this.ouvrir(pb); return; }
@@ -713,17 +723,18 @@
       const mode = this.mode || this.phaseChoisie(d);
       document.querySelectorAll('#pb-niveaux button').forEach((b) => {
         const l = this.liste(b.dataset.phase, d);
+        if (b.dataset.phase === 'secret') b.style.display = l.length ? '' : 'none';
         b.classList.toggle('actif', b.dataset.phase === mode);
         b.querySelector('.pb-compte').textContent = b.dataset.phase === 'aimes' ? String(l.length) : l.filter((x) => d.res[x.id] === 'ok').length + ' / ' + l.length;
       });
       const t = THEME[d.theme];
-      $('#pb-theme').textContent = mode === 'aimes' ? '❤ Voir la liste' : t ? t.sym + ' ' + t.nom : '🏷 Tous les thèmes';
+      $('#pb-theme').textContent = mode === 'secret' ? '🗝 Mes parchemins' : mode === 'aimes' ? '❤ Voir la liste' : t ? t.sym + ' ' + t.nom : '🏷 Tous les thèmes';
       $('#pb-stats').textContent = '📊 Cote ' + Math.round(d.elo);
       if (!pb) return;
       const l = this.liste(mode, d);
       const nom = NIVEAUX.find((x) => x.id === pb.niveau).nom;
       const r = d.res[pb.id];
-      $('#pb-titre').textContent = (mode === 'aimes' ? '❤ Aimés' : '🧩 ' + PHASES.find((x) => x.id === pb.phase).nom) + (l.includes(pb) ? ' · ' + (l.indexOf(pb) + 1) + ' / ' + l.length : '') + ' · niveau ' + nom + (r === 'ok' ? ' · ✔ réussi' : '');
+      $('#pb-titre').textContent = (mode === 'aimes' ? '❤ Aimés' : mode === 'secret' ? '🗝 Secret' : '🧩 ' + nomPhase(pb)) + (l.includes(pb) ? ' · ' + (l.indexOf(pb) + 1) + ' / ' + l.length : '') + ' · niveau ' + nom + (r === 'ok' ? ' · ✔ réussi' : '');
       const aime = d.aimes.includes(pb.id), coeur = $('#pb-aimer');
       coeur.textContent = aime ? '❤' : '🤍';
       coeur.classList.toggle('actif', aime);
@@ -732,7 +743,7 @@
       // le nombre de coups n'est jamais dit (ce serait un indice) : seulement ceux déjà trouvés
       $('#pb-consigne').innerHTML = (erreur ? 'L’adversaire vient de jouer <b>' + erreur + '</b>. ' : 'L’adversaire joue… ')
         + '♔ À toi : ' + (pb.d ? 'il menace quelque chose, <b>défends-toi</b> avec le seul coup qui tient, jusqu’à ce que la position soit sauvée.'
-          : 'trouve toute la suite gagnante.');
+          : pb.court ? 'trouve le mat <b>le plus court</b>. Mater plus tard ne compte pas.' : 'trouve toute la suite gagnante.');
       this.majStatut();
       const et = $('#pb-etapes');
       et.innerHTML = '';

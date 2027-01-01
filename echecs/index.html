@@ -11,7 +11,7 @@
    Vérifié au chargement, quand on revient sur la fenêtre (raccourci du Bureau) et toutes les 10 minutes ;
    pendant une partie ou un problème, on attend le retour au menu pour ne rien couper. */
 (function () {
-  var ICI = 86;
+  var ICI = 87;
   if (location.protocol === 'file:') return;
   function recharger(v) {
     var p = new URLSearchParams(location.search);
@@ -36,8 +36,8 @@
   setInterval(function () { verifier(false); }, 600000);
 })();</script>
 <script src="coi-serviceworker.js"></script>
-<link rel="stylesheet" href="css/jeu.css?v=86">
-<link rel="stylesheet" href="css/mobile.css?v=86">
+<link rel="stylesheet" href="css/jeu.css?v=87">
+<link rel="stylesheet" href="css/mobile.css?v=87">
 </head>
 <body>
 <div id="chargement" class="chargement">
@@ -58,7 +58,7 @@
     </div>
     <div class="ligne-boutons centre"><button class="bouton" id="btn-reprendre">Reprendre la partie en cours</button><button class="bouton bouton-spectacle" title="Animations surprises pendant les parties et les problèmes (facultatif)">🎆 Mode Spectacle</button><button class="bouton" id="btn-quitter" title="Fermer Perfect Chess">⏻ Quitter</button></div>
     <div class="note-moteur centre" id="note-moteur"></div>
-    <div class="note-moteur centre">Version 86</div>
+    <div class="note-moteur centre">Version 87</div>
   </div>
 </section>
 
@@ -94,6 +94,7 @@
       <button data-phase="debut" title="Problèmes de début de partie">Début<span class="pb-compte"></span></button>
       <button data-phase="milieu" title="Problèmes de milieu de partie">Milieu<span class="pb-compte"></span></button>
       <button data-phase="fin" title="Problèmes de fin de partie">Fin<span class="pb-compte"></span></button>
+      <button data-phase="secret" style="display:none" title="Problèmes secrets ouverts par tes parchemins">Secrets<span class="pb-compte"></span></button>
       <button data-phase="aimes" title="Tous les problèmes que tu as aimés, pour les refaire">❤ Aimés<span class="pb-compte"></span></button>
     </div>
     <div class="pb-boutons"><button class="bouton" id="pb-theme" title="Choisir le thème : fourchette, clouage, mat, défense…"></button><button class="bouton" id="pb-stats" title="Ta cote et ta réussite par thème"></button></div>
@@ -301,24 +302,26 @@
 <div id="modale" class="modale cachee"><div class="modale-boite" id="modale-boite"></div></div>
 <div id="bulle" class="bulle cachee"></div>
 
-<script src="js/bots.js?v=86"></script>
-<script src="js/pieces-svg.js?v=86"></script>
-<script src="js/pieces.js?v=86"></script>
-<script src="js/config.js?v=86"></script>
-<script src="js/savoir.js?v=86"></script>
-<script src="js/regles.js?v=86"></script>
-<script src="js/moteur.js?v=86"></script>
-<script src="js/son.js?v=86"></script>
-<script src="js/plateau.js?v=86"></script>
-<script src="js/musique.js?v=86"></script>
-<script src="js/spectacle.js?v=86"></script>
-<script src="js/collection.js?v=86"></script>
-<script src="js/coach.js?v=86"></script>
-<script src="js/repertoire.js?v=86"></script>
-<script src="js/bilan.js?v=86"></script>
-<script src="js/problemes-data.js?v=86"></script>
-<script src="js/problemes-themes.js?v=86"></script>
-<script src="js/problemes.js?v=86"></script>
-<script src="js/app.js?v=86"></script>
+<script src="js/bots.js?v=87"></script>
+<script src="js/pieces-svg.js?v=87"></script>
+<script src="js/pieces.js?v=87"></script>
+<script src="js/config.js?v=87"></script>
+<script src="js/savoir.js?v=87"></script>
+<script src="js/regles.js?v=87"></script>
+<script src="js/moteur.js?v=87"></script>
+<script src="js/son.js?v=87"></script>
+<script src="js/plateau.js?v=87"></script>
+<script src="js/problemes-secrets.js?v=87"></script>
+<script src="js/tresors.js?v=87"></script>
+<script src="js/musique.js?v=87"></script>
+<script src="js/spectacle.js?v=87"></script>
+<script src="js/collection.js?v=87"></script>
+<script src="js/coach.js?v=87"></script>
+<script src="js/repertoire.js?v=87"></script>
+<script src="js/bilan.js?v=87"></script>
+<script src="js/problemes-data.js?v=87"></script>
+<script src="js/problemes-themes.js?v=87"></script>
+<script src="js/problemes.js?v=87"></script>
+<script src="js/app.js?v=87"></script>
 </body>
 </html>

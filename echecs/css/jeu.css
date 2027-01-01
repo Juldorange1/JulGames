@@ -747,7 +747,7 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 #ecran-problemes { flex-direction: row; }
 .panneau-probleme { width: 440px; }
 .pb-niveaux { display: flex; gap: 6px; }
-.pb-niveaux button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; font-size: 17px; font-weight: 650; color: var(--texte, #e8e6e3); background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.pb-niveaux button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 1px; min-width: 0; font-size: 16px; font-weight: 650; color: var(--texte, #e8e6e3); background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; white-space: nowrap; }
 .pb-niveaux button.actif { border-color: var(--accent); color: var(--accent); }
 .pb-compte { font-size: 16px; font-weight: 400; color: var(--gris); }
 .pb-titre { font-size: 20px; font-weight: 700; }
@@ -878,16 +878,40 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 .sp-onglets, .sp-cats { display: flex; gap: 6px; margin: 6px 0 10px; }
 .sp-onglets button, .sp-cats button { flex: 1; padding: 8px 4px; font: inherit; font-size: 16px; color: inherit; background: var(--panneau); border: 2px solid var(--bord); border-radius: 10px; cursor: pointer; }
 .sp-onglets .actif, .sp-cats .actif { border-color: var(--accent); color: var(--accent); }
-.sp-cats button { font-size: 21px; padding: 4px 2px; } .sp-cats span { display: block; font-size: 16px; }
+.sp-page .sp-cats { margin: 0; } .sp-cats button { font-size: 22px; padding: 4px 0; min-width: 0; }
 .sp-page { height: 356px; display: flex; flex-direction: column; gap: 8px; }
 .sp-page p, .modale-contenu .sp-sous { margin: 0; font-size: 16px; } .sp-sous { color: var(--gris); } .sp-sous b { color: #fff; }
-.sp-album { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.sp-album { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .sp-album button { position: relative; height: 51px; font-size: 26px; color: #fff; background: color-mix(in srgb, var(--c) 14%, var(--panneau)); border: 2px solid var(--c); border-radius: 10px; cursor: pointer; padding: 0; }
 .sp-album button:hover { filter: brightness(1.25); }
 .sp-album button small { position: absolute; right: 3px; top: -1px; font-size: 16px; line-height: 1; color: #ffcf4a; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .sp-album button.inconnu { color: var(--gris); opacity: .5; font-size: 20px; }
 .sp-album button.choisi { box-shadow: 0 0 0 3px var(--accent); }
 .sp-album button.dore { background: linear-gradient(135deg, #6b4a10, #d9a02e, #6b4a10); }
+.sp-album button.diamant { background: linear-gradient(135deg, #2a6a80, #dffaff 50%, #7a5ab8); }
+.sp-album button > i { position: absolute; left: 0; bottom: 0; height: 5px; background: #ffcf4a; border-radius: 0 3px 3px 8px; }
+.sp-pages { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: auto; font-size: 17px; } .sp-pages .bouton { padding: 3px 20px; }
+.sp-frag { width: min(340px, 90%); margin: 2px auto; }
+.sp-objet.morceau { -webkit-mask: linear-gradient(to top, #000 var(--k), rgba(0,0,0,.18) var(--k)); mask: linear-gradient(to top, #000 var(--k), rgba(0,0,0,.18) var(--k)); }
+.sp-apercu { display: flex; justify-content: center; align-items: center; gap: 12px; height: 124px; max-width: 420px; margin: 0 auto 8px; border-radius: 14px; border: 2px solid var(--c); }
+.sp-apercu span { display: grid; place-items: center; width: 84px; height: 88px; font-size: 38px; border: 2px solid; border-radius: 12px; }
+.sp-damier { width: 192px; height: 96px; background: conic-gradient(var(--a) 25%, var(--b) 0 50%, var(--a) 0 75%, var(--b) 0) 0 0 / 48px 48px; border-radius: 4px; box-shadow: 0 6px 20px #0008; }
+.sp-bots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.sp-bots button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; font-size: 16px; line-height: 1.2; background: var(--panneau); border: 2px solid var(--bord); border-radius: 12px; cursor: pointer; }
+.sp-bots button:hover { border-color: var(--accent); } .sp-bots i { font-style: normal; font-size: 32px; line-height: 1.2; } .sp-bots .inconnu { opacity: .5; }
+.modale-boite:has(.sp-bots) { max-width: 760px; width: calc(100% - 24px); }
+/* habillage du jeu entier */
+.sp-menu-decor { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+body.habille { background: var(--fond); }
+body.habille .carte-menu { background: color-mix(in srgb, var(--panneau) 86%, transparent); box-shadow: 0 12px 34px rgba(0,0,0,.45); }
+body.habille .carte-menu:hover { background: var(--bord); }
+body.habille #ecran-accueil .note-moteur { align-self: center; padding: 4px 14px; background: color-mix(in srgb, var(--fond) 78%, transparent); border-radius: 10px; color: var(--texte); }
+body.habille #ecran-accueil .entete h1 { text-shadow: 0 2px 10px #000; }
+body.habille .accueil > *, body.habille .repertoire > *, body.habille .persos > * { --fonce: color-mix(in srgb, var(--fond2) 92%, transparent); background-color: var(--fonce); box-shadow: 0 0 0 8px var(--fonce); border-radius: 6px; }
+body.habille .carte-menu span:not(.carte-icone) { color: var(--texte); opacity: .88; }
+body.habille .entete { background: color-mix(in srgb, var(--fond) 74%, transparent); }
+.bots-crees { align-items: center; }
+body.habille-or .carte-menu { border-color: #ffcf4a; box-shadow: 0 0 26px #ffcf4a66; } body.habille-diamant .carte-menu { border-color: #c8f6ff; box-shadow: 0 0 34px #9fe8ffaa; }
 .sp-barre { position: relative; height: 24px; background: #14171b; border-radius: 12px; overflow: hidden; margin-top: 4px; }
 .sp-barre i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff9a2e, #ffe08a); border-radius: 12px; }
 .sp-barre span { position: relative; display: block; text-align: center; font-size: 16px; line-height: 24px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; }
@@ -915,4 +939,4 @@ body.lave-claire .case.claire:not(.echec), body.lave-foncee .case.foncee:not(.ec
 @keyframes sp-sort { from { transform: scale(0) rotate(-25deg); opacity: 0; } }
 @keyframes sp-tourne { to { transform: rotate(360deg); } }
 @keyframes sp-recu { 40% { transform: scale(1.1); filter: brightness(1.6); } }
-@media (max-width: 900px) { .sp-onglets { flex-wrap: wrap; } .sp-onglets button { flex: 1 1 45%; } .sp-cats { flex-wrap: wrap; } .sp-cats button { flex: 1 1 22%; } .sp-page { height: 430px; } .sp-album { grid-template-columns: repeat(6, 1fr); } .sp-album button { height: 39px; font-size: 21px; } .sp-mission { flex-wrap: wrap; font-size: 16px; } .sp-page:has(.sp-mission) { height: auto; } }
+@media (max-width: 900px) { .sp-onglets { flex-wrap: wrap; } .sp-onglets button { flex: 1 1 45%; } .sp-cats { gap: 3px; } .sp-cats button { font-size: 18px; } .sp-bots { grid-template-columns: repeat(3, 1fr); gap: 5px; } .sp-bots button { padding: 4px 2px; } .sp-bots i { font-size: 24px; } .sp-page { height: 430px; } .sp-album { grid-template-columns: repeat(6, 1fr); } .sp-album button { height: 39px; font-size: 21px; } .sp-mission { flex-wrap: wrap; font-size: 16px; } .sp-page:has(.sp-mission) { height: auto; } }

@@ -66,7 +66,7 @@ class SF {
 // valeur d'une ligne en centipions (mat = énorme)
 const val = (x) => (!x ? -99999 : x.mat !== null ? (x.mat > 0 ? 100000 - x.mat : -100000 - x.mat) : x.cp);
 const STD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-let PROF = 'nodes 1000000';
+const PROF = 'nodes ' + (process.env.PROF || 1000000), PROF_ADV = 'nodes ' + (process.env.PROF_ADV || 800000);
 
 // la réponse de l'adversaire doit être son MEILLEUR coup (ou un coup qui vaut exactement autant) :
 // la solution ne doit jamais passer par une faute de l'adversaire
@@ -115,7 +115,7 @@ async function construire(sfv, fen0, erreur, cache) {
     coups.push(b.coup); sol.push(b.coup);
     if (b.mat === 1) { mat = true; finale = 100000; break; }
     // réponse de l'adversaire
-    const r = await sfv.analyse(fen0, coups, 1, 'nodes 800000');
+    const r = await sfv.analyse(fen0, coups, 1, PROF_ADV);
     if (!r.length) { mat = true; break; }
     finale = -val(r[0]);
     coups.push(r[0].coup); sol.push(r[0].coup);
@@ -148,7 +148,7 @@ async function construire(sfv, fen0, erreur, cache) {
   return { sol, n, mat, trouve };
 }
 
-module.exports = { SF, adversaireJuste };
+module.exports = { SF, adversaireJuste, construire, val };
 if (require.main === module) (async () => {
   const sfj = new SF(1); await sfj.init();
   const sfv = new SF(Number(process.env.THREADS || 1)); await sfv.init();

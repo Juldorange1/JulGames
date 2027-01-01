@@ -28,8 +28,10 @@
     valse: { c: 1, rar: 2, sym: '💃', nom: 'Valse des rois', b: 132, r: 50, g: MIN, m: MIN, p: [0, 3, 4, 0, 5, 3, 4, 0], n: 'corde', a: ['piano', '0...2...3...'], l: ['corde', 0.5], bs: 'x...........', pc: 0 },
     choeur: { c: 1, rar: 3, sym: '👼', nom: 'Chœur céleste', b: 58, r: 48, g: MAJ, m: MAJ, p: [0, 4, 5, 3, 0, 2, 3, 4], n: 'voix', a: ['cloche', '0...1...2...3...'], l: ['voix', 0.35], bs: 'x...............', pc: 0 }
   };
+  Object.assign(THEMES, window.Tresors.musiques); // le grand coffre (js/tresors.js)
   // volume mesuré sur 24 s de chaque thème pour qu'aucun ne soit plus fort qu'un autre
-  const EGAL = { galaxie: 0.85, aurore: 0.96, cristal: 0.90, choeur: 1.23, cerisier: 0.66, ocean: 0.85, foret: 0.61, automne: 0.60, lofi: 0.72, orage: 1.11, palais: 1.63, valse: 1.58, jazz: 0.68, volcan: 0.90, orient: 0.80, bonbon: 0.63, bit8: 1.22, neon: 1.24 };
+  const EGAL = { galaxie: 0.85, aurore: 0.96, cristal: 0.90, choeur: 1.23, cerisier: 0.66, ocean: 0.85, foret: 0.61, automne: 0.60, lofi: 0.72, orage: 1.11, palais: 1.63, valse: 1.58, jazz: 0.68, volcan: 0.90, orient: 0.80, bonbon: 0.63, bit8: 1.22, neon: 1.24,
+    jungle: 1.19, plage: 0.65, dunes: 0.87, foire: 1.36, savane: 0.61, banquise: 0.85, koto: 0.95, ferme: 1.52, biblio: 1.74, farwest: 0.95, lutins: 1.22, frisson: 1.10, paris: 2.40, pirates: 1.78, ruche: 0.99, feerie: 0.71, glacier: 1.26, neonuit: 1.26, rock: 1.28, abysses: 1.29, apesanteur: 0.86, marche: 1.43, dragons: 1.14, mystere: 0.91, soleil: 1.45, berceuse: 0.65, horloge: 0.67, samba: 1.13, fugue: 1.26, eternite: 1.28, blues: 0.66, singularite: 1.05, nuages: 0.86, tango: 1.73 };
 
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12), pris = (l) => l[Math.floor(Math.random() * l.length)];
   const bruits = new WeakMap();
@@ -59,7 +61,14 @@
     corde: (c, d, f, t, l, v) => voix(c, d, f, t, { d: l * 0.9, att: 0.14, ext: 0.4, tenu: 1, v: v * 0.24, vib: 1, fc: 1900, osc: [['sawtooth', 1, 0.55, -5], ['sawtooth', 1, 0.55, 6]] }),
     voix: (c, d, f, t, l, v) => voix(c, d, f, t, { d: l, att: 0.25, ext: 0.7, tenu: 1, v: v * 0.3, vib: 1, fc: 1100, osc: [['sawtooth', 1, 0.5, -9], ['sawtooth', 1, 0.5, 8], ['sine', 1, 0.6]] }),
     synthe: (c, d, f, t, l, v) => voix(c, d, f, t, { d: 0.34, v: v * 0.34, fc: 2600, fc2: 500, osc: [['sawtooth', 1, 0.6, -7], ['sawtooth', 1, 0.6, 7]] }),
-    carre: (c, d, f, t, l, v) => voix(c, d, f, t, { d: 0.2, v: v * 0.22, fc: 4200, osc: [['square', 1, 1]] })
+    carre: (c, d, f, t, l, v) => voix(c, d, f, t, { d: 0.2, v: v * 0.22, fc: 4200, osc: [['square', 1, 1]] }),
+    koto: (c, d, f, t, l, v) => voix(c, d, f, t, { d: 1, v: v * 0.62, fc: Math.min(9000, f * 8), fc2: f * 1.2, osc: [['triangle', 1, 0.9], ['sawtooth', 1, 0.24, 7], ['sine', 3, 0.12]] }),
+    marimba: (c, d, f, t, l, v) => { voix(c, d, f, t, { d: 0.5, v: v * 0.8, osc: [['sine', 1, 1]] }); voix(c, d, f * 3.93, t, { d: 0.12, v: v * 0.22, osc: [['sine', 1, 1]] }); },
+    sifflet: (c, d, f, t, l, v) => voix(c, d, f, t, { d: l * 0.8, att: 0.05, ext: 0.18, tenu: 1, v: v * 0.3, vib: 1, osc: [['sine', 1, 1], ['sine', 2, 0.06]] }),
+    accordeon: (c, d, f, t, l, v) => voix(c, d, f, t, { d: l * 0.85, att: 0.05, ext: 0.14, tenu: 1, v: v * 0.2, fc: 2600, osc: [['sawtooth', 1, 0.5, -7], ['sawtooth', 1, 0.5, 8], ['square', 2, 0.12]] }),
+    orgue: (c, d, f, t, l, v) => voix(c, d, f, t, { d: l * 0.92, att: 0.03, ext: 0.16, tenu: 1, v: v * 0.26, osc: [['sine', 1, 1], ['sine', 2, 0.5], ['sine', 3, 0.22], ['sine', 4, 0.16]] }),
+    harpe: (c, d, f, t, l, v) => voix(c, d, f, t, { d: 1.7, v: v * 0.6, fc: Math.min(7000, f * 6), fc2: f * 1.4, osc: [['triangle', 1, 1], ['sine', 2, 0.18]] }),
+    cuivre: (c, d, f, t, l, v) => voix(c, d, f, t, { d: l * 0.82, att: 0.06, ext: 0.16, tenu: 1, v: v * 0.24, vib: 1, fc: 1500, osc: [['sawtooth', 1, 0.8, -3], ['sawtooth', 1, 0.3, 5]] })
   };
   const NAPPE = {
     doux: { fc: 1000, v: 0.1, osc: [['triangle', 1, 1, -4], ['triangle', 1, 0.8, 5]] }, large: { fc: 1300, v: 0.085, osc: [['sawtooth', 1, 0.4, -8], ['sawtooth', 1, 0.4, 8], ['sine', 1, 0.8]] },
