@@ -175,6 +175,16 @@
     victoire() { if (actif) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => note(f, 0.5, 0.06), i * 110)); },
     defaite() { if (actif) { note(392, 0.5, 0.06); setTimeout(() => note(330, 0.7, 0.06), 180); } },
     nulle() { if (actif) { note(440, 0.45, 0.05); setTimeout(() => note(440, 0.45, 0.04), 200); } },
+    // mode Spectacle : coup sourd (force 0 à 1) et petit carillon qui monte avec les suites
+    impact(f) {
+      if (!actif) return;
+      const c = contexte(); if (!c) return;
+      const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+      o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.28);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * f, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      o.connect(g); g.connect(sortie); o.start(t); o.stop(t + 0.45);
+    },
+    carillon(n) { if (actif) { const G = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760]; for (let i = 0; i < 3; i++) setTimeout(() => note(G[Math.min(9, Math.max(0, n - 2 + i))], 0.35, 0.045), i * 65); } },
     fin() { if (actif) note(523, 0.6, 0.08); }
   };
 })();

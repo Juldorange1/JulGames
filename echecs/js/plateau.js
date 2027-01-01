@@ -110,6 +110,7 @@
     // Pièces disparues (prises, explosions) : elles s'effacent avec un petit éclat.
     _animerPrises(ancienne) {
       if (!this.tCase) return;
+      if (this.sansEclat) { this.sansEclat = false; return; } // le mode Spectacle s'en occupe
       const depart = this.dernier && this.dernier.length === 2 ? this.dernier[0] : null;
       const parties = [], arrivees = [];
       for (let r = 0; r < this.lignes; r++) for (let c = 0; c < this.cols; c++) {

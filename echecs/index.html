@@ -11,7 +11,7 @@
    Vérifié au chargement, quand on revient sur la fenêtre (raccourci du Bureau) et toutes les 10 minutes ;
    pendant une partie ou un problème, on attend le retour au menu pour ne rien couper. */
 (function () {
-  var ICI = 84;
+  var ICI = 85;
   if (location.protocol === 'file:') return;
   function recharger(v) {
     var p = new URLSearchParams(location.search);
@@ -36,8 +36,8 @@
   setInterval(function () { verifier(false); }, 600000);
 })();</script>
 <script src="coi-serviceworker.js"></script>
-<link rel="stylesheet" href="css/jeu.css?v=84">
-<link rel="stylesheet" href="css/mobile.css?v=84">
+<link rel="stylesheet" href="css/jeu.css?v=85">
+<link rel="stylesheet" href="css/mobile.css?v=85">
 </head>
 <body>
 <div id="chargement" class="chargement">
@@ -56,9 +56,9 @@
       <button class="carte-menu principale" data-aller="jouer"><span class="carte-icone">▶</span><b>Jouer</b><span>Une partie d’échecs contre tes bots ou à deux.</span></button>
       <button class="carte-menu" id="btn-problemes"><span class="carte-icone">🧩</span><b>Problèmes</b><span>Trouve toute la suite gagnante, de vraies erreurs de parties.</span></button>
     </div>
-    <div class="ligne-boutons centre"><button class="bouton" id="btn-reprendre">Reprendre la partie en cours</button><button class="bouton" id="btn-quitter" title="Fermer Perfect Chess">⏻ Quitter</button></div>
+    <div class="ligne-boutons centre"><button class="bouton" id="btn-reprendre">Reprendre la partie en cours</button><button class="bouton bouton-spectacle" title="Animations surprises pendant les parties et les problèmes (facultatif)">🎆 Mode Spectacle</button><button class="bouton" id="btn-quitter" title="Fermer Perfect Chess">⏻ Quitter</button></div>
     <div class="note-moteur centre" id="note-moteur"></div>
-    <div class="note-moteur centre">Version 84</div>
+    <div class="note-moteur centre">Version 85</div>
   </div>
 </section>
 
@@ -114,7 +114,7 @@
       <button class="bouton" id="pb-precedent" title="Problème précédent (touche ←)">◀ Précédent</button>
       <button class="bouton principal" id="pb-suivant" title="Problème suivant (touche →)">Suivant ▶</button>
     </div>
-    <div class="pb-boutons"><button class="bouton" data-aller="accueil">☰ Menu</button><button class="bouton" id="pb-effacer-reperes" title="Efface toutes les flèches et cases marquées au clic droit (touche Échap)">🧹 Effacer mes traits</button></div>
+    <div class="pb-boutons"><button class="bouton" data-aller="accueil">☰ Menu</button><button class="bouton" id="pb-effacer-reperes" title="Efface toutes les flèches et cases marquées au clic droit (touche Échap)">🧹 Effacer mes traits</button><button class="bouton bouton-spectacle" title="Mode Spectacle : animations surprises (facultatif)">🎆</button></div>
   </aside>
 </section>
 
@@ -222,13 +222,14 @@
         <button class="bouton" id="btn-vue-reprendre">↺ Reprendre la partie d’ici</button>
       </div>
     </div>
-    <div class="liste-coups" id="coups-partie"></div>
+    <div class="pli-coups" id="pli-partie"><button class="bouton pli-bouton" title="Afficher ou cacher les coups joués"></button><button class="bouton bouton-spectacle" title="Mode Spectacle : animations surprises (facultatif)">🎆 Spectacle</button><div class="pli-liste"><div class="liste-coups" id="coups-partie"></div><div class="pli-pages"></div></div></div>
     <div class="nav-bilan" id="nav-partie">
       <button class="bouton" data-nav="debut" title="Début (↑)">⏮</button>
       <button class="bouton" data-nav="prec" title="Coup précédent (←)">◀</button>
       <button class="bouton" data-nav="suiv" title="Coup suivant (→)">▶</button>
       <button class="bouton" data-nav="fin" title="Position actuelle (↓)">⏭</button>
     </div>
+    <div class="pousse"></div>
     <div class="ligne-plus">
       <button class="bouton bouton-effacer" id="btn-effacer-reperes" title="Efface toutes les flèches et cases marquées au clic droit (touche Échap)">🧹 Effacer</button>
       <button class="bouton" id="btn-enregistrer-partie" title="Ranger cette partie dans un dossier de « Mes parties »">💾 Enregistrer</button>
@@ -276,7 +277,7 @@
       <canvas id="graphe-bilan" class="graphe"></canvas>
       <div class="commentaire" id="bilan-commentaire"></div>
       <button class="bouton bouton-coach large" id="btn-bilan-coach" title="Le coach explique en détail le meilleur coup de cette position">🎓 Pourquoi ? Le coach explique ce coup</button>
-      <div class="liste-coups" id="coups-bilan"></div>
+      <div class="pli-coups" id="pli-bilan"><button class="bouton pli-bouton" title="Afficher ou cacher les coups joués"></button><div class="pli-liste"><div class="liste-coups" id="coups-bilan"></div><div class="pli-pages"></div></div></div>
     </div>
     <div class="nav-bilan">
       <button class="bouton" data-nav="debut" title="Début (touche ↑)">⏮</button>
@@ -300,21 +301,22 @@
 <div id="modale" class="modale cachee"><div class="modale-boite" id="modale-boite"></div></div>
 <div id="bulle" class="bulle cachee"></div>
 
-<script src="js/bots.js?v=84"></script>
-<script src="js/pieces-svg.js?v=84"></script>
-<script src="js/pieces.js?v=84"></script>
-<script src="js/config.js?v=84"></script>
-<script src="js/savoir.js?v=84"></script>
-<script src="js/regles.js?v=84"></script>
-<script src="js/moteur.js?v=84"></script>
-<script src="js/son.js?v=84"></script>
-<script src="js/plateau.js?v=84"></script>
-<script src="js/coach.js?v=84"></script>
-<script src="js/repertoire.js?v=84"></script>
-<script src="js/bilan.js?v=84"></script>
-<script src="js/problemes-data.js?v=84"></script>
-<script src="js/problemes-themes.js?v=84"></script>
-<script src="js/problemes.js?v=84"></script>
-<script src="js/app.js?v=84"></script>
+<script src="js/bots.js?v=85"></script>
+<script src="js/pieces-svg.js?v=85"></script>
+<script src="js/pieces.js?v=85"></script>
+<script src="js/config.js?v=85"></script>
+<script src="js/savoir.js?v=85"></script>
+<script src="js/regles.js?v=85"></script>
+<script src="js/moteur.js?v=85"></script>
+<script src="js/son.js?v=85"></script>
+<script src="js/plateau.js?v=85"></script>
+<script src="js/spectacle.js?v=85"></script>
+<script src="js/coach.js?v=85"></script>
+<script src="js/repertoire.js?v=85"></script>
+<script src="js/bilan.js?v=85"></script>
+<script src="js/problemes-data.js?v=85"></script>
+<script src="js/problemes-themes.js?v=85"></script>
+<script src="js/problemes.js?v=85"></script>
+<script src="js/app.js?v=85"></script>
 </body>
 </html>

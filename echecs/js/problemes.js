@@ -187,6 +187,7 @@
       this.premove = null; this.plateau.marquerPremove(null);
       this.partie = new window.Regles.Partie(window.Config.variante(), pb.f, []);
       this.plateau.retourner(pb.joueur === 'b');
+      if (!garder) setTimeout(() => { if (this.pb === pb && window.App.ecranActuel === 'problemes') window.Spectacle.nouveau(this.plateau); }, 90);
       this.plateau.effacerFleches();
       this.plateau.effacerReperes();
       this.etat = 'reponse';
@@ -212,10 +213,15 @@
       this.autoriser();
     },
 
-    jouer(uci) {
+    // qui : 'moi', 'adversaire', ou 'faux' (mauvais coup, bientôt repris : pas de mise en scène)
+    jouer(uci, qui) {
       const p = this.partie;
-      const prise = this.estPrise(uci);
+      const prise = this.estPrise(uci), camp = p.trait();
       if (!p.jouer(uci)) return false;
+      if (window.Spectacle.actif()) {
+        if (qui === 'faux') window.Spectacle.faux(this.plateau, uci.slice(2, 4));
+        else window.Spectacle.coup(this.plateau, { uci, prise, echec: p.echec(), mat: p.echec() && !p.legaux().length, roque: /^O-O/.test(p.sansEn[p.sansEn.length - 1] || ''), promo: uci.length > 4, camp, moi: qui === 'moi' ? true : undefined });
+      }
       if (p.echec()) window.Son.echec();
       else if (prise) window.Son.prise();
       else if (/^O-O/.test(p.sansEn[p.sansEn.length - 1] || '')) window.Son.roque();
@@ -282,7 +288,8 @@
       this.barreAide = false;
       if (uci === attendu || this.matAussi(uci, dernier)) {
         this.jugerCoup(this.k, !avecBarre);
-        this.jouer(uci);
+        this.jouer(uci, 'moi');
+        window.Spectacle.juste(this.plateau, uci.slice(2, 4), lire().serie);
         this.k++;
         if (this.k >= this.sol.length) { this.reussi(); return; }
         this.message('✔ Juste ! Continue…', 'ok');
@@ -294,7 +301,7 @@
       }
       const san = this.sanDe(uci);
       this.etat = 'erreur';
-      if (!this.jouer(uci)) { this.etat = 'joue'; this.autoriser(); return; }
+      if (!this.jouer(uci, 'faux')) { this.etat = 'joue'; this.autoriser(); return; }
       this.jugerCoup(this.k, false);
       this.plateau.bloquer();
       if (this.k === 0) {
@@ -346,8 +353,9 @@
       if (!d.jours.includes(aujourdhui())) d.jours.push(aujourdhui());
       ecrire(d);
       const gain = Math.round(d.elo) - Math.round(this.eloDebut);
-      if (premier) { window.Son.victoire(); this.plateau.feuDeJoie(); }
+      if (premier) { window.Son.victoire(); if (!window.Spectacle.actif()) this.plateau.feuDeJoie(); }
       else window.Son.fin();
+      if (!(this.partie.echec() && !this.partie.legaux().length)) window.Spectacle.victoire(this.plateau, premier ? 'Sans faute !' : 'Résolu !');
       const th = this.pb.themes.map((t) => THEME[t].sym + ' ' + THEME[t].nom).join(', ');
       this.message((premier ? '🏆 Résolu sans faute ni aide !' : '✔ Résolu (avec ' + (this.rate ? 'des erreurs' : 'de l’aide') + ' : ↺ Refaire pour le réussir sans faute).') +
         ' Cote ' + Math.round(d.elo) + (gain ? ' (' + (gain > 0 ? '+' : '−') + Math.abs(gain) + ')' : '') + '.' + (th ? ' Thème : ' + th + '.' : ''), premier ? 'ok' : '');
