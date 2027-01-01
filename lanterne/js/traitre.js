@@ -70,7 +70,7 @@ const surpris = (M, p, q) => !!(q.tr && p.robot && M.tra && q.de !== p.id && M.T
     for (const p of this.j) if (p.robot && !p.dem && this.estTra(p)) { const l = this.j.filter(q => q !== p && !this.estTra(q)); if (l.length && l.every(q => sait(q, p))) { p.dem = 1; if (this.nCo) this.nCo.dem = (this.nCo.dem || 0) + 1; } }
   },
   /* en est-il sûr ? Il l'a vu poser un piège, ou lui seul est louche et l'est vraiment beaucoup. Un doute ne suffit jamais */
-  sur9(p, q) { const S = this.sus || {}, s = S[p.id + '>' + q.id] || 0, ch = p.role === 'chasse'; if ((this.pre || {})[p.id + '>' + q.id]) return s >= (ch ? .3 : TRAITRE.mefie); if (s < TRAITRE.sur * (this.nTra > 1 ? 1.6 : 1)) return false; return this.nTra > 1 || !this.j.some(r => r !== p && r !== q && (S[p.id + '>' + r.id] || 0) > s * .45); },
+  sur9(p, q) { const S = this.sus || {}, s = S[p.id + '>' + q.id] || 0, ch = p.role === 'chasse'; if ((this.pre || {})[p.id + '>' + q.id]) return true; /* il l'a vu de ses yeux */ if (s < TRAITRE.sur * (this.nTra > 1 ? 1.6 : 1)) return false; return this.nTra > 1 || !this.j.some(r => r !== p && r !== q && (S[p.id + '>' + r.id] || 0) > s * .45); },
   /* ce bot se méfie-t-il de ce joueur ? Il l'a vu poser un piège, ou a reçu trop de coups de lui */
   mefie(p, q) { return this.sur9(p, q); },
   /* faut-il relever celui-là ? Plus un bot l'a vu faire de mauvais coups, plus il risque de le laisser à terre. Décidé une fois par chute, avec la même règle pour tous */
@@ -113,7 +113,7 @@ const surpris = (M, p, q) => !!(q.tr && p.robot && M.tra && q.de !== p.id && M.T
   },
   action(p, a) {
     if (a.t !== 'piege') return this.avecAmis(() => act0.call(this, p, a)); if (!this.estTra(p) || (p.robot ? p.traR > 0 : actif(this, p, 'piege')) || p.tombe) return; const l = piegeIci(this, a.x, a.y, p); if (!l) { this.tous({ t: 'msg', k: 'piegeNon', p: p.id }); if (p.robot) p.traR = .6; return; }
-    for (const q of this.j) if (q !== p && q.robot && !q.tombe && dist(q.x, q.y, p.x, p.y) < 430 && voit(this, q, p.x, p.y)) { this.soupcon(q, p, .4); (this.pre = this.pre || {})[q.id + '>' + p.id] = 1; } else if (q !== p && !q.robot && !q.tombe && dist(q.x, q.y, p.x, p.y) < 460 && this.L.vue(q.x, q.y, p.x, p.y)) (p.vuP = p.vuP || {})[q.id] = 1;
+    for (const q of this.j) if (q !== p && q.robot && !q.tombe && dist(q.x, q.y, p.x, p.y) < 430 && this.L.vue(q.x, q.y, p.x, p.y)) { /* comme une personne, un bot voit tout ce qui l'entoure */ this.soupcon(q, p, .4); (this.pre = this.pre || {})[q.id + '>' + p.id] = 1; } else if (q !== p && !q.robot && !q.tombe && dist(q.x, q.y, p.x, p.y) < 460 && this.L.vue(q.x, q.y, p.x, p.y)) (p.vuP = p.vuP || {})[q.id] = 1;
     /* ceux qui l'ont croisé près d'ici il y a peu s'en souviendront */ { const tem = {}; for (const q of this.j) if (q.robot && q !== p) { const v = this.j.filter(t => t !== q && this.T - ((this.croise || {})[q.id + '>' + t.id] ?? -99) < 5 && dist(t.x, t.y, a.x, a.y) < 520).map(t => t.id); if (v.length) tem[q.id] = v; } for (const o of l) o.tem = tem; }
     this.pieges.push(...l); if (p.robot) p.traR = TRAITRE.rech; else this.buffer(p, 'piege', TRAITRE.rech * VIT); p.nPi = (p.nPi || 0) + 1; this.tous({ t: 'piegeP', l: l.map(({ tem, par, de, ...o }) => o) }); this.fx('faille', l[0].x, l[0].y);
   },
@@ -134,7 +134,7 @@ const surpris = (M, p, q) => !!(q.tr && p.robot && M.tra && q.de !== p.id && M.T
   /* une proie : quelqu'un d'affaibli, sans témoin */
   Robot.prototype.proie = function (M, p) { /* jamais son complice */ const bas = k => k.tombe && !M.allie(p, k), V = M.j.filter(q => !M.allie(p, q) && !q.tombe).map(q => [dist(q.x, q.y, p.x, p.y), q]).sort((a, b) => a[0] - b[0]); if (!V.length || p.pv < p.pvm * .35 && !(p.robot && M.j.some(bas))) return null; const [d, q] = V[0], occupe = M.mo.some(m => !m.dort && m.k !== 'rival' && dist(m.x, m.y, q.x, q.y) < 240); /* il n'attaque que s'il est sûr de gagner : l'autre est plus mal en point, ou déjà occupé */ if (p.pv / p.pvm < q.pv / q.pvm * .8 && !occupe && !M.j.some(bas)) return null; /* quelqu'un est à terre : il s'en prend à celui qui vient le relever */ if (d < 430 && M.j.some(k => bas(k) && dist(k.x, k.y, q.x, q.y) < 500)) return q; /* un bot traître ne se dévoile que pour achever quelqu'un de très affaibli et seul */ if (p.robot) return d < 300 && q.pv < q.pvm * TRAITRE.achever && !M.j.some(v => !M.allie(p, v) && v !== q && !v.tombe && (dist(v.x, v.y, q.x, q.y) < 420 || M.L.vue(v.x, v.y, p.x, p.y))) ? q : null; return d < 430 && (this.aud || q.pv < q.pvm * .6) && !(V[1] && dist(V[1][1].x, V[1][1].y, q.x, q.y) < TRAITRE.seul) ? q : null; };
   /* quelqu'un le voit-il, ou est-il assez près pour le surprendre ? */
-  Robot.prototype.temoin = (M, p) => M.j.some(q => { if (M.allie(p, q) || q.tombe) return false; return dist(q.x, q.y, p.x, p.y) < 200 || voit(M, q, p.x, p.y); });
+  Robot.prototype.temoin = (M, p) => M.j.some(q => { if (M.allie(p, q) || q.tombe) return false; const d = dist(q.x, q.y, p.x, p.y); return d < 200 || d < 460 && M.L.vue(q.x, q.y, p.x, p.y) || voit(M, q, p.x, p.y); });
   Object.assign(Robot.prototype, {
     /* il garde ses soins pour lui, et jamais quand quelqu'un est à terre */
     veutPouvoir(M, p, m) { if (M.estTra(p) && p.robot && !this.feint && sortDe(p)[3] === 's') return p.pv < p.pvm * .45 && !M.j.some(q => aTerre(q) && !M.allie(p, q)); return ve0.call(this, M, p, m); },

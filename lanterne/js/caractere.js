@@ -66,7 +66,7 @@ Object.assign(Monde.prototype, {
     /* de temps en temps, il part voir ailleurs, traître ou pas */
     if (T > (this.tLib ??= T + 10 + n() * 15)) { this.tLib = T + 22 + n() * 18; if (n() < C.libre && !bas) p.libT = T + 8 + n() * 9; }
     /* par moments, il laisse les sceaux et l'escalier aux autres : surtout un traître, et un Chasseur qui a mieux à faire */
-    if (T > (this.tMo ??= T + 4 + n() * 6)) { this.tMo = T + 9 + n() * 9; this.mou = M.tEt < 75 * VIT && p.role !== 'fuite' && n() < C.mou + (t ? TRAITRE.mouT : p.role === 'chasse' ? TRAITRE.mouC : 0); } if (M.tEt > 80 * VIT) this.mou = false;
+    if (T > (this.tMo ??= T + 4 + n() * 6)) { this.tMo = T + 9 + n() * 9; this.mou = M.tEt < 45 * VIT && p.role !== 'fuite' && n() < C.mou + (t ? TRAITRE.mouT : p.role === 'chasse' ? TRAITRE.mouC : 0); } if (M.tEt > 50 * VIT) this.mou = false; /* les Veilleurs approchent : plus personne ne flâne */
     if (bas) { if (this.act) this.act = p.act = null; } else { const a = this.humeur(M, p); if (a && a.k === 'enerve') return this.but = { x: a.q.x, y: a.q.y, r: 110 }; }
     if (t) {
       if (!bas && !(this.act && this.act.k === 'perdu')) { const a = this.coup(M, p); if (a && a.k === 'embus') return this.but = { x: a.q.x, y: a.q.y, r: 90 }; if (a && a.k === 'piege' && this.pl) return this.but = { x: this.pl.x, y: this.pl.y, pi: 1 }; }
@@ -89,7 +89,7 @@ Object.assign(Monde.prototype, {
     if (M.tra && p.robot && M.T > (this.tMal || 0)) { this.tMal = M.T + 2.5; this.oubli = this.hz.n() < peDe(p).mal * .1; }
     const I = jo0.call(this, M, p, dt); if (M.tra && this.cib && this.cib.k === 'rival') p.exp9 = M.T; if (!M.tra || !p.robot || p.tombe) return I;
     /* hors du danger, il s'arrête un instant et regarde autour de lui, comme quelqu'un qui cherche son chemin */
-    if (this.cib || this.act && this.act.k !== 'piege' || I.dash || M.j.some(q => q.tombe) || M.mode === 'veillee') { this.hes = 0; return I; }
+    if (this.cib || this.act && this.act.k !== 'piege' || I.dash || M.tEt > 55 * VIT || M.j.some(q => q.tombe) || M.mode === 'veillee') { this.hes = 0; return I; }
     if ((this.tHe = (this.tHe ?? 3) - dt) < 0) { this.tHe = 2.5 + this.hz.n() * 5; this.hes = (.25 + this.hz.n() * .75) * peDe(p).pause; this.aH = I.a + (this.hz.n() - .5) * 3; }
     if (this.hes > 0) { this.hes -= dt; if (!this.menaces(M, p).length) { I.dx = I.dy = 0; I.a += borne(angDiff(I.a, this.aH), -dt * 7, dt * 7); this.I.a = I.a; } } return I;
   };

@@ -33,7 +33,7 @@ const ALTER = {
 };
 const BENED = { f: { nom: 'Force', c: '#ffb457', desc: '+10 % de dégâts' }, r: { nom: 'Vie', c: '#ff7f9a', desc: '+10 % de vie' }, s: { nom: 'Vitesse', c: '#aef0c0', desc: '+4 % de vitesse' } };
 const infNeuf = () => ({ niv: 1, xp: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0, salles: 0 });
-const ETAGE_MAX = 9999;
+const ETAGE_MAX = 9999, /* départ libre, mais jamais plus de 15 étages au-delà du plus profond déjà atteint */ DEP_PLUS = 15, depMax = d => Math.min(ETAGE_MAX, Math.max(1, d.max || 1, d.camp || 1) + DEP_PLUS);
 /* une rareté est trop faible à partir de cinq crans sous la moins rare de ses armes */
 const CRANS_R = 5, tropFaible = (r, l) => r <= Math.min(...l.filter(Boolean).map(a => a.r || 0)) - CRANS_R;
 const valEtage = P => 100 * (1 + .1 * (P - 1));

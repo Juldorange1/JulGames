@@ -17,7 +17,7 @@ Object.assign(ICO, {
 });
 const ARMES9 = {
   trident: { nom: 'Trident', c: '#6fe0d8', dmg: 27, cd: .46, portee: 158, larg: 14, dif: 2, desc: 'Trois pointes qui s’écartent en éventail. De loin, une seule touche ; tout près, les trois.', art: 'Colle-toi au monstre pour planter les trois pointes, puis esquive.' },
-  gravite: { nom: 'Orbe noir', c: '#b07aff', dmg: 92, cd: .5, dif: 2, desc: 'Une boule lente qui attire les monstres. Appuie encore : elle implose et blesse tout ce qu’elle a ramassé.', art: 'Laisse-la traverser tout le groupe avant de la faire imploser.' },
+  gravite: { nom: 'Orbe noir', c: '#b07aff', dmg: 92, cd: .5, dif: 2, desc: 'Une boule lente qui attire les monstres. Appuie encore : elle implose et blesse tout ce qu’elle a ramassé.', art: 'Elle prend toute sa force après une demi-seconde de vol.' },
   prisme: { nom: 'Prisme', c: '#ff9ae8', dmg: 42, cd: .6, portee: 420, dif: 2, desc: 'Un éclair qui traverse tout et rebondit quatre fois. Chaque rebond : +45 % de dégâts.', art: 'Vise le mur pour que le dernier rebond passe par le monstre.' },
   graines: { nom: 'Graines carnivores', c: '#8fe04a', dmg: 32, cd: .55, dif: 1, desc: 'Plante jusqu’à trois fleurs à tes pieds. Elles mordent les monstres proches, et de plus en plus fort en grandissant.', art: 'Plante-les tôt, puis fais venir les monstres à elles.' },
   meteore: { nom: 'Météore', c: '#ff8440', dmg: 118, cd: .5, charge: .95, dif: 3, desc: 'Maintiens pour appeler un rocher du ciel, relâche pour le faire tomber où tu vises. Il met une demi-seconde à arriver.', art: 'Relâche pile à la fin de la charge : dégâts ×1,35.' },
@@ -56,7 +56,7 @@ const ATT9 = {
       arc: (po, ar, g) => { for (const m of this.mo.slice()) if (dansArc(m, a.x, a.y, a.a, po, ar) && voit(m)) g(m); },
       renv: (po, ar) => { for (const b of this.tirs) if (!b.ami && dist(b.x, b.y, a.x, a.y) < po + 14 && Math.abs(angDiff(a.a, Math.atan2(b.y - a.y, b.x - a.x))) < ar / 2 + .2) this.renvoyer(b, a.a, p); } });
   },
-  imploser(b) { this.fx('implose', b.x, b.y, { r: 124 }); this.danger({ ami: 1, x: b.x, y: b.y, r: 124, t: .02, d: .05, k: 'implose', mo: b.dmg, pj: b.p, arme: 'gravite', pw: b.w }); },
+  imploser(b) { this.fx('implose', b.x, b.y, { r: 124 }); this.danger({ ami: 1, x: b.x, y: b.y, r: 124, t: .02, d: .05, k: 'implose', /* elle grossit en volant : toute sa force après une demi-seconde */ mo: b.dmg * (.3 + .7 * Math.min(1, (b.ag || 0) / .5)), pj: b.p, arme: 'gravite', pw: b.w }); },
   /* carte : un effet de plus à l'impact */
   carte9(b, m) { const p = this.j.find(q => q.id === b.p); if (b.eff === 1) this.danger({ ami: 1, x: b.x, y: b.y, r: 82, t: .02, d: .05, k: 'bombe', mo: b.dmg * .8, pj: b.p, arme: 'cartes', pw: b.w }); else if (b.eff === 3 && p) this.soigne(p, 3); },
   /* une bulle éclate : ses voisines suivent, chacune un peu plus fort */
@@ -64,7 +64,7 @@ const ATT9 = {
   majTirs(dt) {
     const L = this.L, piques = {}, orbes = this.tirs.filter(b => b.k === 'gravite');
     for (const b of this.tirs) {
-      if (b.k === 'gravite') { for (const m of this.mo) { if (m.nt || MONSTRES[m.k].boss || m.k === 'veilleur') continue; const d = dist(m.x, m.y, b.x, b.y); if (d > 165 || d < 8 || !L.vue(b.x, b.y, m.x, m.y)) continue; const v = 235 * 24 / (m.r + 8) * dt, k = Math.min(1, v / d); m.x += (b.x - m.x) * k; m.y += (b.y - m.y) * k; L.pousse(m, Math.min(m.r, 40)); m.chasse = 1; } }
+      if (b.k === 'gravite') { b.ag = (b.ag || 0) + dt; for (const m of this.mo) { if (m.nt || MONSTRES[m.k].boss || m.k === 'veilleur') continue; const d = dist(m.x, m.y, b.x, b.y); if (d > 165 || d < 8 || !L.vue(b.x, b.y, m.x, m.y)) continue; const v = 235 * 24 / (m.r + 8) * dt, k = Math.min(1, v / d); m.x += (b.x - m.x) * k; m.y += (b.y - m.y) * k; L.pousse(m, Math.min(m.r, 40)); m.chasse = 1; } }
       else if (b.k === 'plante') { b.age += dt; b.tm -= dt; if (b.tm <= 0) { let q = null, qd = 1e9; for (const m of this.mo) { if (m.nt || m.pote || m.k === 'veilleur') continue; const d = dm(m, b.x, b.y) - m.r; if (d < 138 && d < qd && vueM(L, m, b.x, b.y)) { q = m; qd = d; } } if (q) { b.tm = .62; const v = presM(q, b.x, b.y); this.frapper(q, b.dmg * (.7 + Math.min(1.1, b.age * .18)), this.j.find(p => p.id === b.p), { x: b.x, y: b.y, kb: 0, k: 'graines', w: b.w }); this.fx('croque', b.x, b.y, { a: Math.atan2(v.y - b.y, v.x - b.x), l: Math.round(dist(v.x, v.y, b.x, b.y)) }); } else b.tm = .08; } }
       else if (b.k === 'bulle') { const f = Math.exp(-dt * 2.1); b.vx *= f; b.vy *= f; for (const m of this.mo) if (!m.nt && !m.dort && dm(m, b.x, b.y) < b.r + m.r) { this.eclater(b); break; } }
       else if (b.k === 'vive') { const p = this.j.find(q => q.id === b.p); if (p && !p.tombe) { const v = 520, a = Math.atan2(b.vy, b.vx), n = a + borne(angDiff(a, p.a), -8 * dt, 8 * dt); b.vx = Math.cos(n) * v; b.vy = Math.sin(n) * v; } b.dmg *= 1 + dt * .5; b.tm -= dt; if (b.tm <= 0) { b.tm = .55; b.touches = null; } }

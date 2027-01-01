@@ -26,6 +26,7 @@ function majJoueur(M, p, I, dt, act) {
   /* une seule arme à la fois : celle qu'on tient ou qu'on charge garde la main jusqu'à ce qu'on la lâche */
   /* celui qui porte la flamme a les mains prises */ const porte = !!M.ballon && M.ballon.p === p.id, tirs = [I.tir, I.tir2, I.tir3].map(q => !!q && !porte), prise = i => { const h = p.h[i], A = p.armes[i]; return !!A && (tirs[i] || h.g || h.ph !== undefined || A.k === 'aimant' && h.t || h.ch > 0 && !!ARMES[A.k].charge); };
   if (p.actM >= 0 && !prise(p.actM)) p.actM = -1; if (!(p.actM >= 0)) p.actM = [0, 1, 2].findIndex(prise); if (p.actM >= 0) tirs.forEach((q, i) => { if (i !== p.actM) tirs[i] = false; });
+  /* combien chaque arme sert vraiment, surtout ces derniers temps */ if (p.actM >= 0 && tirs[p.actM]) { p.usM = p.actM; p.usT = .8; } if ((p.usT = (p.usT || 0) - dt) > 0 && p.armes[p.usM]) { const A = p.armes[p.usM]; A.us = (A.us || 0) + dt; if (A.us > 60) for (const q of p.armes) if (q) q.us = (q.us || 0) / 2; }
   let v = V_J * (1 + Math.min(.16, p.serie * .008)) * p.s.vit * p.k.vit * (1 + .04 * p.ben.s) * (actif(M, p, 'elan') ? 1.33 : 1) * (actif(M, p, 'phase') ? 1.45 : 1) * (actif(M, p, 'lent') ? .64 : 1) * (M.muts && M.a('course') ? 1.2 : 1) * (porte ? DUEL.porte : 1);
   p.h.forEach((h, i) => { const A = p.armes[i]; if (!A) return; if (h.ch > 0 && ARMES[A.k].charge) v *= A.k === 'marteau' ? .7 : A.k === 'aiguille' ? .5 : .85; if (h.g) v *= .7; if (A.k === 'aimant' && h.t) v *= .85; if (tirs[i] && (A.k === 'flammes' || A.k === 'lentille')) v *= .85; }); if (p.tp > 0) v *= .6; if (p.sang) v *= .62;
   const L = M.L, eau = L.eau[L.id(caseDe(p.x), caseDe(p.y))]; p.eau = !!eau; if (eau) v *= .75;
@@ -58,7 +59,8 @@ function majJoueur(M, p, I, dt, act) {
 }
 /* une arme trouvée va dans une main libre, sinon elle remplace la moins bonne ; à égalité, celle qu'on n'utilise pas */
 const armeSol = (M, p) => { let b = null, bd = 150; for (const o of M.objets) if (o.k === 'arme' && o.de !== p.id) { const d = dist(o.x, o.y, p.x, p.y); if (d < bd) { bd = d; b = o; } } return b && !p.armes.some(a => a && a.k === b.a) && p.armes.length >= nbMains(p) && p.armes[1] ? b : null; };
-function mainRemplacee(p) { if (!p.armes[1]) return 1; if (p.armes.length < nbMains(p)) return p.armes.length; const V = p.armes.map(valArme), m = Math.min(...V) * 1.02, l = V.map((v, i) => i).filter(i => V[i] <= m); return l.find(i => i !== p.derM) ?? l[0]; }
+function mainRemplacee(p) { if (!p.armes[1]) return 1; if (p.armes.length < nbMains(p)) return p.armes.length; const V = p.armes.map(valArme), U = p.armes.map(a => a.us || 0), T = U.reduce((a, b) => a + b, 0);
+  /* l'arme qui sert nettement le plus n'est jamais celle qu'on remplace */ if (!p.robot && T > 6) { const g = U.findIndex(u => u > T * .6); if (g >= 0) V[g] = Infinity; } const m = Math.min(...V) * 1.02, l = V.map((v, i) => i).filter(i => V[i] <= m); return l.sort((a, b) => U[a] - U[b])[0]; }
 /* téléporteur allumé */
 const estRelais = o => o.k === 'balise' && !!o.on;
 /* perte de vie sans choc (sangsue, griffes) */
@@ -79,7 +81,7 @@ function attaquer(M, p, i, feu, dt, act) {
   /* fil : le crochet et le fil vivent chez l'hôte ; un appui plante, le suivant referme */
   if (k === 'fil') { const b = M.tirs.find(q => q.k === 'ancre' && q.p === p.id); h.t = b ? 1 : 0; if (neuf && h.cd <= 0) { h.cd = (b ? W.cd : .12) * cad; tire(b ? { ph: 1 } : {}); } return; }
   /* orbe noir : un appui le lance, le suivant le fait imploser */
-  if (k === 'gravite') { const b = M.tirs.find(q => q.k === 'gravite' && q.p === p.id); h.t = b ? 1 : 0; if (neuf && h.cd <= 0) { h.cd = (b ? W.cd : .16) * cad; tire(b ? { ph: 1 } : {}); } return; }
+  if (k === 'gravite') { const b = M.tirs.find(q => q.k === 'gravite' && q.p === p.id); h.t = b ? 1 : 0; h.la = (h.la || 0) - dt; /* la recharge est entière à chaque lancer : la jeter contre un mur ne fait rien gagner */ if (neuf && (b ? h.la <= 0 : h.cd <= 0)) { h.cd = W.cd * cad; h.la = .16; tire(b ? { ph: 1 } : {}); } return; }
   /* javelot : planté quelque part, il faut aller le chercher */
   if (k === 'javelot') {
     if (h.out > 0) { h.out -= dt; const b = M.tirs.find(q => q.k === 'javelot' && q.p === p.id); if (b && h.out < 2.6 && Math.abs(b.vx) + Math.abs(b.vy) < 1 && dist(b.x, b.y, p.x, p.y) < 38) { h.out = h.t = 0; h.s = Math.min(5, h.s + 1); h.cd = .08; act({ t: 'prend', k, v: h.s }); } else if (h.out <= 0) { h.t = 0; h.s = 0; h.cd = .5; act({ t: 'prend', k, v: 0 }); } return; }
@@ -199,7 +201,7 @@ function recevoirJoueur(M, p, e, act) {
   else if (e.t === 'fusee') p.fusees = Math.min(4, p.fusees + e.v);
   else if (e.t === 'prends') {
     /* même arme : elles fusionnent (+1 niveau). Sinon elle va dans la main choisie, et l'ancienne tombe au sol */
-    const N = { k: e.k, n: e.n, r: e.r || 0, w: e.w || [], p: 0 }, ici = p.armes.findIndex(a => a && a.k === e.k); let s = mainRemplacee(p);
+    const N = { k: e.k, n: e.n, r: e.r || 0, w: e.w || [], p: 0, us: Math.max(0, ...p.armes.map(a => a && a.us || 0)) / 2 }, ici = p.armes.findIndex(a => a && a.k === e.k); let s = mainRemplacee(p);
     if (ici >= 0) { const v = p.armes[ici]; s = ici; if (v.r > N.r) { N.r = v.r; N.w = v.w; } N.n = Math.max(v.n, N.n) + 1; act({ t: 'fx', k: 'fusion', x: p.x, y: p.y, v: N.r }); }
     const v = p.armes[s]; p.armes[s] = N; p.h[s] = mainNeuve(); p.maxRar = Math.max(p.maxRar || 0, N.r); if (v && ici < 0) act({ t: 'jette', a: v.k, n: v.n, r: v.r, w: v.w });
   } else if (e.t === 'forge') { for (const a of p.armes) if (a) a.n += e.v; p.forgeT = p.tps;
