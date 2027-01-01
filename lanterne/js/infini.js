@@ -34,6 +34,8 @@ const ALTER = {
 const BENED = { f: { nom: 'Force', c: '#ffb457', desc: '+10 % de dégâts' }, r: { nom: 'Vie', c: '#ff7f9a', desc: '+10 % de vie' }, s: { nom: 'Vitesse', c: '#aef0c0', desc: '+4 % de vitesse' } };
 const infNeuf = () => ({ niv: 1, xp: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0, salles: 0 });
 const ETAGE_MAX = 9999;
+/* une rareté est trop faible à partir de cinq crans sous la moins rare de ses armes */
+const CRANS_R = 5, tropFaible = (r, l) => r <= Math.min(...l.filter(Boolean).map(a => a.r || 0)) - CRANS_R;
 const valEtage = P => 100 * (1 + .1 * (P - 1));
 /* ce que rapportent les combats (max) et un étage fini (fin) : descendre paie un peu mieux, sans s'emballer */
 const RENTE = { max: .92, fin: .78 }, rente = P => valEtage(P) * (RENTE.max - (RENTE.max - .8) * Math.exp((1 - P) / 25));
@@ -61,8 +63,8 @@ function garderArmes(d, l) { d.main = l.map(a => a.k); d.arme = Object.fromEntri
 /* tant qu'on n'a jamais joué en Infini, les armes sont celles de la classe */
 function armesClasse(d, cl) { if (d.max <= 1 && d.niv <= 1 && CLASSES[cl]) garderArmes(d, CLASSES[cl].arm.map(k => ({ k }))); }
 
-/* essayer un étage plus bas que son camp : ses armes sont mises de côté, et reviennent si l'étage n'est pas terminé */
-function debutEssai(d, e) { if (!d.essai || d.essai.e !== e) d.essai = { e, main: d.main.slice(), arme: JSON.parse(JSON.stringify(d.arme)), salles: d.salles || 0 }; if (typeof UI !== 'undefined') UI.message(`Essai : termine l’étage ${e} pour en faire ton départ`, '#ff9ae0'); }
+/* on part de l'étage qu'on veut. Plus loin que son record, ses armes sont mises de côté : elles reviennent si ce premier étage n'est pas terminé */
+function debutEssai(d, e) { if (!d.essai || d.essai.e !== e) d.essai = { e, main: d.main.slice(), arme: JSON.parse(JSON.stringify(d.arme)), salles: d.salles || 0 }; if (typeof UI !== 'undefined') UI.message('Finis cet étage pour garder tes trouvailles', '#ff9ae0'); }
 function finEssai(d) { const q = d.essai; if (!q) return; d.main = q.main; d.arme = q.arme; d.salles = q.salles; delete d.essai; }
 
 /* défi du jour : tout est fixé par la date, pareil pour tout le monde */
@@ -76,7 +78,9 @@ function defiJour(cle) {
 Object.assign(Monde.prototype, {
   gagne(x) { if (this.mode !== 'infini') return; this.gx = (this.gx || 0) + x; /* versé souvent : quitter ou perdre la connexion ne fait presque rien perdre */ if (this.T - (this.tGain || 0) > 10) { this.tGain = this.T; this.verser(); } },
   /* une arme trouvée : les raretés sans fin n'existent qu'ici */
-  tireA(hz, n, min = 0, ch = 1) { return this.mode === 'infini' ? tirerInf(hz, this.prof, min, this.chance / (1 + .03 * this.prof), Math.max(1, ch / this.chance)) : tirerArme(hz, n, min, ch); },
+  tireA(hz, n, min = 0, ch = 1) { if (this.mode !== 'infini') return tirerArme(hz, n, min, ch); const q = tirerInf(hz, this.prof, min, this.chance / (1 + .03 * this.prof), Math.max(1, ch / this.chance)); return this.utileR(q.r) ? q : null; },
+  /* bien trop faible pour toute l'équipe, et déjà vue : elle n'apparaît pas */
+  utileR(r) { const l = this.j.filter(p => p.armes.some(Boolean)); return !l.length || l.some(p => !tropFaible(r, p.armes) || p.vuR && !p.vuR[r]); },
   verser() { if (this.gx > 0) this.tous({ t: 'gain', x: Math.round(this.gx) }); this.gx = 0; },
   /* toutes les dix salles finies, même en plusieurs parties, les deux armes changent au hasard ; la rareté reste */
   brasser(prem) { if (this.mode !== 'infini' || prem) return; this.salles = (this.salles || 0) + 1; if (this.salles < SALLES_ARMES) return; this.salles = 0; for (const p of this.j) { const l = this.hz.melange(LISTE_ARMES.filter(k => !p.armes.some(a => a && a.k === k))).slice(0, 2); this.ev(p.id, { t: 'brasse', l }); } },

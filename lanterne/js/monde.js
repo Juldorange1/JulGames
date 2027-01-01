@@ -75,7 +75,7 @@ class Monde {
     const loin = cases.slice().sort((a, b) => b.d - a.d), dmax = loin[0].d, pris = new Set([L.id(...dep)]);
     const prend = (f, note) => { let best = null, bn = -1e9; for (const q of cases) if (!pris.has(q.i) && f(q)) { const v = note(q) + r.n() * 3; if (v > bn) { bn = v; best = q; } } if (best) pris.add(best.i); return best; };
     const ecart = (l, q) => l.length ? Math.min(...l.map(o => Math.abs(o.c - q.c) + Math.abs(o.l - q.l))) : 4;
-    const pose = (k, q, x) => { if (!q) return null; const ob = { id: this.nid++, k, x: centre(q.c), y: centre(q.l), ...x }; this.objets.push(ob); return ob; };
+    const pose = (k, q, x) => { if (!q || k === 'arme' && !(x && x.a)) return null; const ob = { id: this.nid++, k, x: centre(q.c), y: centre(q.l), ...x }; this.objets.push(ob); return ob; };
     this.sceaux = 0; const gr = [];
     if (this.mode !== 'veillee') {
       const nbP = P >= 2 && this.mode !== 'tuto' ? 2 : 1, pl = [];
@@ -222,7 +222,7 @@ class Monde {
       else if (o.k === 'tresor' && pr) this.ouvreTresor(o, pr);
       else if (o.k === 'mine') { if (this.mo.some(m => !m.dort && !m.nt && dm(m, o.x, o.y) < m.r + 34)) { this.ote(o); this.danger({ ami: 1, x: o.x, y: o.y, r: 104, t: .1, d: .05, k: 'bombe', casse: 1, mo: o.d, pj: o.p, arme: 'mines', pw: o.w }); } }
       else if (o.k === 'or' && pr) { pr.or += o.v; this.ote(o, pr); }
-      else if (o.k === 'arme') { o.av = borne((o.av || 0) + (k ? dt / 1.05 : -dt * 1.5), 0, 1); if (o.av >= 1) { this.ev(pr.id, { t: 'prends', k: o.a, n: o.n, r: o.r, w: o.w }); this.ote(o, pr); } }
+      else if (o.k === 'arme') { for (const p of this.j) if (p.vuR && !p.vuR[o.r] && dist(p.x, p.y, o.x, o.y) < 170) p.vuR[o.r] = 1; o.av = borne((o.av || 0) + (k ? dt / 1.05 : -dt * 1.5), 0, 1); if (o.av >= 1) { this.ev(pr.id, { t: 'prends', k: o.a, n: o.n, r: o.r, w: o.w }); this.ote(o, pr); } }
       else if (o.k === 'sceau' && !o.on) this.majSceau(o, k, dt);
       else if (o.k === 'balise' && !o.on) { o.av = borne((o.av || 0) + (k ? k * dt / .6 : -dt * .5), 0, 1); if (o.av >= 1) { o.on = this.T || .1; pr.balN = (pr.balN || 0) + 1; this.maj(o); this.fx('balise', o.x, o.y); this.tous({ t: 'msg', k: 'balise', p: pr.id }); } }
       else if (o.k === 'porte' && !this.cou) { const libre = !this.ferme && !this.objets.some(q => q.k === 'sceau' && !q.on); if (libre && this.j.some(p => !p.tombe && dist(p.x, p.y, o.x, o.y) < 85)) { /* en équipe : décompte de 2,5 vraies secondes, affiché chez tout le monde */ if (!o.av && this.nb > 1) this.tous({ t: 'fx', k: 'compte', x: o.x, y: o.y }); o.av = (o.av || 0) + dt / (this.nb > 1 ? 2.5 * VIT : .7); if (o.av >= 1) { this.descendre(o); return; } } else o.av = 0; }
@@ -236,7 +236,7 @@ class Monde {
   /* deux armes au sol ne sont jamais au même endroit : on peut toujours se tenir près d'une seule */
   ecarter(o) { const l = this.objets.filter(q => q.k === 'arme' && q !== o), L = this.L, bon = (x, y) => l.every(q => dist(q.x, q.y, x, y) >= 130); if (bon(o.x, o.y)) return; const a0 = this.hz.n() * TAU; for (const r of [100, 135, 170, 210, 260]) for (let i = 0; i < 16; i++) { const q = { x: o.x + Math.cos(a0 + i * TAU / 16) * r, y: o.y + Math.sin(a0 + i * TAU / 16) * r }; if (q.x < MUR || q.y < MUR || q.x > L.n * PAS || q.y > L.m * PAS || L.solide(tuile(q.x), tuile(q.y)) || !L.vue(o.x, o.y, q.x, q.y)) continue; L.pousse(q, 22); if (bon(q.x, q.y)) { o.x = q.x; o.y = q.y; return; } }
     /* recoin trop petit : la case voisine la plus proche à pied */ const F = this.fluxDe(o), c = []; for (let l = 0; l < L.m; l++) for (let k = 0; k < L.n; k++) c.push([F[L.id(k, l)], k, l]); for (const [, k, l] of c.sort((a, b) => a[0] - b[0])) { const q = { x: centre(k), y: centre(l) }; L.pousse(q, 22); if (bon(q.x, q.y)) { o.x = q.x; o.y = q.y; return; } } }
-  ajoute(o) { o.id = this.nid++; this.L.pousse(o, 22); if (o.k === 'arme') this.ecarter(o); this.objets.push(o); this.tous({ t: 'plus', o }); }
+  ajoute(o) { if (o.k === 'arme' && !o.a) return; o.id = this.nid++; this.L.pousse(o, 22); if (o.k === 'arme') this.ecarter(o); this.objets.push(o); this.tous({ t: 'plus', o }); }
   /* un cœur soigne davantage celui qui souffre le plus : peu de vie, ou beaucoup plus de coups reçus et de chutes que les autres */
   soinDe(p) { const manque = 1 - p.pv / p.pvm, dur = q => (q.recu || 0) + (q.chutes || 0) * 60; let e = 0; if (this.nb > 1) { const l = this.j.filter(q => q !== p), m = l.reduce((s, q) => s + dur(q), 0) / l.length; e = borne((dur(p) + 60) / (m + 60) - 1, 0, 1); } return Math.round((34 + 36 * manque + 50 * e) * p.pvm / PV_J); }
 

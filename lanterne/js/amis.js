@@ -116,7 +116,7 @@ Object.assign(UI.act, {
   effacerOui(id) { delete Amis.avs()[id]; if (Save.d.av === id) Save.d.av = ''; Save.ecrire(); this.aventures(); if (Reseau.role === 'hote' && Jeu.etat === 'menu') this.salon(); },
   /* dans la salle : reprendre une aventure, ou en commencer une */
   avChoix(id) { if (id === 'neuf') { Jeu.avNeuve(); } else { Save.d.av = id; Amis.purger(); } this.salon(); },
-  infoInf() { const d = Save.d.solo; this.fenetre('infini', '#ff9ae0', 'Infini, seul', `<p>Étage le plus profond : ${d.max || '–'}.</p><p>Maîtres vaincus : ${d.boss}. Dernier camp : étage ${d.camp}.</p><p>Chaque maître vaincu ouvre un nouveau camp. Tu peux aussi essayer n’importe quel étage : terminé, il devient ton départ.</p>`, [['Retour', 'records:autres']]); },
+  infoInf() { const d = Save.d.solo; this.fenetre('infini', '#ff9ae0', 'Infini, seul', `<p>Étage le plus profond : ${d.max || '–'}.</p><p>Maîtres vaincus : ${d.boss}. Dernier camp : étage ${d.camp}.</p><p>Tu peux commencer chaque partie à l’étage que tu veux.</p>`, [['Retour', 'records:autres']]); },
   infoJourR() { this.fenetre('jour', '#9be28a', 'Record du jour', `<p>${this.record('jour') ? this.unite('jour', this.record('jour')) : 'Pas encore joué aujourd’hui.'}</p><p>Un nouveau défi arrive chaque jour.</p>`, [['Classement mondial', 'mondial'], ['Retour', 'records:autres']]); },
 });
 Object.assign(Jeu, {
