@@ -106,17 +106,17 @@ Object.assign(Monde.prototype, {
   },
   /* ───── nouveaux monstres ───── */
   ia_scarabee(m, dt, o) {
-    if (m.s === 'prep') { m.t -= dt; if (m.t > .15) m.a += borne(angDiff(m.a, o.A), -dt * 5, dt * 5); if (m.t <= 0) { m.s = 'va'; m.cd = 2.5; if (o.c.lantC) this.mord(m); else this.tir({ x: m.x + Math.cos(m.a) * m.r, y: m.y + Math.sin(m.a) * m.r, vx: Math.cos(m.a) * 265, vy: Math.sin(m.a) * 265, r: 17, dmg: this.dg(m, 20), vie: 4.2, reb: 3, k: 'rocher' }); this.fx('crache', m.x, m.y); } return; }
+    if (m.s === 'prep') { m.t -= dt; if (m.t > .15) m.a += borne(angDiff(m.a, o.A), -dt * 5, dt * 5); if (m.t <= 0) { m.s = 'va'; m.cd = 2.5; this.tir({ x: m.x + Math.cos(m.a) * m.r, y: m.y + Math.sin(m.a) * m.r, vx: Math.cos(m.a) * 265, vy: Math.sin(m.a) * 265, r: 17, dmg: this.dg(m, 20), vie: 4.2, reb: 3, k: 'rocher' }); this.fx('crache', m.x, m.y); } return; }
     if (o.vue && o.d < 440 && m.cd <= 0) { m.a = o.A; return o.prep(.6); } if (o.vue && o.d < 190) { m.a = o.A; m.x -= Math.cos(o.A) * o.v * .8 * dt; m.y -= Math.sin(o.A) * o.v * .8 * dt; } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
   ia_loup(m, dt, o) { if (!this.elan(m, dt, o, { porte: 210, prep: .4, v: 660, dur: .34, dmg: 17, repos: .5 })) { const s = m.id % 2 ? 1 : -1; if (o.vue && o.d < 290) this.aller(m, o.c.x + Math.cos(o.A + Math.PI + .9 * s) * 175, o.c.y + Math.sin(o.A + Math.PI + .9 * s) * 175, o.v, dt); else this.aller(m, o.c.x, o.c.y, o.v, dt); } },
   ia_archer(m, dt, o) {
-    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.5; if (o.c.lantC) this.mord(m); } return; }
+    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.5; } return; }
     if (o.vue) { m.a += borne(angDiff(m.a, o.A), -dt * 7, dt * 7); if (m.cd <= 0 && o.d < 520) { const X = o.c.x, Y = o.c.y, a = Math.atan2(o.c.vy || 0, o.c.vx || 0), v = Math.min(110, Math.hypot(o.c.vx || 0, o.c.vy || 0) * .36) || 46; for (let i = 0; i < 3; i++) this.danger({ x: X + Math.cos(a) * v * i, y: Y + Math.sin(a) * v * i, r: 50, t: .7 + i * .22, dmg: this.dg(m, 18), k: 'fleches', m: m.id, libre: 1 }); return o.prep(.9); } if (o.d < 250) { m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 400) this.aller(m, o.c.x, o.c.y, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
   ia_pantin(m, dt, o) { if (m.bas > 0) { m.bas -= dt; m.jg = 1 - m.bas / 2.6; m.fr = 0; if (m.bas <= 0) { m.jg = 0; m.pv = Math.round(m.pvm * .6); m.cd = .5; this.fx('protege', m.x, m.y); } return; } if (!this.elan(m, dt, o, { porte: 160, prep: .44, v: 560, dur: .3, dmg: 19, repos: .6 })) this.aller(m, o.c.x, o.c.y, o.v, dt); },
   ia_crabe(m, dt, o) {
-    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'rec'; m.t = .7; m.cd = 1.4; if (o.c.lantC) this.mord(m); } return; } if (m.s === 'rec') { m.t -= dt; if (m.t <= 0) m.s = 'va'; return; }
+    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'rec'; m.t = .7; m.cd = 1.4; } return; } if (m.s === 'rec') { m.t -= dt; if (m.t <= 0) m.s = 'va'; return; }
     if (o.vue && o.d < 135 && m.cd <= 0) { m.a = o.A; for (const s of [-1, 1]) this.danger({ x: m.x + Math.cos(m.a + s * .42) * 66, y: m.y + Math.sin(m.a + s * .42) * 66, r: 46, t: .6 + (s > 0 ? .24 : 0), dmg: this.dg(m, 24), k: 'patte', m: m.id }); return o.prep(.86); }
     if (o.vue && o.d < 330) { m.a += borne(angDiff(m.a, o.A), -dt * 3.2, dt * 3.2); const s = Math.sin(m.ph * 1.7) > 0 ? 1 : -1; m.x += (Math.cos(m.a + 1.57 * s) * .8 + Math.cos(o.A) * .55) * o.v * dt; m.y += (Math.sin(m.a + 1.57 * s) * .8 + Math.sin(o.A) * .55) * o.v * dt; } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
@@ -125,21 +125,21 @@ Object.assign(Monde.prototype, {
     if (!this.elan(m, dt, o, { porte: 165, prep: .44, v: 560, dur: .32, dmg: 18, repos: .5 })) { const s = m.id % 2 ? 1 : -1; if (o.vue && o.d < 260) this.aller(m, o.c.x + Math.cos(o.A + 1.9 * s) * 130, o.c.y + Math.sin(o.A + 1.9 * s) * 130, o.v, dt); else this.aller(m, o.c.x, o.c.y, o.v, dt); }
   },
   ia_hurleuse(m, dt, o) {
-    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.4; if (o.c.lantC) this.mord(m); this.fx('souffle', m.x, m.y); this.saute(m, o.c); } return; }
+    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.4; this.fx('souffle', m.x, m.y); this.saute(m, o.c); } return; }
     if (o.vue && o.d < 320 && m.cd <= 0) { m.a = o.A; const l = this.L.rayon(m.x, m.y, Math.cos(m.a), Math.sin(m.a), 370).d; this.danger({ f: 'r', x: m.x, y: m.y, a: m.a, l, w: 124, t: .78, d: .2, dmg: this.dg(m, 24), k: 'cri', m: m.id }); return o.prep(.8); }
     this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
   ia_totem(m, dt, o) {
     m.cd2 = (m.cd2 ?? 1.2) - dt; if (m.cd2 <= 0) { m.cd2 = 3; let n = 0; for (const q of this.mo) if (q !== m && !q.dort && q.k !== 'veilleur' && q.k !== 'totem' && dist(q.x, q.y, m.x, m.y) < 330) { const b = MONSTRES[q.k].boss; q.prot = Math.max(q.prot, q.pvm * (b ? .04 : .35)); if (!b) q.pv = Math.min(q.pvm, q.pv + q.pvm * .15); n++; } if (n) this.fx('protege', m.x, m.y); }
-    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.8; if (o.c.lantC && o.d < 200) this.mord(m); } return; } if (o.vue) m.a += borne(angDiff(m.a, o.A), -dt * 3, dt * 3);
+    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.8; } return; } if (o.vue) m.a += borne(angDiff(m.a, o.A), -dt * 3, dt * 3);
     if (o.vue && o.d < 230 && m.cd <= 0) { this.danger({ x: m.x, y: m.y, r0: 62, r: 165, t: .8, dmg: this.dg(m, 16), k: 'choc', m: m.id }); return o.prep(.82); }
   },
   ia_ballon(m, dt, o) {
     m.passe = 1; if (m.s === 'prep') m.s = 'va'; const X = o.c.x + (o.c.vx || 0) * .3, Y = o.c.y + (o.c.vy || 0) * .3, a = Math.atan2(Y - m.y, X - m.x); m.a += borne(angDiff(m.a, a), -dt * 3, dt * 3); if (o.d < 900) { m.x += Math.cos(m.a) * o.v * dt; m.y += Math.sin(m.a) * o.v * dt; }
-    if (m.cd <= 0 && o.d < 175) { m.cd = 1.5; if (o.c.lantC) this.mord(m); this.danger({ x: m.x + Math.cos(m.a) * 46, y: m.y + Math.sin(m.a) * 46, r: 74, t: .9, dmg: this.dg(m, 26), k: 'explo', libre: 1, casse: 1, m: m.id }); this.fx('crache', m.x, m.y); }
+    if (m.cd <= 0 && o.d < (o.c.lantC ? 120 : 175)) { m.cd = 1.5; this.danger({ x: m.x + Math.cos(m.a) * 46, y: m.y + Math.sin(m.a) * 46, r: 74, t: .9, dmg: this.dg(m, 26), k: 'explo', libre: 1, casse: 1, m: m.id }); this.fx('crache', m.x, m.y); }
   },
   ia_cryomage(m, dt, o) {
-    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.6; if (o.c.lantC) this.mord(m); } return; }
+    if (m.s === 'prep') { m.t -= dt; if (m.t <= 0) { m.s = 'va'; m.cd = 2.6; } return; }
     if (o.vue) { m.a += borne(angDiff(m.a, o.A), -dt * 7, dt * 7); if (m.cd <= 0 && o.d < 480) { const s = this.hz.chance(.5) ? 1 : -1, a = o.A + 1.57 * s, X = o.c.x + (o.c.vx || 0) * .25, Y = o.c.y + (o.c.vy || 0) * .25; for (let i = -3; i <= 3; i++) this.danger({ x: X + Math.cos(a) * i * 66, y: Y + Math.sin(a) * i * 66, r: 38, t: .85 + i * .1, dmg: this.dg(m, 23), k: 'glace', m: m.id, libre: 1 }); return o.prep(.95); } if (o.d < 250) { m.x -= Math.cos(o.A) * o.v * dt; m.y -= Math.sin(o.A) * o.v * dt; } else if (o.d > 390) this.aller(m, o.c.x, o.c.y, o.v, dt); } else this.aller(m, o.c.x, o.c.y, o.v, dt);
   },
 });

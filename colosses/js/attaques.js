@@ -42,7 +42,7 @@ function impactZone(c, u, cx, cy, R, regle) {
   for (let i = 0; i < n; i++) { const an = i * TAU / n + cx * .013 + cy * .007; let x = cx, y = cy; c.moveTo(x, y); for (let j = 1; j <= 3; j++) { const aj = an + Math.sin(i * 3.1 + j * 1.7) * .35; x = cx + Math.cos(aj) * rr * j / 3; y = cy + Math.sin(aj) * rr * j / 3; c.lineTo(x, y); } }
   c.stroke(); c.restore();
 }
-const ANNONCE_MIN = .6, ANNONCE_RAYON = .65;
+let ANNONCE_MIN = .6, ANNONCE_RAYON = .65; // l’Atelier peut les raccourcir
 function zoneC(x, y, r, warn, o) { warn = Math.max(ANNONCE_MIN, warn); const h = Object.assign({ kind: 'cercle', x, y, r, warn, t: 0, act: .14, dmg: DMG(1.3), src: G.atkCourante }, o || {}); G.hz.push(h); Son.play('tele'); return h; }
 function zoneR(x, y, w, h, warn, o) { warn = Math.max(ANNONCE_MIN, warn); const z = Object.assign({ kind: 'rect', x, y, w, h, warn, t: 0, act: .16, dmg: DMG(1.3), src: G.atkCourante }, o || {}); G.hz.push(z); return z; }
 function rayon(x, y, a, len, w, warn, act, o) {

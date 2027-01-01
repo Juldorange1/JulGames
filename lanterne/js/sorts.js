@@ -52,7 +52,7 @@ const SORTS = {
     ['Orage', 'foudre', 'La foudre tombe trois fois sur tous les monstres autour, même derrière les murs.', 'a', S => { for (let i = 0; i < 3; i++) S.plus(i * .4, () => { for (const m of S.M.mo.slice()) if (!m.nt && dm(m, S.p.x, S.p.y) < 420 + m.r) { S.ciel(m); S.frappe(m, 40, { eto: .4, kb: 30 }); } }); }],
     ['Saut', 'balise', 'Tu apparais où tu vises, même derrière un mur, et l’arrivée fait mal.', 'd', S => { S.mene(S.point(Math.min(400, S.v)), [S.p]); S.cogne(S.p.x, S.p.y, 115, 125, { eto: .7 }); }],
     ['Rappel', 's_rappel', 'Toute l’équipe apparaît près de toi, même un ami à terre. L’arrivée repousse les monstres.', 'd', S => { S.mene({ x: S.x, y: S.y }, S.M.j.slice().sort((a, b) => (b === S.p) - (a === S.p))); S.cogne(S.x, S.y, 190, 75, { eto: 1, kb: 420 }); }],
-    ['Grand passage', 'descente', 'Emmène toute l’équipe près du sceau ou de l’escalier le plus proche.', 'd', S => { const M = S.M, F = M.fluxDe(S.p), L = S.L, but = [...M.objets.filter(o => o.k === 'sceau' && !o.on || o.k === 'porte' && !M.objets.some(q => q.k === 'sceau' && !q.on)), ...(M.lant.g ? [M.lant] : [])].filter(o => dist(o.x, o.y, S.x, S.y) > 200).sort((a, b) => F[L.id(caseDe(a.x), caseDe(a.y))] - F[L.id(caseDe(b.x), caseDe(b.y))])[0], q = but ? { x: but.x, y: but.y + 80 } : S.point(Math.min(430, S.v)); L.pousse(q, R_J); S.mene(q, [S.p, ...M.j.filter(o => o !== S.p)]); S.cogne(S.p.x, S.p.y, 170, 80, { eto: 1 }); }],
+    ['Grand passage', 'descente', 'Emmène toute l’équipe près du sceau ou de l’escalier le plus proche.', 'd', S => { const M = S.M, F = M.fluxDe(S.p), L = S.L, but = [...M.objets.filter(o => o.k === 'sceau' && !o.on || o.k === 'porte' && !eteints(M, o).length), ...(M.lant.g ? [M.lant] : [])].filter(o => dist(o.x, o.y, S.x, S.y) > 200).sort((a, b) => F[L.id(caseDe(a.x), caseDe(a.y))] - F[L.id(caseDe(b.x), caseDe(b.y))])[0], q = but ? { x: but.x, y: but.y + 80 } : S.point(Math.min(430, S.v)); L.pousse(q, R_J); S.mene(q, [S.p, ...M.j.filter(o => o !== S.p)]); S.cogne(S.p.x, S.p.y, 170, 80, { eto: 1 }); }],
     ['Chaîne de foudre', 's_zigzag', 'Un éclair saute sur douze monstres de suite.', 'a', S => S.chaine(12, 80, .06, 340)],
     ['Traînée', 's_trainee', 'Pendant 8 secondes, tu laisses derrière toi une trace qui foudroie les monstres.', 'a', S => { S.zone({ k: 'trainee', x: S.x, y: S.y, r: 26, t: 8, suit: S.p.id, d: S.D * 34 }); }],
     ['Boule de foudre', 's_boule', 'Une boule avance lentement et foudroie ce qui l’approche.', 'a', S => S.zone({ k: 'roule', v: 'foudre', x: S.x + S.ux * 30, y: S.y + S.uy * 30, a: S.a, vx: S.ux * 95, vy: S.uy * 95, r: 24, t: 9, reb: 1, zap: S.D * 21, zr: 210, zc: .32 })],
@@ -137,7 +137,7 @@ const REGLE = { rempart: { 0: 1.65, 6: 1.01, 7: 0.98, 8: 0.97, 9: 0.82, 11: 0.69
 const sortDe = p => SORTS[p.cl][p.so] || SORTS[p.cl][0];
 /* gestes communs à tous les sorts. Chaque coup annonce sa vraie forme : ce qu'on voit est exactement ce qui touche */
 Monde.prototype.preparer = function (p, a) {
-  const M = this, L = M.L, A = a.a, ux = Math.cos(A), uy = Math.sin(A), x = p.x, y = p.y, G = RANGS[rangSort(p.so)], Q = a.q === 0 ? G.rate : G.ok, D = Math.max(...p.armes.map(valArme)) * forceJ(p) * p.k.fo * Q * (REGLE[p.cl][p.so] || 1), R = Math.round;
+  const M = this, L = M.L, A = a.a, ux = Math.cos(A), uy = Math.sin(A), x = p.x, y = p.y, G = RANGS[rangSort(p.so, p.cl)], Q = (a.q === 0 ? G.rate : G.ok) * (a.fo || 1), D = Math.max(...p.armes.map(valArme)) * forceJ(p) * p.k.fo * Q * (REGLE[p.cl][p.so] || 1), R = Math.round;
   p.pouD = D / (REGLE[p.cl][p.so] || 1) || 1;
   const S = {
     M, L, p, x, y, a: A, ux, uy, D, pl: p.pouD, q: Q, v: a.v || 300,
@@ -155,7 +155,7 @@ Monde.prototype.preparer = function (p, a) {
     vus: (r, o = S) => M.mo.filter(m => !m.nt && !(m.k === 'mimic' && m.dort) && m.k !== 'veilleur' && dm(m, o.x, o.y) < r + m.r && L.vue(o.x, o.y, m.x, m.y)),
     pres: r => M.mo.filter(m => m.k !== 'veilleur' && dm(m, x, y) < r + m.r),
     amis: r => M.j.filter(q => q === p || dist(q.x, q.y, x, y) < r), debout: () => M.j.filter(q => !q.tombe),
-    soin(q, v) { v *= Q; M.soigne(q, v); M.fx('soin', q.x, q.y, { v: R(v * (M.mode === 'duel' ? DUEL.soin : 1) * q.pvm / PV_J) }); },
+    soin(q, v) { v *= Q; M.soigne(q, v); M.fx('soin', q.x, q.y, { v: R(v * (M.pvp ? DUEL.soin : 1) * q.pvm / PV_J) }); },
     leve(q) { M.st.releves++; p.relN = (p.relN || 0) + 1; M.relever(q, 50, null, 'ami', p.id); },
     buf: (q, k, d) => M.buffer(q, k, d * Q), equipe(k, d) { for (const q of S.debout()) M.buffer(q, k, d * Q); },
     plus(t, f) { M.plus.push({ t: Math.max(.001, t), f: () => { if (M.L === L) f(); } }); },
@@ -175,7 +175,7 @@ Monde.prototype.preparer = function (p, a) {
 };
 Monde.prototype.pouvoir = function (p, a) {
   if (p.chg < .999 || p.tombe) return; p.chg = 0; p.pouS = new Set(); p.pouB = 0; p.nPou = (p.nPou || 0) + 1;
-  this.tous({ t: 'pouv', p: p.id, k: p.cl, n: p.so, x: Math.round(p.x), y: Math.round(p.y), a: a.a, q: rangSort(p.so) ? a.q === 0 ? 0 : 1 : undefined });
+  this.tous({ t: 'pouv', p: p.id, k: p.cl, n: p.so, x: Math.round(p.x), y: Math.round(p.y), a: a.a, q: rangSort(p.so, p.cl) ? a.q === 0 ? 0 : 1 : undefined });
   /* l'élan se partage : un sort lancé près d'un ami charge un peu le sien */
   for (const q of this.j) if (q !== p && !q.tombe && dist(q.x, q.y, p.x, p.y) < 420) q.chg = Math.min(1, (q.chg || 0) + .08);
   sortDe(p)[4](this.preparer(p, a));

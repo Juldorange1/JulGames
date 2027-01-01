@@ -45,7 +45,7 @@ const Meteo_jeu = { parts: [] };
 const _hudMeteo = dessinerHUD;
 dessinerHUD = function (c) {
   try {
-    if ((G.etat === 'combat' || G.etat === 'interlude') && G.opts.decorAnime !== false && G.opts.effetsReduits !== true) {
+    if ((G.etat === 'combat' || G.etat === 'interlude') && G.opts.decorAnime !== false && G.opts.effetsReduits !== true && !Arene.noir) {
       const M = Meteo_jeu, t = G.t || 0;
       if (M.parts.length < 36 && Math.random() < .25) M.parts.push(Meteo.nouvelle(W, H));
       for (const q of M.parts) { Meteo.bouger(q, 1 / 60, t); Meteo.dessiner(c, q, t, .55); }

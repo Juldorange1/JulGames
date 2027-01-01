@@ -23,7 +23,7 @@ LANG_EN.arme = {
     aiguilles: ['Needles', 'Needles stick into the target. At 15, they all explode.'],
     railgun: ['Railgun', 'Hold to charge (you slow down), release at full charge: an instant line that goes through everything.'],
     pistolet: ['Living Pistol', 'A pistol orbits you and fires on its own towards the crosshair. Click: you swap places with it (and it reverses).'],
-    rattrape: ['Catch Boomerang', 'Big boomerang: you must CATCH it on the way back. Each catch in a row adds +20% damage (up to ×2). Missed: it drops and you must go pick it up.'],
+    rattrape: ["Big Boomerang", "A single huge boomerang: it goes through everything and hits on the way out and back. It always returns to your hand: the closer you are to the colossus, the sooner you can throw it again."],
     echo: ['Delayed Strike', 'Marks the targeted spot: a heavy strike lands there 1 s later. Aim where the boss WILL be.'],
     meteorite: ['Charged Meteorite', 'Hold to grow the meteorite, release: it falls on the crosshair half a second later. Full charge: huge, and it erases projectiles.'],
     jumelles: ['Twin Orbs', 'Two orbs leave from each side and collide on the crosshair: if the impact happens ON the enemy, big damage. Otherwise, almost nothing.'],

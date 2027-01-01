@@ -43,10 +43,10 @@ void main(){
 const Sculptures = {
   p: {}, att: {}, dem: {}, brut: {}, quand: {},
   /* demande une planche, puis prévient quand elle est prête */
-  demande(k, f) { if (this.p[k]) { if (f) f(); return; } if (f) (this.att[k] = this.att[k] || []).push(f); this.quand[k] = this.quand[k] || performance.now(); const b = this.brut[k]; if (b) { delete this.brut[k]; return this.recu(...b); } if (this.dem[k]) return; this.dem[k] = 1; const s = document.createElement('script'); s.src = 'img/' + k + '.js?v=37'; s.onerror = () => { s.remove(); /* pas de réseau : on réessaiera plus tard */ setTimeout(() => { this.dem[k] = 0; }, 8000); }; document.head.append(s); },
+  demande(k, f) { if (this.p[k]) { if (f) f(); return; } if (f) (this.att[k] = this.att[k] || []).push(f); this.quand[k] = this.quand[k] || performance.now(); const b = this.brut[k]; if (b) { delete this.brut[k]; return this.recu(...b); } if (this.dem[k]) return; this.dem[k] = 1; const s = document.createElement('script'); s.src = 'img/' + k + '.js?v=41'; s.onerror = () => { s.remove(); /* pas de réseau : on réessaiera plus tard */ setTimeout(() => { this.dem[k] = 0; }, 8000); }; document.head.append(s); },
   recu(k, B, w, h, uri, rel, flo, rg) { /* arrivée en avance : on garde le fichier, l'image ne prendra de la place que le jour où elle sert */ if (!this.quand[k]) { this.brut[k] = [k, B, w, h, uri, rel, flo, rg]; if (this.pre) this.pre(); return; } const i = new Image(), d = new Image(), f = flo ? new Image() : null; let n = flo ? 3 : 2; const pret = () => { if (--n) return; this.p[k] = { i, d, f, rg, B, w, h }; for (const g of this.att[k] || []) g(); delete this.att[k]; }; i.onload = d.onload = pret; if (f) { f.onload = pret; f.src = flo; } i.src = uri; d.src = rel; },
   /* les planches des prochains étages d'abord, puis les autres, une par une, pendant qu'il ne se passe rien */
-  toutes() { const l = [...BOSS, 'corps']; const suite = () => { const k = l.shift(); if (!k) { this.pre = null; return; } if (this.dem[k]) return suite(); let ok = 0; const va = this.pre = () => { if (ok) return; ok = 1; setTimeout(suite, 700); }; setTimeout(va, 15000); this.demande(k); delete this.quand[k]; }; suite(); },
+  toutes() { const l = [...BOSS, 'corps', ...BOSS_INF]; const suite = () => { const k = l.shift(); if (!k) { this.pre = null; return; } if (this.dem[k]) return suite(); let ok = 0; const va = this.pre = () => { if (ok) return; ok = 1; setTimeout(suite, 700); }; setTimeout(va, 15000); this.demande(k); delete this.quand[k]; }; suite(); },
   /* pas encore là : l'ancien dessin ne sert que si l'attente dure */
   attend(k) { this.demande(k); return performance.now() - this.quand[k] < 900; },
   /* pose du moment : [image, image suivante, part de la suivante, numéro du passage]. Tout s'enchaîne : la marche rejoint l'appui avant la préparation, le coup revient à la marche */
@@ -99,11 +99,11 @@ vec3 I=K*(vec3(.2,.21,.28)+lc*d*3.1)+s*lc*(.3+K)*2.1+f*vec3(.16,.24,.42)*(.3+K*2
   },
 };
 /* longueur du pas de chaque maître, en rayons (la même que dans outils/maitres) */
-const FOULEE = { minotaure: .4, roi: .34, broyeur: .27, hydre: .24, horloger: .2, matriarche: .21, scorpion: .2, cavalier: .4 };
+const FOULEE = { minotaure: .4, roi: .34, broyeur: .27, hydre: .24, horloger: .2, matriarche: .21, scorpion: .2, cavalier: .4, mammouth: .2, tortue: .2 };
 /* ceux qui bougent même à l'arrêt (flammes, tentacules, ailes…) */
-const VIF = { soleil: 2.2, neant: 1.8, kraken: 1.7, dragon: 1.5, hydre: 1.7, horloger: .8, cavalier: 3, serpent: 2, scorpion: .8, eteigneur: .9, roi: .8, minotaure: .7, matriarche: .5, broyeur: .5 };
-for (const k of BOSS) {
-  const vieux = BETES[k]; delete AJUSTE[k]; YEUX[k] = false;
+const VIF = { mante: 2.4, roc: 4.2, gorgone: 2.4, mammouth: .6, tortue: .5, soleil: 2.2, neant: 1.8, kraken: 1.7, dragon: 1.5, hydre: 1.7, horloger: .8, cavalier: 3, serpent: 2, scorpion: .8, eteigneur: .9, roi: .8, minotaure: .7, matriarche: .5, broyeur: .5 };
+for (const k of [...BOSS, ...BOSS_INF]) {
+  const vieux = BETES[k] || (() => { }); delete AJUSTE[k]; YEUX[k] = false;
   BETES[k] = function (o) {
     const { c, r, m, t, ph, pr, fr, al, blanc, li } = o, P = Sculptures.p[k]; if (!P || m.nt) { if (!P && Sculptures.attend(k)) return; return vieux.call(this, o); }
     const q = m.qp = Sculptures.pose(m, o.an, ph, t, pr, fr), M = Jeu.M, L = m.id !== 3 && M && M.lant ? M.lampe(m.x, m.y) : null, d = L ? dist(L.x, L.y, m.x, m.y) : r * 3, feu = pr ? pr : fr ? .8 : .12 + .12 * Math.sin(t * 2.3);
@@ -117,5 +117,5 @@ for (const k of BOSS) {
 }
 /* jamais de contour autour d'un maître : sa pose, ses yeux et les zones au sol annoncent ses coups */
 { const contour = Rendu.prototype.contour; Rendu.prototype.contour = function (c, m, M) { if (MONSTRES[m.k].boss) return; return contour.call(this, c, m, M); }; }
-{ const portrait = UI.portrait; UI.portrait = function (cv, k) { portrait.call(this, cv, k); if (BOSS.includes(k) && !Sculptures.p[k]) { const f = () => { if (!cv.isConnected) return; const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); portrait.call(this, cv, k); }; if (k === 'serpent') Sculptures.demande('corps', () => Sculptures.demande(k, f)); else Sculptures.demande(k, f); } }; }
+{ const portrait = UI.portrait; UI.portrait = function (cv, k) { portrait.call(this, cv, k); if ((BOSS.includes(k) || BOSS_INF.includes(k)) && !Sculptures.p[k]) { const f = () => { if (!cv.isConnected) return; const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); portrait.call(this, cv, k); }; if (k === 'serpent') Sculptures.demande('corps', () => Sculptures.demande(k, f)); else Sculptures.demande(k, f); } }; }
 addEventListener('load', () => setTimeout(() => Sculptures.toutes(), 2500));

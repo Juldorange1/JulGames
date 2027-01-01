@@ -18,12 +18,14 @@ Object.assign(ICO, {
 const LISTE_CLASSES = Object.keys(CLASSES);
 /* talent d'une classe : 1 partout sauf ce qu'elle change */
 const K0 = { fo: 1, ar: 1, vit: 1, das: 1, cad: 1, rel: 1, soi: 1, crit: 0 };
-const classer = (p, k, so) => { p.cl = CLASSES[k] ? k : 'furie'; p.k = { ...K0, ...CLASSES[p.cl].k }; p.so = so >= 0 && so < 20 ? Math.floor(so) : 0; return p; };
+const classer = (p, k, so) => { p.cl = CLASSES[k] ? k : 'furie'; p.k = { ...K0, ...CLASSES[p.cl].k }; p.so = so >= 0 && so < SORTS[p.cl].length ? Math.floor(so) : 0; return p; };
 /* expérience à gagner avec une classe pour ouvrir un sort : de plus en plus long (i = place du sort) */
-const coutSort = i => 480 + 170 * i;
+const coutSort = (i, k) => CLASSES[k] && CLASSES[k].long ? 3000 + 1000 * i : /* dès le deuxième sort expert, le prix ne monte presque plus */ i > 14 ? 1800 + 80 * (i - 15) : 480 + 170 * i;
 /* trois rangs : jauge (plus courte), force d'un sort réussi ou raté, durée du cercle qui se referme, marge pour appuyer */
 const RANGS = [{ nom: 'Simple', c: '#cfc8e0', jau: 1, ok: 1, rate: 1, marge: 0 }, { nom: 'Exigeant', c: '#8fd0ff', jau: 1, ok: 1.08, rate: .85, d: [.8, .8], marge: .1 }, { nom: 'Expert', c: '#ffd84f', jau: 1, ok: 1.15, rate: .8, d: [.5, .95], marge: .07 }];
-const rangSort = i => i < 7 ? 0 : i < 14 ? 1 : 2;
+const rangSort = (i, k) => { const n = k && SORTS[k].length < 20 ? i * 2 : i; return n < 7 ? 0 : n < 14 ? 1 : 2; };
+/* nombre d'armes qu'on peut porter */
+const nbMains = p => (CLASSES[p.cl] || {}).mains || 2;
 const actif = (M, p, b) => !!(p.buf && p.buf[b] > M.T);
 const dansDome = (M, x, y) => (M.zones || []).some(z => z.k === 'dome' && dist(z.x, z.y, x, y) < z.r);
 const forceEq = (M, p) => p.k.fo * (actif(M, p, 'chant') ? 1.35 : 1) * (actif(M, p, 'pacte') ? 1.6 : 1) * (actif(M, p, 'sur') ? 2 : 1) * (M.j.some(q => q.cl === 'heraut' && !q.tombe && (q === p || dist(q.x, q.y, p.x, p.y) < 320)) ? 1.05 : 1);
@@ -118,12 +120,12 @@ Object.assign(Monde.prototype, {
   },
   ouvreTresor(o, p) {
     this.ote(o, p); this.fx('sceau', o.x, o.y); this.tous({ t: 'msg', k: 'tresorG', p: p.id }); this.evt = null; for (const q of this.j) q.chg = Math.min(1, (q.chg || 0) + .5); if (this.mode === 'fuite') this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y }); this.pts += 80 * this.prof; this.gagne(rente(this.prof) * .4);
-    if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...tirerArme(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x - 30, y: o.y }); if (this.hz.chance(.5)) this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y });
+    if (this.hz.chance(.4)) this.ajoute({ k: 'arme', ...this.tireA(this.hz, this.nivA, 1, 1.5 * this.chance), x: o.x - 30, y: o.y }); if (this.hz.chance(.5)) this.ajoute({ k: 'coeur', x: o.x + 40, y: o.y });
   },
   /* Fuite : le temps qu'un nouvel étage rajoute, d'après la longueur du chemin ; de plus en plus serré */
   tempsMax(dmax) { return this.mode === 'fuite' ? (5 + dmax * (.5 + .9 * Math.exp(-(this.prof - 1) / 8))) * VIT / Math.sqrt(this.D.nb) : 0; },
   /* les portes s'ouvrent : un étage sur deux, il faut sortir vite */
-  ecroule() { if (!this.desc || this.prof < 2 || this.prof % 5 === 0 || !new Hasard(this.graine + ':chute:' + this.prof).chance(.55)) return; const E = this.evt; if (E) { const o = this.objets.find(q => q.id === E.id); if (o) this.ote(o); } let d = 0; for (const p of this.vivants()) { const D = this.fluxDe(p); let b = 99; for (const o of this.objets) if (o.k === 'porte') b = Math.min(b, D[this.L.id(caseDe(o.x), caseDe(o.y))]); if (b < 99) d = Math.max(d, b); } const t = (11 + d * 1.7) * VIT; this.evt = { k: 'chute', t, t0: t }; this.tous({ t: 'msg', k: 'chute' }); },
+  ecroule() { if (!this.desc || this.prof < 2 || this.prof % 5 === 0 || !new Hasard(this.graine + ':chute:' + this.prof).chance(.55)) return; const E = this.evt; if (E) { const o = this.objets.find(q => q.id === E.id); if (o) this.ote(o); } let d = 0; for (const p of this.vivants()) { const D = this.fluxDe(p); let b = 99; for (const o of this.objets) if (o.k === 'porte') b = Math.min(b, D[this.L.id(caseDe(o.x), caseDe(o.y))]); if (b < 99) d = Math.max(d, b); } const t = (8.5 + d * 1.4) * VIT; this.evt = { k: 'chute', t, t0: t }; this.tous({ t: 'msg', k: 'chute' }); },
 
   /* ───── tireurs, attention ───── les monstres de mêlée foncent de loin, et les plus agiles évitent les tirs */
   poursuite(m, dt, o, touche) {

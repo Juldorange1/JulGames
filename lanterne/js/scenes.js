@@ -47,8 +47,8 @@ const Scenes = {
 
   /* ── chaque sorte de page ── */
   piege(s, k) {
-    const COUL = ['presse', 'scie', 'piques', 'dard', 'balancier', 'girouette', 'machoire', 'canon', 'vapeur'], couloir = COUL.includes(k), croise = k === 'girouette', M = couloir ? this.terrain({ prof: 5 }, 5, 3, L => { for (let j = 1; j < L.H - 1; j++) for (let i = 1; i < L.W - 1; i++) if (j !== 3 && !(croise && i === 5)) L.set(i, j, PLEIN); }) : this.terrain({ prof: 5 }, 4, 2);
-    const L = M.L; if (!couloir) L.salles = [{ c: 1, l: 0, w: 2, h: 2 }]; else { L.salles = []; M.Dd[L.id(0, 1)] = M.Dd[L.id(4, 1)] = 0; } const y = this.milieu(M).y, cas = couloir ? (croise || ['piques', 'vapeur', 'balancier', 'machoire'].includes(k) ? [2] : [1, 2, 3]).map(c => ({ c, l: 1, d: 6, i: L.id(c, 1) })) : []; let l = [];
+    const COUL = ['presse', 'scie', 'piques', 'dard', 'balancier', 'girouette', 'machoire', 'canon', 'vapeur', 'arc'], couloir = COUL.includes(k), croise = k === 'girouette', M = couloir ? this.terrain({ prof: 5 }, 5, 3, L => { for (let j = 1; j < L.H - 1; j++) for (let i = 1; i < L.W - 1; i++) if (j !== 3 && !(croise && i === 5)) L.set(i, j, PLEIN); }) : this.terrain({ prof: 5 }, 4, 2);
+    const L = M.L; if (!couloir) L.salles = [{ c: 1, l: 0, w: 2, h: 2 }]; else { L.salles = []; M.Dd[L.id(0, 1)] = M.Dd[L.id(4, 1)] = 0; } const y = this.milieu(M).y, cas = couloir ? (croise || ['piques', 'vapeur', 'balancier', 'machoire', 'arc'].includes(k) ? [2] : [1, 2, 3]).map(c => ({ c, l: 1, d: 6, i: L.id(c, 1) })) : []; let l = []; M.tousP = PIEGES_INF.includes(k);
     for (let e = 0; e < 900 && !l.length; e++) { const q = creerPieges(M, cas, new Hasard('p' + e), 1); if (q[0] && q[0].k === k) l = q.filter(o => o.k === k); } if (!l.length) throw new Error('piège introuvable'); M.pieges = l; M.mode = 'tuto';
     const a = { x: centre(0), y }, b = { x: centre(L.n - 1), y }; if (!couloir) { a.x -= 40; b.x += 40; } this.acteur(s, M, a.x, a.y, { calme: 1, va: [b, a] }); s.fixe = { ...this.milieu(M), w: couloir ? 620 : 600 }; s.fin = 40; return M;
   },
@@ -73,5 +73,6 @@ const Scenes = {
   for (const k of ['monstre', 'lieu', 'piege', 'elite', 'rarete', 'pouvoir', 'alter']) { const f = A[k]; A[k] = function (q) { scene(k + ':' + q, () => f.call(this, q)); }; }
   { const f = A.regle; A.regle = function (i) { scene(Scenes.REGLE[this.regles[i][0]] || 'partie', () => f.call(this, i)); }; }
   { const f = UI.infoArme; UI.infoArme = function (k, n, r, w) { scene('arme:' + k + (n ? `:${r || 0}:${(w || []).join('+')}` : ''), () => f.call(this, k, n, r, w)); }; }
+  UI.sceneF = function (k, ...a) { scene(k, () => this.fenetre(...a)); };
   A.voirSort = function (k, i) { const q = SORTS[k][i], C = CLASSES[k]; scene(`sort:${k}:${i}`, () => this.fenetre(q[1], C.c, q[0], `<p>${q[2]}</p>`)); };
 }

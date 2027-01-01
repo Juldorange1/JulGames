@@ -53,13 +53,14 @@ function ombresPersonnages(c) {
 // ---------- sol détaillé (un calque par arène) ----------
 let _solDet = null, _solCle = '';
 function calqueSol() {
-  const bb = Arene.bb(), th = Decor.themeActif(), cle = Arene.version + '|' + th + '|' + Math.round(bb.w) + 'x' + Math.round(bb.h) + '|' + Arene.kind + '|' + W + 'x' + H;
+  // peint une fois pour la salle entière : quand les murs avancent, les cailloux ne changent plus de place (on découpe au dessin)
+  const rond = Arene.kind === 'cercle', bb = rond ? { x: CX - AR.h / 2, y: CY - AR.h / 2, w: AR.h, h: AR.h } : { x: AR.x, y: AR.y, w: AR.w, h: AR.h }, th = Decor.themeActif(), cle = Arene.version + '|' + th + '|' + Arene.kind + '|' + W + 'x' + H;
   if (_solDet && _solCle === cle) return _solDet;
   _solCle = cle;
   if (!_solDet) _solDet = document.createElement('canvas');
   _solDet.width = W; _solDet.height = H;
   const x = _solDet.getContext('2d'), r = RNG(hashStr('sol:' + cle + ':' + (G.salle || 0)));
-  x.clearRect(0, 0, W, H); x.save(); cheminArene(x); x.clip();
+  x.clearRect(0, 0, W, H); x.save(); x.beginPath(); if (rond) x.arc(CX, CY, AR.h / 2, 0, TAU); else x.rect(bb.x, bb.y, bb.w, bb.h); x.clip();
   const T = THEMES[th] || THEMES.temple, base = T.sol || [38, 14, 15], hue = base[0], sat = Math.min(40, base[1] + 4);
   const pt = () => ({ x: bb.x + 30 + r() * (bb.w - 60), y: bb.y + 30 + r() * (bb.h - 60) });
   // taches de teinte (le sol n'est jamais uniforme)
@@ -97,7 +98,12 @@ function calqueSol() {
   if (th === 'glace') for (let i = 0; i < 22; i++) { const p = pt(), a = r() * TAU, l = r.range(8, 22); x.strokeStyle = 'rgba(230,248,255,.35)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x + Math.cos(a) * l, p.y + Math.sin(a) * l); x.stroke(); }
   if (th === 'metal') for (let i = 0; i < 24; i++) { const p = pt(); x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.arc(p.x, p.y, 3, 0, TAU); x.fill(); x.fillStyle = 'rgba(200,210,220,.25)'; x.beginPath(); x.arc(p.x - .8, p.y - .8, 1.6, 0, TAU); x.fill(); }
   if (th === 'neant') for (let i = 0; i < 26; i++) { const p = pt(); x.fillStyle = 'rgba(190,150,255,.12)'; x.beginPath(); x.arc(p.x, p.y, r.range(1, 3), 0, TAU); x.fill(); }
-  // ombre au pied des murs : le sol s'assombrit doucement vers les bords
+  x.restore();
+  return _solDet;
+}
+// ombre au pied des murs : le sol s'assombrit doucement vers les bords (elle suit les murs qui avancent)
+function ombreMurs(x) {
+  const bb = Arene.bb();
   x.globalCompositeOperation = 'multiply';
   if (Arene.kind === 'cercle') {
     const R1 = Arene.rad(), g = x.createRadialGradient(CX, CY, R1 * .62, CX, CY, R1); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.75, 'rgba(0,0,0,.18)'); g.addColorStop(1, 'rgba(0,0,0,.55)');
@@ -107,12 +113,11 @@ function calqueSol() {
     bande(0, bb.y, 0, bb.y + E, bb.x, bb.y, bb.w, E); bande(0, bb.y + bb.h, 0, bb.y + bb.h - E * .7, bb.x, bb.y + bb.h - E * .7, bb.w, E * .7);
     bande(bb.x, 0, bb.x + E * .8, 0, bb.x, bb.y, E * .8, bb.h); bande(bb.x + bb.w, 0, bb.x + bb.w - E * .8, 0, bb.x + bb.w - E * .8, bb.y, E * .8, bb.h);
   }
-  x.restore();
-  return _solDet;
+  x.globalCompositeOperation = 'source-over';
 }
 const _lumSplendeur = dessinerLumieres;
 dessinerLumieres = function (c) {
-  try { if (G.p && !G.opts.effetsReduits && G.etat !== 'menu') c.drawImage(calqueSol(), 0, 0); } catch (e) { }
+  try { if (G.p && !G.opts.effetsReduits && G.etat !== 'menu') { const sol = calqueSol(); c.save(); cheminArene(c); c.clip(); c.drawImage(sol, 0, 0); ombreMurs(c); c.restore(); } } catch (e) { }
   return _lumSplendeur.apply(this, arguments);
 };
 // les ombres des personnages, sur le sol, juste après les piliers (avant que les personnages soient dessinés)

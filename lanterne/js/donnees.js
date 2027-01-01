@@ -56,6 +56,7 @@ const ICO = {
   sceau: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7l4.500 8h-9z',
   porte: 'M3 21v-4.500h4.500V12H12V7.500h4.500V3H21v18z',
   descente: 'M4 4h5v5h5v5h5v6M19 20l-3-3M19 20l3-3',
+  convoi: 'M2 15h20M4 15V9h16v6M7 21a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM17 21a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM12 9c-2-1.500-2-3.500 0-6 2 2.500 2 4.500 0 6',
   fuite: 'M13 4a2 2 0 1 0 .01 0M7 11l4-3 4 3 4 0M12 9l-1 6 4 2 1 5M11 15l-3 2-4-1',
   pillage: 'M8 8h8l3 9c.5 3-1 4-3 4H8c-2 0-3.500-1-3-4zM8 8L7 4h10l-1 4M12 12v5M10 14.500h4',
   veillee: 'M12 3a9 9 0 0 1 9 9M21 12a9 9 0 0 1-9 9M12 21a9 9 0 0 1-9-9M3 12a9 9 0 0 1 9-9M12 9c2 2 1.500 5 0 5s-2-3 0-5',
@@ -104,9 +105,9 @@ const ARMES = {
 Object.assign(ARMES, {
   faux: { nom: 'Faux', c: '#b8f0d8', dmg: 68, cd: .62, portee: 152, r0: 84, dif: 2, desc: 'Tourne tout autour de toi, mais seul le bord de la lame coupe. Trop près : rien.', art: 'Garde les monstres juste au bout de la lame.' },
   katana: { nom: 'Lame éclair', c: '#ff9ecb', dmg: 120, cd: .5, charge: .34, portee: 250, larg: 40, dif: 3, desc: 'Maintiens, relâche : tu traverses tout en tranchant. Tu n’es pas protégé à l’arrivée.', art: 'Chaque monstre tué la recharge aussitôt : enchaîne les bonds.' },
-  griffes: { nom: 'Griffes de sang', c: '#ff4b5c', dmg: 48, cd: .19, portee: 72, arc: 1.7, dif: 3, desc: 'Chaque coup te coûte 2 points de vie. Chaque mort t’en rend 6.', art: 'Achève les monstres blessés : c’est là que tu regagnes ta vie.' },
+  griffes: { nom: 'Griffes de sang', c: '#ff4b5c', dmg: 46, cd: .19, portee: 72, arc: 1.7, dif: 3, desc: 'Des coups très rapides, de tout près. Chaque mort te rend 3 points de vie.', art: 'Achève les monstres blessés : c’est là que tu regagnes ta vie.' },
   poings: { nom: 'Poings', c: '#ffc48a', dmg: 20, cd: .15, portee: 58, arc: 1.7, dif: 3, desc: 'Chaque coup de suite fait +8 % de dégâts, jusqu’à vingt coups. Une seconde sans toucher, ou un coup reçu, et tout est perdu.', art: 'Passe d’un monstre à l’autre sans jamais t’arrêter de frapper.' },
-  toupie: { nom: 'Toupie', c: '#ffe95c', dmg: 31, cd: .9, dif: 3, desc: 'Rebondit partout, de plus en plus vite. Après un rebond, elle te blesse aussi.', art: 'Lance-la dans un couloir étroit et reste derrière un angle.' },
+  toupie: { nom: 'Toupie', c: '#ffe95c', dmg: 31, cd: .9, dif: 3, desc: 'Rebondit partout, de plus en plus vite et de plus en plus fort.', art: 'Lance-la dans un couloir étroit : elle y rebondit bien plus.' },
   tromblon: { nom: 'Tromblon', c: '#d9a066', dmg: 18.4, cd: .26, dif: 2, desc: 'Deux tirs dévastateurs de près, puis une longue recharge. Le recul te projette en arrière.', art: 'Tire en reculant : le recul te sort du danger.' },
   lentille: { nom: 'Lentille', c: '#fff0a8', dmg: 5.5, cd: .08, portee: 620, larg: 10, dif: 2, desc: 'Rayon fin et précis. Plus tu le tiens, plus il fait mal ; trop longtemps, il surchauffe.', art: 'Lâche juste avant la surchauffe.' },
   mines: { nom: 'Mines', c: '#8df06a', dmg: 160, cd: .4, dif: 2, desc: 'Pose jusqu’à 5 mines à tes pieds. Elles explosent sous les monstres.', art: 'Prépare le couloir, puis attire tout le monde dessus.' },
@@ -131,6 +132,11 @@ for (const k of ['dagues', 'chaine', 'bouclier', 'boomerang', 'marteau', 'arc', 
 const RARETES = [
   { nom: 'Commune', c: '#b9c0cc', m: 1 }, { nom: 'Rare', c: '#4fa8ff', m: 1.25 }, { nom: 'Épique', c: '#bb6bff', m: 1.55 }, { nom: 'Légendaire', c: '#ffae2b', m: 1.95 }, { nom: 'Mythique', c: '#ff4668', m: 2.4 },
 ];
+/* le mode Infini a trente-cinq raretés de plus, chacune un peu plus forte que la précédente */
+{ const hex = (h, s, l) => { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+  'Ancestrale Runique Enchantée Sacrée Maudite Spectrale Abyssale Volcanique Glaciale Orageuse Solaire Lunaire Stellaire Astrale Cosmique Royale Impériale Titanesque Draconique Démoniaque Angélique Céleste Éternelle Immortelle Primordiale Quantique Fractale Chaotique Harmonique Transcendante Suprême Absolue Ultime Inconcevable Infinie'.split(' ').forEach((nom, i) => RARETES.push({ nom, c: hex((170 + i * 67) % 360, .92, i % 2 ? .74 : .64), m: Math.round((2.4 + .12 * (i + 1)) * 100) / 100, inf: 1 })); }
+/* une arme rapide ne dépasse pas la vitesse d'une Mythique : au-delà, sa rareté donne des dégâts */
+const vitRar = r => Math.min(2.4, RARETES[r || 0].m), haloRar = r => Math.min(r || 0, 5);
 /* une belle rareté n'offre qu'une chose, au choix du sort : plus de dégâts, ou des coups plus rapides */
 const POUVOIRS = {
   fort: { nom: 'Puissante', ico: 'epee', c: '#ff9a50', desc: 'Sa rareté augmente ses dégâts.' }, vif: { nom: 'Rapide', ico: 'esquive', c: '#aef0c0', desc: 'Sa rareté la fait frapper plus vite.' },
@@ -139,16 +145,26 @@ const POUVOIRS = {
 /* rattrapages comptés : 1 + 6 × 0,25 = ×2,5 au plus */ const DISQUE_MAX = 6;
 const LENTES = new Set(['fleau', 'tambour', 'disque', 'fil', 'javelot', 'gravite', 'aimant', 'rapiere', 'bouclier', 'fronde', 'lamevol', 'boomerang']);
 const typeRar = (k, r, w) => !r ? [] : [w && w.includes('vif') && !LENTES.has(k) ? 'vif' : 'fort'];
+/* rang d'une rareté : ★1 la plus commune, ★40 la plus rare. On compare d'un coup d'œil */
+const rangR = r => '★' + ((r || 0) + 1), nomR = r => `${rangR(r)} ${RARETES[r || 0].nom}`;
 const pourcRar = r => Math.round((RARETES[r || 0].m - 1) * 100);
-const texteRar = a => a.r ? `+${pourcRar(a.r)} % ${(a.w || []).includes('vif') ? 'de vitesse' : 'de dégâts'}` : '';
+const texteRar = a => !a.r ? '' : (a.w || []).includes('vif') ? a.r > 4 ? `+140 % de vitesse, +${Math.round((RARETES[a.r].m / 2.4 - 1) * 100)} % de dégâts` : `+${pourcRar(a.r)} % de vitesse` : `+${pourcRar(a.r)} % de dégâts`;
 /* force d'un coup : la vitesse, elle, compte dans le rythme (voir attaquer) */
-const multArme = a => (1 + .15 * (a.n - 1)) * ((a.w || []).includes('vif') ? 1 : RARETES[a.r || 0].m);
+const multArme = a => (1 + .15 * (a.n - 1)) * RARETES[a.r || 0].m / ((a.w || []).includes('vif') ? vitRar(a.r) : 1);
 const valArme = a => a ? (1 + .15 * (a.n - 1)) * RARETES[a.r || 0].m : 0;
 /* tirage d'une arme : la chance d'une belle rareté monte avec la profondeur */
 function tirerArme(hz, n, min = 0, ch = 1, max = 4) {
   const f = (1 + n * .09) * ch, r = Math.min(max, Math.max(min, +hz.poids({ 0: 56, 1: 27 * f, 2: 11 * f, 3: 3.2 * f * f, 4: .7 * f * f }))), a = hz.choix(LISTE_ARMES);
   return { a, n: Math.max(1, n), r, w: typeRar(a, r, hz.chance(.5) ? ['vif'] : null) };
 }
+/* Infini : la rareté monte avec l'étage, mais surtout avec la fortune (k = 1 : aucune). Une chance rare en saute plusieurs d'un coup */
+const SAUT = .36, centreInf = (P, k) => (.4 + P * .15) * (.5 + 1.6 * (1 - Math.max(1, k) ** -.7));
+/* chance exacte de chaque rareté pour une arme trouvée au sol */
+function chancesInf(P, k) { const c = centreInf(P, k), l = Array(40).fill(0); for (let j = 0; j < 40; j++) { let q = Math.max(0, Math.min(c, j + 1) - Math.max(.4 * c, j)) / (.6 * c); if (!q) continue; for (let r = j; r < 39; r++) { l[r] += q * (1 - SAUT); q *= SAUT; } l[39] += q; } l[1] += l[0]; l[0] = 0; return l; }
+/* les mêmes, hors Infini */
+function chancesArme(n) { const f = 1 + n * .09, w = [56, 27 * f, 11 * f, 3.2 * f * f, .7 * f * f], s = w.reduce((a, b) => a + b); return w.map((v, i) => i === 1 ? (v + w[0]) / s : i ? v / s : 0); }
+/* n : nombre d'essais, le meilleur reste (élites, trésors, maîtres). Chaque essai a exactement les chances affichées */
+function tirerInf(hz, P, min, k, n = 1) { let r = min; for (n += Math.max(0, min - 1); n > 0; n--) { if (n < 1 && !hz.chance(n)) break; let q = Math.floor(centreInf(P, k) * (.4 + .6 * hz.n())); while (q < 39 && hz.chance(SAUT)) q++; r = Math.max(r, q); } r = Math.min(39, r); const a = hz.choix(LISTE_ARMES); return { a, n: 1, r, w: typeRar(a, r, hz.chance(.5) ? ['vif'] : null) }; }
 const LISTE_ARMES = Object.keys(ARMES);
 /* ───── MONSTRES ───── */
 const MONSTRES = {
@@ -208,11 +224,14 @@ const MODES = {
   descente: { nom: 'Descente', ico: 'descente', c: '#ffb457', court: 'Le plus profond possible', regle: 'Allume les sceaux, puis prends l’escalier, sans traîner. Un maître tous les 5 étages.', unite: 'étage' },
   fuite: { nom: 'Fuite', ico: 'fuite', c: '#ff6f61', court: 'Monter fait gagner du temps', regle: 'Chaque étage atteint rajoute du temps. À zéro, vous perdez de la vie chaque seconde.', unite: 'étage' },
   veillee: { nom: 'Veillée', ico: 'veillee', c: '#7fd0ff', court: 'Protégez la flamme', regle: 'Protège la grande lanterne des monstres. À 0 point de vie, elle s’éteint et c’est perdu.', unite: 's' },
+  convoi: { nom: 'Convoi', sous: 'veillee', ico: 'convoi', c: '#ffd84f', court: 'Escortez la flamme jusqu’au bout', regle: 'Reste près du chariot pour qu’il avance. Dégage sa route, protège sa flamme, bats le maître au bout.', unite: '%' },
   maitres: { nom: 'Maîtres', ico: 'cornes', c: '#ff8f9a', court: 'Un maître après l’autre', regle: 'Chaque étage est l’antre d’un maître, toujours plus fort. Bats-le, prends son arme, trouve l’escalier et passe au suivant.', unite: 'maître' },
-  duel: { nom: 'Affrontement', ico: 'duel', c: '#c79bff', court: 'Une équipe contre une autre', regle: 'Deux équipes d’un ou deux joueurs. La première à deux manches gagne.', unite: 's' },
+  duel: { nom: 'Affrontement', ico: 'duel', c: '#c79bff', court: 'Une équipe contre une autre', regle: 'Deux équipes d’un à trois joueurs. Qui gagne le plus de manches l’emporte.', unite: 's' },
   infini: { nom: 'Infini', ico: 'infini', c: '#ff9ae0', court: 'Un personnage qui grandit pour toujours', regle: 'Tes niveaux et reliques restent, même si tu tombes. Tes armes changent toutes les dix salles.', unite: 'étage' },
   jour: { nom: 'Défi du jour', ico: 'jour', c: '#9be28a', court: 'Le même défi pour tous', regle: 'L’équipe, les armes, la difficulté et les labyrinthes sont fixés pour la journée. Chacun a exactement la même partie.', unite: 'étage' },
 };
+/* les modes du menu ; une forme (Convoi) se choisit à l'intérieur de son mode (Veillée) */
+const MODES_M = Object.entries(MODES).filter(([, q]) => !q.sous), modeP = k => MODES[k] && MODES[k].sous || k, nomMode = k => modeP(k) === k ? MODES[k].nom : `${MODES[modeP(k)].nom} : ${MODES[k].nom.toLowerCase()}`, FORMES_V = [['veillee', 'Sur place'], ['convoi', 'Convoi']];
 const DIFFS = {
   tranquille: { nom: 'Tranquille', dmg: .62, pv: .85, nb: .75, huile: .8, vit: .92, prep: 1.1, pts: .6, c: '#8fd68a' },
   difficile: { nom: 'Difficile', dmg: 1, pv: 1, nb: 1, huile: 1, av: 6, vit: 1.1, prep: .88, pts: 1, c: '#ffb457' },

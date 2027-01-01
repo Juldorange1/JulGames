@@ -1,7 +1,7 @@
 /* node outils/sorts.js : lance chacun des 100 sorts dans la même salle, contre les mêmes monstres, et compare
    dégâts : total infligé par le sort (en coups d'arme de base) · subi : vie perdue en 12 s · soin : vie rendue */
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const src = ['base', 'donnees','formes', 'labyrinthe', 'pieges', 'joueur', 'monde', 'classes', 'sorts', 'sorts2', 'meubles', 'infini', 'monstres', 'bestiaire', 'monstres2','maitres2', 'ajouts', 'robot'].map(f => fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8').replace("'use strict';", '')).join('\n');
+const src = ['base', 'donnees','formes', 'labyrinthe', 'pieges', 'joueur', 'monde', 'classes', 'sorts', 'sorts2', 'rien', 'meubles', 'infini', 'mouvants', 'reprise', 'convoi', 'monstres', 'bestiaire', 'monstres2','maitres2', 'ajouts', 'profond', 'robot'].map(f => fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8').replace("'use strict';", '')).join('\n');
 /* SCENE=foule (défaut), meute (16 petits serrés), gros (un seul monstre) maitre ou couloir */
 globalThis.SCENE = process.env.SCENE || 'foule';
 vm.runInThisContext(src + `
@@ -17,5 +17,5 @@ globalThis.essai = (cl, so, g) => {
   return { deg: deg / base, tot: tot / base, subi, soin }; };
 globalThis.CL = LISTE_CLASSES; globalThis.SO = SORTS;`, { filename: 'jeu.js' });
 const N = +process.argv[2] || 8, seul = process.argv[3];
-for (const cl of seul ? [seul] : CL) { const l = []; for (let i = -1; i < 20; i++) { const r = { deg: 0, tot: 0, subi: 0, soin: 0 }; try { for (let g = 0; g < N; g++) { const q = essai(cl, i, g); for (const k in r) r[k] += q[k] / N; } } catch (e) { console.log('ERREUR', cl, i, SO[cl][i] && SO[cl][i][0], e.stack.split('\n').slice(0, 3).join(' | ')); continue; } l.push([i < 0 ? '(aucun)' : i + ' ' + SO[cl][i][0], i < 0 ? '' : SO[cl][i][3], r]); }
+for (const cl of seul ? [seul] : CL) { const l = []; for (let i = -1; i < SO[cl].length; i++) { const r = { deg: 0, tot: 0, subi: 0, soin: 0 }; try { for (let g = 0; g < N; g++) { const q = essai(cl, i, g); for (const k in r) r[k] += q[k] / N; } } catch (e) { console.log('ERREUR', cl, i, SO[cl][i] && SO[cl][i][0], e.stack.split('\n').slice(0, 3).join(' | ')); continue; } l.push([i < 0 ? '(aucun)' : i + ' ' + SO[cl][i][0], i < 0 ? '' : SO[cl][i][3], r]); }
   console.log(cl); for (const [n, t, r] of l) console.log(' ', n.padEnd(22), t.padEnd(2), 'sort', String(Math.round(r.deg)).padStart(5), ' total', String(Math.round(r.tot)).padStart(5), ' subi', String(Math.round(r.subi)).padStart(4), ' soin', String(Math.round(r.soin)).padStart(4)); }
