@@ -296,6 +296,7 @@ const UI = {
       choix('o-dalto', 'Mode daltonien', op.dalto || 'non', [['non', 'Désactivé'], ['rv', 'Rouge-vert'], ['bj', 'Bleu-jaune']]) +
       choix('o-viseur', 'Viseur', op.viseur, [['colosses', 'Viseur du jeu'], ['systeme', 'Curseur du système'], ['croix', 'Croix'], ['cercle', 'Cercle'], ['point', 'Point']]);
     else if (onglet === 'jeu') corps = choix('o-langue', 'Langue / Language', op.langue || 'fr', [['fr', 'Français'], ['en', 'English'], ['es', 'Español'], ['de', 'Deutsch']]) + coche('o-auto', 'Tir automatique', op.auto) + coche('o-chiffres', 'Chiffres de dégâts', op.chiffres) +
+      coche('o-sas', 'Petite salle d\'essai avant le combat', op.sas !== false) +
       coche('o-conseils', 'Expliquer les nouveautés avant un combat', op.conseils !== false) +
       choix('o-vit', 'Vitesse du jeu', op.vitesse, [[1, '100 %'], [.85, '85 %'], [.7, '70 % (plus facile)']]) +
       curseur('o-zoom', 'Taille des menus', op.zoomMenu, .8, 1.4, .05) +
@@ -326,7 +327,7 @@ const UI = {
     lier('o-part', t => op.particules = t.value); lier('o-alerte', t => { op.alerte = t.value; majAlerte(); });
     lier('o-contour', t => op.contour = t.checked); lier('o-viseur', t => op.viseur = t.value); lier('o-langue', t => { op.langue = t.value; Save.write(); location.reload(); }); lier('o-dalto', t => op.dalto = t.value); lier('o-vcol', t => op.viseurCol = t.value, 'input');
     lier('o-fps', t => op.fps = t.checked); lier('o-auto', t => op.auto = t.checked); lier('o-chiffres', t => op.chiffres = t.checked);
-    lier('o-conseils', t => op.conseils = t.checked); lier('o-noms', t => op.nomsAttaques = t.checked); lier('o-pause', t => op.autoPause = t.checked); lier('o-chrono', t => op.chrono = t.checked);
+    lier('o-sas', t => op.sas = t.checked); lier('o-conseils', t => op.conseils = t.checked); lier('o-noms', t => op.nomsAttaques = t.checked); lier('o-pause', t => op.autoPause = t.checked); lier('o-chrono', t => op.chrono = t.checked);
     lier('o-vit', t => op.vitesse = +t.value);
     lier('o-qual', t => { Fluide.choisir(t.value); });
     const test = q('o-test');

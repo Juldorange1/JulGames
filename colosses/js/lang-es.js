@@ -119,7 +119,7 @@ ES.arme = { p: {
   fouet: ['Látigo-cadena', 'Un largo latigazo de cadena en línea recta que azota todo a su paso.'], plasma: ['Cañón de plasma', 'Una gran bola lenta que atraviesa todo y explota al final de su recorrido.'],
   aiguilles: ['Agujas', 'Agujas que se clavan en el objetivo. Al llegar a 15, todo explota.'], railgun: ['Cañón eléctrico', 'Mantén para cargar (te ralentizas), suelta a plena carga: un trazo instantáneo que atraviesa todo.'],
   pistolet: ['Pistola viva', 'Una pistola gira a tu alrededor y dispara sola hacia la mira. Clic: intercambias tu lugar con ella (y cambia de sentido).'],
-  rattrape: ['Bumerán para atrapar', 'Gran bumerán: hay que ATRAPARLO a la vuelta. Cada captura seguida suma +20 % de daño (hasta ×2). Si fallas, cae y hay que ir a buscarlo.'],
+  rattrape: ["Gran bumerán", "Un solo bumerán enorme: lo atraviesa todo y golpea a la ida y a la vuelta. Siempre vuelve a tu mano: cuanto más cerca estés del coloso, antes puedes lanzarlo otra vez."],
   echo: ['Golpe diferido', 'Marca el lugar apuntado: un golpe pesado cae allí 1 s después. Apunta a donde ESTARÁ el jefe.'],
   meteorite: ['Meteorito cargado', 'Mantén para agrandar el meteorito, suelta: cae sobre la mira medio segundo después. A plena carga: enorme, y borra los proyectiles.'],
   jumelles: ['Orbes gemelos', 'Dos orbes salen de cada lado y chocan sobre la mira: si el choque ocurre SOBRE el enemigo, gran daño. Si no, casi nada.'],
