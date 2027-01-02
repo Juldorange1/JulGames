@@ -32,10 +32,56 @@
     return { rangs, perte };
   }
 
+  /* Adversaires spéciaux du mode Spectacle (débloqués dans les coffres). Ils jouent aux mêmes échecs que toi, sans aucun
+     avantage : le moteur range les coups, et chacun choisit selon son caractère parmi ceux qui ne perdent pas plus de
+     « perte » pions. goût(c) : note du coup { p pièce, prise, echec, avance, centre, versRoi, recul, cote }, plus haut = préféré ;
+     elo(n) : sa force après n coups de la partie ; rang(n) : le rang du coup qu'il joue. */
+  const SP = (id, sym, nom, r, niveau, info, o) => Object.assign({ c: 1, id, sym, nom, r, niveau, info }, o);
+  const SPECIAUX = [
+    SP('glouton', '🍔', 'Le Glouton', 0, 'facile', 'Il prend tout ce qui passe, même quand c’est un piège.', { perte: 3, gout: (c) => c.prise * 2 + 0.5 }),
+    SP('berger', '🐑', 'Le Berger', 0, 'facile', 'Il adore ses pions et les fait avancer en troupeau.', { perte: 2.5, gout: (c) => (c.p === 'p' ? 3 : 0) }),
+    SP('dormeur', '😴', 'Le Dormeur', 0, 'facile', 'Il joue un peu n’importe quoi : un coup brillant, puis un coup de sieste.', { perte: 4, gout: () => 0 }),
+    SP('tortue', '🐢', 'La Tortue', 0, 'moyen', 'Elle reste chez elle et attend que tu te découvres.', { perte: 0.6, gout: (c) => -c.avance * 1.5 - c.prise * 0.3 - (c.p === 'r' || c.p === 'k' ? 1.5 : 0) }),
+    SP('cavalier', '🐴', 'Le Cavalier fou', 1, 'moyen', 'Ses deux cavaliers sont partout. Attention aux fourchettes.', { perte: 1.3, gout: (c) => (c.p === 'n' ? 3 : 0) + c.centre }),
+    SP('viking', '🪓', 'Le Viking', 1, 'moyen', 'Il fonce sur ton roi et donne échec dès qu’il peut.', { perte: 1.4, gout: (c) => c.echec * 4 + c.versRoi * 2 + c.prise * 0.5 }),
+    SP('jongleur', '🤹', 'Le Jongleur', 1, 'moyen', 'Un coup sur deux est le meilleur possible. L’autre, beaucoup moins.', { rang: (n) => (Math.floor(n / 2) % 2 ? 5 : 0), perte: 3 }),
+    SP('dame', '👸', 'La Reine rouge', 1, 'moyen', 'Sa dame sort tôt et ne rentre jamais. À toi de la chasser.', { perte: 1.2, gout: (c) => (c.p === 'q' ? 3 : 0) + c.echec }),
+    SP('glacon', '🧊', 'Le Bonhomme de neige', 1, 'moyen', 'Terrible au début, il fond un peu à chaque coup.', { elo: (n) => 2700 - n * 24 }),
+    SP('vampire', '🧛', 'Le Vampire', 2, 'fort', 'Faible au réveil, il gagne en force toute la nuit. Finis vite !', { elo: (n) => 1400 + n * 24 }),
+    SP('pieuvre', '🐙', 'La Pieuvre', 2, 'fort', 'Elle t’étouffe : chaque coup prend un peu plus le centre.', { perte: 0.45, gout: (c) => c.centre * 2 + c.avance }),
+    SP('renard', '🦊', 'Le Renard', 2, 'fort', 'Jamais le meilleur coup, toujours le deuxième. Et c’est souvent assez.', { rang: () => 1, perte: 0.8 }),
+    SP('dragon', '🐉', 'Le Dragon', 3, 'très fort', 'Presque parfait, et toujours le coup le plus violent.', { perte: 0.2, gout: (c) => c.echec * 3 + c.prise + c.versRoi }),
+    SP('ombre', '👤', 'Ton Ombre', 3, 'un peu plus fort que toi', 'Elle a exactement ta cote contre Rival, plus 150.', { elo: () => { let a = {}; try { a = JSON.parse(localStorage.getItem('echecs.affront') || '{}') || {}; } catch (e) { /* rien */ } return (a.elo || 1200) + 150; } }),
+    SP('faucheuse', '💀', 'La Faucheuse', 3, 'presque imbattable', 'Le dernier adversaire. Elle n’est jamais pressée.', { elo: () => 3000 })
+  ];
+  const lireSp = () => { try { return JSON.parse(localStorage.getItem('echecs.spectacle') || '{}') || {}; } catch (e) { return {}; } };
+  const possede = (id) => !!(lireSp().coll || {})['a' + id];
+  // le coup que joue un adversaire à caractère, parmi les coups rangés par le moteur : [{ coup, v (centipions), ...traits }]
+  function choisirSpecial(b, l, n) {
+    const ok = l.filter((x, i) => !i || x.v >= l[0].v - (b.perte != null ? b.perte : 99) * 100);
+    if (l[0].v > 9e5) return l[0].coup; // un mat forcé ne se refuse pas
+    if (b.rang) return ok[Math.min(b.rang(n), ok.length - 1)].coup;
+    // le caractère d'abord, puis la valeur du coup, avec un peu de hasard pour ne jamais refaire la même partie
+    let m = null;
+    for (const x of ok) { const s = b.gout(x) - (l[0].v - x.v) / 120 + Math.random() * 1.1; if (!m || s > m[0]) m = [s, x.coup]; }
+    return m[1];
+  }
+
+  // force estimée (Elo) d'un bot, pour savoir si c'est un vrai adversaire : celle d'un caractère, sinon d'après ses pourcentages
+  const moyRang = (r) => { const t = r.reduce((a, x) => a + (+x || 0), 0); return t ? r.reduce((a, x, i) => a + i * (+x || 0), 0) / t : 0; };
+  function force(b, cote) {
+    if (b.niveau) return b.id === 'ombre' ? cote + 150 : { facile: 800, moyen: 1300, fort: 1900, 'très fort': 2400 }[b.niveau] || 3000;
+    const m = moyRang(b.rangs || [100]); let e = 300; while (e < 3000 && moyRang(reglagesElo(e).rangs) > m) e += 50;
+    return e;
+  }
+
   const Bots = {
+    force,
+    SPECIAUX, possede, choisirSpecial,
+    speciaux: () => SPECIAUX.filter((x) => possede(x.id)),
     MAX_RANGS,
     liste: lire,
-    trouver(id) { const b = lire().find((x) => x.id === id); return b ? copie(b) : null; },
+    trouver(id) { const sp = SPECIAUX.find((x) => 'sp-' + x.id === id); if (sp) return possede(sp.id) ? sp : null; const b = lire().find((x) => x.id === id); return b ? copie(b) : null; },
     enregistrer(b) {
       const l = lire();
       const i = l.findIndex((x) => x.id === b.id);

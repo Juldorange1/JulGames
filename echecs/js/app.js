@@ -18,6 +18,12 @@
     if (BOTS[id]) return BOTS[id];
     if (id === 'affront') return botAffront((jeu && jeu.reglages && jeu.reglages.eloBot) || lireAffront().elo);
     const b = window.Bots && window.Bots.trouver(id);
+    if (b && b.niveau) { // adversaire spécial : sa force peut changer pendant la partie
+      let e = b.elo ? Math.round(b.elo(jeu && jeu.partie ? jeu.partie.coups.length : 0)) : null;
+      const d = b.sym + ' ' + (e ? '≈ ' + e + ' Elo' : b.niveau);
+      if (e && e < 1320) return Object.assign({}, botAffront(e), { nom: b.nom, detail: d, special: b });
+      return { nom: b.nom, detail: d, elo: e ? Math.min(3190, e) : null, special: b, style: !e };
+    }
     if (b) return { nom: b.nom, detail: window.Bots.resume(b), elo: null, rangs: b.rangs.slice(), perte: b.perte != null ? b.perte : null };
     return BOTS.expert;
   }
@@ -125,6 +131,7 @@
     $$('.ecran').forEach((e) => e.classList.toggle('visible', e.id === 'ecran-' + nom));
     if (App.ecranActuel && App.ecranActuel !== nom) window.Son.ecran();
     App.ecranActuel = nom;
+    window.Spectacle.quitter();
     // nouvelle version en attente : appliquée en revenant au menu
     if (nom === 'accueil' && window.appliquerMaj && window.appliquerMaj()) return;
     if (nom === 'accueil') construireMenu();
@@ -332,11 +339,22 @@
       x.dataset.val = b.id; x.textContent = '🤖 ' + b.nom; x.title = window.Bots.resume(b);
       box.appendChild(x);
     }
+    const sp = document.createElement('button'), ch = window.Bots.SPECIAUX.find((x) => 'sp-' + x.id === options.adversaire && window.Bots.possede(x.id));
+    sp.className = 'bot-special'; if (ch) sp.dataset.val = 'sp-' + ch.id;
+    sp.textContent = ch ? ch.sym + ' ' + ch.nom + ' ▾' : '🎭 Adversaires spéciaux'; sp.title = 'Des adversaires au caractère bien à eux, à débloquer dans les coffres du mode Spectacle';
+    sp.addEventListener('click', (e) => { e.stopPropagation(); choisirSpecial(); });
+    box.appendChild(sp);
     const c = document.createElement('button');
     c.className = 'creer-bot'; c.textContent = '➕ Créer des bots';
     c.onclick = () => ecran('bots');
     box.appendChild(c);
     if (options.adversaire !== 'ami' && options.adversaire !== 'affront' && !window.Bots.trouver(options.adversaire)) { options.adversaire = 'ami'; sauverOptions(); }
+  }
+  // la galerie des adversaires spéciaux (ceux qui manquent restent cachés)
+  function choisirSpecial() {
+    const l = window.Bots.SPECIAUX, R = window.Spectacle.api.R, n = l.filter((x) => window.Bots.possede(x.id)).length;
+    const m = modale('<h2>🎭 Adversaires spéciaux</h2><p>' + n + ' sur ' + l.length + '. Les autres sont dans les coffres du mode 🎆 Spectacle. Aucun n’a d’avantage sur toi.</p><div class="sp-bots">' + l.map((x, i) => { const v = window.Bots.possede(x.id); return '<button data-i="' + i + '" class="' + (v ? '' : 'inconnu') + '"><i>' + (v ? x.sym : '🔒') + '</i>' + (v ? x.nom : '???') + ((R.jeu.battus || []).includes(x.id) ? ' 🏆' : '') + '</button>'; }).join('') + '</div>', [{ texte: 'Fermer' }]);
+    m.querySelectorAll('.sp-bots [data-i]').forEach((b) => b.addEventListener('click', () => window.Collection.fiche('a', l[+b.dataset.i], choisirSpecial)));
   }
   function jouerContre(id) { options.adversaire = id; sauverOptions(); ecran('jouer'); }
 
@@ -427,6 +445,7 @@
   let jeton = 0;          // situations du bot
   let jetonAnalyse = 0;   // analyse en direct
 
+  const deNom = (n) => (/^Le /.test(n) ? 'du ' + n.slice(3) : /^[aeiouyhéèêàâîïôûAEIOUYHÉÈ]/.test(n) ? 'd’' + n : 'de ' + n);
   function nomJoueur(camp) {
     if (!jeu) return '';
     if (jeu.adversaire === 'ami') return camp === 'w' ? 'Blancs' : 'Noirs';
@@ -436,7 +455,7 @@
   function detailJoueur(camp) {
     if (!jeu || jeu.adversaire === 'ami' || camp === jeu.humain) return '';
     const b = botDe(jeu.adversaire);
-    if (b.elo || b.rangs) return b.detail;
+    if (b.elo || b.rangs || b.special) return b.detail;
     return 'Stockfish 19 + ouvertures';
   }
   function estAuBot() {
@@ -470,12 +489,13 @@
       temps: pend ? { w: pend[0] * 60000, b: pend[0] * 60000 } : null,
       fin: null, aide: false, vue: null, analyse: null,
       // le 1er coup de l'adversaire, c'est toi qui le choisis (avec les conseils), puis le bot prend la suite
-      choixPremier: !depuis && reglages.adversaire !== 'ami' && !reglages.affront, debutLibre: !depuis
+      choixPremier: !depuis && reglages.adversaire !== 'ami' && !reglages.affront, debutLibre: !depuis, reprise: !!depuis
     };
     window.Moteurs.pourVariante(v, 'jeu').nouvellePartie();
     ecran('partie');
     plateau.retourner(humain === 'b');
     afficherPartie(false, { entree: true });
+    setTimeout(() => window.Spectacle.nouveau(plateau), 90);
     window.Son.debut();
     sauverEnCours();
     demarrerHorloge();
@@ -492,12 +512,13 @@
     try { partie = new window.Regles.Partie(s.variante, s.fen0, s.coups); } catch (e) { bulle('Partie illisible.'); localStorage.removeItem(CLE_ENCOURS); return; }
     jeu = {
       id: s.id, date: s.date, variante: s.variante, reglages: s.reglages, partie, adversaire: s.adversaire, humain: s.humain,
-      reflexion: s.reflexion, pendule: s.pendule, temps: s.temps, fin: null, aide: s.aide, vue: null, analyse: null
+      reflexion: s.reflexion, pendule: s.pendule, temps: s.temps, fin: null, aide: s.aide, aides: s.aides, reprise: s.reprise, vue: null, analyse: null
     };
     window.Moteurs.pourVariante(s.variante, 'jeu').nouvellePartie();
     ecran('partie');
     plateau.retourner(jeu.humain === 'b');
     afficherPartie(false);
+    setTimeout(() => window.Spectacle.nouveau(plateau), 90);
     demarrerHorloge();
     tour();
   }
@@ -506,7 +527,7 @@
     if (!jeu || jeu.fin) { localStorage.removeItem(CLE_ENCOURS); return; }
     ecrire(CLE_ENCOURS, {
       id: jeu.id, date: jeu.date, variante: jeu.variante, reglages: jeu.reglages, fen0: jeu.partie.fen0, coups: jeu.partie.coups,
-      adversaire: jeu.adversaire, humain: jeu.humain, reflexion: jeu.reflexion, pendule: jeu.pendule, temps: jeu.temps, aide: jeu.aide
+      adversaire: jeu.adversaire, humain: jeu.humain, reflexion: jeu.reflexion, pendule: jeu.pendule, temps: jeu.temps, aide: jeu.aide, aides: jeu.aides, reprise: jeu.reprise
     });
   }
 
@@ -608,9 +629,26 @@
       el.appendChild(rangee);
       num++;
     }
-    const cour = el.querySelector('.courant');
-    if (cour) cour.scrollIntoView({ block: 'nearest' });
-    else el.scrollTop = courant === 0 ? 0 : el.scrollHeight;
+    rangerCoups(el, sans, courant);
+  }
+  // la liste est repliée dans un bouton (qui dit le coup regardé) ; dépliée, elle tient en pages, sans défiler
+  function rangerCoups(el, sans, courant) {
+    const pli = el.closest('.pli-coups');
+    if (!pli) return;
+    pli.querySelector('.pli-bouton').textContent = '📜 Coups' + (courant ? ' · ' + sans[courant - 1] : '') + (sans.length ? ' (' + courant + ' / ' + sans.length + ')' : '');
+    const R = [...el.children], PAR = 16, pages = Math.ceil(R.length / PAR), zone = pli.querySelector('.pli-pages');
+    const montrer = (n) => {
+      R.forEach((x, i) => { x.style.display = Math.floor(i / PAR) === n ? '' : 'none'; });
+      zone.innerHTML = '';
+      if (pages < 2) return;
+      for (const [s, d] of [['◀', -1], ['', 0], ['▶', 1]]) {
+        if (!d) { const x = document.createElement('span'); x.textContent = (n + 1) + ' / ' + pages; zone.appendChild(x); continue; }
+        const b = document.createElement('button'); b.className = 'bouton'; b.textContent = s; b.disabled = n + d < 0 || n + d >= pages; b.onclick = () => montrer(n + d); zone.appendChild(b);
+      }
+    };
+    const k = R.findIndex((x) => x.querySelector('.courant'));
+    if (!R.length) el.innerHTML = '<p class="petit-gris">Aucun coup joué pour l’instant.</p>';
+    montrer(Math.max(0, Math.floor((k < 0 ? 0 : k) / PAR)));
   }
 
   function etat(texte) { $('#etat-partie').textContent = texte; }
@@ -626,7 +664,7 @@
       const sens = p.trait() === 'b', n = p.coups.length;
       if (plateau.retourne !== sens) setTimeout(() => {
         if (jeu && jeu.partie === p && p.coups.length === n && jeu.vue == null && plateau.retourne !== sens) { plateau.retourner(sens); afficherPartie(false); }
-      }, n ? 450 : 0);
+      }, n ? (window.Spectacle.actif() ? 1100 : 450) : 0);
     }
     if (!jeu.premove && plateau.premove) plateau.marquerPremove(null);
     // bot créé : on tire tout de suite le rang qu'il va jouer (1er, 2e, 3e… meilleur coup)
@@ -646,7 +684,7 @@
       }
       const camp = p.trait();
       if (jeu.vue == null) plateau.autoriser(p.legaux(), camp);
-      etat(jeu.adversaire === 'ami' ? 'Au tour des ' + (camp === 'w' ? 'blancs' : 'noirs') + '.' : choixDuPremier() ? (p.coups.length <= 1 ? 'Choisis le 1er coup ' : 'Joue le coup ') + (/^[aeiouyhéèêàâîïôûAEIOUYHÉÈ]/.test(botDe(jeu.adversaire).nom) ? 'd’' : 'de ') + botDe(jeu.adversaire).nom + ' (les ' + (camp === 'w' ? 'blancs' : 'noirs') + ') : ensuite, il ' + (p.coups.length <= 1 ? 'joue' : 'reprend') + ' seul.' : 'À toi de jouer.');
+      etat(jeu.adversaire === 'ami' ? 'Au tour des ' + (camp === 'w' ? 'blancs' : 'noirs') + '.' : choixDuPremier() ? (p.coups.length <= 1 ? 'Choisis le 1er coup ' : 'Joue le coup ') + deNom(botDe(jeu.adversaire).nom) + ' (les ' + (camp === 'w' ? 'blancs' : 'noirs') + ') : ensuite, il ' + (p.coups.length <= 1 ? 'joue' : 'reprend') + ' seul.' : 'À toi de jouer.');
     }
   }
 
@@ -654,7 +692,7 @@
   function botParfait() {
     if (!estAuBot()) return false;
     const b = botDe(jeu.adversaire);
-    return !b.elo && (!b.rangs || jeu.kTire === 0);
+    return !b.elo && !b.style && (!b.rangs || jeu.kTire === 0);
   }
 
   async function lancerBot(monJeton) {
@@ -693,6 +731,7 @@
       const o = { variante: jeu.variante, fen0: p.fen0, coups: p.coups.slice(), elo: bot.elo };
       // bot qui joue le 2e, 3e… coup : quelques coups de plus que ses rangs, pour repérer les coups exactement aussi bons
       o.multipv = bot.rangs && !pleineForce ? Math.min(20, Math.max(1, bot.rangs.length) + 4) : 3;
+      if (bot.style) o.multipv = 24;
       if (jeu.temps && bot.elo) {
         const reste = jeu.temps[p.trait()];
         o.temps = Math.max(250, Math.min(2500, reste / 45 + jeu.pendule.inc * 0.6));
@@ -711,6 +750,8 @@
       if (pleineForce && r.lignes.length) {
         // avec pendule : ce calcul devient les conseils de la position (le coup joué est leur n° 1)
         r.coup = await departage(p, cle, r.lignes);
+      } else if (bot.style && r.lignes.length) {
+        r.coup = window.Bots.choisirSpecial(bot.special, traitsCoups(p, cle, r.lignes), n0) || r.coup;
       } else if (bot.rangs && r.lignes.length) {
         // bot créé : il joue le 2e, 3e… meilleur coup selon le rang tiré
         const dispo = r.lignes.filter((l) => l && l.pv && l.pv[0] && p.legaux().includes(l.pv[0]));
@@ -743,6 +784,20 @@
     if (attente > 0 && !jeu.temps) await new Promise((ok) => setTimeout(ok, attente));
     if (monJeton !== jeton || !jeu || jeu.fin) return;
     jouerCoup(r.coup, true);
+  }
+
+  // Ce que fait chaque coup (pour les adversaires à caractère) : pièce, prise, échec, avance, centre, direction du roi
+  function traitsCoups(p, fen, lignes) {
+    const pos = window.Regles.lireFen(fen), moi = p.trait(), legaux = p.legaux(), V = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+    const lettre = (c, r) => { const x = pos.cases[8 - r] && pos.cases[8 - r][c]; return x ? x.l : ''; };
+    let roi = [4, 4]; for (let r = 1; r < 9; r++) for (let c = 0; c < 8; c++) if (lettre(c, r) === (moi === 'w' ? 'k' : 'K')) roi = [c, r];
+    const ecart = (c, r) => Math.max(Math.abs(c - roi[0]), Math.abs(r - roi[1]));
+    return lignes.filter((l) => l && l.pv && l.pv[0] && legaux.includes(l.pv[0])).map((l) => {
+      const u = l.pv[0], a = u.charCodeAt(0) - 97, b = +u[1], c = u.charCodeAt(2) - 97, d = +u[3], s = moi === 'w' ? 1 : -1, q = lettre(c, d).toLowerCase();
+      let echec = 0; try { p.board.push(u); echec = p.board.isCheck() ? 1 : 0; p.board.pop(); } catch (e) { /* rien */ }
+      const mil = (x, y) => 3.5 - Math.max(Math.abs(x - 3.5), Math.abs(y - 4.5));
+      return { coup: u, v: valeurScore(l.score), p: lettre(a, b).toLowerCase(), prise: q ? V[q] || 1 : 0, echec, avance: Math.sign((d - b) * s), centre: (mil(c, d) - mil(a, b)) / 2, versRoi: Math.sign(ecart(a, b) - ecart(c, d)) };
+    }).sort((x, y) => y.v - x.v);
   }
 
   // Parmi les coups EXACTEMENT aussi bons que le n° 1 : celui que les maîtres jouent le plus, sinon un coup de la
@@ -996,6 +1051,8 @@
 
   // barre d'avantage : cachée au début de chaque partie, un clic l'affiche (ou la recache)
   let barreVue = false;
+  // coups de la partie où on a regardé une aide à son tour (meilleurs coups, coach, menaces, barre)
+  function noterAide() { if (jeu && !jeu.fin && jeu.adversaire !== 'ami' && jeu.partie.trait() === jeu.humain) (jeu.aides = jeu.aides || {})[jeu.partie.coups.length] = 1; }
   function majBarreVue() {
     const b = $('#barre-partie');
     if (sansAide()) barreVue = false;
@@ -1005,6 +1062,7 @@
   }
   function majAnalyseAffichage() {
     if (!jeu) return;
+    if (conseilsTenus || plus || menacesOn || barreVue) noterAide();
     majBarreVue();
     const a = jeu.analyse;
     const barre = $('#barre-partie');
@@ -1158,6 +1216,7 @@
   function ouvrirCoach() {
     if (!jeu) return;
     if (sansAide()) { refusAide(); return; }
+    noterAide();
     const p = jeu.partie;
     const n = indexVue();
     if (n === p.coups.length && p.finie()) { bulle('La partie est finie : plus de coup à expliquer.'); return; }
@@ -1358,9 +1417,15 @@
     if (/^[a-l]\d+[a-l]\d+[a-z]/.test(uci)) window.Son.promotion();
     jeu.vue = null;
     jeu.analyse = null;
+    const avant = plateau.position;
+    if (prise && window.Spectacle.actif()) plateau.sansEclat = true;
     afficherPartie(animer, { effets: true });
     sauverEnCours();
+    const joueur = jeu, fini = p.echec() && !p.legaux().length;
+    const scene = { uci, prise, echec: p.echec(), mat: fini, roque: /^O-O/.test(p.sansEn[p.sansEn.length - 1] || ''), promo: uci.length > 4, camp, moi: jeu.adversaire === 'ami' || camp === jeu.humain, elan: true, avant, ami: jeu.adversaire === 'ami', cle: jeu.id, n: p.coups.length };
     tour();
+    // après « tour » : à deux, le plateau a déjà été retourné, les effets tombent donc sur les bonnes cases
+    if (jeu === joueur) window.Spectacle.coup(plateau, scene);
   }
 
   // ---------- navigation dans les coups ----------
@@ -1536,8 +1601,15 @@
     }
     etat(titre + ' — ' + raison);
     const gagneHumain = resultat !== '1/2-1/2' && (jeu.adversaire === 'ami' || (resultat === '1-0') === (jeu.humain === 'w'));
+    const aides = Object.keys(jeu.aides || {}).length, af = lireAffront(), cote = Math.max(af.elo, af.max - 200), eux = jeu.adversaire === 'ami' ? null : jeu.adversaire === 'affront' ? { elo: (jeu.reglages && jeu.reglages.eloBot) || af.elo } : botDe(jeu.adversaire);
+    window.Collection.partie({ id: jeu.id, res: resultat === '1/2-1/2' ? 'nulle' : gagneHumain ? 'gagne' : 'perdu', coups: jeu.partie.coups, retour: jeu.aide, aides, reprise: jeu.reprise, ami: !eux, cote, elo: !eux ? 0 : jeu.adversaire === 'affront' ? Math.max(eux.elo, cote - 150) : window.Bots.force(eux, cote) });
+    if (gagneHumain && /^sp-/.test(jeu.adversaire) && !jeu.aide && !aides && !jeu.reprise) window.Collection.battu(jeu.adversaire.slice(3));
+    const spectacle = window.Spectacle.actif(), parMat = jeu.partie.echec() && !jeu.partie.legaux().length;
     if (resultat === '1/2-1/2') window.Son.nulle();
-    else if (gagneHumain) { window.Son.victoire(); plateau.feuDeJoie(); }
+    else if (gagneHumain) {
+      window.Son.victoire();
+      if (!spectacle) plateau.feuDeJoie(); else if (!parMat) window.Spectacle.victoire(plateau, 'Victoire !');
+    }
     else window.Son.defaite();
     let ligneAff = '';
     if (aff) {
@@ -1547,13 +1619,16 @@
         (aff.ouv ? '<p>' + aff.ouv.sym + ' ' + (aff.ouv.change ? 'Tu as battu sa <b>' + aff.ouv.nom + '</b> 3 fois : le bot change d’ouverture, place à la <b>' + aff.ouv.nouvelle.sym + ' ' + aff.ouv.nouvelle.nom + '</b>.'
           : 'Son ouverture : <b>' + aff.ouv.nom + '</b>, battue ' + aff.ouv.v + ' / ' + VICTOIRES_OUV + ' fois.') + '</p>' : '');
     }
-    modale('<h2>' + titre + '</h2><p>' + raison + '</p>' + ligneAff, [
+    const celle = jeu;
+    const montrer = () => { if (jeu === celle && App.ecranActuel === 'partie') modale('<h2>' + titre + '</h2><p>' + raison + '</p>' + ligneAff, [
       { texte: '📊 Bilan de la partie', classe: 'principal', action: () => window.Bilan.ouvrir(rec) },
       { texte: '💾 Enregistrer', action: () => window.Repertoire.enregistrer(rec) },
       aff ? { texte: '🎚 Rejouer contre Rival', action: () => lancerAffront({ couleur: jeu.reglages.couleur, pendule: jeu.reglages.pendule }) } : { texte: '↻ Recommencer', action: relancer },
       { texte: 'Voir le plateau' },
       { texte: '☰ Menu', action: () => ecran('accueil') }
-    ]);
+    ]); };
+    // mode Spectacle : on laisse voir la grande scène de fin
+    if (spectacle && (parMat || gagneHumain)) setTimeout(montrer, gagneHumain ? 3300 : 2500); else montrer();
   }
 
   function enregistrerPartie() {
@@ -1706,9 +1781,12 @@
     $('#chargement').remove();
     window.Bilan.init();
     window.Problemes.init();
+    window.Spectacle.init();
+    document.querySelectorAll('.pli-bouton').forEach((b) => b.addEventListener('click', () => b.parentElement.classList.toggle('ouvert')));
+    document.addEventListener('pointerdown', (e) => document.querySelectorAll('.pli-coups.ouvert').forEach((x) => { if (!x.contains(e.target)) x.classList.remove('ouvert'); }));
     $('#btn-problemes').addEventListener('click', () => window.Problemes.ouvrir());
     $('#btn-menaces').addEventListener('click', basculerMenaces);
-    $('#barre-partie').addEventListener('click', () => { if (sansAide()) { refusAide(); return; } barreVue = !barreVue; majBarreVue(); });
+    $('#barre-partie').addEventListener('click', () => { if (sansAide()) { refusAide(); return; } barreVue = !barreVue; if (barreVue) noterAide(); majBarreVue(); });
     window.EditeurBots.init();
 
     $$('[data-aller]').forEach((b) => b.addEventListener('click', () => ecran(b.dataset.aller)));
@@ -1802,7 +1880,7 @@
     ecranActuel: 'accueil',
     ecran, modale, fermerModale, bulle, copier, pgn, montrerRegles, redimensionner,
     chances, texteScore, inverser, majBarre, remplirListeCoups, dernierCoupCases, caseRoiEnEchec,
-    sauverPartie, parties, options, commencer, jouerContre,
+    plateauPartie: () => plateau, sauverPartie, parties, options, commencer, jouerContre,
     arreterAnalyse, troisMeilleurs, rangsEgaux, analyser, evalCoup, couleursConseils: COULEURS_CONSEILS, profConseils,
     // Rejouer depuis une position du bilan
     rejouerDepuis(rec, n) {
