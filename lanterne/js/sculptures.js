@@ -46,7 +46,9 @@ const Sculptures = {
   demande(k, f) { if (this.p[k]) { if (f) f(); return; } if (f) (this.att[k] = this.att[k] || []).push(f); this.quand[k] = this.quand[k] || performance.now(); const b = this.brut[k]; if (b) { delete this.brut[k]; return this.recu(...b); } if (this.dem[k]) return; this.dem[k] = 1; const s = document.createElement('script'); s.src = 'img/' + k + '.js?v=41'; s.onerror = () => { s.remove(); /* pas de réseau : on réessaiera plus tard */ setTimeout(() => { this.dem[k] = 0; }, 8000); }; document.head.append(s); },
   recu(k, B, w, h, uri, rel, flo, rg) { /* arrivée en avance : on garde le fichier, l'image ne prendra de la place que le jour où elle sert */ if (!this.quand[k]) { this.brut[k] = [k, B, w, h, uri, rel, flo, rg]; if (this.pre) this.pre(); return; } const i = new Image(), d = new Image(), f = flo ? new Image() : null; let n = flo ? 3 : 2; const pret = () => { if (--n) return; this.p[k] = { i, d, f, rg, B, w, h }; for (const g of this.att[k] || []) g(); delete this.att[k]; }; i.onload = d.onload = pret; if (f) { f.onload = pret; f.src = flo; } i.src = uri; d.src = rel; },
   /* les planches des prochains étages d'abord, puis les autres, une par une, pendant qu'il ne se passe rien */
-  toutes() { const l = [...BOSS, 'corps', ...BOSS_INF]; const suite = () => { const k = l.shift(); if (!k) { this.pre = null; return; } if (this.dem[k]) return suite(); let ok = 0; const va = this.pre = () => { if (ok) return; ok = 1; setTimeout(suite, 700); }; setTimeout(va, 15000); this.demande(k); delete this.quand[k]; }; suite(); },
+  toutes() { /* les maîtres de l'Infini, bien plus nombreux, ne se chargent qu'à l'approche de leur étage */ const l = [...BOSS, 'corps']; const suite = () => { const k = l.shift(); if (!k) { this.pre = null; return; } if (this.dem[k]) return suite(); let ok = 0; const va = this.pre = () => { if (ok) return; ok = 1; setTimeout(suite, 700); }; setTimeout(va, 15000); this.demande(k); delete this.quand[k]; }; suite(); },
+  /* ne garde que les maîtres de l'Infini présents et les deux derniers vus */
+  range(la) { const l = this.vus9 = [...new Set([...la.filter(k => BOSS_INF.includes(k)), ...(this.vus9 || [])])]; for (const k of l.splice(Math.max(4, la.length))) { const P = this.p[k]; if (!P) continue; delete this.p[k]; delete this.dem[k]; delete this.quand[k]; } },
   /* pas encore là : l'ancien dessin ne sert que si l'attente dure */
   attend(k) { this.demande(k); return performance.now() - this.quand[k] < 900; },
   /* pose du moment : [image, image suivante, part de la suivante, numéro du passage]. Tout s'enchaîne : la marche rejoint l'appui avant la préparation, le coup revient à la marche */
@@ -99,9 +101,9 @@ vec3 I=K*(vec3(.2,.21,.28)+lc*d*3.1)+s*lc*(.3+K)*2.1+f*vec3(.16,.24,.42)*(.3+K*2
   },
 };
 /* longueur du pas de chaque maître, en rayons (la même que dans outils/maitres) */
-const FOULEE = { minotaure: .4, roi: .34, broyeur: .27, hydre: .24, horloger: .2, matriarche: .21, scorpion: .2, cavalier: .4, mammouth: .2, tortue: .2 };
+const FOULEE = { sphinx: .3, forgeron: .24, croco: .2, geode: .2, chene: .2, crabroi: .2, fenrir: .38, samourai: .28, scolo: .2, minotaure: .4, roi: .34, broyeur: .27, hydre: .24, horloger: .2, matriarche: .21, scorpion: .2, cavalier: .4, mammouth: .2, tortue: .2 };
 /* ceux qui bougent même à l'arrêt (flammes, tentacules, ailes…) */
-const VIF = { mante: 2.4, roc: 4.2, gorgone: 2.4, mammouth: .6, tortue: .5, soleil: 2.2, neant: 1.8, kraken: 1.7, dragon: 1.5, hydre: 1.7, horloger: .8, cavalier: 3, serpent: 2, scorpion: .8, eteigneur: .9, roi: .8, minotaure: .7, matriarche: .5, broyeur: .5 };
+const VIF = { chauve: 4.4, meduse: 1.7, faucheuse: 1.5, guepe: 6, phenix: 3.6, grandoeil: 1.4, sphinx: .7, forgeron: .7, croco: .6, geode: .5, chene: .7, crabroi: .7, fenrir: .8, samourai: .6, scolo: .9, mante: 2.4, roc: 4.2, gorgone: 2.4, mammouth: .6, tortue: .5, soleil: 2.2, neant: 1.8, kraken: 1.7, dragon: 1.5, hydre: 1.7, horloger: .8, cavalier: 3, serpent: 2, scorpion: .8, eteigneur: .9, roi: .8, minotaure: .7, matriarche: .5, broyeur: .5 };
 for (const k of [...BOSS, ...BOSS_INF]) {
   const vieux = BETES[k] || (() => { }); delete AJUSTE[k]; YEUX[k] = false;
   BETES[k] = function (o) {

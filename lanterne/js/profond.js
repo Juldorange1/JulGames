@@ -62,14 +62,14 @@ const SCEAUX = [
   { nom: 'Sceau rouge', c: '#ff6a78', n: 3, act: 'Tue des monstres autour', ici: 'Reste là : il faudra ensuite tuer des monstres autour' },
   { nom: 'Sceau voyageur', c: '#c79bff', n: 4, ici: 'Reste là : il s’enfuira deux fois', desc: 'Quand tu le touches, il s’enfuit tout près. Rattrape-le trois fois.', parade: 'Regarde la carte : sa nouvelle place y est toujours montrée.' },
   { nom: 'Sceau errant', c: '#ffa04a', n: 5, R: 130, act: 'Suis-le : il n’avance que près de toi', ici: 'Reste là : il faudra ensuite le suivre', desc: 'Réveillé, il part dans les couloirs. Il n’avance que si tu l’accompagnes.', parade: 'Dégage le chemin devant lui, sans t’éloigner.' },
-  { nom: 'Sceau gardé', c: '#f4f0ff', n: 6, act: 'Bats son gardien', ici: 'Reste là : son gardien va sortir', desc: 'Un champion en sort. Le sceau s’allume quand il est vaincu.', parade: 'Garde ton sort pour lui.' },
+  { nom: 'Sceau gardé', c: '#f4f0ff', n: 6, act: 'Bats ses gardes, puis le gardien', ici: 'Reste là : son gardien va sortir', desc: 'Un champion en sort avec ses gardes. Tant qu’ils vivent, rien ne le blesse vraiment.', parade: 'Garde ton sort pour lui.' },
   { nom: 'Sceau pur', c: '#5fe8d0', n: 8, R: 170, act: 'Reste dans le cercle sans être touché', ici: 'Reste là : il ne faudra pas être touché', desc: 'Il se remplit près de toi, mais chaque coup reçu le vide d’un tiers.', parade: 'Esquive avant de frapper : seule ta vie compte.' },
 ];
 /* deux polygones qui tournent : chaque sorte a son nombre de côtés */
 const cotesS = ty => SCEAUX[ty || 0].n;
 {
   const P = Monde.prototype, ms0 = P.majSceau, al0 = P.allumer, et0 = P.etage, sp0 = P.special, mo0 = P.mortSpeciale, pas0 = P.pas, sa9 = salle9;
-  P.sorteSceau = function (r) { const e = this.prof < 6 ? 2 : 6; return r.ent(0, e); };
+  P.sorteSceau = function (r) { return r.ent(0, 2); };
   P.majSceau = function (o, k, dt) {
     if (this.a('constel')) dt *= 1.6; const ty = o.ty || 0; if (ty < 3) return ms0.call(this, o, k, dt); const duo = this.nb - 1;
     if (!o.act) {
@@ -106,7 +106,7 @@ const cotesS = ty => SCEAUX[ty || 0].n;
   /* un maître affaibli rôde : le vaincre n'est pas obligé, mais rapporte sa relique */
   P.etage = function (...a) {
     const q = et0.apply(this, a); if (!this.a('errant')) return q; const L = this.L, D = this.Dd, l = []; let mx = 0; for (let i = 0; i < D.length; i++) if (D[i] < 9999) mx = Math.max(mx, D[i]); for (let i = 0; i < D.length; i++) if (D[i] < 9999 && D[i] >= mx * .55) l.push(i);
-    if (l.length) { const i = this.hz.choix(l), b = this.creer(this.hz.choix(['minotaure', 'roi', 'mante', 'gorgone', 'cavalier', 'scorpion', 'eteigneur']), centre(i % L.n), centre(Math.floor(i / L.n)), { dort: 1 }); b.pv = b.pvm = Math.round(b.pvm * .5 * (1 + .75 * (this.nb - 1))); } return q;
+    if (l.length) { const i = this.hz.choix(l), b = this.creer(this.hz.choix(['minotaure', 'roi', 'cavalier', 'scorpion', 'eteigneur', ...['mante', 'gorgone', 'sphinx', 'croco', 'faucheuse', 'samourai', 'fenrir'].filter(k => this.permis('mo', k))]), centre(i % L.n), centre(Math.floor(i / L.n)), { dort: 1 }); b.pv = b.pvm = Math.round(b.pvm * .5 * (1 + .75 * (this.nb - 1))); } return q;
   };
   P.mortSpeciale = function (m) {
     mo0.call(this, m); if (MONSTRES[m.k].boss) return; if (this.a('ames')) { const p = this.proche(m); if (p && dist(p.x, p.y, m.x, m.y) < 460) this.soigne(p, 3); }
@@ -133,7 +133,7 @@ Object.assign(PIEGES, {
 const PIEGES_INF = ['pendule', 'etau', 'comete', 'arc'];
 Object.assign(SALLES9, { pendule: 1, etau: 1, comete: 1 });
 /* seulement dans les profondeurs (et dans les démonstrations du carnet) */
-const poidsInf = (M, q, l) => { if (M.tousP || M.mode === 'infini' && M.prof > 5) for (const k of l) q[k] = 3; return q; };
+const poidsInf = (M, q, l) => { if (M.tousP || M.mode === 'infini') for (const k of l[0] === 'arc' ? PIEGES_COUL : PIEGES_SALLE) if (M.permis('pieges', k)) q[k] = M.neufQ === 'pieges:' + k ? 900 : 3; return q; };
 Object.assign(FORMES9, {
   pendule(q, t) { return { on: 1, pre: 0, f: 'r', x: q.x, y: q.y, a: t * q.v, l: q.l, w: q.w }; },
   etau(q, t) { const c = t % q.per, d = q.per - 1.7, H = q.l - 62, u = c < d ? 0 : c < d + .3 ? (c - d) / .3 : c < d + 1 ? 1 : 1 - (c - d - 1) / .7; return { on: u > .02 && c < d + 1.02 ? 1 : 0, pre: c > d - .9 && c <= d ? (c - d + .9) / .9 : 0, f: 'r', x: q.x - q.dx * q.l * q.a0, y: q.y - q.dy * q.l * q.a0, a: Math.atan2(q.dy * q.a0, q.dx * q.a0), l: 14 + u * (H - 14), w: q.w, u, H }; },

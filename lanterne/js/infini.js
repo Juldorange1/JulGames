@@ -4,7 +4,9 @@ const PV_J = 150, REL_R = 75, SALLES_ARMES = 10;
 /* force des monstres selon l'étage du mode Infini : doucement jusqu'à l'étage 20, puis un peu plus vite que le personnage */
 /* très bas, les armes ne progressent plus aussi vite : la montée continue quand même, sans fin */
 const fondInf = (P, k, d) => 1 + k * Math.max(0, P - d);
-const DURINF = [.005, .004, .002], plusInf = (P, k) => 1 + DURINF[k] * Math.max(0, P - 20), pvInf = P => (1 + .0085 * Math.max(0, P - 15)) * (1 + .06 * (P - 1)) * (1 + .003 * (P - 1)) * plusInf(P, 0) * fondInf(P, .0022, 130), dgInf = P => (1 + .036 * (P - 1) + .00012 * (P - 1) ** 2) * plusInf(P, 1) * fondInf(P, .0045, 90);
+const DURINF = [.005, .004, .002], plusInf = (P, k) => 1 + DURINF[k] * Math.max(0, P - 20), nivRef = P => 2 + 2.01 * (P - 1) - 14 * (1 - Math.exp((1 - P) / 60)), /* chaque niveau rend plus fort pour toujours : +0,3 %, sans fin. Les monstres suivent le niveau qu'on a normalement à cet étage */ PUIS = .003, puisInf = n => Math.exp(PUIS * (n - 1)), fondP = P => Math.exp(PUIS * (nivRef(P) - 2)) * (1 + .45 * (P - 1) / (P + 29)),
+  /* très profond, la montée devient régulière : aucun étage n'est un mur, même à 5000 */ douxP = (P, e) => P > 450 ? (450 / P) ** e : 1,
+  pvInf = P => fondP(P) / (1 + .2 * (P - 1) / (P + 29)) * douxP(P, 1.9) * (1 + .0085 * Math.max(0, P - 15)) * (1 + .06 * (P - 1)) * (1 + .003 * (P - 1)) * plusInf(P, 0) * fondInf(P, .0022, 130), dgInf = P => fondP(P) * douxP(P, 1.9) * (1 + .036 * (P - 1) + .00012 * (P - 1) ** 2) * plusInf(P, 1) * fondInf(P, .0045, 90);
 const ST0 = { fo: 1, pvm: PV_J, ar: 1, cad: 1, das: 1, elan: 0, vit: 1, crit: 0, croc: 0, mir: 0, inv: 1, rage: 0, xp: 1, ch: 1, tro: 0, sab: 0, eti: 0, her: 0 };
 /* talents : un point par niveau, aucun plafond */
 const TALENTS = {
@@ -20,7 +22,7 @@ const RELIQUES = {
   croc: { nom: 'Croc', ico: 'crane', c: '#e8e0d0', desc: 'Chaque monstre tué rend un peu de vie.' },
   plume: { nom: 'Plume', ico: 'esquive', c: '#aef0ff', desc: 'Les esquives reviennent plus vite.' }, loupe: { nom: 'Loupe', ico: 'oeil', c: '#ffe14a', desc: 'Une chance de plus de faire double dégât.' },
   miroir: { nom: 'Éclat de miroir', ico: 'cristal', c: '#d8e8ff', desc: 'Le coup qui suit une esquive parfaite est encore plus fort.' }, talisman: { nom: 'Talisman', ico: 'sceau', c: '#c08aff', desc: 'Plus longtemps protégé après un coup reçu.' },
-  bourse: { nom: 'Bourse', ico: 'pillage', c: '#ffd84f', desc: 'Les coffres et les monstres donnent de plus belles armes.' }, grimoire: { nom: 'Grimoire', ico: 'livre', c: '#a6d67c', desc: '+6 % d’expérience.' },
+  bourse: { nom: 'Bourse', ico: 'pillage', c: '#ffd84f', desc: 'Les coffres et les monstres donnent de plus belles armes.' }, grimoire: { nom: 'Grimoire', ico: 'livre', c: '#a6d67c', desc: 'Plus d’expérience à chaque étage.' },
   bottes: { nom: 'Bottes', ico: 'fuite', c: '#d0b48a', desc: 'Tu cours un peu plus vite.' }, rage: { nom: 'Cœur de rage', ico: 'griffes', c: '#ff6a55', desc: 'Moins tu as de vie, plus tu frappes fort.' },
 };
 /* altérations : changent un étage du mode Infini, ou toute la partie du défi du jour */
@@ -32,29 +34,35 @@ const ALTER = {
   verre: { nom: 'Verre', ico: 'cristal', c: '#9fe8ff', desc: 'Tout le monde frappe une fois et demie plus fort, toi comme les monstres.' }, portails: { nom: 'Carrefour', ico: 'balise', c: '#62e0ff', desc: 'Six téléporteurs dans l’étage.' },
 };
 const BENED = { f: { nom: 'Force', c: '#ffb457', desc: '+10 % de dégâts' }, r: { nom: 'Vie', c: '#ff7f9a', desc: '+10 % de vie' }, s: { nom: 'Vitesse', c: '#aef0c0', desc: '+4 % de vitesse' } };
-const infNeuf = () => ({ niv: 1, xp: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0, salles: 0 });
+const infNeuf = () => ({ niv: 1, xp: 0, tal: {}, rel: {}, arme: {}, main: ['lucioles', 'arc'], camp: 1, dep: 1, max: 0, boss: 0, T: 0, salles: 0, v: 52, relM: 0, relF: [] });
+/* étages dont les maîtres ont déjà donné leur relique : tous ceux jusqu'à relM, puis la liste relF (étage × 10 + numéro du maître) */
+const relFaite = (d, c) => Math.floor(c / 10) <= (d.relM || 0) || (d.relF || []).includes(c);
+/* personnages d'avant la version 52 : les niveaux montent deux fois plus vite, on leur donne donc ceux qu'ils auraient */
+function majInf(d) { if (d.v >= 52) return 0; const n = d.niv; d.v = 52; d.relM = Math.max(0, (d.max || 0) - 1); d.relF = []; if (d.max > 1) { d.niv = Math.max(d.niv, Math.round(nivRef(d.max))); d.xp = Math.min(d.xp, besoinInf(d.niv) * .9); } return d.don = d.niv - n; }
 const ETAGE_MAX = 9999, /* départ libre, mais jamais plus de 15 étages au-delà du plus profond déjà atteint */ DEP_PLUS = 15, depMax = d => Math.min(ETAGE_MAX, Math.max(1, d.max || 1, d.camp || 1) + DEP_PLUS);
 /* une rareté est trop faible à partir de cinq crans sous la moins rare de ses armes */
 const CRANS_R = 5, tropFaible = (r, l) => r <= Math.min(...l.filter(Boolean).map(a => a.r || 0)) - CRANS_R;
 const valEtage = P => 100 * (1 + .1 * (P - 1));
 /* ce que rapportent les combats (max) et un étage fini (fin) : descendre paie un peu mieux, sans s'emballer */
 const RENTE = { max: .92, fin: .78 }, rente = P => valEtage(P) * (RENTE.max - (RENTE.max - .8) * Math.exp((1 - P) / 25));
-/* expérience pour passer au niveau suivant : au bon étage, chaque étage fini rapporte à peu près un niveau, au début comme à l'étage 100 */
-const besoinInf = L => Math.round(valEtage(L) * Math.min(1.5, .9 + L / 13));
+/* expérience pour passer au niveau suivant : au bon étage, chaque étage fini rapporte à peu près deux niveaux, au début comme à l'étage 5000 */
+const besoinInf = L => Math.round(valEtage(L) * Math.min(1.5, .9 + L / 13) / (1 + 1.9 * L / (L + 25)));
+/* part de l'expérience qu'on garde : un étage bien trop profond ne fait pas sauter dix niveaux, un étage bien trop facile rapporte peu */
+const partXp = (n, P) => Math.min(1, valEtage(n + 8) / valEtage(P)) * Math.min(1, (1.8 * P + 14) / n) ** 6;
 const ptsInf = d => d.niv - 1 - Object.values(d.tal).reduce((a, b) => a + b, 0);
 function statsInf(d, mentor) {
   const t = k => d.tal[k] || 0, r = k => d.rel[k] || 0, sat = (x, k) => 1 - Math.exp(-x * k);
-  const s = { fo: (1 + .08 * t('force')) * (1 + .05 * r('sceptre')), pvm: Math.round(PV_J * (1 + .1 * t('vigueur')) * (1 + .06 * r('grenat'))), ar: 1, cad: 1 / (1 + .5 * sat(t('vivacite'), .02)), das: 1 + 1.2 * sat(t('souffle') + 2 * r('plume'), .035), elan: .05 * t('souffle'), vit: 1 + .15 * sat(r('bottes'), .08), crit: .4 * sat(r('loupe'), .06), croc: r('croc') ? .006 * r('croc') ** .7 : 0, mir: .2 * r('miroir') ** .8, inv: 1 + .6 * sat(r('talisman'), .1), rage: .2 * r('rage') ** .8, xp: 1 + .06 * r('grimoire'), tro: .08 * r('trophee'), sab: .5 * sat(r('sablier'), .12), eti: .5 * sat(r('etincelle'), .12), her: .5 * sat(r('herbier'), .15), ch: 1 + .04 * t('fortune') + .06 * r('bourse') };
+  const pu = puisInf(d.niv), s = { fo: pu * (1 + .08 * t('force')) * (1 + .05 * r('sceptre')), pvm: Math.round(PV_J * pu * (1 + .1 * t('vigueur')) * (1 + .06 * r('grenat'))), enc: .06 * r('encrier'), reg: .012 * sat(r('oeuf'), .15), ign: .25 * sat(r('ecaille'), .06), de: .5 * sat(r('de'), .1), ar: 1, cad: 1 / (1 + .5 * sat(t('vivacite'), .02)), das: 1 + 1.2 * sat(t('souffle') + 2 * r('plume'), .035), elan: .05 * t('souffle'), vit: 1 + .15 * sat(r('bottes'), .08), crit: .4 * sat(r('loupe'), .06), croc: r('croc') ? .006 * r('croc') ** .7 : 0, mir: .2 * r('miroir') ** .8, inv: 1 + .6 * sat(r('talisman'), .1), rage: .2 * r('rage') ** .8, xp: 1 + 1.2 * sat(r('grimoire'), .05), tro: .08 * r('trophee'), sab: .5 * sat(r('sablier'), .12), eti: .5 * sat(r('etincelle'), .12), her: .5 * sat(r('herbier'), .15), ch: 1 + .04 * t('fortune') + .06 * r('bourse') };
   /* un ami débutant est porté par le plus avancé de l'équipe */
   if (mentor) { s.fo = Math.max(s.fo, mentor.fo * .8); s.pvm = Math.max(s.pvm, Math.round(mentor.pvm * .85)); }
   for (const k in s) s[k] = Math.round(s[k] * 1e4) / 1e4; return s;
 }
 /* ce que vaut chaque talent en ce moment, reliques comprises */
-const valTalent = (k, s) => { const f = v => '×' + v.toFixed(2).replace('.', ','); return { force: 'Dégâts ' + f(s.fo), vigueur: 'Vie ' + s.pvm, vivacite: 'Cadence ' + f(1 / s.cad), souffle: 'Après esquive ' + f(1 + s.elan), fortune: 'Rareté ' + f(s.ch) }[k]; };
+const valTalent = (k, s) => { const f = v => '×' + (v >= 1000 ? fmtN(v) : v.toFixed(v < 100 ? 2 : 0).replace('.', ',')); return { force: 'Dégâts ' + f(s.fo), vigueur: 'Vie ' + fmtN(s.pvm), vivacite: 'Cadence ' + f(1 / s.cad), souffle: 'Après esquive ' + f(1 + s.elan), fortune: 'Rareté ' + f(s.ch) }[k]; };
 /* répartition automatique : équilibrée, avec un peu de tout */
 function repartirInf(d) { const P = { force: 3, vigueur: 3, vivacite: .7, souffle: 1.5, fortune: .6 }; while (ptsInf(d) > 0) { let b = null, bn = 1e9; for (const k in P) { const n = ((d.tal[k] || 0) + 1) / P[k]; if (n < bn) { bn = n; b = k; } } d.tal[b] = (d.tal[b] || 0) + 1; } }
 /* donne de l'expérience ; renvoie le nombre de niveaux gagnés */
-function gainInf(d, x, s, P = 1) { const n = d.niv; /* un étage bien trop profond pour son niveau ne fait pas sauter dix niveaux d'un coup */ d.xp += x * s.xp * Math.min(1, valEtage(n + 8) / valEtage(P)); while (d.xp >= besoinInf(d.niv)) { d.xp -= besoinInf(d.niv); d.niv++; } return d.niv - n; }
+function gainInf(d, x, s, P = 1) { const n = d.niv; d.xp += x * s.xp * partXp(n, P); while (d.xp >= besoinInf(d.niv)) { d.xp -= besoinInf(d.niv); d.niv++; } return d.niv - n; }
 /* anciennes parties : les éclats et les améliorations d'arme n'existent plus, tout devient de l'expérience */
 function sansEclats(d) { let e = d.ecl || 0; for (const a of Object.values(d.arme || {})) { for (let i = 0; i < (a.p || 0); i++) e += Math.round(18 * (1 + i) ** 1.55); delete a.p; } delete d.ecl; if (e > 0) gainInf(d, e * 2.5, ST0); return d; }
 const armeInf = (d, k, n) => { const a = d.arme[k] || {}; return { k, n, r: a.r || 0, w: typeRar(k, a.r, a.w) }; };

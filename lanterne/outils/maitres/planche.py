@@ -3,7 +3,7 @@
 import sys, os, io, base64
 from multiprocessing import Pool
 from modeles import *
-from profonds import *
+from abysses import *
 NM = 10; POSES = [(i * TAU / NM, 0, 0) for i in range(NM)] + [(0, .4, 0), (0, .75, 0), (0, 1, 0), (0, .5, .22), (0, .2, .6), (0, 0, 1)]
 # passages d'une pose à la suivante : la marche, la préparation, le coup, puis le retour
 PAS = [(i, (i + 1) % NM) for i in range(NM)] + [(0, 10), (10, 11), (11, 12), (12, 13), (13, 14), (14, 15), (13, 0)]  # le retour repasse à l'envers par les poses du coup

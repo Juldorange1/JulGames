@@ -20,4 +20,7 @@ class Hasard {
   poids(o) { let s = 0; for (const k in o) s += o[k]; let r = this.n() * s; for (const k in o) { r -= o[k]; if (r <= 0) return k; } return Object.keys(o)[0]; }
 }
 const fmtTemps = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const fmtN = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+/* au-delà de dix millions, les nombres s'écrivent en court : 12,4 M, 3,1 Md… */
+const GRANDS = ['M', 'Md', 'B', 'Bd', 'T', 'Td'], fmtG = n => { let i = Math.floor(Math.log10(n) / 3) - 2; if (i >= GRANDS.length) { const e = Math.floor(Math.log10(n)); return (n / 10 ** e).toFixed(1).replace('.', ',') + ' × 10^' + e; } const v = n / 10 ** (6 + 3 * i); return v.toFixed(v < 100 ? 1 : 0).replace('.', ',') + '\u00a0' + GRANDS[i]; };
+const fmtD = n => n >= 1e6 ? fmtG(n) : String(Math.round(n));
+const fmtN = n => n >= 1e7 ? fmtG(n) : Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');

@@ -5,7 +5,7 @@ const SORTS = {
   rempart: [
     ['Coup d’écu', 'bouclier', 'Un grand coup devant toi : étourdit, repousse et renvoie les tirs.', 'a', S => { S.cone(170, 1, 150, { eto: 1.5, kb: 620 }); S.renvoie(190); }],
     ['Dôme', 'c_rempart', 'Pendant 8 secondes, les tirs s’écrasent sur un dôme. Dedans, on encaisse trois fois moins.', 'd', S => { S.zone({ k: 'dome', x: S.x, y: S.y, r: 135, t: 8 }); S.cogne(S.x, S.y, 135, 70, { kb: 420 }); }],
-    ['Ronde d’écus', 's_ecus', 'Six écus tournent autour de toi. Chacun arrête un tir ou un assaillant, puis éclate et repousse tout.', 'd', S => S.zone({ k: 'ecus', x: S.x, y: S.y, a: S.a, r: 58, t: 14, n: 6, suit: S.p.id, d: S.D * 60 })],
+    ['Ronde d’écus', 's_ecus', 'Six écus tournent autour de toi. Chacun arrête un tir ou un assaillant, puis éclate et repousse tout.', 'd', S => S.zone({ k: 'ecus', x: S.x, y: S.y, a: S.a, r: 58, t: 14 * S.q, n: 6, suit: S.p.id, d: S.D * 60 })],
     ['Épines', 's_epines', 'Pendant 9 secondes, chaque monstre qui te touche est transpercé, et te fait deux fois moins mal.', 'd', S => { S.p.epD = S.D * 130; S.buf(S.p, 'epines', 9); }],
     ['Muraille', 's_mur', 'Dresse devant toi un mur que ni les monstres ni les tirs ne passent, pendant 7 secondes.', 'd', S => { const q = S.avant(85); S.zone({ k: 'mur', x: q.x, y: q.y, a: S.a + Math.PI / 2, l: 210, r: 14, t: 7 }); S.cogne(q.x, q.y, 105, 55, { kb: 500 }); }],
     ['Provocation', 'c_meneur', 'Tous les monstres t’attaquent, toi seul, et tu encaisses trois fois moins pendant 7 secondes. Tu fais aussi plus mal.', 'd', S => { S.zone({ k: 'appel', x: S.x, y: S.y, r: 520, t: 7, suit: S.p.id }); S.buf(S.p, 'garde', 7); S.buf(S.p, 'chant', 7); }],
@@ -43,7 +43,7 @@ const SORTS = {
     ['Brasier', 'flamme', 'Met le feu au sol où tu vises pendant 8 secondes.', 'a', S => { const q = S.vise(330); S.zone({ k: 'aire', v: 'feu', x: q.x, y: q.y, r: 130, t: 8, dps: 36 }); }],
     ['Scie folle', 'scie', 'Une grande scie part, rebondit sur les murs et découpe tout pendant 6 secondes.', 'a', S => S.zone({ k: 'roule', v: 'scie', x: S.x + S.ux * 40, y: S.y + S.uy * 40, a: S.a, vx: S.ux * 300, vy: S.uy * 300, r: 36, t: 6, reb: 1, d: S.D * 44 })],
     ['Crochets', 'chaine', 'Attrape tous les monstres proches et les ramène devant toi, étourdis.', 'a', S => { for (const m of S.vus(390)) { S.ligne(S.x, S.y, m.x, m.y); if (!MONSTRES[m.k].boss) { m.x = S.x + S.ux * 72 + (m.x - S.x) * .08; m.y = S.y + S.uy * 72 + (m.y - S.y) * .08; S.L.pousse(m, m.r); } S.frappe(m, 95, { eto: 1.3, kb: 0 }); } }],
-    ['Bombe vivante', 's_bombev', 'Pendant 5 secondes, tes coups font grossir une bombe. Elle part ensuite devant toi.', 'f', S => S.zone({ k: 'charge', x: S.x, y: S.y, r: 20, t: 5, n: 0, suit: S.p.id, d: S.D * 200, plein: S.pl * 1500 })],
+    ['Bombe vivante', 's_bombev', 'Pendant 5 secondes, tes coups font grossir une bombe. Elle part ensuite devant toi.', 'f', S => S.zone({ k: 'charge', x: S.x, y: S.y, r: 20, t: 5, n: 0, suit: S.p.id, d: S.D * 200, plein: S.pl / S.q * 1500 })],
     ['Étau de feu', 's_etau', 'Un grand cercle de feu se referme : il pousse tous les monstres au centre, puis explose.', 'a', S => { const q = S.vise(260); S.zone({ k: 'etau', x: q.x, y: q.y, r: 270, t: 2.6, d: S.D * 13 }); }],
   ],
   eclair: [
@@ -92,19 +92,19 @@ const SORTS = {
   ],
   temps: [
     ['Ralenti', 's_escargot', 'Un grand cercle où tous les monstres sont très lents, pendant 9 secondes.', 'd', S => S.zone({ k: 'lent', x: S.x, y: S.y, r: 215, t: 9 })],
-    ['Arrêt', 'c_temps', 'Fige tous les monstres autour pendant 4 secondes, et efface leurs tirs.', 'd', S => S.M.fige(S.x, S.y, 460, 4)],
-    ['Déjà-vu', 's_deja', 'Tout le mal que les monstres en vue ont reçu ces 4 dernières secondes leur arrive une deuxième fois.', 'f', S => { for (const m of S.vus(520)) { let d = 0; for (const [t, v] of m.his || []) if (S.M.T - t < 4) d += v; S.M.fx('rembob', m.x, m.y, { a: 0, v: 0 }); S.frappe(m, 70 + Math.min(420, d / S.pl * .7), { eto: .8, kb: 0 }); } S.onde(520); }],
+    ['Arrêt', 'c_temps', 'Fige tous les monstres autour pendant 4 secondes, et efface leurs tirs.', 'd', S => S.M.fige(S.x, S.y, 460, 4 * S.q)],
+    ['Déjà-vu', 's_deja', 'Tout le mal que les monstres en vue ont reçu ces 4 dernières secondes leur arrive une deuxième fois.', 'f', S => { for (const m of S.vus(520)) { let d = 0; for (const [t, v] of m.his || []) if (S.M.T - t < 4) d += v; S.M.fx('rembob', m.x, m.y, { a: 0, v: 0 }); S.frappe(m, 70 + Math.min(420, d / S.pl * S.q * .7), { eto: .8, kb: 0 }); } S.onde(520); }],
     ['Voile', 'oeil', 'Pendant 6 secondes, aucun monstre ne te voit.', 'd', S => S.buf(S.p, 'voile', 6)],
     ['Double piégé', 'c_illusion', 'Laisse un double de toi. Les monstres l’attaquent pendant 6 secondes, puis il explose.', 'a', S => S.zone({ k: 'leurre', x: S.x, y: S.y, a: S.a, r: 16, t: 6, d: S.D * 215 })],
     ['Foule', 's_foule', 'Cinq doubles s’enfuient dans tous les sens et entraînent les monstres.', 'd', S => { for (let i = 0; i < 5; i++) { const a = S.a + i * TAU / 5; S.zone({ k: 'leurre', x: S.x, y: S.y, a, r: 16, t: 7, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130 }); } }],
-    ['Rembobiner', 's_retour', 'Tu reviens où tu étais il y a 5 secondes, avec la vie que tu avais.', 'd', S => { const h = (S.p.hist || [])[0]; if (!h) return S.soin(S.p, 25); S.mene({ x: h[0], y: h[1] }, [S.p]); S.M.ev(S.p.id, { t: 'soin', v: Math.max(Math.round(S.p.pvm * .15), Math.round(h[2] - S.p.pv)) }); S.cogne(S.p.x, S.p.y, 130, 75, { eto: 1 }); }],
+    ['Rembobiner', 's_retour', 'Tu reviens où tu étais il y a 5 secondes, avec la vie que tu avais.', 'd', S => { const h = (S.p.hist || [])[0]; if (!h) return S.soin(S.p, 25); S.mene({ x: h[0], y: h[1] }, [S.p]); S.M.ev(S.p.id, { t: 'soin', v: Math.round(Math.max(S.p.pvm * .15, h[2] - S.p.pv) * S.q) }); S.cogne(S.p.x, S.p.y, 130, 75, { eto: 1 }); }],
     ['Trou noir', 's_trou', 'Aspire les monstres où tu vises pendant 3 secondes, puis implose.', 'a', S => { const q = S.vise(330); S.zone({ k: 'aire', v: 'vide', x: q.x, y: q.y, r: 235, t: 3, tire: 210, dps: 18 }); S.plus(3, () => S.cogne(q.x, q.y, 135, 165, { eto: .7 })); }],
     ['Ombre en retard', 'joueur', 'Pendant 11 secondes, une ombre refait ton chemin et tous tes coups d’arme, une seconde après toi.', 'a', S => S.zone({ k: 'ombre', x: S.x, y: S.y, a: S.a, r: 16, t: 11, d: S.D * 24, fo: .45 })],
     ['Cauchemar', 's_peur', 'Les monstres autour s’enfuient, terrorisés, pendant 4 secondes et demie.', 'd', S => { for (const m of S.pres(390)) m.peurT = S.M.T + 4.5 * S.q; S.onde(390); }],
     ['Discorde', 's_discorde', 'Pendant 7 secondes, les monstres autour se battent entre eux.', 'a', S => { for (const m of S.pres(370)) { m.conT = S.M.T + 7 * S.q; m.conD = S.D * 26; m.conP = S.p.id; } S.onde(370); }],
-    ['Portails', 's_portail', 'Ouvre deux portails reliés. Tes tirs y gagnent en force, les monstres en ressortent sonnés.', 'd', S => { const A = S.avant(80); let B = S.point(borne(S.v, 240, 430)); if (dist(A.x, A.y, B.x, B.y) < 130) B = { x: S.x - S.ux * 40, y: S.y - S.uy * 40 }; S.L.pousse(A, 30); S.L.pousse(B, 30); const a = S.zone({ k: 'portail', v: 'a', x: A.x, y: A.y, a: S.a, r: 34, t: 11, d: S.D * 60 }), b = S.zone({ k: 'portail', v: 'b', x: B.x, y: B.y, a: S.a, r: 34, t: 11 }); a.autre = b.id; }],
+    ['Portails', 's_portail', 'Ouvre deux portails reliés. Tes tirs y gagnent en force, les monstres en ressortent sonnés.', 'd', S => { const A = S.avant(80); let B = S.point(borne(S.v, 240, 430)); if (dist(A.x, A.y, B.x, B.y) < 130) B = { x: S.x - S.ux * 40, y: S.y - S.uy * 40 }; S.L.pousse(A, 30); S.L.pousse(B, 30); const a = S.zone({ k: 'portail', v: 'a', x: A.x, y: A.y, a: S.a, r: 34, t: 11 * S.q, d: S.D * 60 }), b = S.zone({ k: 'portail', v: 'b', x: B.x, y: B.y, a: S.a, r: 34, t: 11 }); a.autre = b.id; }],
     ['Dette', 's_sablier', 'Marque tous les monstres en vue. Deux secondes plus tard, ils paient tous d’un coup.', 'a', S => { const l = S.vus(470); for (const m of l) m.mauT = Math.max(m.mauT || 0, S.M.T + 2); S.onde(470); S.plus(2, () => { for (const m of l) if (m.pv > 0) { S.ciel(m); S.frappe(m, 165, { eto: .5 }); } }); }],
-    ['Exil', 's_exil', 'Envoie jusqu’à six monstres proches à l’autre bout du labyrinthe.', 'd', S => { const L = S.L, F = S.M.fluxDe(S.p); let b = 0; for (let i = 0; i < F.length; i++) if (F[i] < 9999 && F[i] > F[b]) b = i; for (const m of S.vus(280).filter(m => !MONSTRES[m.k].boss && m.k !== 'veilleur').slice(0, 6)) { S.M.fx('tp', m.x, m.y); m.x = centre(b % L.n) + S.M.hz.entre(-40, 40); m.y = centre(Math.floor(b / L.n)) + S.M.hz.entre(-40, 40); L.pousse(m, m.r); m.eto = 2; m.chasse = 0; m.s = 'va'; m.fr = 0; } S.cogne(S.x, S.y, 200, 70, { eto: 1, kb: 300 }); }],
+    ['Exil', 's_exil', 'Envoie jusqu’à six monstres proches à l’autre bout du labyrinthe.', 'd', S => { const L = S.L, F = S.M.fluxDe(S.p); let b = 0; for (let i = 0; i < F.length; i++) if (F[i] < 9999 && F[i] > F[b]) b = i; for (const m of S.vus(280).filter(m => !MONSTRES[m.k].boss && m.k !== 'veilleur').slice(0, 6)) { S.M.fx('tp', m.x, m.y); m.x = centre(b % L.n) + S.M.hz.entre(-40, 40); m.y = centre(Math.floor(b / L.n)) + S.M.hz.entre(-40, 40); L.pousse(m, m.r); m.eto = 2 * S.q; m.chasse = 0; m.s = 'va'; m.fr = 0; } S.cogne(S.x, S.y, 200, 70, { eto: 1, kb: 300 }); }],
     ['Vieillissement', 's_barbe', 'Dans un cercle, les monstres perdent une part de toute leur vie, chaque seconde, pendant 7 secondes.', 'f', S => { const q = S.vise(330); S.zone({ k: 'aire', v: 'ombre', x: q.x, y: q.y, r: 160, t: 7, vieil: .048 }); }],
     ['Cadran', 'roue', 'Deux grandes aiguilles tournent autour de l’endroit où tu es et tranchent, pendant 8 secondes.', 'a', S => S.zone({ k: 'cadran', x: S.x, y: S.y, a: S.a, r: 190, t: 8, d: S.D * 46 })],
     ['Retour en arrière', 'retour', 'Pendant sept secondes, chaque monstre pris dans le cercle est ramené à sa place et blessé.', 'a', S => { const q = S.vise(330); S.zone({ k: 'boucle', x: q.x, y: q.y, r: 135, t: 7.3, d: S.D * 29 }); }],
@@ -133,6 +133,13 @@ Object.assign(ICO, {
   s_exil: 'M4 3h9v18H4zM10 12h.01M13 12h9M22 12l-4-4M22 12l-4 4', s_barbe: 'M7 9a5 5 0 0 1 10 0M7 9c-1 6 1 11 5 13 4-2 6-7 5-13M10 9h.01M14 9h.01M9 13c2-1.500 4-1.500 6 0M12 14v5',
 });
 const REGLE = { rempart: { 0: 1.65, 6: 1.01, 7: 0.98, 8: 0.97, 9: 0.82, 11: 0.69, 13: 0.6, 14: 1.38, 15: 0.79, 18: 0.7, 19: 0.97 }, furie: { 0: 1.08, 1: 0.82, 3: 0.8, 4: 0.62, 5: 0.73, 6: 0.77, 8: 1.32, 9: 0.77, 10: 0.76, 12: 0.77, 15: 1.19, 16: 1.21, 17: 1.28, 19: 1.02 }, eclair: { 0: 0.92, 2: 1.08, 3: 1.44, 6: 0.81, 7: 0.93, 8: 0.73, 10: 0.77, 11: 0.68, 12: 0.87, 13: 0.62, 14: 1.02, 16: 1.08, 17: 1.11, 19: 0.62 }, heraut: { 2: 1.29, 5: 1.38, 9: 0.7, 11: 0.73, 12: 1.09, 15: 0.99, 16: 0.67, 17: 0.77, 19: 0.68 }, temps: { 4: 0.78, 7: 0.88, 8: 0.79, 10: 1.03, 12: 0.84, 15: 1.11, 16: 0.93, 17: 0.85, 18: 0.61 } };
+/* sorts qui déplacent : réussis, ils rendent aussi un peu de charge, pour que bien appuyer serve toujours */
+const REND = new Set(['Saut', 'Bond', 'Rappel', 'Grand passage', 'Échange', 'Bourrasque', 'Exil']);
+/* ce que le bon moment améliore, lu dans la règle même du sort */
+const mieuxQ = (k, n) => {
+  const [nom, , , , f] = SORTS[k][n], t = f.toString(), l = [], z = (t.match(/S\.zone\(\{.*?\}\)/g) || []), mal = q => /\bd: S\.D|dps:|une:|zap:|vieil:|fo:/.test(q);
+  if (/S\.(cogne|cone|trait|frappe|chaine|boum)\(|S\.D \*|emprunte|conD/.test(t) || z.some(mal)) l.push('dégâts'); if (/S\.(buf|equipe|chante)\(|fige|S\.M\.T \+ [\d.d]+|t: \d+ \* S\.q|m\.eto = 2/.test(t) || z.some(q => !mal(q) || /cage/.test(q))) l.push('durée'); if (/S\.soin\(|t: 'soin'|soin:|so:|'bulle', v/.test(t)) l.push(/'bulle', v/.test(t) ? 'coque' : 'soins'); if (REND.has(nom)) l.push('charge'); return l.slice(0, 3);
+};
 /* réglage de puissance : à force égale, chaque sort d'attaque vaut les autres (mesuré par outils/sorts.js) */
 const sortDe = p => SORTS[p.cl][p.so] || SORTS[p.cl][0];
 /* gestes communs à tous les sorts. Chaque coup annonce sa vraie forme : ce qu'on voit est exactement ce qui touche */
@@ -160,7 +167,7 @@ Monde.prototype.preparer = function (p, a) {
     buf: (q, k, d) => M.buffer(q, k, d * Q), equipe(k, d) { for (const q of S.debout()) M.buffer(q, k, d * Q); },
     plus(t, f) { M.plus.push({ t: Math.max(.001, t), f: () => { if (M.L === L) f(); } }); },
     /* un sort réussi : la zone fait plus mal, ou dure plus longtemps si elle ne blesse pas */
-    zone(o) { const mal = o.d || o.dps || o.zap || o.une || o.vieil; if (o.dps) o.D = D; if (o.fo) o.fo *= Q * (REGLE[p.cl][p.so] || 1); if (o.vieil) o.vieil *= Q; if (o.soin) o.soin *= Q; if (!mal || o.cage) o.t *= Q; return M.zone({ p: p.id, ...o }); },
+    zone(o) { const mal = o.d || o.dps || o.zap || o.une || o.vieil; if (o.dps || o.vieil) o.D = D; if (o.fo) o.fo *= Q * (REGLE[p.cl][p.so] || 1); if (o.vieil) o.vieil *= Q; if (o.soin) o.soin *= Q; if (!mal || o.cage) o.t *= Q; return M.zone({ p: p.id, ...o }); },
     boum: (X, Y, r, t, d, o = {}) => M.danger({ ami: 1, x: X, y: Y, r, t, d: .05, k: 'bombe', mo: D * d, pj: p.id, pou: 1, fixe: 1, libre: 1, ...o }),
     tir: (k, an, v, o) => M.tir({ ami: 1, p: p.id, k, x: x + Math.cos(an) * 18, y: y + Math.sin(an) * 18, vx: Math.cos(an) * v, vy: Math.sin(an) * v, pou: 1, ...o }),
     ligne(X, Y, U, V) { M.tous({ t: 'eclair', l: [[R(X), R(Y)], [R(U), R(V)]] }); }, ciel(m) { S.ligne(m.x + 30, m.y - 260, m.x, m.y); }, onde(r) { S.forme({ f: 'rond', x, y, r }); },
@@ -178,5 +185,5 @@ Monde.prototype.pouvoir = function (p, a) {
   this.tous({ t: 'pouv', p: p.id, k: p.cl, n: p.so, x: Math.round(p.x), y: Math.round(p.y), a: a.a, q: rangSort(p.so, p.cl) ? a.q === 0 ? 0 : 1 : undefined });
   /* l'élan se partage : un sort lancé près d'un ami charge un peu le sien */
   for (const q of this.j) if (q !== p && !q.tombe && dist(q.x, q.y, p.x, p.y) < 420) q.chg = Math.min(1, (q.chg || 0) + .08);
-  sortDe(p)[4](this.preparer(p, a));
+  sortDe(p)[4](this.preparer(p, a)); if (a.q !== 0 && REND.has(sortDe(p)[0])) p.chg = Math.max(p.chg, RANGS[rangSort(p.so, p.cl)].ok - 1);
 };

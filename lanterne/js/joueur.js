@@ -38,7 +38,7 @@ function majJoueur(M, p, I, dt, act) {
   if (I.dash && p.dashs > 0 && (p.dashT <= 0 || p.reD)) { p.reD = 0; p.dashs--; p.dashT = .17; p.dashA = q > .1 ? Math.atan2(my, mx) : p.a; p.inv = Math.max(p.inv, .21); p.dashD = p.tps; p.dashX = p.x; p.dashY = p.y; for (const h of p.h) h.ch = 0; p.tire = null; if (p.sang) { p.sang = 0; act({ t: 'fx', k: 'arrache', x: p.x, y: p.y }); } act({ t: 'fx', k: 'dash', x: p.x, y: p.y, a: p.dashA }); }
   if (p.dashT > 0) { p.dashT -= dt; p.x += Math.cos(p.dashA) * 960 * dt; p.y += Math.sin(p.dashA) * 960 * dt; p.vx = Math.cos(p.dashA) * v; p.vy = Math.sin(p.dashA) * v; }
   else if (p.tire) { const T = p.tire, d = dist(p.x, p.y, T.x, T.y), w = T.v || 980; T.t -= dt; if (d < 26 || T.t < 0) { p.vx = T.dx * 420; p.vy = T.dy * 420; p.tire = null; } else { p.x += T.dx * w * dt; p.y += T.dy * w * dt; } }
-  else { /* sur la glace, on freine mal */ const f = 1 - Math.exp(-dt * (LIEUX[M.lieu] && LIEUX[M.lieu].glisse || M.a('verglas') ? 4.5 : 20)); p.vx += (mx * v - p.vx) * f; p.vy += (my * v - p.vy) * f; p.x += (p.vx + p.kx) * dt; p.y += (p.vy + p.ky) * dt; }
+  else { /* sur la glace, on freine mal */ const f = 1 - Math.exp(-dt * (LIEUX[M.lieu] && LIEUX[M.lieu].glisse || M.a('verglas') ? 4.5 : 20)); p.vx += (mx * v - p.vx) * f; p.vy += (my * v - p.vy) * f; p.x += (p.vx + p.kx) * dt; p.y += (p.vy + p.ky) * dt; if (M.a('vent')) { const a = ventA(M.T); p.x += Math.cos(a) * 62 * dt; p.y += Math.sin(a) * 62 * dt; } }
   p.kx *= Math.exp(-dt * 9); p.ky *= Math.exp(-dt * 9);
   /* un maître est solide : il faut une esquive pour passer à travers */
   if (p.dashT <= 0 && !p.tire && butoir(M, p) && Math.abs(p.kx) + Math.abs(p.ky) > 1) { p.kx *= .8; p.ky *= .8; }
@@ -174,6 +174,7 @@ function blesser(M, p, dmg, x, y, act, id, tir, piege) {
     }
     return false;
   }
+  /* relique Écaille : parfois, rien ne passe */ if (p.s.ign && Math.random() < p.s.ign) { p.inv = .55 * p.s.inv; act({ t: 'fx', k: 'bloc', x: p.x, y: p.y, a: Math.atan2(y - p.y, x - p.x) }); if (tir) act({ t: 'mange', id: tir.id }); return true; }
   for (let i = 0; i < p.armes.length; i++) { const h = p.h[i], A = p.armes[i], v = Math.atan2(y - p.y, x - p.x); if (A && A.k === 'rapiere' && h.par > 0 && Math.abs(angDiff(p.a, v)) < 1.4) { h.par = 0; h.rip = v; p.inv = Math.max(p.inv, .4); if (tir) act({ t: 'renvoi', id: tir.id, a: v }); act({ t: 'fx', k: 'riposte', x: p.x + Math.cos(v) * 20, y: p.y + Math.sin(v) * 20, a: v, v: h.s + 1 }); return true; } }
   if (p.garde && Math.abs(angDiff(p.a, Math.atan2(y - p.y, x - p.x))) < 1.15) { for (const h of p.h) if (h.g) h.s++; p.inv = .12; if (tir) act({ t: 'renvoi', id: tir.id, a: p.a }); act({ t: 'fx', k: 'bloc', x: p.x + Math.cos(p.a) * 20, y: p.y + Math.sin(p.a) * 20, a: p.a }); return true; }
   dmg = Math.max(1, Math.round(dmg * p.s.ar * p.k.ar * (dansDome(M, p.x, p.y) || actif(M, p, 'garde') ? .35 : 1) * (actif(M, p, 'epines') ? .5 : 1))); if (p.bul > 0 && actif(M, p, 'bulle')) { const b = Math.min(p.bul, dmg); p.bul -= b; dmg -= b; if (p.bul <= 0) p.buf.bulle = 0; } p.pv -= dmg; p.inv = .55 * p.s.inv; p.serie = 0; p.soinT = 0; p.degT = p.tps; p.h.forEach((h, i) => { const A = p.armes[i]; if (A && (A.k === 'tambour' || A.k === 'rapiere')) h.s = 0; }); 
@@ -195,6 +196,7 @@ function recevoirJoueur(M, p, e, act) {
   else if (e.t === 'sang') p.sang = Math.min(3, p.sang + 1);
   else if (e.t === 'ben') { p.ben[e.k]++; if (e.k === 'r') { const a = p.pvm; p.pvm = Math.round(p.s.pvm * (1 + .1 * p.ben.r)); if (!p.tombe) p.pv += p.pvm - a; } }
   else if (e.t === 'buf') p.buf[e.k] = M.T + e.v;
+  else if (e.t === 'saigne') { if (!p.tombe) p.pv = Math.max(1, p.pv - p.pvm * e.v); } else if (e.t === 'regen') { if (!p.tombe) p.pv = Math.min(p.pvm, p.pv + p.pvm * e.v); }
   else if (e.t === 'vient') { p.x = e.x; p.y = e.y; p.vx = p.vy = p.kx = p.ky = 0; p.tire = null; p.inv = Math.max(p.inv, 1.2); }
   else if (e.t === 'elance') { p.inv = Math.max(p.inv, e.l / 1500 + .35); if (e.das) p.dashs = 2; if (e.l > 20) p.tire = { x: p.x + e.ux * e.l, y: p.y + e.uy * e.l, dx: e.ux, dy: e.uy, v: 1500, t: e.l / 1500 + .05 }; }
   else if (e.t === 'fusee') p.fusees = Math.min(4, p.fusees + e.v);
