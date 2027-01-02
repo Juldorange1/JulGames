@@ -137,3 +137,5 @@ Object.assign(Jeu, {
   /* équipe la plus nombreuse vue pendant la partie : c'est elle qui compte pour le record */
   equipe() { const M = this.M, b = M.j.filter(p => p.robot).length, h = M.j.length - b, e = this.eq = this.eq || { h: 0, b: 0, c: new Set() }; e.h = Math.max(e.h, h); e.b = Math.max(e.b, b); for (const p of M.j) if (p.ca && p !== this.moi) e.c.add(p.ca); },
 });
+/* le jeu ouvert dans deux onglets : celui qui attend au menu relit la sauvegarde, il n'efface jamais ce que l'autre vient d'enregistrer */
+addEventListener('storage', e => { if (e.key !== 'lanterne_v1' || !e.newValue || Jeu.etat !== 'menu' || Reseau.role) return; Save.lire(); Save.poser(); });

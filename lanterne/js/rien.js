@@ -1,6 +1,6 @@
-/* Le Sans-nom : trois armes, dix sorts. Règles seulement ; les dessins sont dans rien2.js */
+/* Le Sans-nom : dix sorts à part. Règles seulement ; les dessins sont dans rien2.js */
 'use strict';
-CLASSES.rien = { nom: 'Sans-nom', ico: 'c_rien', c: '#e4e4ea', k: {}, arm: ['lamevol', 'revolver'], mains: 3, long: 1, but: 'Tout et rien à la fois', tal: 'Tu portes trois armes.' };
+CLASSES.rien = { nom: 'Sans-nom', ico: 'c_rien', c: '#e4e4ea', k: {}, arm: ['javelot', 'graines'], long: 1, but: 'Tout et rien à la fois', tal: 'Dix sorts à part, très longs à ouvrir.' };
 REGLE.rien = { 1: .85, 5: 1.2, 8: .8 };
 /* tous les sorts d'attaque des autres, pour les emprunter */
 const EMPRUNTS = LISTE_CLASSES.flatMap(k => SORTS[k].map((q, n) => [k, n, q[3]])).filter(q => q[2] === 'a');

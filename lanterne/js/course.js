@@ -12,7 +12,7 @@ Object.defineProperties(Monde.prototype, {
 /* étage d'un point, de 1 à but - 1 */
 const etageK = (C, o) => borne(1 + Math.floor((o.x - MUR / 2) / PAS / C.lz), 1, C.but - 1);
 {
-  const P = Monde.prototype, dg0 = P.dg, mm0 = P.majMonstre, sc0 = P.majSceau, al0 = P.allumer, ph0 = P.photo, pas0 = P.pas;
+  const P = Monde.prototype, dg0 = P.dg, mm0 = P.majMonstre, sc0 = P.majSceau, al0 = P.allumer, ph0 = P.photo, pas0 = P.pas, mo0 = P.montrer;
   Object.assign(P, {
     poserEt(o) { const C = this.cou; if (C && o && Number.isFinite(o.x)) { this.etC = etageK(C, o); this.lieu = C.lieux[this.etC - 1]; } },
     dg(m, x) { if (this.cou && m) this.poserEt(m); return dg0.call(this, m, x); },
@@ -20,6 +20,7 @@ const etageK = (C, o) => borne(1 + Math.floor((o.x - MUR / 2) / PAS / C.lz), 1, 
     /* de l'autre côté d'un mur, il y a l'autre équipe ou l'étage suivant : rien ne les relie */
     seulK(o, f) { const J = this.j, e = this.coteK(o); this.j = J.filter(p => p.eq === e); if (!this.j.length) { this.j = J; return; } try { return f(); } finally { this.j = J; } },
     majSceau(o, k, dt) { const C = this.cou; if (!C) return sc0.call(this, o, k, dt); this.poserEt(o); const e = this.coteK(o), n = this.etC, l = this.mo; if (n !== C.et[e]) return; this.mo = l.filter(m => this.coteK(m) === e && etageK(C, m) === n); try { return this.seulK(o, () => sc0.call(this, o, k, dt)); } finally { this.mo = l; } },
+    /* à l'écran : seulement sa propre équipe */ montrer(moi, f) { if (!this.cou || !moi || this.demo) return mo0.call(this, moi, f); const j = this.j; this.j = j.filter(p => p.eq === moi.eq); try { return f(); } finally { this.j = j; } },
     photo() { const q = ph0.call(this); if (this.cou) q.cou = this.cou; return q; },
     /* côté d'une chose : 0 en haut (bleus), 1 en bas (rouges) */
     coteK(o) { return o.y > this.cou.dy + MUR / 2 ? 1 : 0; },

@@ -6,7 +6,7 @@ for (const [k, , d] of SANS) TOUCHES[k] = (Save.d.reg.touches || {})[k] || d;
 { const td0 = touchesDefaut; touchesDefaut = () => { td0(); for (const [k, , d] of SANS) TOUCHES[k] = d; }; }
 const clavOn = () => !!Save.d.reg.clav;
 /* ce qu'on règle : les deux clics, ou les deux touches qui les remplacent */
-const actionsVues = () => { const l = clavOn() ? ACTIONS.map(a => a[0] === 'tir' ? SANS[0] : a[0] === 'tir2' ? SANS[1] : a) : ACTIONS.slice(); if (nulle()) l.push(SANS[clavOn() ? 2 : 3]); return l; };
+const actionsVues = () => { const l = clavOn() ? ACTIONS.map(a => a[0] === 'tir' ? SANS[0] : a[0] === 'tir2' ? SANS[1] : a) : ACTIONS.slice(); return l; };
 /* si quelqu'un se sert déjà de cette touche, on en prend une libre */
 for (const [k, , d] of SANS.slice(2)) if (!(Save.d.reg.touches || {})[k]) TOUCHES[k] = [d, 'KeyX', 'KeyC', 'KeyV', 'KeyB'].find(c => !Object.keys(TOUCHES).some(q => q !== k && TOUCHES[q] === c));
 { const li0 = Entree.lire; Object.assign(Entree, {
