@@ -1,7 +1,7 @@
 /* Mode Convoi : un seul étage, tout en longueur. La grande lanterne roule sur ses rails d'un bout à l'autre et traverse quatre lieux.
    Elle n'avance que si quelqu'un l'accompagne et si rien ne lui barre la route. À la fin de chaque lieu, un assaut ; au bout, un maître. */
 'use strict';
-const CONVOI = { duree: 285, pres: 250, bloc: 62, plus: .05, dep: 20, /* force des monstres au départ, et ce qu'elle gagne jusqu'au bout ; taille des groupes, de même ; assauts */ force: [2.3, 2.1], grp: [1.8, .8], ass: [5, .9], ecart: 6.2, mord: [.92, 1.18, 1.36, 1.5, 1.6], arrets: [.25, .5, .75] };
+const CONVOI = { duree: 285, pres: 250, bloc: 62, plus: .05, dep: 20, /* force des monstres au départ, et ce qu'elle gagne jusqu'au bout ; taille des groupes, de même ; assauts */ force: [2.7, 2.6], grp: [1.9, .9], ass: [5.9, 1.05], ecart: 5.55, mord: [.92, 1.18, 1.36, 1.5, 1.6], arrets: [.25, .5, .75] };
 /* lieux possibles : ceux dont la règle ne gêne pas le chariot */
 const LIEUX_C = () => Object.keys(LIEUX).filter(k => { const F = LIEUX[k]; return k !== 'antre' && !F.grilles && !F.feu && !F.rebond && !F.glisse && !F.lum && !F.sansSceau; });
 /* où est le chariot après s pixels de rails : les virages sont arrondis */
